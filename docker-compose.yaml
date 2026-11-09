@@ -14,6 +14,13 @@ services:
       # Keep the model in GPU memory between calls: reloading an 8B model
       # on every request costs seconds and distorts timing measurements.
       OLLAMA_KEEP_ALIVE: 30m
+      # Ollama silently truncates input that does not fit the context
+      # window, which corrupts structured output. The window is fixed here
+      # and `task check` verifies it.
+      OLLAMA_CONTEXT_LENGTH: 8192
+      # The OCR model and qwen3:8b do not fit into 12 GB together, so only
+      # one model is resident at a time and the steps run in sequence.
+      OLLAMA_MAX_LOADED_MODELS: 1
     deploy:
       resources:
         reservations:
