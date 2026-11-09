@@ -9,6 +9,7 @@ dependencies = [
     "kagglehub>=1.0.3",
     "opentelemetry-exporter-otlp-proto-grpc>=1.45.2",
     "opentelemetry-sdk>=1.45.2",
+    "sqlcipher3-binary>=0.6.0",
 ]
 
 [dependency-groups]
