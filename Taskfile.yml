@@ -1,5 +1,8 @@
 version: "3"
 
+# A missing .env is fine: the settings then take their strict defaults.
+dotenv: [".env"]
+
 tasks:
   setup:
     desc: Install dependencies and prepare the environment

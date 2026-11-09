@@ -1,0 +1,80 @@
+"""Project settings: the one place where settings are defined.
+
+Only what exists today is here. Settings are read from the environment on
+each call, not once at import, so a test can change one and a wrong value
+is reported where it is used. Nothing here opens a network connection.
+
+The application itself reads no cloud API key. The keys for the paid
+evaluation and red-team runs have their own variable names (below), and
+a test checks that nothing under src/ mentions them.
+"""
+
+import os
+
+# --- Data mode ----------------------------------------------------------
+
+DATA_MODES = ("demo", "real")
+
+# An unset or blank DATA_MODE means "real", the strict mode: a forgotten
+# setting must never open a path to the cloud. A value that is neither
+# mode stops the program instead of falling back to either one.
+DEFAULT_DATA_MODE = "real"
+
+# --- Cloud stop ---------------------------------------------------------
+
+# Set to 1 to stop every cloud call at once, in any mode. It is the kill
+# switch for the case where spending runs away.
+CLOUD_PAUSED_VARIABLE = "CITEHIRE_CLOUD_PAUSED"
+TRUE_VALUES = ("1", "true", "yes")
+
+# --- Keys for evaluation and red team only ------------------------------
+
+# Paid keys live under these names and are read by the code in eval/ only.
+# Each key belongs to a project with a spend cap set at the provider.
+EVAL_KEY_VARIABLES = (
+    "EVAL_OPENAI_API_KEY",
+    "EVAL_GEMINI_API_KEY",
+)
+
+
+class ConfigError(ValueError):
+    """A setting has a value the program cannot work with."""
+
+
+def data_mode() -> str:
+    """Return the data mode, "demo" or "real".
+
+    Returns:
+        The mode named by DATA_MODE; "real" when it is unset or blank.
+
+    Raises:
+        ConfigError: If DATA_MODE is set to anything but a known mode.
+    """
+    value = os.environ.get("DATA_MODE", "").strip().lower()
+    mode = value or DEFAULT_DATA_MODE
+    if mode not in DATA_MODES:
+        raise ConfigError(
+            f"DATA_MODE must be one of {', '.join(DATA_MODES)}, not {mode!r}"
+        )
+    return mode
+
+
+def cloud_paused() -> bool:
+    """Tell whether the kill switch has stopped all cloud calls."""
+    value = os.environ.get(CLOUD_PAUSED_VARIABLE, "").strip().lower()
+    return value in TRUE_VALUES
+
+
+def cloud_allowed() -> bool:
+    """Tell whether the current settings allow a call to a cloud service.
+
+    This is a permission only. Real mode never allows it, and the kill
+    switch overrides demo mode. Whether the data may leave is a separate
+    question that the caller still has to answer.
+
+    Raises:
+        ConfigError: If DATA_MODE is set to an unknown mode.
+    """
+    if cloud_paused():
+        return False
+    return data_mode() == "demo"
