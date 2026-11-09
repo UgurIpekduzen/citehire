@@ -210,3 +210,19 @@ __marimo__/
 CLAUDE.md
 TASKS.md
 ARCHIVE.md
+
+# CiteHire: data, models and secrets stay out of git
+# data/ holds only the download script; everything downloaded or generated is ignored
+data/*
+!data/download.py
+models/
+
+# Identity store, profile stores and encryption keys
+*.db
+*.sqlite
+*.sqlite3
+*.key
+
+# Google and API credentials
+credentials.json
+token.json
