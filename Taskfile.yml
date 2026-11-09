@@ -16,6 +16,11 @@ tasks:
     cmds:
       - docker compose down
 
+  download-data:
+    desc: Download the two public Kaggle resume datasets into data/raw
+    cmds:
+      - uv run python data/download.py
+
   check:
     desc: Format check, lint, style test and unit tests; ends with the total time
     vars:

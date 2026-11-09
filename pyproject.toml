@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Local-first agentic candidate ranking with CV-quoted evidence"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "kagglehub>=1.0.3",
+]
 
 [dependency-groups]
 dev = [
