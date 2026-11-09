@@ -17,8 +17,17 @@ tasks:
       - docker compose down
 
   check:
-    desc: Format check, lint, style test and unit tests
+    desc: Format check, lint, style test and unit tests; ends with the total time
+    vars:
+      STARTED:
+        sh: date +%s
     cmds:
+      # A deferred command runs last, also when a step fails, so the time is
+      # always printed; the task itself still fails in that case.
+      - defer: >-
+          elapsed=$(( $(date +%s) - {{.STARTED}} ));
+          printf 'Total time: %d min %d s\n'
+          $((elapsed / 60)) $((elapsed % 60))
       - uv run ruff format --check
       - uv run ruff check
       - uv run pytest -q
