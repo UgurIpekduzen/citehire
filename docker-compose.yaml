@@ -1,0 +1,50 @@
+# Local services for CiteHire. Everything binds to 127.0.0.1 only: nothing
+# here is meant to be reachable from the network.
+name: citehire
+
+services:
+  ollama:
+    # Pinned so a fresh clone runs the same server as the one measured.
+    image: ollama/ollama:0.24.0
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    environment:
+      # Keep the model in GPU memory between calls: reloading an 8B model
+      # on every request costs seconds and distorts timing measurements.
+      OLLAMA_KEEP_ALIVE: 30m
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  phoenix:
+    image: arizephoenix/phoenix:version-16.2.0
+    ports:
+      # 6006 is the web UI, 4317 receives OpenTelemetry traces over gRPC.
+      - "127.0.0.1:6006:6006"
+      - "127.0.0.1:4317:4317"
+    volumes:
+      - phoenix:/mnt/data
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+
+  maildev:
+    # Catches the invitation emails so nothing is ever sent for real.
+    image: maildev/maildev:2.2.1
+    ports:
+      - "127.0.0.1:1080:1080"
+      - "127.0.0.1:1025:1025"
+
+volumes:
+  ollama:
+  phoenix:

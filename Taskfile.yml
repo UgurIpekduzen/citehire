@@ -1,0 +1,24 @@
+version: "3"
+
+tasks:
+  setup:
+    desc: Install dependencies and prepare the environment
+    cmds:
+      - uv sync
+
+  up:
+    desc: Start the Docker Compose services (Ollama, Phoenix, MailDev)
+    cmds:
+      - docker compose up -d --wait
+
+  down:
+    desc: Stop the Docker Compose services (volumes are kept)
+    cmds:
+      - docker compose down
+
+  check:
+    desc: Format check, lint, style test and unit tests
+    cmds:
+      - uv run ruff format --check
+      - uv run ruff check
+      - uv run pytest -q
