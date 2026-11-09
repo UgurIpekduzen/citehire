@@ -19,6 +19,11 @@ tasks:
     cmds:
       - docker compose down
 
+  traces:
+    desc: Show the traces Phoenix has stored as a tree (`task traces -- --reveal`)
+    cmds:
+      - uv run python -m eval.experiments.phoenix_view {{.CLI_ARGS}}
+
   download-data:
     desc: Download the two public Kaggle resume datasets into data/raw
     cmds:
