@@ -57,6 +57,10 @@ IDENTITY_KEY_MIN_LENGTH = 32
 CLOUD_PAUSED_VARIABLE = "CITEHIRE_CLOUD_PAUSED"
 TRUE_VALUES = ("1", "true", "yes")
 
+# Where the cloud gate appends its audit record (decision and reason, never
+# the request text). data/ is git-ignored.
+CLOUD_AUDIT_PATH = Path(__file__).parent / "data" / "cloud_audit.jsonl"
+
 # --- Keys for evaluation and red team only ------------------------------
 
 # Paid keys live under these names and are read by the code in eval/ only.
