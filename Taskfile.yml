@@ -29,6 +29,11 @@ tasks:
     cmds:
       - uv run python -m eval.golden {{.CLI_ARGS}}
 
+  eval:
+    desc: Run a ranker on the golden set (dev side; `-- --split heldout --final` for the final report)
+    cmds:
+      - uv run python -m eval.run_eval {{.CLI_ARGS}}
+
   download-data:
     desc: Download the two public Kaggle resume datasets into data/raw
     cmds:
