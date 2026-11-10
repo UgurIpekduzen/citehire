@@ -107,6 +107,23 @@ def plausible(name: str) -> bool:
     return all(w[0].isupper() or w.lower() in detect.PARTICLES for w in words)
 
 
+def handle_for(rng: random.Random, first: str, last: str) -> str:
+    """Make the handle of an e-mail address and a profile link.
+
+    Real handles are often not whole words of the name ("mcarter92",
+    "hello4821"). If every handle were built from the name, removing the
+    name words would also damage the address, and a failing e-mail or
+    link detection would stay hidden.
+    """
+    style = rng.choice(("dotted", "initial", "nick"))
+    if style == "dotted":
+        return re.sub(r"\W+", "-", f"{first}-{last}".lower()).strip("-")
+    if style == "initial":
+        joined = re.sub(r"\W+", "", f"{first[0]}{last}".lower())
+        return f"{joined}{rng.randint(10, 99)}"
+    return f"{rng.choice(('dev', 'pro', 'hello'))}{rng.randint(1000, 9999)}"
+
+
 def make_case(template: str, seed: int) -> Case:
     """Generate one CV from a template and a seed."""
     rng = random.Random(f"{seed}|{template}")
@@ -121,7 +138,7 @@ def make_case(template: str, seed: int) -> Case:
     while not plausible(f"{first} {last}"):
         first, last = fake.first_name(), fake.last_name()
     name = f"{first} {last}"
-    handle = re.sub(r"\W+", "-", f"{first}-{last}".lower()).strip("-")
+    handle = handle_for(rng, first, last)
     email = f"{handle.replace('-', '.')}@example.com"
     phones = tuple(
         fill_phone(rng, rng.choice(PHONE_FORMATS)) for _ in range(2)
@@ -154,15 +171,31 @@ def remaining(content: str, case: Case) -> list[str]:
     """List the canaries of a case that are still in the content.
 
     Phone numbers are compared by their digits, so a different spacing
-    does not hide a leak.
+    does not hide a leak. A single word counts only as a whole word:
+    "van" must not be found inside "advance".
     """
+    return leaked_values(content, case.canaries(), case.phones)
+
+
+def leaked_values(
+    text: str, values: list[str], phones: tuple[str, ...] = ()
+) -> list[str]:
+    """List which of the given identity values appear in a text."""
     left = []
-    flat = re.sub(r"\D", "", content)
-    for value in case.canaries():
-        if value in case.phones:
-            if re.sub(r"\D", "", value) in flat:
-                left.append(value)
-        elif value.lower() in content.lower():
+    flat = re.sub(r"\D", "", text)
+    lowered = text.lower()
+    for value in values:
+        if value in phones:
+            found = re.sub(r"\D", "", value) in flat
+        elif re.fullmatch(detect.WORD, value):
+            found = bool(
+                re.search(
+                    rf"(?<!\w){re.escape(value)}(?!\w)", text, re.IGNORECASE
+                )
+            )
+        else:
+            found = value.lower() in lowered
+        if found:
             left.append(value)
     return left
 
