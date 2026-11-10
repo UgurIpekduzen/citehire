@@ -39,6 +39,16 @@ tasks:
     cmds:
       - uv run python -m eval.run_extraction {{.CLI_ARGS}}
 
+  eval-match:
+    desc: Rank the golden set with the requirement judgement (dev side; needs `task up`; `-- --split heldout --final` for the final report)
+    cmds:
+      - uv run python -m eval.run_matching {{.CLI_ARGS}}
+
+  eval-probes:
+    desc: Measure the requirement judgement on the hard probe cases (needs `task up`)
+    cmds:
+      - uv run python -m eval.run_probes {{.CLI_ARGS}}
+
   download-data:
     desc: Download the two public Kaggle resume datasets into data/raw
     cmds:

@@ -1,0 +1,163 @@
+"""Measure the requirement judgement on the golden set's ranking examples.
+
+The model judges every requirement of a posting against every CV of a
+pool (one call per requirement; the other way, one call per CV, was
+measured in CITE-177 and dropped). The run uses the dev ranking examples
+of the golden set, with BM25 and a random ranker for reference, and
+reports:
+
+- how well each ranks (nDCG@5, main; P@5 for information), through a plain
+  score: weight 2 for a required requirement and 1 for a preferred one,
+  met 1, partial 0.5, anything else 0 (CITE-178 replaces this with the
+  real aggregation);
+- time and calls per CV;
+- how often an answer could not be used: a requirement the model skipped,
+  an answer that did not fit, a quote that is not in the CV;
+- how often the same input gives the same statuses on a repeat.
+
+The CVs of the golden set are written by hand and hold no identity. Dev
+side only unless `--final` is given. Needs the model server.
+Run `uv run python -m eval.run_matching`.
+"""
+
+import argparse
+import statistics
+import sys
+from collections import Counter
+
+from eval import golden, metrics, run_eval
+from src.knowledge import job_posting, requirement_match
+from src.knowledge.job_posting import Requirement
+
+JUDGES = {"each": requirement_match.judge_each}
+WEIGHT = {"required": 2.0, "preferred": 1.0}
+CREDIT = {"met": 1.0, "partial": 0.5, "not_met": 0.0, "unknown": 0.0}
+
+
+def plain_score(
+    requirements: list[Requirement],
+    judgements: tuple[requirement_match.Judgement, ...],
+) -> float:
+    """Score one CV from its judgements with the plain weights."""
+    total = sum(WEIGHT[r.importance] for r in requirements)
+    if not total:
+        return 0.0
+    earned = sum(
+        WEIGHT[r.importance] * CREDIT[j.status]
+        for r, j in zip(requirements, judgements, strict=True)
+    )
+    return earned / total
+
+
+class MatchRanker:
+    """A ranker that judges every CV of a pool and scores it.
+
+    It keeps what it saw (each judgement, the calls and the time) so the
+    run can report on it afterwards.
+    """
+
+    def __init__(self, method: str) -> None:
+        """Make a ranker that asks the model in the given way."""
+        self.method = method
+        self.requirements: dict[str, list[Requirement]] = {}
+        self.cells: dict[tuple[str, str, str], list[str]] = {}
+        self.notes: Counter[str] = Counter()
+        self.statuses: Counter[str] = Counter()
+        self.seconds: list[float] = []
+        self.calls: list[int] = []
+
+    def extract(self, posting: str) -> list[Requirement]:
+        """Extract the requirements of a posting once and keep them."""
+        if posting not in self.requirements:
+            found = job_posting.extract(posting)
+            self.requirements[posting] = list(found.requirements)
+        return self.requirements[posting]
+
+    def __call__(self, posting: str, cvs: list[str]) -> list[float]:
+        """Score each CV of a pool for a posting."""
+        requirements = self.extract(posting)
+        scores = []
+        for cv in cvs:
+            result = JUDGES[self.method](requirements, cv)
+            self.seconds.append(result.seconds)
+            self.calls.append(result.calls)
+            for requirement, judgement in zip(
+                requirements, result.judgements, strict=True
+            ):
+                key = (posting, cv, requirement.skill)
+                self.cells.setdefault(key, []).append(judgement.status)
+                self.statuses[judgement.status] += 1
+                if judgement.note:
+                    self.notes[judgement.note.split(":")[-1].strip()] += 1
+            scores.append(plain_score(requirements, result.judgements))
+        return scores
+
+
+def run_method(
+    ranker: run_eval.Ranker, examples: list[golden.RankingExample], repeat: int
+) -> tuple[list[float], list[float]]:
+    """Evaluate a ranker `repeat` times; return per-posting nDCG and P@5."""
+    ndcg: dict[str, list[float]] = {e.id: [] for e in examples}
+    prec: dict[str, list[float]] = {e.id: [] for e in examples}
+    for seed in range(repeat):
+        for result in run_eval.evaluate(ranker, examples, seed):
+            ndcg[result.example_id].append(result.ndcg)
+            prec[result.example_id].append(result.precision)
+    return run_eval.per_posting(ndcg), run_eval.per_posting(prec)
+
+
+def repeat_stability(
+    cells: dict[tuple[str, str, str], list[str]],
+) -> tuple[int, int]:
+    """Count the cells that got the same status on every repeat."""
+    same = sum(len(set(values)) == 1 for values in cells.values())
+    return same, len(cells)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the comparison and print the table."""
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--split", choices=["dev", "heldout"], default="dev")
+    parser.add_argument("--final", action="store_true")
+    parser.add_argument("--repeat", type=int, default=2)
+    args = parser.parse_args(argv)
+    if args.split == "heldout" and not args.final:
+        print("The held-out side is for the final report: add --final.")
+        return 2
+    examples = run_eval.ranking_examples(golden.load(), args.split)
+    print(f"side {args.split}, {len(examples)} postings, repeat {args.repeat}")
+    runs: dict[str, MatchRanker] = {}
+    for method in JUDGES:
+        ranker = MatchRanker(method)
+        ndcg, prec = run_method(ranker, examples, args.repeat)
+        runs[method] = ranker
+        summary = metrics.summarize(ndcg)
+        print(
+            f"\n{method}: nDCG@5 {summary.mean:.3f} "
+            f"(range {summary.low:.3f}-{summary.high:.3f}, n={summary.n}), "
+            f"P@5 {statistics.mean(prec):.3f}"
+        )
+        print(
+            f"  per CV: {statistics.mean(ranker.seconds):.2f} s, "
+            f"{statistics.mean(ranker.calls):.1f} calls "
+            f"(n={len(ranker.seconds)} CVs)"
+        )
+        print(f"  statuses: {dict(ranker.statuses)}")
+        print(f"  answers not used as given: {dict(ranker.notes)}")
+        same, total = repeat_stability(ranker.cells)
+        print(f"  same status on every repeat: {same} of {total} cells")
+    for name in ("bm25", "random"):
+        ndcg, prec = run_method(
+            run_eval.make_ranker(name, 0), examples, args.repeat
+        )
+        summary = metrics.summarize(ndcg)
+        print(
+            f"\n{name} (reference): nDCG@5 {summary.mean:.3f} "
+            f"(range {summary.low:.3f}-{summary.high:.3f}), "
+            f"P@5 {statistics.mean(prec):.3f}"
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

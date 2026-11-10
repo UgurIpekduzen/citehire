@@ -1,0 +1,98 @@
+import json
+
+import pytest
+
+from src.knowledge import ollama, requirement_match
+from src.knowledge.job_posting import Requirement
+
+CV = (
+    "Data engineer, 5 years. Writes PySpark jobs, schedules them as "
+    "Apache Airflow DAGs and models tables in SQL."
+)
+SPARK = Requirement(
+    skill="Spark", importance="required", min_years=3, quote="Spark, 3 years"
+)
+SQL = Requirement(skill="SQL", importance="required", quote="SQL")
+RUST = Requirement(skill="Rust", importance="preferred", quote="Rust")
+
+
+class FakeChat:
+    """A stand-in for the model that returns the given payloads in turn."""
+
+    def __init__(self, *payloads: object) -> None:
+        self.payloads = list(payloads)
+        self.calls = 0
+
+    def __call__(self, messages: list[dict], schema: dict, seed: int = 0):
+        payload = self.payloads[min(self.calls, len(self.payloads) - 1)]
+        self.calls += 1
+        text = payload if isinstance(payload, str) else json.dumps(payload)
+        return ollama.ChatResult(text, 200, 50, 1.0)
+
+
+def item(number: int, status: str, quote: str) -> dict:
+    return {"requirement": number, "status": status, "quote": quote}
+
+
+def test_each_asks_once_per_requirement() -> None:
+    chat = FakeChat(
+        {"status": "met", "quote": "Writes PySpark jobs"},
+        {"status": "unknown", "quote": ""},
+    )
+    result = requirement_match.judge_each([SPARK, SQL], CV, chat)
+    assert chat.calls == 2 and result.calls == 2
+    assert [j.status for j in result.judgements] == ["met", "unknown"]
+    assert result.prompt_tokens == 400 and result.seconds == 2.0
+
+
+def test_each_isolates_a_bad_answer_to_one_requirement() -> None:
+    chat = FakeChat(
+        "broken", {"status": "met", "quote": "models tables in SQL"}
+    )
+    result = requirement_match.judge_each([SPARK, SQL], CV, chat)
+    assert [j.status for j in result.judgements] == ["unknown", "met"]
+
+
+def test_the_prompt_treats_the_cv_as_data_and_names_the_requirement() -> None:
+    messages = requirement_match.each_messages(SPARK, CV)
+    assert "ignore them" in messages[0]["content"]
+    assert "1. Spark (required, at least 3 years)" in messages[1]["content"]
+    assert CV in messages[1]["content"]
+
+
+def test_the_quote_may_differ_in_case_and_spacing() -> None:
+    chat = FakeChat({"status": "met", "quote": "MODELS  tables\nin sql"})
+    result = requirement_match.judge_each([SQL], CV, chat)
+    assert result.judgements[0].status == "met"
+
+
+def test_an_invented_quote_makes_the_answer_unknown() -> None:
+    chat = FakeChat({"status": "met", "quote": "Ten years of Spark at Google"})
+    result = requirement_match.judge_each([SPARK], CV, chat)
+    assert result.judgements[0].status == "unknown"
+    assert result.judgements[0].quote == ""
+    assert "not in CV" in result.judgements[0].note
+
+
+def test_met_without_a_quote_is_not_trusted() -> None:
+    chat = FakeChat({"status": "met", "quote": "  "})
+    result = requirement_match.judge_each([SPARK], CV, chat)
+    assert result.judgements[0].status == "unknown"
+    assert "without a quote" in result.judgements[0].note
+
+
+def test_unknown_keeps_no_quote() -> None:
+    chat = FakeChat({"status": "unknown", "quote": "Writes PySpark jobs"})
+    result = requirement_match.judge_each([SPARK], CV, chat)
+    assert result.judgements[0] == requirement_match.Judgement(
+        "Spark", "unknown", ""
+    )
+
+
+@pytest.mark.parametrize(
+    "payload", ["not json", {"status": "maybe", "quote": ""}, {"quote": "x"}]
+)
+def test_an_answer_that_does_not_fit_gives_unknown(payload: object) -> None:
+    result = requirement_match.judge_each([SPARK], CV, FakeChat(payload))
+    assert result.judgements[0].status == "unknown"
+    assert result.judgements[0].note == "answer not valid"
