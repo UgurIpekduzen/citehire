@@ -5,6 +5,7 @@ description = "Local-first agentic candidate ranking with CV-quoted evidence"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "bm25s>=0.3.16",
     "faker>=40.52.0",
     "fastmcp>=4.1.7",
     "kagglehub>=1.0.3",
@@ -12,6 +13,7 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-grpc>=1.45.2",
     "opentelemetry-sdk>=1.45.2",
     "pydantic>=2.14.3",
+    "pystemmer>=3.1.0",
     "sqlcipher3-binary>=0.6.0",
 ]
 

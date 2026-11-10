@@ -15,7 +15,8 @@ Rules that protect the result:
 - Candidates that are references to a dataset row are not resolved here;
   the golden set has none yet and the run stops if one appears.
 
-Run `uv run python -m eval.run_eval --ranker random --repeat 100`.
+Run `uv run python -m eval.run_eval --ranker bm25 --repeat 20`; `--ranker
+random` gives the floor.
 """
 
 import argparse
@@ -26,6 +27,7 @@ from dataclasses import dataclass
 from functools import partial
 
 from eval import golden, metrics
+from src.knowledge import bm25
 
 K = 5
 
@@ -46,6 +48,13 @@ def random_ranker(seed: int, posting: str, cvs: list[str]) -> list[float]:
     """Score every CV with a random number: the floor to beat."""
     rng = random.Random(f"{seed}|{posting}")
     return [rng.random() for _ in cvs]
+
+
+def make_ranker(name: str, seed: int) -> Ranker:
+    """Build a built-in ranker by name; the seed only matters for random."""
+    if name == "bm25":
+        return bm25.score
+    return partial(random_ranker, seed)
 
 
 def ranking_examples(
@@ -110,7 +119,7 @@ def format_summary(name: str, values: list[float]) -> str:
 def main(argv: list[str] | None = None) -> int:
     """Evaluate a built-in ranker and print the table; return an exit code."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--ranker", choices=["random"], default="random")
+    parser.add_argument("--ranker", choices=["random", "bm25"], default="bm25")
     parser.add_argument("--split", choices=["dev", "heldout"], default="dev")
     parser.add_argument(
         "--final",
@@ -130,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     precisions: dict[str, list[float]] = {e.id: [] for e in examples}
     for seed in range(args.repeat):
         # Each repeat draws a new shuffle and a new random score set.
-        ranker = partial(random_ranker, seed)
+        ranker = make_ranker(args.ranker, seed)
         for result in evaluate(ranker, examples, seed):
             ndcgs[result.example_id].append(result.ndcg)
             precisions[result.example_id].append(result.precision)
