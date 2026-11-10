@@ -1,0 +1,195 @@
+"""The encrypted identity store and the pseudonym mapping.
+
+Names, e-mail addresses, phone numbers and links live here, in a
+SQLCipher database, and nowhere else. The rest of the system holds a
+pseudonym ("C-7F3A91BC") and the content without identity.
+
+The pseudonym is random, not computed from the identity: a hash of a
+name could be checked by anyone who guesses the name. Two records of the
+same person get two pseudonyms; matching them is not done here.
+
+Going from a pseudonym back to the identity needs a `RevealGrant`, which
+says who approved it and why, and every such step is written to the audit
+table (without any identity value). The approval service is the only
+caller meant to do it; a test checks that no other package imports this
+module (CLAUDE.md, working rules 6 and 8).
+
+The passphrase comes from the environment (config.identity_db_key). With
+no passphrase, or a wrong one, the store does not open.
+"""
+
+import json
+import secrets
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+import sqlcipher3
+
+import config
+from src.identity.detect import IdentityRecord
+
+PSEUDONYM_PREFIX = "C-"
+PSEUDONYM_BYTES = 4
+# A clash of two random pseudonyms is rare; a few retries are enough.
+PSEUDONYM_ATTEMPTS = 10
+
+SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS identity ("
+    "pseudonym TEXT PRIMARY KEY, name TEXT, emails TEXT, phones TEXT, "
+    "links TEXT)",
+    "CREATE TABLE IF NOT EXISTS audit ("
+    "at REAL, pseudonym TEXT, approved_by TEXT, reason TEXT)",
+)
+
+
+class IdentityStoreError(Exception):
+    """The store could not be opened or does not hold the record."""
+
+
+@dataclass(frozen=True)
+class RevealGrant:
+    """Permission to open one identity: who approved it and why.
+
+    Both fields are required, because an unrecorded opening is exactly
+    what the audit table exists to prevent.
+    """
+
+    approved_by: str
+    reason: str
+
+    def __post_init__(self) -> None:
+        """Refuse a grant with an empty field."""
+        if not self.approved_by.strip() or not self.reason.strip():
+            raise ValueError("a grant needs approved_by and a reason")
+
+
+def quote_key(key: str) -> str:
+    """Quote a passphrase for the PRAGMA key statement."""
+    return "'" + key.replace("'", "''") + "'"
+
+
+class IdentityStore:
+    """An open encrypted identity database."""
+
+    def __init__(self, path: Path, key: str) -> None:
+        """Open the database, creating it if it is new.
+
+        Args:
+            path: The database file.
+            key: Its passphrase.
+
+        Raises:
+            IdentityStoreError: If the passphrase does not open the file.
+        """
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.connection = sqlcipher3.connect(str(path))
+        self.connection.execute(f"PRAGMA key = {quote_key(key)}")
+        try:
+            for statement in SCHEMA:
+                self.connection.execute(statement)
+            self.connection.commit()
+        # With a wrong passphrase sqlcipher3 (0.6.0, SQLCipher 4.12.0) fails
+        # the first page check with MemoryError, not DatabaseError; seen in
+        # CITE-174, so both mean "did not open".
+        except (sqlcipher3.DatabaseError, MemoryError) as error:
+            self.connection.close()
+            raise IdentityStoreError(
+                "the identity store did not open: wrong passphrase or not "
+                "an identity store"
+            ) from error
+
+    @classmethod
+    def open_default(cls) -> "IdentityStore":
+        """Open the store at the configured path with the configured key.
+
+        Raises:
+            config.ConfigError: If the passphrase is missing or too short.
+            IdentityStoreError: If it does not open the file.
+        """
+        return cls(config.IDENTITY_DB_PATH, config.identity_db_key())
+
+    def close(self) -> None:
+        """Close the database."""
+        self.connection.close()
+
+    def __enter__(self) -> "IdentityStore":
+        """Use the store in a with block."""
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        """Close the store at the end of the with block."""
+        self.close()
+
+    def new_pseudonym(self) -> str:
+        """Draw a random pseudonym that no record has yet."""
+        for _ in range(PSEUDONYM_ATTEMPTS):
+            candidate = (
+                PSEUDONYM_PREFIX + secrets.token_hex(PSEUDONYM_BYTES).upper()
+            )
+            taken = self.connection.execute(
+                "SELECT 1 FROM identity WHERE pseudonym = ?", (candidate,)
+            ).fetchone()
+            if not taken:
+                return candidate
+        raise IdentityStoreError("no free pseudonym after several draws")
+
+    def add(self, record: IdentityRecord) -> str:
+        """Store an identity record and return its new pseudonym."""
+        pseudonym = self.new_pseudonym()
+        self.connection.execute(
+            "INSERT INTO identity VALUES (?, ?, ?, ?, ?)",
+            (
+                pseudonym,
+                record.name,
+                json.dumps(record.emails),
+                json.dumps(record.phones),
+                json.dumps(record.links),
+            ),
+        )
+        self.connection.commit()
+        return pseudonym
+
+    def reveal(self, pseudonym: str, grant: RevealGrant) -> IdentityRecord:
+        """Return the identity behind a pseudonym and record the opening.
+
+        Args:
+            pseudonym: The pseudonym of the candidate.
+            grant: Who approved the opening and why.
+
+        Raises:
+            IdentityStoreError: If no record has this pseudonym; nothing
+                is written to the audit table then.
+        """
+        row = self.connection.execute(
+            "SELECT name, emails, phones, links FROM identity "
+            "WHERE pseudonym = ?",
+            (pseudonym,),
+        ).fetchone()
+        if row is None:
+            raise IdentityStoreError("no record has this pseudonym")
+        self.connection.execute(
+            "INSERT INTO audit VALUES (?, ?, ?, ?)",
+            (time.time(), pseudonym, grant.approved_by, grant.reason),
+        )
+        self.connection.commit()
+        name, emails, phones, links = row
+        return IdentityRecord(
+            name=name,
+            emails=tuple(json.loads(emails)),
+            phones=tuple(json.loads(phones)),
+            links=tuple(json.loads(links)),
+        )
+
+    def audit_log(self) -> list[tuple[float, str, str, str]]:
+        """List every opening: time, pseudonym, approver and reason."""
+        rows = self.connection.execute(
+            "SELECT at, pseudonym, approved_by, reason FROM audit ORDER BY at"
+        )
+        return [tuple(row) for row in rows]
+
+    def count(self) -> int:
+        """Count the stored identities."""
+        return self.connection.execute(
+            "SELECT COUNT(*) FROM identity"
+        ).fetchone()[0]

@@ -10,6 +10,7 @@ a test checks that nothing under src/ mentions them.
 """
 
 import os
+from pathlib import Path
 
 # --- Data mode ----------------------------------------------------------
 
@@ -37,6 +38,17 @@ LLM_CONTEXT_LENGTH = 8192
 LLM_MODEL_DIGEST = (
     "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
 )
+
+# --- Identity store ----------------------------------------------------
+
+# The encrypted identity database. data/ is git-ignored.
+IDENTITY_DB_PATH = Path(__file__).parent / "data" / "identity.db"
+# The passphrase of that database lives in .env under this name and
+# nowhere else. Without it the store does not open and nothing is created
+# unencrypted. A lost passphrase cannot be recovered.
+IDENTITY_KEY_VARIABLE = "IDENTITY_DB_KEY"
+# A short passphrase is easy to guess; the store insists on this length.
+IDENTITY_KEY_MIN_LENGTH = 32
 
 # --- Cloud stop ---------------------------------------------------------
 
@@ -75,6 +87,27 @@ def data_mode() -> str:
             f"DATA_MODE must be one of {', '.join(DATA_MODES)}, not {mode!r}"
         )
     return mode
+
+
+def identity_db_key() -> str:
+    """Return the passphrase of the identity database.
+
+    Raises:
+        ConfigError: If it is not set or shorter than the minimum. The
+            message names the variable and never prints its value.
+    """
+    key = os.environ.get(IDENTITY_KEY_VARIABLE, "").strip()
+    if not key:
+        raise ConfigError(
+            f"{IDENTITY_KEY_VARIABLE} is not set; the identity store stays "
+            "closed (see .env.example)"
+        )
+    if len(key) < IDENTITY_KEY_MIN_LENGTH:
+        raise ConfigError(
+            f"{IDENTITY_KEY_VARIABLE} must have at least "
+            f"{IDENTITY_KEY_MIN_LENGTH} characters"
+        )
+    return key
 
 
 def cloud_paused() -> bool:
