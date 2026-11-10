@@ -25,3 +25,12 @@ def test_context_length_matches_config() -> None:
 def test_only_one_model_is_kept_in_memory() -> None:
     found = re.search(r"OLLAMA_MAX_LOADED_MODELS:\s*(\d+)", compose_text())
     assert found and int(found.group(1)) == 1
+
+
+def test_every_service_restarts_unless_stopped() -> None:
+    assert compose_text().count("restart: unless-stopped") == 3
+
+
+def test_services_with_a_slow_start_have_a_healthcheck() -> None:
+    # Ollama and Phoenix both take a while after their ports open.
+    assert compose_text().count("healthcheck:") >= 2

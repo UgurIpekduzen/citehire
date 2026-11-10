@@ -6,6 +6,9 @@ services:
   ollama:
     # Pinned so a fresh clone runs the same server as the one measured.
     image: ollama/ollama:0.24.0
+    # A restart of the WSL machine stops containers without this policy and
+    # nothing brings them back; `task down` still stops them for good.
+    restart: unless-stopped
     ports:
       - "127.0.0.1:11434:11434"
     volumes:
@@ -36,6 +39,7 @@ services:
 
   phoenix:
     image: arizephoenix/phoenix:version-16.2.0
+    restart: unless-stopped
     ports:
       # 6006 is the web UI, 4317 receives OpenTelemetry traces over gRPC.
       - "127.0.0.1:6006:6006"
@@ -44,10 +48,24 @@ services:
       - phoenix:/mnt/data
     environment:
       PHOENIX_WORKING_DIR: /mnt/data
+    healthcheck:
+      # Without a check `task up` returned while the ports were open but
+      # the server still starting, and the first traces were refused. The
+      # image has no shell and no curl, only python3.
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:6006/healthz', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
 
   maildev:
     # Catches the invitation emails so nothing is ever sent for real.
     image: maildev/maildev:2.2.1
+    restart: unless-stopped
     ports:
       - "127.0.0.1:1080:1080"
       - "127.0.0.1:1025:1025"
