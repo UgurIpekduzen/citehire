@@ -49,6 +49,11 @@ tasks:
     cmds:
       - uv run python -m eval.run_probes {{.CLI_ARGS}}
 
+  eval-ranking:
+    desc: Score the ranking weights on the dev side (needs `task up`; the model judges each CV once)
+    cmds:
+      - uv run python -m eval.run_ranking {{.CLI_ARGS}}
+
   download-data:
     desc: Download the two public Kaggle resume datasets into data/raw
     cmds:

@@ -39,3 +39,9 @@ def test_equivalent_names_are_not_matched_which_is_the_baseline_limit() -> (
     cvs = ["Designed Postgres schemas.", "Designed posters."]
     scores = bm25.score("PostgreSQL experience", cvs)
     assert scores == [0.0, 0.0]
+
+
+def test_a_posting_without_usable_words_gives_all_zeros() -> None:
+    # bm25s fails on an empty query; the ranking must not.
+    assert bm25.score("a", CVS) == [0.0, 0.0, 0.0]
+    assert bm25.score("", CVS) == [0.0, 0.0, 0.0]

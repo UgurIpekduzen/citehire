@@ -47,11 +47,16 @@ def score(posting: str, cvs: list[str]) -> list[float]:
     Returns:
         One score per CV in the given order; higher means more words of
         the posting, weighted by how rare they are in the pool. A CV
-        that shares no word with the posting scores 0.
+        that shares no word with the posting scores 0, and so does every
+        CV when the posting has no usable word.
     """
     if not cvs:
         return []
     retriever = bm25s.BM25()
     retriever.index(tokens(cvs), show_progress=False)
     query = tokens([posting])[0]
+    if not query:
+        # bm25s raises IndexError on an empty query (a posting that holds
+        # only stop words or one-letter words); no words, no similarity.
+        return [0.0] * len(cvs)
     return [float(value) for value in retriever.get_scores(query)]

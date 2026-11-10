@@ -1,0 +1,154 @@
+"""Combine the judgements of a pool into scores and a ranked list.
+
+The ranking is computed in code, not by the model (planning document,
+Ek A, "Skorlama (a)"): the same judgements always give the same order,
+and every point of a score can be traced to a requirement and a quote.
+
+A candidate's score has two parts:
+
+- coverage: for each requirement, its weight (required or preferred)
+  times the credit of the status (met, partial, not_met, unknown),
+  divided by the total weight, so it runs from 0 to 1;
+- similarity: the BM25 score of the CV against the posting, divided by
+  the highest in the pool, so it also runs from 0 to 1. BM25 only sees
+  shared words; it is a small second voice, not the main one.
+
+score = (1 - similarity weight) * coverage + similarity weight * similarity.
+
+The weights are data (`Weights`), chosen on the dev side of the golden set
+(see eval/run_ranking.py and CITE-178); DEFAULT_WEIGHTS holds the chosen
+ones and the measurement behind them. Ties are broken by the order the
+candidates were given, so a caller that wants no bias passes them in a
+neutral order.
+
+The candidates hold a pseudonym and identity-free content only.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from src.knowledge import bm25, requirement_match
+from src.knowledge.job_posting import Requirement
+
+Judge = Callable[[list[Requirement], str], requirement_match.CvResult]
+
+
+@dataclass(frozen=True)
+class Weights:
+    """How much each requirement and each status counts."""
+
+    required: float = 2.0
+    preferred: float = 1.0
+    met: float = 1.0
+    partial: float = 0.5
+    not_met: float = 0.0
+    unknown: float = 0.0
+    # Share of the score that comes from BM25 similarity (0 to 1).
+    similarity: float = 0.0
+
+    def importance(self, requirement: Requirement) -> float:
+        """Return the weight of one requirement."""
+        return (
+            self.required
+            if requirement.importance == "required"
+            else self.preferred
+        )
+
+    def credit(self, status: str) -> float:
+        """Return the credit of one status."""
+        return getattr(self, status)
+
+
+# The weights chosen on the dev side of the golden set (CITE-178, 2026-11-11,
+# eval/run_ranking.py; 5 postings, 34 CVs). A partial credit of 0.25 and of
+# 0.5 gave the same nDCG@5 (0.974); mixing in BM25 similarity made it worse
+# (0.954 at a share of 0.25, 0.932 at 0.5; BM25 alone 0.866). So the plain
+# weights stay and the similarity share is 0. The BM25 number is still
+# computed for every candidate, to be shown, but it does not move the rank.
+DEFAULT_WEIGHTS = Weights()
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """A candidate as the ranking sees it: a pseudonym and clean content."""
+
+    pseudonym: str
+    content: str
+
+
+@dataclass(frozen=True)
+class Ranked:
+    """A candidate with the score and the reasons behind it."""
+
+    pseudonym: str
+    score: float
+    coverage: float
+    similarity: float
+    judgements: tuple[requirement_match.Judgement, ...]
+
+
+def coverage(
+    requirements: list[Requirement],
+    judgements: tuple[requirement_match.Judgement, ...],
+    weights: Weights,
+) -> float:
+    """Compute the weighted share of requirements a CV meets (0 to 1)."""
+    total = sum(weights.importance(r) for r in requirements)
+    if not total:
+        return 0.0
+    earned = sum(
+        weights.importance(r) * weights.credit(j.status)
+        for r, j in zip(requirements, judgements, strict=True)
+    )
+    return earned / total
+
+
+def similarities(posting: str, contents: list[str]) -> list[float]:
+    """Scale the BM25 scores of a pool so that the best one is 1."""
+    scores = bm25.score(posting, contents)
+    best = max(scores, default=0.0)
+    return [s / best if best else 0.0 for s in scores]
+
+
+def combine(cover: float, similar: float, weights: Weights) -> float:
+    """Mix coverage and similarity into one score."""
+    return (1 - weights.similarity) * cover + weights.similarity * similar
+
+
+def rank_pool(
+    posting: str,
+    requirements: list[Requirement],
+    candidates: list[Candidate],
+    judge: Judge = requirement_match.judge_each,
+    weights: Weights | None = None,
+) -> list[Ranked]:
+    """Rank a pool of candidates for a posting, best first.
+
+    Args:
+        posting: The posting text (for the similarity part).
+        requirements: The requirements extracted from the posting.
+        candidates: The pool, as pseudonym and clean content.
+        judge: Judges the requirements against one CV; replaced in tests.
+        weights: The scoring weights; DEFAULT_WEIGHTS when None.
+
+    Returns:
+        The candidates sorted by score, highest first; equal scores keep
+        the given order. Each entry carries its judgements, so the quote
+        behind every point is at hand.
+    """
+    weights = weights or DEFAULT_WEIGHTS
+    similar = similarities(posting, [c.content for c in candidates])
+    ranked = []
+    for candidate, sim in zip(candidates, similar, strict=True):
+        result = judge(requirements, candidate.content)
+        cover = coverage(requirements, result.judgements, weights)
+        ranked.append(
+            Ranked(
+                candidate.pseudonym,
+                combine(cover, sim, weights),
+                cover,
+                sim,
+                result.judgements,
+            )
+        )
+    return sorted(ranked, key=lambda r: -r.score)
