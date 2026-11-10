@@ -47,6 +47,18 @@ tasks:
     cmds:
       - uv run python -m src.preflight
 
+  audit:
+    desc: Check the locked dependencies for known vulnerabilities (needs network; not part of check)
+    cmds:
+      # The lock file is exported to pinned requirements so pip-audit audits
+      # exactly what `uv sync` installs, dev tools included, and does not
+      # resolve anything itself (--no-deps, --disable-pip).
+      - |
+        requirements=$(mktemp)
+        trap 'rm -f "$requirements"' EXIT
+        uv export --frozen --no-hashes --no-emit-project -o "$requirements" >/dev/null
+        uv run pip-audit -r "$requirements" --no-deps --disable-pip
+
   quality:
     internal: true
     cmds:
