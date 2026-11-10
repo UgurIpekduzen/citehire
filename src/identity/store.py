@@ -20,6 +20,7 @@ no passphrase, or a wrong one, the store does not open.
 
 import json
 import secrets
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -83,7 +84,12 @@ class IdentityStore:
             IdentityStoreError: If the passphrase does not open the file.
         """
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.connection = sqlcipher3.connect(str(path))
+        # The API runs its handlers on worker threads, so the connection
+        # is shared between threads and every use of it takes the lock.
+        self.lock = threading.RLock()
+        self.connection = sqlcipher3.connect(
+            str(path), check_same_thread=False
+        )
         self.connection.execute(f"PRAGMA key = {quote_key(key)}")
         try:
             for statement in SCHEMA:
@@ -136,19 +142,20 @@ class IdentityStore:
 
     def add(self, record: IdentityRecord) -> str:
         """Store an identity record and return its new pseudonym."""
-        pseudonym = self.new_pseudonym()
-        self.connection.execute(
-            "INSERT INTO identity VALUES (?, ?, ?, ?, ?)",
-            (
-                pseudonym,
-                record.name,
-                json.dumps(record.emails),
-                json.dumps(record.phones),
-                json.dumps(record.links),
-            ),
-        )
-        self.connection.commit()
-        return pseudonym
+        with self.lock:
+            pseudonym = self.new_pseudonym()
+            self.connection.execute(
+                "INSERT INTO identity VALUES (?, ?, ?, ?, ?)",
+                (
+                    pseudonym,
+                    record.name,
+                    json.dumps(record.emails),
+                    json.dumps(record.phones),
+                    json.dumps(record.links),
+                ),
+            )
+            self.connection.commit()
+            return pseudonym
 
     def reveal(self, pseudonym: str, grant: RevealGrant) -> IdentityRecord:
         """Return the identity behind a pseudonym and record the opening.
@@ -161,18 +168,19 @@ class IdentityStore:
             IdentityStoreError: If no record has this pseudonym; nothing
                 is written to the audit table then.
         """
-        row = self.connection.execute(
-            "SELECT name, emails, phones, links FROM identity "
-            "WHERE pseudonym = ?",
-            (pseudonym,),
-        ).fetchone()
-        if row is None:
-            raise IdentityStoreError("no record has this pseudonym")
-        self.connection.execute(
-            "INSERT INTO audit VALUES (?, ?, ?, ?)",
-            (time.time(), pseudonym, grant.approved_by, grant.reason),
-        )
-        self.connection.commit()
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT name, emails, phones, links FROM identity "
+                "WHERE pseudonym = ?",
+                (pseudonym,),
+            ).fetchone()
+            if row is None:
+                raise IdentityStoreError("no record has this pseudonym")
+            self.connection.execute(
+                "INSERT INTO audit VALUES (?, ?, ?, ?)",
+                (time.time(), pseudonym, grant.approved_by, grant.reason),
+            )
+            self.connection.commit()
         name, emails, phones, links = row
         return IdentityRecord(
             name=name,
@@ -190,6 +198,7 @@ class IdentityStore:
 
     def count(self) -> int:
         """Count the stored identities."""
-        return self.connection.execute(
-            "SELECT COUNT(*) FROM identity"
-        ).fetchone()[0]
+        with self.lock:
+            return self.connection.execute(
+                "SELECT COUNT(*) FROM identity"
+            ).fetchone()[0]

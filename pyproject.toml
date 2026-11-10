@@ -7,7 +7,9 @@ requires-python = ">=3.12"
 dependencies = [
     "bm25s>=0.3.16",
     "faker>=40.52.0",
+    "fastapi>=0.162.4",
     "fastmcp>=4.1.7",
+    "httpx>=0.28.1",
     "kagglehub>=1.0.3",
     "langgraph>=1.2.20",
     "opentelemetry-exporter-otlp-proto-grpc>=1.45.2",
@@ -15,6 +17,7 @@ dependencies = [
     "pydantic>=2.14.3",
     "pystemmer>=3.1.0",
     "sqlcipher3-binary>=0.6.0",
+    "uvicorn>=0.54.0",
 ]
 
 [dependency-groups]

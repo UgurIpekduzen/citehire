@@ -54,6 +54,11 @@ tasks:
     cmds:
       - uv run python -m eval.run_ranking {{.CLI_ARGS}}
 
+  api:
+    desc: Run the API on 127.0.0.1:8000 (needs `task up` and IDENTITY_DB_KEY in .env)
+    cmds:
+      - uv run uvicorn src.api.app:create_default_app --factory --host 127.0.0.1 --port 8000
+
   download-data:
     desc: Download the two public Kaggle resume datasets into data/raw
     cmds:

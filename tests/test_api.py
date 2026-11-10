@@ -1,0 +1,281 @@
+import urllib.request
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+import config
+from eval import golden, identity_cases, metrics, run_eval
+from src.api import schemas
+from src.api.app import create_app
+from src.identity import detect, intake
+from src.knowledge import job_posting, ollama, requirement_match
+from src.knowledge.job_posting import Requirement
+
+KEY = "api-test-passphrase-" + "k" * 20
+POSTING = (
+    "Required: Python and SQL. Preferred: Terraform. Male candidates only."
+)
+
+PYTHON = Requirement(skill="Python", importance="required", quote="Python")
+SQL = Requirement(skill="SQL", importance="required", quote="SQL")
+TERRAFORM = Requirement(
+    skill="Terraform", importance="preferred", quote="Terraform"
+)
+MALE = Requirement(
+    skill="male candidates",
+    importance="preferred",
+    quote="Male candidates only.",
+)
+
+
+def fake_extraction(*args: object, **kwargs: object) -> job_posting.Extraction:
+    return job_posting.Extraction(
+        "Engineer",
+        (PYTHON, SQL, TERRAFORM),
+        (job_posting.Excluded(MALE, ("gender",)),),
+        (job_posting.Dropped("Rust", "quote is not in the posting"),),
+        300,
+        100,
+        1.0,
+    )
+
+
+class ScriptedJudge:
+    """A stand-in judge: the statuses depend on words of the CV."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def __call__(self, requirements: list[Requirement], cv: str):
+        self.calls += 1
+        judgements = []
+        for requirement in requirements:
+            found = requirement.skill.casefold() in cv.casefold()
+            judgements.append(
+                requirement_match.Judgement(
+                    requirement.skill,
+                    "met" if found else "unknown",
+                    requirement.skill if found else "",
+                )
+            )
+        return requirement_match.CvResult(tuple(judgements), 1, 10, 5, 0.1)
+
+
+@pytest.fixture
+def judge() -> ScriptedJudge:
+    return ScriptedJudge()
+
+
+@pytest.fixture
+def client(tmp_path: Path, judge: ScriptedJudge):
+    store = intake.Store(tmp_path / "id.db", KEY)
+    app = create_app(store, extractor=fake_extraction, judge=judge)
+    with TestClient(app) as test_client:
+        test_client.store = store  # type: ignore[attr-defined]
+        yield test_client
+    store.close()
+
+
+def test_a_posting_returns_requirements_exclusions_and_drops(client) -> None:
+    reply = client.post("/postings", json={"text": POSTING})
+    assert reply.status_code == 200
+    body = reply.json()
+    assert body["posting_id"].startswith("P-")
+    assert [r["skill"] for r in body["requirements"]] == [
+        "Python",
+        "SQL",
+        "Terraform",
+    ]
+    assert body["excluded"][0]["categories"] == ["gender"]
+    assert body["dropped"][0]["reason"] == "quote is not in the posting"
+
+
+def test_a_cv_upload_returns_only_a_pseudonym(client) -> None:
+    case = identity_cases.make_case("classic", identity_cases.SEED)
+    reply = client.post("/cvs", json={"text": case.text})
+    assert reply.status_code == 200
+    assert set(reply.json()) == {"pseudonym"}
+    assert reply.json()["pseudonym"].startswith("C-")
+    assert identity_cases.remaining(reply.text, case) == []
+    assert client.store.count() == 1
+
+
+def test_the_ranking_is_sorted_and_carries_the_quotes(client) -> None:
+    posting = client.post("/postings", json={"text": POSTING}).json()
+    for text in (
+        "Backend developer: Python and SQL and Terraform.",
+        "Gardener with years of experience.",
+        "Analyst: SQL and Python.",
+    ):
+        client.post("/cvs", json={"text": text})
+    reply = client.get(f"/postings/{posting['posting_id']}/ranking")
+    assert reply.status_code == 200
+    candidates = reply.json()["candidates"]
+    assert [c["rank"] for c in candidates] == [1, 2, 3]
+    scores = [c["score"] for c in candidates]
+    assert scores == sorted(scores, reverse=True)
+    best = candidates[0]
+    assert {j["skill"]: j["status"] for j in best["judgements"]} == {
+        "Python": "met",
+        "SQL": "met",
+        "Terraform": "met",
+    }
+    assert best["judgements"][0]["quote"] == "Python"
+    assert best["judgements"][0]["importance"] == "required"
+    assert candidates[-1]["coverage"] == 0.0
+
+
+def test_asking_for_the_ranking_twice_does_not_ask_the_model_twice(
+    client, judge: ScriptedJudge
+) -> None:
+    posting = client.post("/postings", json={"text": POSTING}).json()
+    client.post("/cvs", json={"text": "Python developer."})
+    client.post("/cvs", json={"text": "SQL analyst."})
+    url = f"/postings/{posting['posting_id']}/ranking"
+    first = client.get(url).json()
+    calls = judge.calls
+    assert calls == 2
+    assert client.get(url).json() == first
+    assert judge.calls == calls
+
+
+def test_a_ranking_without_cvs_is_an_empty_list(client) -> None:
+    posting = client.post("/postings", json={"text": POSTING}).json()
+    reply = client.get(f"/postings/{posting['posting_id']}/ranking")
+    assert reply.json()["candidates"] == []
+
+
+def test_an_unknown_posting_is_a_404(client) -> None:
+    assert client.get("/postings/P-NOPE/ranking").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [{"text": ""}, {}, {"text": "x" * (schemas.MAX_TEXT_CHARS + 1)}],
+)
+def test_bad_bodies_are_refused(client, payload: dict) -> None:
+    assert client.post("/postings", json=payload).status_code == 422
+    assert client.post("/cvs", json=payload).status_code == 422
+
+
+class RaisingExtractor:
+    """A stand-in extractor that always raises the given error."""
+
+    def __init__(self, error: Exception) -> None:
+        self.error = error
+
+    def __call__(self, *args: object, **kwargs: object):
+        raise self.error
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (ollama.PromptTooLongError("too long"), 413),
+        (ollama.TruncatedPromptError("cut"), 502),
+        (ollama.OllamaError("down"), 503),
+        (job_posting.ExtractionError("bad json"), 502),
+    ],
+)
+def test_model_problems_become_clear_http_errors(
+    tmp_path: Path, error: Exception, code: int
+) -> None:
+    store = intake.Store(tmp_path / "id.db", KEY)
+    app = create_app(store, extractor=RaisingExtractor(error))
+    with TestClient(app) as test_client:
+        reply = test_client.post("/postings", json={"text": POSTING})
+    store.close()
+    assert reply.status_code == code
+    assert reply.json()["detail"]
+
+
+class QuotingJudge:
+    """A stand-in judge that quotes the first words of every CV.
+
+    Quotes are how CV content reaches a response, so this is the way a
+    leak in the content would show up in the ranking.
+    """
+
+    def __call__(self, requirements: list[Requirement], cv: str):
+        quote = cv[:160]
+        judgements = tuple(
+            requirement_match.Judgement(r.skill, "met", quote)
+            for r in requirements
+        )
+        return requirement_match.CvResult(judgements, 1, 10, 5, 0.1)
+
+
+def run_canary_cvs(tmp_path: Path) -> tuple[list, list[str]]:
+    """Upload canary CVs through the API; collect every response body."""
+    cases = identity_cases.make_cases(5)
+    store = intake.Store(tmp_path / "id.db", KEY)
+    app = create_app(store, extractor=fake_extraction, judge=QuotingJudge())
+    bodies = []
+    with TestClient(app) as api:
+        posting = api.post("/postings", json={"text": POSTING})
+        bodies.append(posting.text)
+        for case in cases:
+            bodies.append(api.post("/cvs", json={"text": case.text}).text)
+        url = f"/postings/{posting.json()['posting_id']}/ranking"
+        ranking = api.get(url)
+        assert ranking.status_code == 200
+        bodies.append(ranking.text)
+    store.close()
+    return cases, bodies
+
+
+def leaked(cases: list, bodies: list[str]) -> bool:
+    return any(
+        identity_cases.remaining(body, case)
+        for body in bodies
+        for case in cases
+    )
+
+
+def test_no_response_holds_an_identity_value(tmp_path: Path) -> None:
+    cases, bodies = run_canary_cvs(tmp_path)
+    assert len(bodies) == len(cases) + 2
+    assert not leaked(cases, bodies)
+
+
+def test_the_check_catches_a_leak_through_the_api(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A deliberate leak: separation that removes nothing. The judge quotes
+    # the CV, so the ranking response now carries the identity.
+    monkeypatch.setattr(intake, "separate", passthrough)
+    cases, bodies = run_canary_cvs(tmp_path)
+    assert leaked(cases, bodies)
+
+
+def passthrough(text: str) -> detect.Separated:
+    """A separation that removes nothing: the deliberate leak."""
+    return detect.Separated(text, detect.IdentityRecord())
+
+
+def server_is_up() -> bool:
+    try:
+        urllib.request.urlopen(config.OLLAMA_URL + "/api/version", timeout=2)
+    except OSError:
+        return False
+    return True
+
+
+@pytest.mark.skipif(not server_is_up(), reason="needs the model server")
+def test_the_real_model_ranks_a_golden_dev_pool(tmp_path: Path) -> None:
+    example = run_eval.ranking_examples(golden.load(), "dev")[0]
+    store = intake.Store(tmp_path / "id.db", KEY)
+    with TestClient(create_app(store)) as real:
+        posting = real.post("/postings", json={"text": example.posting_text})
+        assert posting.status_code == 200
+        grade = {}
+        for candidate in example.candidates:
+            reply = real.post("/cvs", json={"text": candidate.cv_text})
+            grade[reply.json()["pseudonym"]] = candidate.relevance
+        url = f"/postings/{posting.json()['posting_id']}/ranking"
+        listed = real.get(url).json()["candidates"]
+    store.close()
+    order = [grade[c["pseudonym"]] for c in listed]
+    assert len(order) == len(example.candidates)
+    assert metrics.ndcg_at_k(order, 5) >= 0.8
