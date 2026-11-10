@@ -29,3 +29,10 @@ def test_audit_runs_the_task_and_check_does_not() -> None:
     ]
     # `task audit` needs the network, so no check task may call it.
     assert "- task: audit" not in quality_and_check
+
+
+def test_audit_also_runs_on_the_working_branch_when_the_lock_changes() -> None:
+    # schedule and workflow_dispatch only work from the default branch, so
+    # a push trigger covers the time before the file reaches main.
+    text = workflow_text()
+    assert "push:" in text and "uv.lock" in text

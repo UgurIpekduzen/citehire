@@ -4,6 +4,15 @@
 name: audit
 
 on:
+  # GitHub runs `schedule` and `workflow_dispatch` only for workflow files on
+  # the default branch. This push trigger lets the audit run on the working
+  # branch until the file reaches main; it fires only when the lock file or
+  # this workflow changes.
+  push:
+    branches: [redesign]
+    paths:
+      - uv.lock
+      - .github/workflows/audit.yml
   schedule:
     # Mondays 06:00 UTC; the day is arbitrary, the weekly rhythm is the point.
     - cron: "0 6 * * 1"
