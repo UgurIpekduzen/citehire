@@ -20,6 +20,24 @@ DATA_MODES = ("demo", "real")
 # mode stops the program instead of falling back to either one.
 DEFAULT_DATA_MODE = "real"
 
+# --- Local model --------------------------------------------------------
+
+OLLAMA_URL = "http://localhost:11434"
+
+# The Ollama version and the context window are set in docker-compose.yaml;
+# these copies are what the start-up check compares the running server
+# with, and a test keeps both places equal.
+OLLAMA_VERSION = "0.24.0"
+LLM_MODEL = "qwen3:8b"
+# Ollama cuts input that does not fit the window without any warning and
+# the structured output then breaks, so the window is fixed and verified.
+LLM_CONTEXT_LENGTH = 8192
+# The build of the model the project was tested with: the digest Ollama
+# reports for it. A model pulled again under the same tag can differ.
+LLM_MODEL_DIGEST = (
+    "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+)
+
 # --- Cloud stop ---------------------------------------------------------
 
 # Set to 1 to stop every cloud call at once, in any mode. It is the kill

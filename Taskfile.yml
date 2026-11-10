@@ -34,8 +34,28 @@ tasks:
     cmds:
       - uv run python data/download.py
 
+  pull-model:
+    desc: Download the language model into Ollama (about 5 GB; needs `task up`)
+    vars:
+      MODEL:
+        sh: uv run python -c "import config; print(config.LLM_MODEL)"
+    cmds:
+      - docker compose exec ollama ollama pull {{.MODEL}}
+
+  preflight:
+    desc: Check the model server (version, model build, context window; needs `task up`)
+    cmds:
+      - uv run python -m src.preflight
+
+  quality:
+    internal: true
+    cmds:
+      - uv run ruff format --check
+      - uv run ruff check
+      - uv run pytest -q
+
   check:
-    desc: Format check, lint, style test and unit tests; ends with the total time
+    desc: Format check, lint, style test, unit tests and the model server checks; ends with the total time
     vars:
       STARTED:
         sh: date +%s
@@ -46,6 +66,17 @@ tasks:
           elapsed=$(( $(date +%s) - {{.STARTED}} ));
           printf 'Total time: %d min %d s\n'
           $((elapsed / 60)) $((elapsed % 60))
-      - uv run ruff format --check
-      - uv run ruff check
-      - uv run pytest -q
+      - task: quality
+      - task: preflight
+
+  check:offline:
+    desc: The same as check without the model server checks (no services or GPU needed)
+    vars:
+      STARTED:
+        sh: date +%s
+    cmds:
+      - defer: >-
+          elapsed=$(( $(date +%s) - {{.STARTED}} ));
+          printf 'Total time: %d min %d s\n'
+          $((elapsed / 60)) $((elapsed % 60))
+      - task: quality
