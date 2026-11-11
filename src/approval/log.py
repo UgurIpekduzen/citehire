@@ -109,6 +109,14 @@ class ApprovalLog:
             ).fetchone()
         return Request(*row) if row else None
 
+    def all(self) -> list[Request]:
+        """List every request, oldest first."""
+        with self.store.lock:
+            rows = self.store.connection.execute(
+                f"SELECT {COLUMNS} FROM approval ORDER BY id"
+            ).fetchall()
+        return [Request(*row) for row in rows]
+
     def pending(self) -> list[Request]:
         """List the requests that wait for a decision, oldest first."""
         with self.store.lock:

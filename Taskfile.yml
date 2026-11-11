@@ -14,6 +14,11 @@ tasks:
     cmds:
       - uv run python -m src.identity.make_key {{.CLI_ARGS}}
 
+  approvals-audit:
+    desc: Check the approval records of the identity store (every carried-out request is approved, every opening is on the audit table and points to an approved request); exit 1 on a violation, reads only
+    cmds:
+      - uv run python -m src.approval.audit
+
   up:
     desc: Start the Docker Compose services (Ollama, Phoenix, MailDev)
     cmds:
