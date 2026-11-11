@@ -1,5 +1,8 @@
 # Local services for CiteHire. Everything binds to 127.0.0.1 only: nothing
-# here is meant to be reachable from the network.
+# here is meant to be reachable from the network. Phoenix stays on a
+# published port: it opens its OpenTelemetry port (gRPC) on every interface
+# whatever its host setting says, which on the host network would put it on
+# the LAN (measured in CITE-208).
 name: citehire
 
 services:
@@ -66,9 +69,15 @@ services:
     # Catches the invitation emails so nothing is ever sent for real.
     image: maildev/maildev:2.2.1
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:1080:1080"
-      - "127.0.0.1:1025:1025"
+    # On the host network, not published through Docker: WSL's mirrored
+    # networking passes the ports of programs that run in WSL to the
+    # Windows side, but not the ones docker-proxy publishes, so the web page
+    # (1080) did not open in a Windows browser (measured in CITE-208). A
+    # container on the host network binds wherever it is told, and with no
+    # address it takes every interface, so both addresses are set to the
+    # loopback; a test checks it.
+    network_mode: host
+    command: ["--ip", "127.0.0.1", "--web-ip", "127.0.0.1"]
 
 volumes:
   ollama:
