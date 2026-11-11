@@ -31,6 +31,41 @@ only 0.4 and 0.6 when three candidates are relevant).
 - Ceiling: with pools of 6 to 8 candidates even BM25 reaches 0.87-0.89 and
   random 0.56-0.68. The set can hardly show a gap between two good systems.
 
+## Ranking on the larger golden set (CITE-187)
+
+Measured on 2026-11-11 after the golden set grew from 9 to 20 ranking
+examples (pools of 12 to 14 candidates for the 11 new ones; the 9 old ones
+keep pools of 6 to 8). Same ranking weights as above (partial credit 0.5,
+BM25 share 0): they were not changed. The dev side is read freely; the
+held-out side was read with `--final` a second time, with the owner's
+approval, because the set changed (the first read, for the table above,
+covered the 4 old held-out examples only). After this read no decision
+may use the held-out result.
+
+| Ranker | dev nDCG@5 (n=13) | dev P@5 | held-out nDCG@5 (n=7) | held-out P@5 |
+|---|---|---|---|---|
+| Random | 0.546 (95% CI 0.508-0.588) | 0.554 | 0.555 (0.468-0.675) | 0.533 |
+| BM25 only | 0.757 (95% CI 0.685-0.834) | 0.754 | 0.854 (0.667-0.962) | 0.714 |
+| Requirement coverage (model judgements) | 0.980 (95% CI 0.959-0.996) | | 0.989 (0.950-1.000) | |
+
+- dev: 13 ranking postings, 140 CVs, 100 shuffles of each pool, and
+  3.10 s per CV for the judgements. Held-out: 7 postings (4 old with pools
+  of 6 to 8, 3 new with pools of 13, one of them in Turkish), 67 CVs,
+  100 shuffles, 2.86 s per CV. With fewer than 10 postings the held-out
+  spread is the smallest and largest value over postings, not an interval.
+- Larger pools separate the rankers better: on dev, random fell from
+  0.682 to 0.546 and BM25 from 0.866 to 0.757, while the model stayed at
+  0.98 (gap to BM25: 0.22, before 0.11). On held-out the gap is 0.135
+  because 4 of its 7 postings still have the small pools.
+- The weights were chosen on the older, smaller dev set, so the dev row of
+  the model is optimistic. The held-out row is the fair one. It sits close
+  to dev and the model is still near the ceiling, so a gap between two
+  good systems will show only on the hard examples; the lowest single
+  posting is 0.882 on dev and 0.950 on held-out.
+- The three new held-out examples were written by the same person who
+  built the system, before any system ran; they were never used to choose
+  a weight or a prompt.
+
 ## Requirement extraction (posting to requirements)
 
 Dev side: 9 English postings, 5 repeats (45 extractions); matching is
@@ -130,7 +165,8 @@ Reading of the deviation, with its limits:
 - The slack buys quality, not scope. Work the measurements called for and
   the plan does not hold: extraction completeness (a list that changes
   between calls and misses items), a larger golden set with bigger pools
-  and a balanced held-out part (4 of 9 ranking examples; 1 of 12 postings),
-  and a second labeler for the probes. Each is a change of scope and goes
+  and a balanced held-out part (4 of 9 ranking examples; 1 of 12 postings;
+  done in CITE-187: 20 ranking examples, 7 of them held-out), and a second
+  labeler for the probes. Each is a change of scope and goes
   through the rule of the planning document (a written requirement, an
   estimate, and a record in Ek A).
