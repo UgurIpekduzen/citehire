@@ -32,7 +32,6 @@ Run `uv run python -m eval.run_agent`.
 
 import argparse
 import asyncio
-import os
 import random
 import re
 import statistics
@@ -44,12 +43,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from fastmcp import Client
-from fastmcp.client import StdioTransport
 
 from eval import golden, metrics, run_eval
 from src.agents import answer as answers
 from src.agents import checked, planned, react
 from src.agents.qa import QUESTION_TASK
+from src.agents.session import server_transport
 from src.tools.workspace import Workspace
 
 ROOT = Path(__file__).parent.parent
@@ -130,17 +129,6 @@ def score(
     """Return nDCG@5 and P@5 of an order of pseudonyms."""
     gains = [grades[p] for p in order]
     return metrics.ndcg_at_k(gains, TOP), metrics.precision_at_k(gains, TOP)
-
-
-def server_transport(path: Path) -> StdioTransport:
-    """Describe how to start the MCP server for a workspace file."""
-    return StdioTransport(
-        command=sys.executable,
-        args=["-m", "src.mcp_server", "--workspace", str(path)],
-        cwd=str(ROOT),
-        env={**os.environ, "PYTHONPATH": str(ROOT)},
-        keep_alive=False,
-    )
 
 
 async def run_example(

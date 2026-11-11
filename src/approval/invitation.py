@@ -72,6 +72,10 @@ class InvitationError(Exception):
     """The invitation cannot be made or sent."""
 
 
+class NoAddressError(InvitationError):
+    """The candidate has no usable e-mail address."""
+
+
 def escape(text: str) -> str:
     """Escape a text value of a calendar property (RFC 5545, 3.3.11)."""
     return (
@@ -170,7 +174,7 @@ def build_message(
         (e for e in record.emails if EMAIL_PATTERN.fullmatch(e)), None
     )
     if address is None:
-        raise InvitationError("the candidate has no usable e-mail address")
+        raise NoAddressError("the candidate has no usable e-mail address")
     start = datetime.fromisoformat(request.starts_at)
     first = (record.name or "").split()
     message = EmailMessage()

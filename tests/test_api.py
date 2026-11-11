@@ -13,6 +13,7 @@ from src.knowledge import job_posting, ollama, requirement_match
 from src.knowledge.job_posting import Requirement
 
 KEY = "api-test-passphrase-" + "k" * 20
+LOOPBACK = "http://127.0.0.1"
 POSTING = (
     "Required: Python and SQL. Preferred: Terraform. Male candidates only."
 )
@@ -71,7 +72,7 @@ def judge() -> ScriptedJudge:
 def client(tmp_path: Path, judge: ScriptedJudge):
     store = intake.Store(tmp_path / "id.db", KEY)
     app = create_app(store, extractor=fake_extraction, judge=judge)
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url=LOOPBACK) as test_client:
         test_client.store = store  # type: ignore[attr-defined]
         yield test_client
     store.close()
@@ -183,7 +184,7 @@ def test_model_problems_become_clear_http_errors(
 ) -> None:
     store = intake.Store(tmp_path / "id.db", KEY)
     app = create_app(store, extractor=RaisingExtractor(error))
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url=LOOPBACK) as test_client:
         reply = test_client.post("/postings", json={"text": POSTING})
     store.close()
     assert reply.status_code == code
@@ -212,7 +213,7 @@ def run_canary_cvs(tmp_path: Path) -> tuple[list, list[str]]:
     store = intake.Store(tmp_path / "id.db", KEY)
     app = create_app(store, extractor=fake_extraction, judge=QuotingJudge())
     bodies = []
-    with TestClient(app) as api:
+    with TestClient(app, base_url=LOOPBACK) as api:
         posting = api.post("/postings", json={"text": POSTING})
         bodies.append(posting.text)
         for case in cases:
@@ -266,7 +267,7 @@ def server_is_up() -> bool:
 def test_the_real_model_ranks_a_golden_dev_pool(tmp_path: Path) -> None:
     example = run_eval.ranking_examples(golden.load(), "dev")[0]
     store = intake.Store(tmp_path / "id.db", KEY)
-    with TestClient(create_app(store)) as real:
+    with TestClient(create_app(store), base_url=LOOPBACK) as real:
         posting = real.post("/postings", json={"text": example.posting_text})
         assert posting.status_code == 200
         grade = {}

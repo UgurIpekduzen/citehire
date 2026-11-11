@@ -348,12 +348,11 @@ def test_the_agent_side_check_catches_an_import(tmp_path: Path) -> None:
     }
 
 
-def test_the_api_does_not_import_the_approval_service_yet() -> None:
-    # The API reaches the approval service only in CITE-197, with the
-    # approver authenticated; until then nothing outside src/approval
-    # may import it.
+def test_only_the_api_and_approval_import_the_approval_service() -> None:
+    # The approval service is reached from the API (CITE-197), with the
+    # approver's token checked there, and from nowhere else.
     for path in (ROOT / "src").rglob("*.py"):
         relative = path.relative_to(ROOT / "src")
-        if relative.parts[0] == "approval":
+        if relative.parts[0] in ("approval", "api"):
             continue
         assert not any(m.startswith("src.approval") for m in imported(path))

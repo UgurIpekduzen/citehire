@@ -183,3 +183,40 @@ def test_no_leftover_temporary_file_stays(tmp_path: Path) -> None:
     path.write_text("A=1\n")
     make_key.ensure_key(path)
     assert [p.name for p in tmp_path.iterdir()] == [".env"]
+
+
+def test_the_api_token_is_made_the_same_way_in_its_own_variable(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / ".env"
+    path.write_text(f"{NAME}={'k' * 40}\n")
+    assert make_key.main(["--env", str(path), "--name", "API_TOKEN"]) == 0
+    lines = path.read_text().splitlines()
+    assert lines[0] == f"{NAME}={'k' * 40}"
+    token = make_key.effective_line(lines, "API_TOKEN")[1]
+    assert len(token) == 64 and token != "k" * 40
+    out = capsys.readouterr().out
+    assert token not in out and "API_TOKEN added" in out
+    assert "lost key" not in out  # a token can be made again
+    make_key.main(["--env", str(path), "--name", "API_TOKEN"])
+    assert (
+        make_key.effective_line(path.read_text().splitlines(), "API_TOKEN")[1]
+        == token
+    )
+
+
+def test_a_token_in_the_env_is_accepted_by_the_config_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / ".env"
+    make_key.ensure_key(path, "API_TOKEN", config.API_TOKEN_MIN_LENGTH)
+    token = make_key.effective_line(
+        path.read_text().splitlines(), "API_TOKEN"
+    )[1]
+    monkeypatch.setenv("API_TOKEN", token)
+    assert config.api_token() == token
+    monkeypatch.setenv("API_TOKEN", "short")
+    with pytest.raises(config.ConfigError):
+        config.api_token()
+    monkeypatch.delenv("API_TOKEN")
+    assert config.api_token() is None

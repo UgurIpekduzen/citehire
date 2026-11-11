@@ -31,10 +31,14 @@ from pathlib import Path
 import config
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+
+
 # The variable name, with an optional `export ` and spaces around "=".
-LINE = re.compile(
-    rf"^\s*(?:export\s+)?{config.IDENTITY_KEY_VARIABLE}\s*=(.*)$"
-)
+def line_pattern(name: str) -> re.Pattern[str]:
+    """Match a line of the env file that sets a variable."""
+    return re.compile(rf"^\s*(?:export\s+)?{re.escape(name)}\s*=(.*)$")
+
+
 KEY_BYTES = 32
 
 
@@ -62,11 +66,14 @@ def value_of(raw: str) -> str:
     return text.split(" #", 1)[0].strip()
 
 
-def effective_line(lines: list[str]) -> tuple[int, str] | None:
+def effective_line(
+    lines: list[str], name: str = config.IDENTITY_KEY_VARIABLE
+) -> tuple[int, str] | None:
     """Return the index and value of the line that counts, or None."""
     found = None
+    pattern = line_pattern(name)
     for index, line in enumerate(lines):
-        match = LINE.match(line)
+        match = pattern.match(line)
         if match:
             found = (index, value_of(match.group(1)))
     return found
@@ -85,29 +92,36 @@ def write_file(path: Path, text: str, mode: int) -> None:
         raise
 
 
-def ensure_key(path: Path) -> Outcome:
-    """Make sure the env file holds an identity key, creating one if not.
+def ensure_key(
+    path: Path,
+    name: str = config.IDENTITY_KEY_VARIABLE,
+    minimum: int = config.IDENTITY_KEY_MIN_LENGTH,
+) -> Outcome:
+    """Make sure the env file sets a secret variable, making one if not.
 
     Args:
         path: The env file (`.env`); created when it does not exist.
+        name: The variable: the identity key, or another secret such as
+            the API token (`task api-token`).
+        minimum: The length below which an existing value is reported.
     """
     if not path.exists():
         key = secrets.token_hex(KEY_BYTES)
-        write_file(path, f"{config.IDENTITY_KEY_VARIABLE}={key}\n", 0o600)
+        write_file(path, f"{name}={key}\n", 0o600)
         return Outcome("created", len(key))
     text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
-    found = effective_line(lines)
+    found = effective_line(lines, name)
     if found and found[1]:
         length = len(found[1])
         return Outcome(
             "kept",
             length,
-            length < config.IDENTITY_KEY_MIN_LENGTH,
+            length < minimum,
             exposed=bool(path.stat().st_mode & 0o077),
         )
     key = secrets.token_hex(KEY_BYTES)
-    entry = f"{config.IDENTITY_KEY_VARIABLE}={key}"
+    entry = f"{name}={key}"
     if found:
         lines[found[0]] = entry
         action = "filled"
@@ -120,16 +134,19 @@ def ensure_key(path: Path) -> Outcome:
     return Outcome(action, len(key), tightened=mode != before)
 
 
-def describe(outcome: Outcome, path: Path) -> str:
+def describe(
+    outcome: Outcome,
+    path: Path,
+    name: str = config.IDENTITY_KEY_VARIABLE,
+    minimum: int = config.IDENTITY_KEY_MIN_LENGTH,
+) -> str:
     """Say what happened in one line, without the key."""
-    name = config.IDENTITY_KEY_VARIABLE
     if outcome.action == "kept":
         text = f"{name} is already set (length {outcome.length}); not changed"
         if outcome.too_short:
             text += (
-                f"; it is shorter than the {config.IDENTITY_KEY_MIN_LENGTH} "
-                "characters the store needs, and replacing it would lock "
-                "the identities already stored: decide by hand"
+                f"; it is shorter than the {minimum} characters needed, and "
+                "it is never replaced here: decide by hand"
             )
         if outcome.exposed:
             text += (
@@ -138,11 +155,10 @@ def describe(outcome: Outcome, path: Path) -> str:
             )
         return text
     verb = {"created": "created", "added": "added", "filled": "filled in"}
-    text = (
-        f"{name} {verb[outcome.action]} in {path.name} "
-        f"(length {outcome.length}); keep a copy of the file, a lost key "
-        "cannot be recovered"
-    )
+    text = f"{name} {verb[outcome.action]} in {path.name} "
+    text += f"(length {outcome.length})"
+    if name == config.IDENTITY_KEY_VARIABLE:
+        text += "; keep a copy of the file, a lost key cannot be recovered"
     if outcome.tightened:
         text += (
             f"; {path.name} could be read by others and is now readable by "
@@ -155,9 +171,19 @@ def main(argv: list[str] | None = None) -> int:
     """Make the key in `.env` (or the file given) and report the length."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--env", type=Path, default=ROOT / ".env")
+    parser.add_argument(
+        "--name",
+        choices=[config.IDENTITY_KEY_VARIABLE, config.API_TOKEN_VARIABLE],
+        default=config.IDENTITY_KEY_VARIABLE,
+    )
     args = parser.parse_args(argv)
-    outcome = ensure_key(args.env)
-    print(describe(outcome, args.env))
+    minimum = (
+        config.API_TOKEN_MIN_LENGTH
+        if args.name == config.API_TOKEN_VARIABLE
+        else config.IDENTITY_KEY_MIN_LENGTH
+    )
+    outcome = ensure_key(args.env, args.name, minimum)
+    print(describe(outcome, args.env, args.name, minimum))
     return 1 if outcome.too_short else 0
 
 

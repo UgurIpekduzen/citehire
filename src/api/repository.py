@@ -1,16 +1,44 @@
 """Where the API keeps what it has seen: postings, CV content, judgements.
 
-In memory only. It holds postings, the identity-free content of CVs keyed
-by pseudonym, and the judgements already made, so that asking for a
-ranking twice does not ask the model twice. A restart empties it; keeping
-it on disk comes with the profile stores in M2. Identity is not here: it
-lives in the encrypted store, behind `src/identity`.
+On disk, in an encrypted SQLCipher file of its own (the same passphrase as
+the identity store, a different file), so a restart loses nothing and the
+judgements already paid for in model time are not asked again. Without a
+path it keeps everything in memory, for tests.
+
+What is kept is pseudonymous: posting texts, the identity-free content of
+CVs under their pseudonym, and the model's judgements with their quotes.
+Identity is not here; it lives in the identity store behind `src/identity`.
+The file is encrypted anyway, because content without a name can still
+point to a person when read together with other things.
+
+Judgements are keyed by posting and a hash of the CV content, so equal
+content is judged once and a CV that changed is judged again.
 """
 
+import hashlib
+import json
+import threading
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+import sqlcipher3
 
 from src.knowledge import job_posting, requirement_match
+from src.knowledge.job_posting import Requirement
+
+SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS posting ("
+    "id TEXT PRIMARY KEY, text TEXT, extraction TEXT)",
+    "CREATE TABLE IF NOT EXISTS cv (pseudonym TEXT PRIMARY KEY, content TEXT)",
+    "CREATE TABLE IF NOT EXISTS judgement ("
+    "posting_id TEXT, content_hash TEXT, result TEXT, "
+    "PRIMARY KEY (posting_id, content_hash))",
+)
+
+
+class RepositoryError(Exception):
+    """The repository file could not be opened."""
 
 
 @dataclass
@@ -21,24 +49,190 @@ class StoredPosting:
     extraction: job_posting.Extraction
 
 
-@dataclass
-class Repository:
-    """The in-memory state of one API instance."""
+def quote_key(key: str) -> str:
+    """Quote a passphrase for the PRAGMA key statement."""
+    return "'" + key.replace("'", "''") + "'"
 
-    postings: dict[str, StoredPosting] = field(default_factory=dict)
-    cvs: dict[str, str] = field(default_factory=dict)
-    judgements: dict[tuple[str, str], requirement_match.CvResult] = field(
-        default_factory=dict
+
+def extraction_to_json(extraction: job_posting.Extraction) -> str:
+    """Write an extraction as JSON text."""
+    data = {
+        "title": extraction.title,
+        "requirements": [r.model_dump() for r in extraction.requirements],
+        "excluded": [
+            {
+                "requirement": e.requirement.model_dump(),
+                "categories": list(e.categories),
+            }
+            for e in extraction.excluded
+        ],
+        "dropped": [asdict(d) for d in extraction.dropped],
+        "prompt_tokens": extraction.prompt_tokens,
+        "output_tokens": extraction.output_tokens,
+        "seconds": extraction.seconds,
+    }
+    return json.dumps(data, ensure_ascii=False)
+
+
+def extraction_from_json(text: str) -> job_posting.Extraction:
+    """Read an extraction back from JSON text."""
+    data = json.loads(text)
+    return job_posting.Extraction(
+        title=data["title"],
+        requirements=tuple(Requirement(**r) for r in data["requirements"]),
+        excluded=tuple(
+            job_posting.Excluded(
+                Requirement(**e["requirement"]), tuple(e["categories"])
+            )
+            for e in data["excluded"]
+        ),
+        dropped=tuple(job_posting.Dropped(**d) for d in data["dropped"]),
+        prompt_tokens=data["prompt_tokens"],
+        output_tokens=data["output_tokens"],
+        seconds=data["seconds"],
     )
+
+
+def result_to_json(result: requirement_match.CvResult) -> str:
+    """Write a CV's judgements as JSON text."""
+    return json.dumps(asdict(result), ensure_ascii=False)
+
+
+def result_from_json(text: str) -> requirement_match.CvResult:
+    """Read a CV's judgements back from JSON text."""
+    data = json.loads(text)
+    return requirement_match.CvResult(
+        judgements=tuple(
+            requirement_match.Judgement(**j) for j in data["judgements"]
+        ),
+        calls=data["calls"],
+        prompt_tokens=data["prompt_tokens"],
+        output_tokens=data["output_tokens"],
+        seconds=data["seconds"],
+    )
+
+
+def hash_of(content: str) -> str:
+    """Return the key under which a CV's judgements are kept."""
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+class Repository:
+    """The state of one API instance, on disk or in memory."""
+
+    def __init__(
+        self, path: Path | None = None, key: str | None = None
+    ) -> None:
+        """Open the file (creating it) or, with no path, keep memory only.
+
+        Raises:
+            RepositoryError: If the passphrase does not open the file.
+        """
+        self.lock = threading.RLock()
+        encrypted = path is not None and key is not None
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        self.connection = sqlcipher3.connect(
+            str(path) if path else ":memory:", check_same_thread=False
+        )
+        if encrypted:
+            self.connection.execute(f"PRAGMA key = {quote_key(key)}")
+        try:
+            for statement in SCHEMA:
+                self.connection.execute(statement)
+            self.connection.commit()
+        # A wrong passphrase fails the first page check; sqlcipher3 raises
+        # MemoryError for it as well (see src/identity/store.py).
+        except (sqlcipher3.DatabaseError, MemoryError) as error:
+            self.connection.close()
+            raise RepositoryError(
+                "the repository did not open: wrong passphrase or not a "
+                "repository file"
+            ) from error
+
+    def close(self) -> None:
+        """Close the file."""
+        self.connection.close()
 
     def add_posting(
         self, text: str, extraction: job_posting.Extraction
     ) -> str:
         """Keep a posting and return its new id."""
         posting_id = "P-" + uuid.uuid4().hex[:8].upper()
-        self.postings[posting_id] = StoredPosting(text, extraction)
+        with self.lock:
+            self.connection.execute(
+                "INSERT INTO posting VALUES (?, ?, ?)",
+                (posting_id, text, extraction_to_json(extraction)),
+            )
+            self.connection.commit()
         return posting_id
+
+    def get_posting(self, posting_id: str) -> StoredPosting | None:
+        """Return a posting with its extraction, or None."""
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT text, extraction FROM posting WHERE id = ?",
+                (posting_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return StoredPosting(row[0], extraction_from_json(row[1]))
+
+    def posting_ids(self) -> list[str]:
+        """List the posting ids in the order they were added."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT id FROM posting ORDER BY rowid"
+            ).fetchall()
+        return [row[0] for row in rows]
 
     def add_cv(self, pseudonym: str, content: str) -> None:
         """Keep the identity-free content of a CV under its pseudonym."""
-        self.cvs[pseudonym] = content
+        with self.lock:
+            self.connection.execute(
+                "INSERT OR REPLACE INTO cv VALUES (?, ?)",
+                (pseudonym, content),
+            )
+            self.connection.commit()
+
+    def get_cv(self, pseudonym: str) -> str | None:
+        """Return the content of a CV, or None."""
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT content FROM cv WHERE pseudonym = ?", (pseudonym,)
+            ).fetchone()
+        return row[0] if row else None
+
+    def cvs(self) -> dict[str, str]:
+        """Return every CV, pseudonym to content, in the order added."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT pseudonym, content FROM cv ORDER BY rowid"
+            ).fetchall()
+        return {row[0]: row[1] for row in rows}
+
+    def get_judgement(
+        self, posting_id: str, content: str
+    ) -> requirement_match.CvResult | None:
+        """Return the kept judgements of a CV for a posting, or None."""
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT result FROM judgement WHERE posting_id = ? AND "
+                "content_hash = ?",
+                (posting_id, hash_of(content)),
+            ).fetchone()
+        return result_from_json(row[0]) if row else None
+
+    def save_judgement(
+        self,
+        posting_id: str,
+        content: str,
+        result: requirement_match.CvResult,
+    ) -> None:
+        """Keep the judgements of a CV for a posting."""
+        with self.lock:
+            self.connection.execute(
+                "INSERT OR REPLACE INTO judgement VALUES (?, ?, ?)",
+                (posting_id, hash_of(content), result_to_json(result)),
+            )
+            self.connection.commit()

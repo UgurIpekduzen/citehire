@@ -58,6 +58,14 @@ class ApprovalError(Exception):
     """The request or decision is not allowed; the message says why."""
 
 
+class NotFoundError(ApprovalError):
+    """There is no such request."""
+
+
+class StateError(ApprovalError):
+    """The request is in a state that does not allow this step."""
+
+
 def clean_text(label: str, value: str, required: bool = True) -> str:
     """Return a free-text field trimmed, or raise if it is not allowed."""
     text = value.strip()
@@ -150,7 +158,7 @@ class ApprovalService:
         """
         found = self.log.get(request_id)
         if found is None:
-            raise ApprovalError(f"no request {request_id}")
+            raise NotFoundError(f"no request {request_id}")
         return found
 
     def pending(self) -> list[Request]:
@@ -175,7 +183,7 @@ class ApprovalService:
         written = clean_text("note", note, required=False)
         status = "approved" if approve else "rejected"
         if not self.log.decide(request_id, status, who, written):
-            raise ApprovalError(f"request {request_id} was already decided")
+            raise StateError(f"request {request_id} was already decided")
         return self.get(request_id)
 
     def carry_out(
@@ -203,9 +211,9 @@ class ApprovalService:
         """
         found = self.get(request_id)
         if found.status != "approved":
-            raise ApprovalError(f"request {request_id} is {found.status}")
+            raise StateError(f"request {request_id} is {found.status}")
         if not self.log.claim(request_id):
-            raise ApprovalError(f"request {request_id} was already used")
+            raise StateError(f"request {request_id} was already used")
         try:
             grant = RevealGrant(
                 approved_by=found.decided_by or "",

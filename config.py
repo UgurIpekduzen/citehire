@@ -53,6 +53,43 @@ OCR_MAX_FILE_BYTES = 10 * 1024 * 1024
 # (seconds on the GPU), and a long document is not a CV.
 OCR_MAX_PAGES = 5
 
+# --- API ------------------------------------------------------------------
+
+# What the API remembers (postings, pseudonymous CV content, judgements):
+# an encrypted file of its own beside the identity store, opened with the
+# same passphrase. data/ is git-ignored.
+WORK_DB_PATH = Path(__file__).parent / "data" / "work.db"
+# Who may call the API from a browser, and under which host name. The API
+# listens on 127.0.0.1 only; a page on another site must not be able to
+# read its answers (CORS) and a rebinding of a foreign name to 127.0.0.1 must
+# not reach it (host check). 5173 is the port of the React dev server.
+API_ALLOWED_HOSTS = ("127.0.0.1", "localhost")
+API_ALLOWED_ORIGINS = ("http://127.0.0.1:5173", "http://localhost:5173")
+# The approval endpoints (a request, a decision, a send) need this secret as
+# a bearer token. It is the one thing that separates a person at the
+# interface from any page or program that can reach 127.0.0.1.
+API_TOKEN_VARIABLE = "API_TOKEN"
+API_TOKEN_MIN_LENGTH = 32
+
+
+def api_token() -> str | None:
+    """Return the token of the approval endpoints, or None if not set.
+
+    Raises:
+        ConfigError: If it is set but shorter than the minimum. The message
+            names the variable and never prints its value.
+    """
+    token = os.environ.get(API_TOKEN_VARIABLE, "").strip()
+    if not token:
+        return None
+    if len(token) < API_TOKEN_MIN_LENGTH:
+        raise ConfigError(
+            f"{API_TOKEN_VARIABLE} must have at least "
+            f"{API_TOKEN_MIN_LENGTH} characters"
+        )
+    return token
+
+
 # --- Invitation e-mail --------------------------------------------------
 
 # Development sends to MailDev (docker-compose.yaml), which catches every

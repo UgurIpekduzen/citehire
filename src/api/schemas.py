@@ -4,6 +4,8 @@ None of the responses holds a name or a contact detail: a candidate is a
 pseudonym and what the system found in the CV text without identity.
 """
 
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 # A posting or a CV longer than this is refused at the door; the model
@@ -83,3 +85,115 @@ class RankingOut(BaseModel):
 
     posting_id: str
     candidates: list[CandidateOut]
+
+
+class PostingSummary(BaseModel):
+    """One posting in the list of postings."""
+
+    posting_id: str
+    title: str | None
+    requirements: int
+
+
+class CvSummary(BaseModel):
+    """One CV in the pool: its pseudonym and how long its content is."""
+
+    pseudonym: str
+    characters: int
+
+
+class CvContentOut(BaseModel):
+    """The identity-free content of one CV."""
+
+    pseudonym: str
+    content: str
+
+
+class CardCountsOut(BaseModel):
+    """How many requirements of a card have each status."""
+
+    met: int
+    partial: int
+    not_met: int
+    unknown: int
+
+
+class CardOut(BaseModel):
+    """The card of one candidate: score, rank and the quotes behind it."""
+
+    posting_id: str
+    title: str | None
+    pseudonym: str
+    rank: int
+    pool_size: int
+    score: float
+    counts: CardCountsOut
+    items: list[JudgementOut]
+
+
+class QuestionIn(BaseModel):
+    """A question about one candidate."""
+
+    question: str = Field(min_length=1, max_length=300)
+
+
+class AnswerOut(BaseModel):
+    """The answer to a question: yes, no, unknown or refuse, with a quote."""
+
+    pseudonym: str
+    question: str
+    answer: str
+    evidence: str
+    reason: str | None
+
+
+class AgentRunOut(BaseModel):
+    """What an agent run on a ranking task came to."""
+
+    posting_id: str
+    order: list[str]
+    strict: bool
+    tools: list[str]
+    steps: int
+    seconds: float
+    failure: str | None
+    intent: str | None
+    verdict: str | None
+
+
+class ApprovalIn(BaseModel):
+    """A request to invite one candidate."""
+
+    pseudonym: str = Field(min_length=1, max_length=40)
+    reason: str = Field(min_length=1, max_length=100)
+    starts_at: datetime
+    minutes: int = 45
+    location: str = Field(default="", max_length=200)
+    language: str = "en"
+    requested_by: str = Field(default="interface", max_length=100)
+
+
+class DecisionIn(BaseModel):
+    """A person's decision on a request."""
+
+    approve: bool
+    approver: str = Field(min_length=1, max_length=100)
+    note: str = Field(default="", max_length=400)
+
+
+class ApprovalOut(BaseModel):
+    """A request for approval and what became of it."""
+
+    id: int
+    pseudonym: str
+    action: str
+    requested_by: str
+    reason: str
+    status: str
+    decided_by: str | None
+    note: str | None
+    starts_at: str
+    minutes: int
+    location: str
+    language: str
+    sent: bool

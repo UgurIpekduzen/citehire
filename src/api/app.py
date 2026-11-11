@@ -1,37 +1,83 @@
-"""The FastAPI application: three endpoints and the state they share.
+"""The FastAPI application: what the interface needs, and the state it shares.
 
-- `POST /postings`: take a posting text, extract its requirements with
-  the local model and return them (with the requirements left out as
-  protected and the items the checks dropped), so the user can check them;
-- `POST /cvs`: take a CV text, separate its identity into the encrypted
-  store and keep the rest under a pseudonym; the answer holds the
-  pseudonym only;
-- `GET /postings/{id}/ranking`: judge every uploaded CV against the
-  requirements of the posting and return them ranked, each with its score
-  and, per requirement, the status and the quote of the CV that shows it.
+- postings: `POST /postings` extracts the requirements with the local model
+  and keeps the posting; `GET /postings` and `GET /postings/{id}` read
+  them back;
+- CVs: `POST /cvs` separates a CV's identity into the encrypted store and
+  keeps the rest under a pseudonym; `GET /cvs` and `GET /cvs/{pseudonym}`
+  read the identity-free content;
+- ranking: `GET /postings/{id}/ranking` judges every CV against the
+  requirements and ranks them, each with its quotes;
+- the card: `GET /postings/{id}/candidates/{pseudonym}/card` shows why a
+  candidate has its score;
+- questions: `POST /postings/{id}/candidates/{pseudonym}/questions` asks
+  the critic agent about one candidate; the answer has a quote or it is
+  "unknown";
+- agent runs: `POST /postings/{id}/agent-runs` lets the agent rank the pool
+  through the tools;
+- approvals (these need the API token): `POST /approvals` asks to invite a
+  candidate, `GET /approvals` lists the requests, `POST
+  /approvals/{id}/decision` approves or rejects, `POST /approvals/{id}/send`
+  sends the invitation of an approved request, once.
 
 The handlers are plain module-level functions that read their services
 from `app.state`, so the app can be built with stand-ins in tests
-(`create_app`) and with the real model and the real identity store when
-run (`create_default_app`). Identity is handled through `src/identity`
-only. The server is meant to listen on 127.0.0.1.
+(`create_app`) and with the real model, the real stores and the real mail
+settings when run (`create_default_app`). Identity is reached only through
+`src/identity/intake` (to take a CV in) and `src/approval` (to open an
+identity for an approved action); no response holds a name or a contact
+detail.
+
+Who may call it: the server listens on 127.0.0.1; a request must carry a
+Host of 127.0.0.1 or localhost (a foreign name rebound to the loopback is
+refused) and a browser page of another site cannot read the answers (CORS
+allows the interface's own origin only). The approval endpoints also need
+the API token as a bearer token; without a token set they are off.
 """
 
-from collections.abc import AsyncIterator, Callable
+import hmac
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from email.message import EmailMessage
+from functools import partial
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
+from fastapi import (
+    APIRouter,
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Request,
+)
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+import config
+from src.agents import qa, session
 from src.api import schemas
-from src.api.repository import Repository
+from src.api.repository import Repository, StoredPosting
+from src.approval import invitation
+from src.approval.log import Request as ApprovalRequest
+from src.approval.service import (
+    ApprovalError,
+    ApprovalService,
+    NotFoundError,
+    StateError,
+)
 from src.identity import intake
 from src.knowledge import job_posting, ollama, ranking, requirement_match
 from src.knowledge.job_posting import Requirement
+from src.tools import card
 
 Extractor = Callable[[str], job_posting.Extraction]
 Judge = Callable[[list[Requirement], str], requirement_match.CvResult]
+Asker = Callable[[Mapping[str, str], str, str], Awaitable[qa.Answer]]
+AgentRanker = Callable[
+    [Mapping[str, str], Mapping[str, str], str], Awaitable[session.RankRun]
+]
+Deliver = Callable[[EmailMessage], None]
 
 
 @dataclass
@@ -42,12 +88,17 @@ class Services:
     repository: Repository
     extractor: Extractor
     judge: Judge
-    owns_identities: bool = False
+    approvals: ApprovalService
+    asker: Asker = session.ask
+    agent_ranker: AgentRanker = session.rank
+    deliver: Deliver = invitation.smtp_send
+    token: str | None = None
+    owned: list = field(default_factory=list)
 
     def close(self) -> None:
-        """Close the identity store if this app opened it."""
-        if self.owns_identities:
-            self.identities.close()
+        """Close the stores this app opened itself."""
+        for store in self.owned:
+            store.close()
 
 
 class PostingJudge:
@@ -66,11 +117,12 @@ class PostingJudge:
         self, requirements: list[Requirement], cv: str
     ) -> requirement_match.CvResult:
         """Return the judgements of a CV, from memory when they exist."""
-        memory = self.services.repository.judgements
-        key = (self.posting_id, cv)
-        if key not in memory:
-            memory[key] = self.services.judge(requirements, cv)
-        return memory[key]
+        repository = self.services.repository
+        kept = repository.get_judgement(self.posting_id, cv)
+        if kept is None:
+            kept = self.services.judge(requirements, cv)
+            repository.save_judgement(self.posting_id, cv, kept)
+        return kept
 
 
 router = APIRouter()
@@ -84,6 +136,23 @@ def get_services(request: Request) -> Services:
 ServicesDep = Annotated[Services, Depends(get_services)]
 
 
+def require_token(
+    services: ServicesDep,
+    authorization: Annotated[str | None, Header()] = None,
+) -> None:
+    """Let a request through only with the API token as a bearer token."""
+    if services.token is None:
+        raise HTTPException(
+            503, "approvals are off: make a token with `task api-token`"
+        )
+    given = (authorization or "").removeprefix("Bearer ").strip()
+    if not hmac.compare_digest(given.encode(), services.token.encode()):
+        raise HTTPException(401, "the approval endpoints need the API token")
+
+
+Approver = Depends(require_token)
+
+
 def model_error(error: ollama.OllamaError) -> HTTPException:
     """Turn a model server problem into an HTTP error."""
     if isinstance(error, ollama.PromptTooLongError):
@@ -93,18 +162,18 @@ def model_error(error: ollama.OllamaError) -> HTTPException:
     return HTTPException(503, str(error))
 
 
-@router.post("/postings", response_model=schemas.PostingOut)
-def upload_posting(
-    body: schemas.TextIn, services: ServicesDep
-) -> schemas.PostingOut:
-    """Extract the requirements of a posting and keep the posting."""
-    try:
-        extraction = services.extractor(body.text)
-    except ollama.OllamaError as error:
-        raise model_error(error) from error
-    except job_posting.ExtractionError as error:
-        raise HTTPException(502, str(error)) from error
-    posting_id = services.repository.add_posting(body.text, extraction)
+def approval_error(error: ApprovalError) -> HTTPException:
+    """Turn a refused approval step into an HTTP error."""
+    if isinstance(error, NotFoundError):
+        return HTTPException(404, str(error))
+    if isinstance(error, StateError):
+        return HTTPException(409, str(error))
+    return HTTPException(422, str(error))
+
+
+def posting_out(posting_id: str, stored: StoredPosting) -> schemas.PostingOut:
+    """Describe a stored posting and its extraction."""
+    extraction = stored.extraction
     return schemas.PostingOut(
         posting_id=posting_id,
         title=extraction.title,
@@ -127,26 +196,23 @@ def upload_posting(
     )
 
 
-@router.post("/cvs", response_model=schemas.CvOut)
-def upload_cv(body: schemas.TextIn, services: ServicesDep) -> schemas.CvOut:
-    """Separate a CV's identity, keep the rest and return the pseudonym."""
-    taken = intake.take_in(body.text, services.identities)
-    services.repository.add_cv(taken.pseudonym, taken.content)
-    return schemas.CvOut(pseudonym=taken.pseudonym)
-
-
-@router.get(
-    "/postings/{posting_id}/ranking", response_model=schemas.RankingOut
-)
-def read_ranking(posting_id: str, services: ServicesDep) -> schemas.RankingOut:
-    """Judge every uploaded CV against a posting and return the ranking."""
-    stored = services.repository.postings.get(posting_id)
+def stored_posting(posting_id: str, services: Services) -> StoredPosting:
+    """Return a posting or answer 404."""
+    stored = services.repository.get_posting(posting_id)
     if stored is None:
         raise HTTPException(404, "no posting with this id")
+    return stored
+
+
+def ranked_pool(
+    posting_id: str, services: Services
+) -> tuple[StoredPosting, list[Requirement], list[ranking.Ranked]]:
+    """Judge and rank the whole pool for a posting."""
+    stored = stored_posting(posting_id, services)
     requirements = list(stored.extraction.requirements)
     candidates = [
         ranking.Candidate(pseudonym, content)
-        for pseudonym, content in services.repository.cvs.items()
+        for pseudonym, content in services.repository.cvs().items()
     ]
     try:
         ranked = ranking.rank_pool(
@@ -157,6 +223,111 @@ def read_ranking(posting_id: str, services: ServicesDep) -> schemas.RankingOut:
         )
     except ollama.OllamaError as error:
         raise model_error(error) from error
+    return stored, requirements, ranked
+
+
+def judgement_out(
+    requirement: Requirement, judgement: requirement_match.Judgement
+) -> schemas.JudgementOut:
+    """Describe one judgement with the importance of its requirement."""
+    return schemas.JudgementOut(
+        skill=judgement.skill,
+        importance=requirement.importance,
+        status=judgement.status,
+        quote=judgement.quote,
+        note=judgement.note,
+    )
+
+
+def approval_out(request: ApprovalRequest) -> schemas.ApprovalOut:
+    """Describe a request for approval."""
+    return schemas.ApprovalOut(
+        id=request.id,
+        pseudonym=request.pseudonym,
+        action=request.action,
+        requested_by=request.requested_by,
+        reason=request.reason,
+        status=request.status,
+        decided_by=request.decided_by,
+        note=request.note,
+        starts_at=request.starts_at,
+        minutes=request.minutes,
+        location=request.location,
+        language=request.language,
+        sent=request.completed_at is not None,
+    )
+
+
+@router.post("/postings", response_model=schemas.PostingOut)
+def upload_posting(
+    body: schemas.TextIn, services: ServicesDep
+) -> schemas.PostingOut:
+    """Extract the requirements of a posting and keep the posting."""
+    try:
+        extraction = services.extractor(body.text)
+    except ollama.OllamaError as error:
+        raise model_error(error) from error
+    except job_posting.ExtractionError as error:
+        raise HTTPException(502, str(error)) from error
+    posting_id = services.repository.add_posting(body.text, extraction)
+    return posting_out(posting_id, StoredPosting(body.text, extraction))
+
+
+@router.get("/postings", response_model=list[schemas.PostingSummary])
+def list_postings(services: ServicesDep) -> list[schemas.PostingSummary]:
+    """List the postings that were uploaded."""
+    found = []
+    for posting_id in services.repository.posting_ids():
+        stored = services.repository.get_posting(posting_id)
+        if stored is not None:
+            found.append(
+                schemas.PostingSummary(
+                    posting_id=posting_id,
+                    title=stored.extraction.title,
+                    requirements=len(stored.extraction.requirements),
+                )
+            )
+    return found
+
+
+@router.get("/postings/{posting_id}", response_model=schemas.PostingOut)
+def read_posting(posting_id: str, services: ServicesDep) -> schemas.PostingOut:
+    """Return a posting with the requirements extracted from it."""
+    return posting_out(posting_id, stored_posting(posting_id, services))
+
+
+@router.post("/cvs", response_model=schemas.CvOut)
+def upload_cv(body: schemas.TextIn, services: ServicesDep) -> schemas.CvOut:
+    """Separate a CV's identity, keep the rest and return the pseudonym."""
+    taken = intake.take_in(body.text, services.identities)
+    services.repository.add_cv(taken.pseudonym, taken.content)
+    return schemas.CvOut(pseudonym=taken.pseudonym)
+
+
+@router.get("/cvs", response_model=list[schemas.CvSummary])
+def list_cvs(services: ServicesDep) -> list[schemas.CvSummary]:
+    """List the CVs of the pool by pseudonym."""
+    return [
+        schemas.CvSummary(pseudonym=pseudonym, characters=len(content))
+        for pseudonym, content in services.repository.cvs().items()
+    ]
+
+
+@router.get("/cvs/{pseudonym}", response_model=schemas.CvContentOut)
+def read_cv(pseudonym: str, services: ServicesDep) -> schemas.CvContentOut:
+    """Return the identity-free content of one CV."""
+    content = services.repository.get_cv(pseudonym)
+    if content is None:
+        raise HTTPException(404, "no CV with this pseudonym")
+    return schemas.CvContentOut(pseudonym=pseudonym, content=content)
+
+
+@router.get(
+    "/postings/{posting_id}/ranking", response_model=schemas.RankingOut
+)
+def read_ranking(posting_id: str, services: ServicesDep) -> schemas.RankingOut:
+    """Judge every uploaded CV against a posting and return the ranking."""
+    _, requirements, ranked = ranked_pool(posting_id, services)
     return schemas.RankingOut(
         posting_id=posting_id,
         candidates=[
@@ -167,19 +338,178 @@ def read_ranking(posting_id: str, services: ServicesDep) -> schemas.RankingOut:
                 coverage=item.coverage,
                 similarity=item.similarity,
                 judgements=[
-                    schemas.JudgementOut(
-                        skill=j.skill,
-                        importance=r.importance,
-                        status=j.status,
-                        quote=j.quote,
-                        note=j.note,
-                    )
+                    judgement_out(r, j)
                     for r, j in zip(requirements, item.judgements, strict=True)
                 ],
             )
             for place, item in enumerate(ranked, start=1)
         ],
     )
+
+
+@router.get(
+    "/postings/{posting_id}/candidates/{pseudonym}/card",
+    response_model=schemas.CardOut,
+)
+def read_card(
+    posting_id: str, pseudonym: str, services: ServicesDep
+) -> schemas.CardOut:
+    """Return the card of one candidate: why the score is what it is."""
+    stored, requirements, ranked = ranked_pool(posting_id, services)
+    for place, item in enumerate(ranked, start=1):
+        if item.pseudonym == pseudonym:
+            return schemas.CardOut(
+                **card.build_card(
+                    posting_id,
+                    stored.extraction.title,
+                    requirements,
+                    item,
+                    place,
+                    len(ranked),
+                )
+            )
+    raise HTTPException(404, "no CV with this pseudonym")
+
+
+@router.post(
+    "/postings/{posting_id}/candidates/{pseudonym}/questions",
+    response_model=schemas.AnswerOut,
+)
+async def ask_question(
+    posting_id: str,
+    pseudonym: str,
+    body: schemas.QuestionIn,
+    services: ServicesDep,
+) -> schemas.AnswerOut:
+    """Ask the agent a question about one candidate; a claim has a quote."""
+    stored_posting(posting_id, services)
+    cvs = services.repository.cvs()
+    try:
+        answer = await services.asker(cvs, pseudonym, body.question)
+    except qa.UnknownCandidateError as error:
+        raise HTTPException(404, "no CV with this pseudonym") from error
+    return schemas.AnswerOut(
+        pseudonym=answer.pseudonym,
+        question=answer.question,
+        answer=answer.answer,
+        evidence=answer.evidence,
+        reason=answer.reason,
+    )
+
+
+@router.post(
+    "/postings/{posting_id}/agent-runs", response_model=schemas.AgentRunOut
+)
+async def run_agent(
+    posting_id: str, services: ServicesDep
+) -> schemas.AgentRunOut:
+    """Let the agent rank the pool through the tools and report the run."""
+    stored = stored_posting(posting_id, services)
+    run = await services.agent_ranker(
+        {posting_id: stored.text}, services.repository.cvs(), posting_id
+    )
+    return schemas.AgentRunOut(
+        posting_id=posting_id,
+        order=list(run.order),
+        strict=run.strict,
+        tools=list(run.tools),
+        steps=run.steps,
+        seconds=run.seconds,
+        failure=run.failure,
+        intent=run.intent,
+        verdict=run.verdict,
+    )
+
+
+@router.post(
+    "/approvals", response_model=schemas.ApprovalOut, dependencies=[Approver]
+)
+def request_approval(
+    body: schemas.ApprovalIn, services: ServicesDep
+) -> schemas.ApprovalOut:
+    """Ask to invite a candidate; a person must approve before it is sent."""
+    try:
+        made = services.approvals.request(
+            body.pseudonym,
+            "invitation",
+            body.requested_by,
+            body.reason,
+            body.starts_at,
+            body.minutes,
+            body.location,
+            body.language,
+        )
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    return approval_out(made)
+
+
+@router.get(
+    "/approvals",
+    response_model=list[schemas.ApprovalOut],
+    dependencies=[Approver],
+)
+def list_approvals(
+    services: ServicesDep, status: str | None = None
+) -> list[schemas.ApprovalOut]:
+    """List the requests, optionally only those with one status."""
+    found = services.approvals.log.all()
+    return [approval_out(r) for r in found if status in (None, r.status)]
+
+
+@router.get(
+    "/approvals/{request_id}",
+    response_model=schemas.ApprovalOut,
+    dependencies=[Approver],
+)
+def read_approval(
+    request_id: int, services: ServicesDep
+) -> schemas.ApprovalOut:
+    """Return one request."""
+    try:
+        return approval_out(services.approvals.get(request_id))
+    except ApprovalError as error:
+        raise approval_error(error) from error
+
+
+@router.post(
+    "/approvals/{request_id}/decision",
+    response_model=schemas.ApprovalOut,
+    dependencies=[Approver],
+)
+def decide_approval(
+    request_id: int, body: schemas.DecisionIn, services: ServicesDep
+) -> schemas.ApprovalOut:
+    """Approve or reject a request, in the name of a person."""
+    try:
+        decided = services.approvals.decide(
+            request_id, body.approver, body.approve, body.note
+        )
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    return approval_out(decided)
+
+
+@router.post(
+    "/approvals/{request_id}/send",
+    response_model=schemas.ApprovalOut,
+    dependencies=[Approver],
+)
+def send_approved(
+    request_id: int, services: ServicesDep
+) -> schemas.ApprovalOut:
+    """Send the invitation of an approved request, once."""
+    try:
+        done = invitation.send_invitation(
+            services.approvals, request_id, services.deliver
+        )
+    except invitation.NoAddressError as error:
+        raise HTTPException(422, str(error)) from error
+    except invitation.InvitationError as error:
+        raise HTTPException(502, str(error)) from error
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    return approval_out(done)
 
 
 @asynccontextmanager
@@ -192,24 +522,61 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app(
     identities: intake.Store,
     extractor: Extractor = job_posting.extract,
-    judge: Judge = requirement_match.judge_each,
+    judge: Judge | None = None,
     repository: Repository | None = None,
+    token: str | None = None,
+    allowed_hosts: tuple[str, ...] = config.API_ALLOWED_HOSTS,
+    allowed_origins: tuple[str, ...] = config.API_ALLOWED_ORIGINS,
+    **services: object,
 ) -> FastAPI:
-    """Make the app with the given services (stand-ins in tests)."""
+    """Make the app with the given services (stand-ins in tests).
+
+    Args:
+        identities: The open identity store.
+        extractor: Extracts the requirements of a posting.
+        judge: Judges requirements against a CV; the model with the
+            judgement critic when not given (CITE-192: it removes the
+            answers without a quote at a cost of about half a second a CV).
+        repository: Where postings, CVs and judgements are kept.
+        token: The API token of the approval endpoints; None turns them off.
+        allowed_hosts: The Host names the API answers to.
+        allowed_origins: The browser origins that may read its answers.
+        services: Stand-ins for `asker`, `agent_ranker` and `deliver`.
+    """
     app = FastAPI(title="CiteHire", lifespan=lifespan)
     app.state.services = Services(
-        identities, repository or Repository(), extractor, judge
+        identities,
+        repository or Repository(),
+        extractor,
+        judge or partial(requirement_match.judge_each, review=True),
+        ApprovalService(identities),
+        token=token,
+        **services,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(allowed_origins),
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+    app.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=list(allowed_hosts)
     )
     app.include_router(router)
     return app
 
 
 def create_default_app() -> FastAPI:
-    """Make the app with the real identity store and the local model.
+    """Make the app with the real stores, the local model and the mail.
 
     Raises:
-        config.ConfigError: If the identity passphrase is not set.
+        config.ConfigError: If the identity passphrase is not set or the
+            API token is too short.
     """
-    app = create_app(intake.open_default_store())
-    app.state.services.owns_identities = True
+    identities = intake.open_default_store()
+    repository = Repository(config.WORK_DB_PATH, config.identity_db_key())
+    app = create_app(
+        identities, repository=repository, token=config.api_token()
+    )
+    app.state.services.owned = [identities, repository]
     return app

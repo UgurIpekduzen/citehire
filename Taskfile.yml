@@ -19,6 +19,11 @@ tasks:
     cmds:
       - uv run python -m src.approval.audit
 
+  api-token:
+    desc: Make the API token (API_TOKEN) in .env if there is none; the approval endpoints need it; never replaces or prints an existing one
+    cmds:
+      - uv run python -m src.identity.make_key --name API_TOKEN {{.CLI_ARGS}}
+
   up:
     desc: Start the Docker Compose services (Ollama, Phoenix, MailDev)
     cmds:
