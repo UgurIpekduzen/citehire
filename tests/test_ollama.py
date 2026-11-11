@@ -74,6 +74,60 @@ def test_a_normal_answer_returns_the_counts(
     assert (result.prompt_tokens, result.output_tokens) == (300, 120)
 
 
+def tool_answer(calls: list[dict], prompt: int = 700) -> dict:
+    return {
+        "message": {"content": "", "tool_calls": calls},
+        "prompt_eval_count": prompt,
+        "eval_count": 20,
+    }
+
+
+def test_a_tool_call_is_read_with_its_name_and_arguments(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    call = {"function": {"name": "get_cv", "arguments": {"pseudonym": "C-1"}}}
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda *a, **k: Reply(tool_answer([call])),
+    )
+    result = ollama.chat_with_tools(message("hi"), [{"type": "function"}])
+    assert result.tool_calls == (
+        ollama.ToolCall("get_cv", {"pseudonym": "C-1"}),
+    )
+    assert result.prompt_tokens == 700
+
+
+def test_arguments_given_as_text_are_parsed_or_kept_as_raw() -> None:
+    good = {"function": {"name": "a", "arguments": '{"x": 1}'}}
+    bad = {"function": {"name": "b", "arguments": "not json"}}
+    calls = ollama.parse_tool_calls({"tool_calls": [good, bad]})
+    assert calls[0].arguments == {"x": 1}
+    assert calls[1].arguments == {"__raw__": "not json"}
+
+
+def test_an_answer_without_tool_calls_has_none() -> None:
+    assert ollama.parse_tool_calls({"content": "done"}) == ()
+
+
+def test_the_tool_descriptions_count_against_the_window() -> None:
+    huge = [{"description": "x" * (config.LLM_CONTEXT_LENGTH * 3)}]
+    with pytest.raises(ollama.PromptTooLongError):
+        ollama.chat_with_tools(message("hi"), huge)
+
+
+def test_a_full_window_is_reported_for_tool_calls_too(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        urllib.request,
+        "urlopen",
+        lambda *a, **k: Reply(tool_answer([], config.LLM_CONTEXT_LENGTH)),
+    )
+    with pytest.raises(ollama.TruncatedPromptError):
+        ollama.chat_with_tools(message("hi"), [])
+
+
 def refuse(*args: object, **kwargs: object) -> None:
     raise ConnectionRefusedError("refused")
 

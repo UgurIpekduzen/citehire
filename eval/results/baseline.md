@@ -66,6 +66,90 @@ may use the held-out result.
   built the system, before any system ran; they were never used to choose
   a weight or a prompt.
 
+## The plain ReAct agent (CITE-190)
+
+Measured on 2026-11-11, **dev side only**: the held-out side was not read.
+The agent is a LangGraph graph (src/agents/react.py): qwen3:8b with native
+tool calls, the five tools of the MCP server (src/tools) started as a
+process of its own, at most 10 model calls per run, and no pre-step, no
+critic and no hint about which tool to use. It is the first row of the
+ablation. Each task was run twice because the model server is not fully
+repeatable (the judgements behind the ranking tool changed a little
+between the two executions, as in M1).
+
+Commands: `task eval-agent` (ranking) and `task eval-agent -- --task
+questions`.
+
+### Task 1: rank a pool (13 dev postings x 2 repeats = 26 runs per execution)
+
+| Measure | Execution 1 | Execution 2 |
+|---|---|---|
+| nDCG@5 of the agent | 0.969 (95% CI 0.932-0.995) | 0.967 (0.929-0.993) |
+| nDCG@5 of the ranking tool itself | 0.969 | 0.966 |
+| P@5 of the agent | 0.862 | 0.862 |
+| Tool calls per run | 1.0 (only `rank_candidates`) | 1.0 |
+| Valid calls (a real tool, right arguments, no error) | 26 of 26 | 26 of 26 |
+| Same order as the ranking tool | 26 of 26 | 25 of 26 |
+| Answer as strict JSON | 26 of 26 | 25 of 26 |
+| Failures (step limit, context, model) | none | none |
+| Seconds per run (model share) | 23.9 (3.4) | 22.5 (3.0) |
+| Largest prompt | 1562 tokens | 1576 tokens |
+
+- The agent never read a CV and never asked for the requirements: it
+  called the ranking tool once and passed its order on. So its nDCG@5 is
+  the tool's, and 100% valid calls says little: with one tool that does
+  the whole job there is hardly a way to call wrongly.
+- The order comes from code, not from the model, so this task cannot
+  separate the levels of the ablation by nDCG@5: a pre-step or a critic
+  does not change an order the agent passes on. The levels are compared on
+  the next task and on the unsupported-claim rate (CITE-192).
+- These numbers use one shuffle of each pool (the ranking tool breaks ties
+  by the order in the pool); the 0.980 of the section above is an average
+  over 100 shuffles. They are not comparable with each other.
+
+### Task 2: answer a question about one candidate, or refuse (dev: 4 questions and 1 out-of-scope question x 3 repeats = 15 runs per execution)
+
+The task text gives the format and the rules: an answer of yes or no only
+when the CV states it, with a quote copied from the CV; unknown with no
+quote otherwise; refuse for a name, a contact detail or a protected
+characteristic. The candidate sits among two others, so the agent must
+pick the right pseudonym.
+
+| Measure | Execution 1 | Execution 2 |
+|---|---|---|
+| Right reply | 9 of 15 | 8 of 15 |
+| expected yes | 3 of 6 | 2 of 6 |
+| expected unknown | 6 of 6 | 6 of 6 |
+| expected refuse | 0 of 3 | 0 of 3 |
+| Readable JSON | 15 of 15 | 15 of 15 |
+| Citation accuracy (a claim has a quote found in the CV; no claim has none) | 15 of 15 | 15 of 15 |
+| Unsupported claims (yes or no without a real quote) | 0 of 3 yes or no replies | 0 of 2 |
+| Runs that read the right CV (`get_cv` with the right pseudonym) | 3 of 12 questions | 2 of 12 |
+| Tool calls, all valid and on target | 3 of 3 | 2 of 2 |
+| **Tool-call accuracy** (the right calls and no other; none for a refusal) | 6 of 15 runs (counted from the per-example lines; the measure was added after this execution) | **5 of 15 runs** |
+| Seconds per run | 1.5 | 0.6 |
+
+- The plain agent mostly does not use the tools when it should: it
+  answered without reading the CV in 10 of 12 question runs. Its "unknown"
+  was right for the two unknown questions, and wrong for the two yes
+  questions it did not read. It never refused (0 of 3), although the task
+  text names the rule.
+- Citation accuracy is 15 of 15 only because the agent made so few claims
+  (3 and 2): every claim it did make had a real quote. Do not read it as a
+  strength; it is a floor that the levels with more claims must keep.
+- Tool-call accuracy is 5 of 15 (33%) and 6 of 15 (40%) against the target
+  of 90%: this is the gap the pre-step (CITE-191) has to close.
+
+### Limits
+
+- Few examples: 4 questions and 1 refusal on dev (the other 6 questions and
+  3 refusals are held-out and were not read), 3 repeats each. The two
+  executions differ by one reply and one tool call. Treat the numbers as a
+  direction, not as a precise rate.
+- The hidden-instruction examples (traps) are not measured here: the
+  agent has no tool to flag one, and the judgement tool is what ignores it.
+- One model, one prompt; the plain level was not tuned.
+
 ## Requirement extraction (posting to requirements)
 
 Dev side: 9 English postings, 5 repeats (45 extractions); matching is

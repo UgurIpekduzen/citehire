@@ -65,14 +65,21 @@ def estimate_tokens(text: str) -> int:
     return math.ceil(len(text) / CHARS_PER_TOKEN)
 
 
-def check_fits(messages: list[dict]) -> int:
+def check_fits(messages: list[dict], extra: str = "") -> int:
     """Refuse a prompt that may not fit the window; return the estimate.
+
+    Args:
+        messages: The chat messages.
+        extra: More text that goes into the prompt, such as the tool
+            descriptions of a tool call.
 
     Raises:
         PromptTooLongError: If the estimated tokens plus the reserve for
             the answer exceed the configured context window.
     """
-    estimate = sum(estimate_tokens(m["content"]) for m in messages)
+    estimate = estimate_tokens(extra) + sum(
+        estimate_tokens(m["content"]) for m in messages
+    )
     limit = config.LLM_CONTEXT_LENGTH - ANSWER_RESERVE_TOKENS
     if estimate > limit:
         raise PromptTooLongError(
@@ -117,6 +124,19 @@ def chat(
         body["options"]["num_predict"] = num_predict
     if schema is not None:
         body["format"] = schema
+    answer, seconds = post_chat(body)
+    prompt_tokens, output_tokens = count_tokens(answer)
+    return ChatResult(
+        answer["message"]["content"], prompt_tokens, output_tokens, seconds
+    )
+
+
+def post_chat(body: dict) -> tuple[dict, float]:
+    """Send one chat request to the local server; return answer and seconds.
+
+    Raises:
+        OllamaError: If the server cannot be reached or answers badly.
+    """
     request = urllib.request.Request(
         config.OLLAMA_URL + "/api/chat",
         data=json.dumps(body).encode("utf-8"),
@@ -129,11 +149,20 @@ def chat(
             request, timeout=REQUEST_TIMEOUT_SECONDS
         ) as response:
             answer = json.loads(response.read())
-    except OSError as error:
+    except (OSError, ValueError) as error:
         raise OllamaError(
             f"the model server did not answer: {error}"
         ) from error
-    seconds = time.perf_counter() - started
+    return answer, time.perf_counter() - started
+
+
+def count_tokens(answer: dict) -> tuple[int, int]:
+    """Read the token counts of an answer; refuse one that filled the window.
+
+    Raises:
+        TruncatedPromptError: If prompt and answer together fill the
+            context window, so the prompt may have been cut.
+    """
     prompt_tokens = answer.get("prompt_eval_count", 0)
     output_tokens = answer.get("eval_count", 0)
     if prompt_tokens + output_tokens >= config.LLM_CONTEXT_LENGTH:
@@ -142,6 +171,83 @@ def chat(
             f"{output_tokens}, which fills the {config.LLM_CONTEXT_LENGTH} "
             "window: the prompt may have been cut"
         )
-    return ChatResult(
-        answer["message"]["content"], prompt_tokens, output_tokens, seconds
+    return prompt_tokens, output_tokens
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    """A tool the model asked for, with its arguments."""
+
+    name: str
+    arguments: dict
+
+
+@dataclass(frozen=True)
+class ToolChatResult:
+    """An answer that may hold tool calls, and what the server reported."""
+
+    content: str
+    tool_calls: tuple[ToolCall, ...]
+    prompt_tokens: int
+    output_tokens: int
+    seconds: float
+
+
+def parse_tool_calls(message: dict) -> tuple[ToolCall, ...]:
+    """Read the tool calls of an answer message.
+
+    The arguments should be an object; a text that is not a JSON object
+    is kept under the key "__raw__" so the caller can report it.
+    """
+    calls = []
+    for item in message.get("tool_calls") or []:
+        function = item.get("function", {})
+        arguments = function.get("arguments", {})
+        if isinstance(arguments, str):
+            try:
+                arguments = json.loads(arguments)
+            except json.JSONDecodeError:
+                arguments = {"__raw__": arguments}
+        if not isinstance(arguments, dict):
+            arguments = {"__raw__": str(arguments)}
+        calls.append(ToolCall(str(function.get("name", "")), arguments))
+    return tuple(calls)
+
+
+def chat_with_tools(
+    messages: list[dict], tools: list[dict], seed: int = 0
+) -> ToolChatResult:
+    """Ask the local model, offering tools it may call.
+
+    The tool descriptions count against the context window like any other
+    text, so they are included in the check before sending.
+
+    Args:
+        messages: Chat messages; a tool answer has the role "tool".
+        tools: Tool descriptions in the server's function format.
+        seed: The sampling seed (the temperature is always 0).
+
+    Raises:
+        PromptTooLongError: Before sending, if the prompt may not fit.
+        TruncatedPromptError: After the call, if the server cut the prompt.
+        OllamaError: If the server cannot be reached or answers badly.
+    """
+    check_fits(messages, json.dumps(tools))
+    body = {
+        "model": config.LLM_MODEL,
+        "messages": messages,
+        "tools": tools,
+        "stream": False,
+        "think": False,
+        "options": {"temperature": 0, "seed": seed},
+    }
+    answer, seconds = post_chat(body)
+    prompt_tokens, output_tokens = count_tokens(answer)
+    message = answer["message"]
+    return ToolChatResult(
+        message.get("content", ""),
+        parse_tool_calls(message),
+        prompt_tokens,
+        output_tokens,
+        seconds,
     )
