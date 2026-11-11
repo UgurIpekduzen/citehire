@@ -15,6 +15,9 @@ downloads/
 eggs/
 .eggs/
 lib/
+# The interface's helpers live in web/src/lib; the Python rule above
+# would hide them.
+!web/src/lib/
 lib64/
 parts/
 sdist/
