@@ -160,7 +160,7 @@ describe('the approval queue', () => {
     })
     renderWithProviders(<Approvals api={api} />)
     expect(
-      await screen.findAllByText(/The record check found 1 violations \(1 actions without an approval\)/),
+      await screen.findAllByText(/The record audit found 1 violations \(1 actions without an approval\)/),
     ).not.toHaveLength(0)
   })
 

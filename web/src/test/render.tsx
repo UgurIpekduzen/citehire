@@ -9,6 +9,7 @@ import {
   type ApprovalInput,
   type AuditSummary,
   type Card,
+  type Health,
   type CvContent,
   type CvSummary,
   type Posting,
@@ -19,6 +20,7 @@ import {
 } from '../api/client'
 import { I18nProvider } from '../i18n/I18nProvider'
 import type { Lang } from '../i18n/lang'
+import { ApiContext } from '../api/context'
 import { AuthProvider } from '../auth/AuthProvider'
 import { PostingProvider } from '../posting/PostingProvider'
 import { ThemeProvider } from '../theme/ThemeProvider'
@@ -30,9 +32,16 @@ export function renderWithProviders(
     route = '/',
     posting = null,
     token = 'a-token',
-  }: { lang?: Lang; route?: string; posting?: string | null; token?: string | null } = {},
+    api,
+  }: {
+    lang?: Lang
+    route?: string
+    posting?: string | null
+    token?: string | null
+    api?: Api
+  } = {},
 ) {
-  return render(
+  const tree = (
     <ThemeProvider>
       <I18nProvider initial={lang}>
         <PostingProvider initial={posting}>
@@ -41,8 +50,38 @@ export function renderWithProviders(
           </AuthProvider>
         </PostingProvider>
       </I18nProvider>
-    </ThemeProvider>,
+    </ThemeProvider>
   )
+  return render(api ? <ApiContext.Provider value={api}>{tree}</ApiContext.Provider> : tree)
+}
+
+// What /health says when everything is up.
+export const HEALTHY: Health = {
+  status: 'ok',
+  checked_at: '2026-11-12T11:05:12+00:00',
+  mode: { data: 'demo', cloud_paused: false },
+  components: [
+    { id: 'api', kind: 'core', status: 'ok', seconds: 0, facts: {} },
+    {
+      id: 'model',
+      kind: 'core',
+      status: 'ok',
+      seconds: 0.02,
+      facts: { name: 'qwen3:8b', pulled: true, loaded: true, context: 8192, vram_mib: 9626 },
+    },
+    { id: 'ocr', kind: 'core', status: 'ok', seconds: null, facts: { name: 'deepseek-ocr', pulled: true } },
+    { id: 'profiles', kind: 'core', status: 'ok', seconds: null, facts: { postings: 2, cvs: 7 } },
+    { id: 'identity', kind: 'core', status: 'locked', seconds: null, facts: { records: 7 } },
+    { id: 'tools', kind: 'core', status: 'ok', seconds: null, facts: { tools: 5 } },
+    { id: 'mail', kind: 'optional', status: 'ok', seconds: 0.003, facts: { web: true } },
+    { id: 'traces', kind: 'optional', status: 'ok', seconds: 0.029, facts: {} },
+  ],
+  startup: [
+    { id: 'ollama_version', ok: true, detail: 'running 0.24.0, pinned 0.24.0' },
+    { id: 'model_digest', ok: true, detail: 'matches the pinned build' },
+    { id: 'context_window', ok: true, detail: 'server reports 8192, configured 8192' },
+    { id: 'data_mode', ok: true, detail: 'demo' },
+  ],
 }
 
 // An API in memory that does what the real one does to a CV: it takes the
@@ -73,6 +112,7 @@ export class FakeApi implements Api {
   readonly decisions: [number, boolean, string][] = []
   readonly sends: number[] = []
   unauthorized = false
+  health: Health = HEALTHY
   sendFails = false
   private readonly postings = new Map<string, Posting>()
   failFrom: number | null = null
@@ -258,6 +298,11 @@ export class FakeApi implements Api {
       warnings: 0,
       unapproved: 0,
     }
+  }
+
+  async readHealth(): Promise<Health> {
+    this.check()
+    return this.health
   }
 
   async listCvs(): Promise<CvSummary[]> {

@@ -135,12 +135,12 @@ describe('the menu', () => {
   })
 })
 
-describe('the screens that are not built yet', () => {
-  it('say so and name the task', () => {
+describe('the routes', () => {
+  it('show the status screen at /status', async () => {
     stubApi()
-    renderWithProviders(<App />, { lang: 'en', route: '/status' })
-    expect(screen.getByText('This screen is not built yet')).toBeInTheDocument()
-    expect(screen.getByText(/CITE-202/)).toBeInTheDocument()
+    const api = new FakeApi()
+    renderWithProviders(<App />, { route: '/status', api })
+    expect(await screen.findByText('Everything is running')).toBeInTheDocument()
   })
 
   it('send an unknown address to the CV pool', () => {

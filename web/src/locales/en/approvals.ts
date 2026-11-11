@@ -71,9 +71,9 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.audit.none': 'No records yet.',
   'approvals.audit.sentCount': 'Invitations sent: {count}',
   'approvals.audit.check.ok':
-    'Record check: {requests} proposals, {openings} identity openings, no action without an approval.',
+    'Record audit: {requests} proposals, {openings} identity openings, no action without an approval.',
   'approvals.audit.check.bad':
-    'The record check found {violations} violations ({unapproved} actions without an approval). See `task approvals-audit` for the detail.',
+    'The record audit found {violations} violations ({unapproved} actions without an approval). See `task approvals-audit` for the detail.',
   'approvals.audit.note':
     'The agent cannot send e-mail or write to a calendar. Only your approval starts those actions.',
 }

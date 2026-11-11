@@ -17,6 +17,4 @@ export const common: Record<keyof typeof tr, string> = {
   'common.loading': 'Loading…',
   'common.error.network': 'The API cannot be reached. Is `task api` running?',
   'common.error.server': 'The action failed: {detail}',
-  'common.notBuilt.title': 'This screen is not built yet',
-  'common.notBuilt.text': 'This screen is written in a later task (CITE-{task}).',
 }

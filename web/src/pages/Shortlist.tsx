@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import {
-  api as defaultApi,
   ApiError,
   type Api,
   type Posting,
@@ -9,6 +8,7 @@ import {
   type Ranking,
 } from '../api/client'
 import { ScoreRing } from '../components/ScoreRing'
+import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { usePosting } from '../posting/context'
 
@@ -33,7 +33,9 @@ function bestQuote(candidate: RankedCandidate) {
   return found('met') ?? found('partial') ?? null
 }
 
-export function Shortlist({ api = defaultApi }: { api?: Api }) {
+export function Shortlist({ api: given }: { api?: Api }) {
+  const injected = useApi()
+  const api = given ?? injected
   const { t, number } = useI18n()
   const { postingId } = usePosting()
   const [data, setData] = useState<Loaded | null>(null)

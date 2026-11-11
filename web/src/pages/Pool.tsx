@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { api as defaultApi, ApiError, MAX_TEXT_CHARS, type Api, type CvSummary } from '../api/client'
+import { ApiError, MAX_TEXT_CHARS, type Api, type CvSummary } from '../api/client'
+import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { SAMPLE_CVS } from '../sample/sampleCvs'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
-export function Pool({ api = defaultApi }: { api?: Api }) {
+export function Pool({ api: given }: { api?: Api }) {
+  const injected = useApi()
+  const api = given ?? injected
   const { t, number } = useI18n()
   const [cvs, setCvs] = useState<CvSummary[] | null>(null)
   const [selected, setSelected] = useState<string | null>(null)

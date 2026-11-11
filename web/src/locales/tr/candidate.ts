@@ -33,7 +33,7 @@ export const candidate = {
   'candidate.ask.title': 'Bu aday hakkında sorun',
   'candidate.ask.hint': 'Yalnızca bu adayın CV’si kullanılır; her cevap CV’den bir alıntıyla gelir.',
   'candidate.ask.label': 'Soru',
-  'candidate.ask.placeholder': 'Örneğin: AWS deneyimi var mı?',
+  'candidate.ask.placeholder': 'Örneğin: Adayın AWS deneyimi var mı?',
   'candidate.ask.submit': 'Sorun',
   'candidate.ask.busy': 'Soruluyor…',
   'candidate.ask.empty': 'Önce bir soru yazın.',

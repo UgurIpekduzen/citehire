@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
-  api as defaultApi,
   ApiError,
   type Api,
   type Approval,
@@ -10,6 +9,7 @@ import {
   type Preview,
 } from '../api/client'
 import { useAuth } from '../auth/context'
+import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 
@@ -226,7 +226,9 @@ function RequestCard({
   )
 }
 
-export function Approvals({ api = defaultApi }: { api?: Api }) {
+export function Approvals({ api: given }: { api?: Api }) {
+  const injected = useApi()
+  const api = given ?? injected
   const { t, lang } = useI18n()
   const { hasToken, forget } = useAuth()
   const [params] = useSearchParams()

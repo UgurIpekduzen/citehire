@@ -86,7 +86,7 @@ describe('the shortlist screen', () => {
     expect(screen.getAllByText(/^C-100\d$/)).toHaveLength(TOP)
     await user.click(screen.getByRole('button', { name: 'Show all (8)' }))
     expect(screen.getAllByText(/^C-100\d$/)).toHaveLength(8)
-    await user.click(screen.getByRole('button', { name: 'Show only the top 5' }))
+    await user.click(screen.getByRole('button', { name: 'Show only the top 5 candidates' }))
     expect(screen.getAllByText(/^C-100\d$/)).toHaveLength(TOP)
   })
 

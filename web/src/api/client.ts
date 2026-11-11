@@ -117,6 +117,31 @@ export interface AuditSummary {
   unapproved: number
 }
 
+// One part of the system, as /health describes it. The facts are numbers
+// and names; the sentences are written by the screen, in its language.
+export interface HealthComponent {
+  id: string
+  kind: 'core' | 'optional'
+  status: 'ok' | 'down' | 'locked'
+  seconds: number | null
+  facts: Record<string, string | number | boolean | null>
+}
+
+export interface StartupCheck {
+  id: string
+  // null: not known yet (the window cannot be read before a model is loaded).
+  ok: boolean | null
+  detail: string
+}
+
+export interface Health {
+  status: 'ok' | 'degraded' | 'down'
+  checked_at: string
+  mode: { data: string; cloud_paused: boolean }
+  components: HealthComponent[]
+  startup: StartupCheck[]
+}
+
 export type Status = 'met' | 'partial' | 'not_met' | 'unknown'
 
 export interface Judgement {
@@ -254,6 +279,7 @@ export const api = {
       `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/questions`,
       json('POST', { question }),
     ),
+  readHealth: () => request<Health>('/health'),
   listApprovals: () => request<Approval[]>('/approvals'),
   requestApproval: (input: ApprovalInput) =>
     request<Approval>('/approvals', json('POST', input)),

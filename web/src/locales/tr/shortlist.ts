@@ -9,7 +9,7 @@ export const shortlist = {
     'Adaylar değerlendiriliyor. İlk seferde her CV için model çalışır, bu bir dakika kadar sürebilir.',
   'shortlist.none.title': 'Henüz bir ilan seçilmedi',
   'shortlist.none.text':
-    'Kısa liste, onayladığınız bir ilana göre oluşur.',
+    'Kısa liste, gereksinimlerini onayladığınız bir ilana göre oluşur.',
   'shortlist.none.go': 'İlana gidin',
   'shortlist.emptyPool': 'Havuz boş. Önce CV ekleyin.',
   'shortlist.unapproved.title': 'Gereksinimler henüz onaylanmadı',

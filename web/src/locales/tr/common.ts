@@ -16,7 +16,4 @@ export const common = {
   'common.error.network':
     'API’ye ulaşılamadı. `task api` çalışıyor mu?',
   'common.error.server': 'İşlem başarısız oldu: {detail}',
-  'common.notBuilt.title': 'Bu ekran henüz yapılmadı',
-  'common.notBuilt.text':
-    'Bu ekran sonraki görevde (CITE-{task}) yazılacak.',
 } as const

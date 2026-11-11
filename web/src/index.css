@@ -964,3 +964,72 @@ mark {
   padding-top: 12px;
   border-top: 1px solid var(--hover);
 }
+
+/* The status screen. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+.tight-card {
+  padding: 20px 22px;
+  gap: 10px;
+}
+.top {
+  align-items: flex-start;
+}
+.big-name {
+  font-size: 16px;
+}
+.detail {
+  color: var(--text);
+}
+.banner {
+  border-radius: 22px;
+  padding: 18px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.banner strong {
+  font-size: 16px;
+}
+.ok-note {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+.warn-note.banner {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+.bad-note {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+.chip.locked {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+.checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.checks li {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}

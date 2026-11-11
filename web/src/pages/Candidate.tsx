@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import {
-  api as defaultApi,
   ApiError,
   type Answer,
   type Api,
@@ -9,6 +8,7 @@ import {
   type Posting,
 } from '../api/client'
 import { ScoreRing } from '../components/ScoreRing'
+import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { segments } from '../lib/highlight'
 import { shownStatus } from '../lib/status'
@@ -34,7 +34,9 @@ const STATUS_CHIP = {
   unknown: 'chip warn',
 } as const
 
-export function Candidate({ api = defaultApi }: { api?: Api }) {
+export function Candidate({ api: given }: { api?: Api }) {
+  const injected = useApi()
+  const api = given ?? injected
   const { t, number } = useI18n()
   const { postingId } = usePosting()
   const { pseudonym = '' } = useParams()

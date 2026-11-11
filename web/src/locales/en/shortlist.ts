@@ -6,7 +6,7 @@ export const shortlist: Record<keyof typeof tr, string> = {
     'We looked at all {total} candidates in the pool. Next to each result is a quote from the CV that shows why.',
   'shortlist.top': 'Top {count} candidates',
   'shortlist.showAll': 'Show all ({total})',
-  'shortlist.showTop': 'Show only the top {count}',
+  'shortlist.showTop': 'Show only the top {count} candidates',
   'shortlist.loading':
     'Evaluating the candidates. The first time, the model runs for every CV; this can take about a minute.',
   'shortlist.none.title': 'No job chosen yet',

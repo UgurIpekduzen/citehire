@@ -11,16 +11,18 @@ import { common as enCommon } from './en/common'
 import { job as enJob } from './en/job'
 import { pool as enPool } from './en/pool'
 import { shortlist as enShortlist } from './en/shortlist'
+import { status as enStatus } from './en/status'
 import { approvals as trApprovals } from './tr/approvals'
 import { candidate as trCandidate } from './tr/candidate'
 import { common as trCommon } from './tr/common'
 import { job as trJob } from './tr/job'
 import { pool as trPool } from './tr/pool'
 import { shortlist as trShortlist } from './tr/shortlist'
+import { status as trStatus } from './tr/status'
 
 export const dictionaries: Dictionaries = {
-  tr: { ...trCommon, ...trPool, ...trJob, ...trShortlist, ...trCandidate, ...trApprovals },
-  en: { ...enCommon, ...enPool, ...enJob, ...enShortlist, ...enCandidate, ...enApprovals },
+  tr: { ...trCommon, ...trPool, ...trJob, ...trShortlist, ...trCandidate, ...trApprovals, ...trStatus },
+  en: { ...enCommon, ...enPool, ...enJob, ...enShortlist, ...enCandidate, ...enApprovals, ...enStatus },
 }
 
 export type TextKey =
@@ -30,3 +32,4 @@ export type TextKey =
   | keyof typeof trShortlist
   | keyof typeof trCandidate
   | keyof typeof trApprovals
+  | keyof typeof trStatus

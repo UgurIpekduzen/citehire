@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import {
-  api as defaultApi,
   ApiError,
   MAX_TEXT_CHARS,
   type Api,
@@ -11,6 +10,7 @@ import {
   type Requirement,
   type RequirementInput,
 } from '../api/client'
+import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
@@ -36,7 +36,9 @@ function toInputs(requirements: readonly Requirement[]): RequirementInput[] {
   }))
 }
 
-export function Job({ api = defaultApi }: { api?: Api }) {
+export function Job({ api: given }: { api?: Api }) {
+  const injected = useApi()
+  const api = given ?? injected
   const { t, number } = useI18n()
   const navigate = useNavigate()
   const { postingId, setPostingId } = usePosting()
