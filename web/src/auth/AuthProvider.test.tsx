@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as client from '../api/client'
 import { AuthProvider, TOKEN_STORAGE_KEY } from './AuthProvider'
+import { useEffect } from 'react'
 import { useAuth } from './context'
 
 function Probe() {
@@ -72,5 +73,33 @@ describe('the API key of the approval screen', () => {
     )
     act(() => unmount())
     expect(spy).toHaveBeenLastCalledWith(null)
+  })
+})
+
+function Asker() {
+  const { hasToken } = useAuth()
+  useEffect(() => {
+    if (hasToken) void client.api.listApprovals().catch(() => undefined)
+  }, [hasToken])
+  return null
+}
+
+describe('the first request of a screen', () => {
+  it('carries the key, also when the screen asks in its own effect', async () => {
+    const fetched: Array<string | null> = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
+      const headers = (init?.headers ?? {}) as Record<string, string>
+      fetched.push(headers.Authorization ?? null)
+      return Promise.resolve(new Response('[]', { status: 200 }))
+    })
+    const user = userEvent.setup()
+    render(
+      <AuthProvider>
+        <Probe />
+        <Asker />
+      </AuthProvider>,
+    )
+    await user.click(screen.getByText('save'))
+    expect(fetched).toEqual(['Bearer the-key'])
   })
 })
