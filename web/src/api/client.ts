@@ -73,6 +73,50 @@ export interface RequirementInput {
   quote?: string | null
 }
 
+// A request to invite a candidate, and what became of it.
+export interface Approval {
+  id: number
+  pseudonym: string
+  action: string
+  requested_by: string
+  reason: string
+  status: 'pending' | 'approved' | 'rejected'
+  decided_by: string | null
+  note: string | null
+  starts_at: string
+  minutes: number
+  location: string
+  language: string
+  sent: boolean
+  requested_at: string
+  decided_at: string | null
+  completed_at: string | null
+}
+
+export interface ApprovalInput {
+  pseudonym: string
+  reason: string
+  starts_at: string
+  minutes: number
+  location: string
+  language: string
+}
+
+export interface Preview {
+  subject: string
+  body: string
+  attachment: string
+}
+
+export interface AuditSummary {
+  requests: number
+  carried_out: number
+  openings: number
+  violations: number
+  warnings: number
+  unapproved: number
+}
+
 export type Status = 'met' | 'partial' | 'not_met' | 'unknown'
 
 export interface Judgement {
@@ -146,10 +190,27 @@ export class ApiError extends Error {
   }
 }
 
+// The API token of the approval endpoints. It is kept here, in memory, for
+// the calls of the approval screen only: it is never put in an address, in
+// a message or in the page, and no other call carries it.
+let authToken: string | null = null
+
+export function setAuthToken(token: string | null): void {
+  authToken = token
+}
+
+function withToken(path: string, init?: RequestInit): RequestInit | undefined {
+  if (authToken === null || !path.startsWith('/approvals')) return init
+  return {
+    ...init,
+    headers: { ...(init?.headers as Record<string, string>), Authorization: `Bearer ${authToken}` },
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}${path}`, init)
+    response = await fetch(`${API_URL}${path}`, withToken(path, init))
   } catch {
     throw new ApiError(0, 'network')
   }
@@ -193,6 +254,15 @@ export const api = {
       `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/questions`,
       json('POST', { question }),
     ),
+  listApprovals: () => request<Approval[]>('/approvals'),
+  requestApproval: (input: ApprovalInput) =>
+    request<Approval>('/approvals', json('POST', input)),
+  readPreview: (id: number) => request<Preview>(`/approvals/${id}/preview`),
+  decide: (id: number, approve: boolean, approver: string, note: string) =>
+    request<Approval>(`/approvals/${id}/decision`, json('POST', { approve, approver, note })),
+  sendInvitation: (id: number) =>
+    request<Approval>(`/approvals/${id}/send`, { method: 'POST' }),
+  readAudit: () => request<AuditSummary>('/approvals/audit'),
   listCvs: () => request<CvSummary[]>('/cvs'),
   readCv: (pseudonym: string) =>
     request<CvContent>(`/cvs/${encodeURIComponent(pseudonym)}`),

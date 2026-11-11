@@ -5,16 +5,21 @@ import {
   ApiError,
   type Answer,
   type Api,
+  type Approval,
+  type ApprovalInput,
+  type AuditSummary,
   type Card,
   type CvContent,
   type CvSummary,
   type Posting,
   type PostingSummary,
+  type Preview,
   type Ranking,
   type RequirementInput,
 } from '../api/client'
 import { I18nProvider } from '../i18n/I18nProvider'
 import type { Lang } from '../i18n/lang'
+import { AuthProvider } from '../auth/AuthProvider'
 import { PostingProvider } from '../posting/PostingProvider'
 import { ThemeProvider } from '../theme/ThemeProvider'
 
@@ -24,13 +29,16 @@ export function renderWithProviders(
     lang = 'en',
     route = '/',
     posting = null,
-  }: { lang?: Lang; route?: string; posting?: string | null } = {},
+    token = 'a-token',
+  }: { lang?: Lang; route?: string; posting?: string | null; token?: string | null } = {},
 ) {
   return render(
     <ThemeProvider>
       <I18nProvider initial={lang}>
         <PostingProvider initial={posting}>
-          <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+          <AuthProvider initial={token}>
+            <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+          </AuthProvider>
         </PostingProvider>
       </I18nProvider>
     </ThemeProvider>,
@@ -60,6 +68,12 @@ export class FakeApi implements Api {
     reason: null,
   }
   askFails = false
+  // The approval endpoints: what they do to a request, as the real ones do.
+  readonly approvals: Approval[] = []
+  readonly decisions: [number, boolean, string][] = []
+  readonly sends: number[] = []
+  unauthorized = false
+  sendFails = false
   private readonly postings = new Map<string, Posting>()
   failFrom: number | null = null
   unreachable = false
@@ -161,6 +175,89 @@ export class FakeApi implements Api {
     this.questions.push(question)
     if (this.askFails) throw new ApiError(503, 'the model server did not answer')
     return { pseudonym, question, ...this.answer }
+  }
+
+  private guard() {
+    this.check()
+    if (this.unauthorized) throw new ApiError(401, 'the approval endpoints need the API token')
+  }
+
+  async listApprovals(): Promise<Approval[]> {
+    this.guard()
+    return this.approvals
+  }
+
+  async requestApproval(input: ApprovalInput): Promise<Approval> {
+    this.guard()
+    const made: Approval = {
+      id: this.approvals.length + 1,
+      pseudonym: input.pseudonym,
+      action: 'invitation',
+      requested_by: 'interface',
+      reason: input.reason,
+      status: 'pending',
+      decided_by: null,
+      note: null,
+      starts_at: input.starts_at,
+      minutes: input.minutes,
+      location: input.location,
+      language: input.language,
+      sent: false,
+      requested_at: new Date(2026, 10, 12, 14, 2).toISOString(),
+      decided_at: null,
+      completed_at: null,
+    }
+    this.approvals.push(made)
+    return made
+  }
+
+  private find(id: number): Approval {
+    const found = this.approvals.find((a) => a.id === id)
+    if (found === undefined) throw new ApiError(404, `no request ${id}`)
+    return found
+  }
+
+  async readPreview(id: number): Promise<Preview> {
+    this.guard()
+    const found = this.find(id)
+    return {
+      subject: found.language === 'tr' ? 'ilk görüşme daveti' : 'Invitation to a first interview',
+      body: `Hello [candidate name],\n\nWe would like to invite you.\n\nWhere: ${found.location}`,
+      attachment: 'invitation.ics',
+    }
+  }
+
+  async decide(id: number, approve: boolean, approver: string): Promise<Approval> {
+    this.guard()
+    this.decisions.push([id, approve, approver])
+    const found = this.find(id)
+    found.status = approve ? 'approved' : 'rejected'
+    found.decided_by = approver
+    found.decided_at = new Date(2026, 10, 12, 14, 5).toISOString()
+    return found
+  }
+
+  async sendInvitation(id: number): Promise<Approval> {
+    this.guard()
+    this.sends.push(id)
+    if (this.sendFails) throw new ApiError(502, 'the e-mail could not be sent: down')
+    const found = this.find(id)
+    found.sent = true
+    found.completed_at = new Date(2026, 10, 12, 14, 6).toISOString()
+    return found
+  }
+
+  async readAudit(): Promise<AuditSummary> {
+    this.guard()
+    const sent = this.approvals.filter((a) => a.sent).length
+    return {
+      requests: this.approvals.length,
+      carried_out: sent,
+      openings: sent,
+      violations: 0,
+      warnings: 0,
+      unapproved: 0,
+    }
   }
 
   async listCvs(): Promise<CvSummary[]> {

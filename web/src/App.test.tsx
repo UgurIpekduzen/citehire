@@ -138,9 +138,9 @@ describe('the menu', () => {
 describe('the screens that are not built yet', () => {
   it('say so and name the task', () => {
     stubApi()
-    renderWithProviders(<App />, { lang: 'en', route: '/approvals' })
+    renderWithProviders(<App />, { lang: 'en', route: '/status' })
     expect(screen.getByText('This screen is not built yet')).toBeInTheDocument()
-    expect(screen.getByText(/CITE-201/)).toBeInTheDocument()
+    expect(screen.getByText(/CITE-202/)).toBeInTheDocument()
   })
 
   it('send an unknown address to the CV pool', () => {

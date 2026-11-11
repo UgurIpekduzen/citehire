@@ -1,0 +1,231 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { FakeApi, renderWithProviders } from '../test/render'
+import { Approvals } from './Approvals'
+
+const START = new Date(Date.now() + 3 * 86_400_000).toISOString()
+
+async function propose(api: FakeApi, pseudonym = 'C-1001', language = 'en') {
+  return api.requestApproval({
+    pseudonym,
+    reason: 'first interview',
+    starts_at: START,
+    minutes: 45,
+    location: 'Room 4',
+    language,
+  })
+}
+
+async function setup(
+  prepare?: (api: FakeApi) => Promise<unknown>,
+  options: { token?: string | null; lang?: 'tr' | 'en'; route?: string } = {},
+) {
+  const api = new FakeApi()
+  await prepare?.(api)
+  renderWithProviders(<Approvals api={api} />, options)
+  return { api, user: userEvent.setup() }
+}
+
+async function name(user: ReturnType<typeof userEvent.setup>, who = 'Reviewer') {
+  await user.type(await screen.findByLabelText('Approver'), who)
+}
+
+describe('the approval queue without a key', () => {
+  it('asks for the API key and calls nothing', async () => {
+    const { api } = await setup(undefined, { token: null })
+    expect(screen.getByText('The approval actions need the API key')).toBeInTheDocument()
+    expect(screen.getByLabelText('API key')).toHaveAttribute('type', 'password')
+    expect(api.approvals).toHaveLength(0)
+    expect(screen.queryByText('Audit log')).not.toBeInTheDocument()
+  })
+
+  it('takes the key and then shows the queue', async () => {
+    const { user } = await setup(propose, { token: null })
+    await user.type(screen.getByLabelText('API key'), 'a-secret-key')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Audit log')).toBeInTheDocument()
+    // The key is not on the page.
+    expect(document.body.textContent).not.toContain('a-secret-key')
+  })
+
+  it('forgets a key the API does not accept and says so', async () => {
+    const { api } = await setup(async (a) => {
+      a.unauthorized = true
+    })
+    expect(await screen.findByText('The API key was not accepted. Enter the right value.')).toBeInTheDocument()
+    expect(api.approvals).toHaveLength(0)
+    expect(screen.getByLabelText('API key')).toBeInTheDocument()
+  })
+})
+
+describe('the approval queue', () => {
+  it('lists the proposals with the time, the place and the preview, and no identity', async () => {
+    await setup(propose)
+    const card = await screen.findByRole('article', { name: 'C-1001' })
+    expect(within(card).getByText('Waiting for your approval')).toBeInTheDocument()
+    expect(within(card).getByText('First interview')).toBeInTheDocument()
+    expect(within(card).getByText('Place: Room 4')).toBeInTheDocument()
+    expect(await within(card).findByText('Subject: Invitation to a first interview')).toBeInTheDocument()
+    expect(within(card).getByText(/Hello \[candidate name\]/)).toBeInTheDocument()
+    expect(within(card).getByText('invitation.ics')).toBeInTheDocument()
+    expect(
+      within(card).getByText('The identity is opened only when the invitation is sent, and is never shown on screen.'),
+    ).toBeInTheDocument()
+  })
+
+  it('says the queue is empty', async () => {
+    await setup()
+    expect(await screen.findByText('There are no proposals in the queue.')).toBeInTheDocument()
+  })
+
+  it('asks for a name before any decision', async () => {
+    const { api, user } = await setup(propose)
+    await user.click(await screen.findByRole('button', { name: 'Approve and send' }))
+    expect(await screen.findAllByText('Write your name first to decide.')).not.toHaveLength(0)
+    expect(api.decisions).toHaveLength(0)
+    expect(api.sends).toHaveLength(0)
+  })
+
+  it('approves in the name given and sends once, then shows it as sent', async () => {
+    const { api, user } = await setup(propose)
+    await name(user)
+    await user.click(await screen.findByRole('button', { name: 'Approve and send' }))
+    await waitFor(() => expect(api.sends).toEqual([1]))
+    expect(api.decisions).toEqual([[1, true, 'Reviewer']])
+    const card = await screen.findByRole('article', { name: 'C-1001' })
+    expect(await within(card).findByText('Sent')).toBeInTheDocument()
+    expect(
+      within(card).getByText('The identity was opened at this step and the invitation was sent. The value is not shown on screen.'),
+    ).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Approve and send' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Invitations sent: 1')).toBeInTheDocument()
+  })
+
+  it('rejects without sending anything', async () => {
+    const { api, user } = await setup(propose)
+    await name(user)
+    await user.click(await screen.findByRole('button', { name: 'Reject' }))
+    const card = await screen.findByRole('article', { name: 'C-1001' })
+    expect(await within(card).findByText('Rejected', { selector: '.chip' })).toBeInTheDocument()
+    expect(api.decisions).toEqual([[1, false, 'Reviewer']])
+    expect(api.sends).toHaveLength(0)
+    expect(within(card).getByText('Rejected: the identity was not opened.')).toBeInTheDocument()
+  })
+
+  it('keeps an approved request that could not be sent, and sends it again on the same approval', async () => {
+    const { api, user } = await setup(async (a) => {
+      await propose(a)
+      a.sendFails = true
+    })
+    await name(user)
+    await user.click(await screen.findByRole('button', { name: 'Approve and send' }))
+    expect(await screen.findByText(/Approved, but the invitation could not be sent/)).toBeInTheDocument()
+    const card = screen.getByRole('article', { name: 'C-1001' })
+    expect(within(card).getByText('Approved · not sent')).toBeInTheDocument()
+    api.sendFails = false
+    await user.click(within(card).getByRole('button', { name: 'Send again' }))
+    expect(await within(card).findByText('Sent')).toBeInTheDocument()
+    // One decision, two tries to send.
+    expect(api.decisions).toHaveLength(1)
+    expect(api.sends).toEqual([1, 1])
+  })
+
+  it('writes the audit log from the records, newest first, and counts what was sent', async () => {
+    const { user } = await setup(async (a) => {
+      await propose(a, 'C-1001')
+      await propose(a, 'C-1002')
+    })
+    await name(user)
+    const first = await screen.findByRole('article', { name: 'C-1001' })
+    await user.click(within(first).getByRole('button', { name: 'Approve and send' }))
+    const log = await screen.findByRole('complementary', { name: 'Audit log' })
+    expect(await within(log).findByText(/Invitation sent for C-1001 · identity opened/)).toBeInTheDocument()
+    expect(within(log).getByText(/C-1001 approved · Reviewer/)).toBeInTheDocument()
+    expect(within(log).getAllByText(/An interview was proposed for C-100\d/)).toHaveLength(2)
+    expect(within(log).getByText('Invitations sent: 1')).toBeInTheDocument()
+    expect(within(log).getByText(/no action without an approval/)).toBeInTheDocument()
+    expect(within(log).getByText(/cannot send e-mail or write to a calendar/)).toBeInTheDocument()
+  })
+
+  it('warns when the record check finds a violation', async () => {
+    const { api } = await setup(propose)
+    api.readAudit = async () => ({
+      requests: 1,
+      carried_out: 0,
+      openings: 1,
+      violations: 1,
+      warnings: 0,
+      unapproved: 1,
+    })
+    renderWithProviders(<Approvals api={api} />)
+    expect(
+      await screen.findAllByText(/The record check found 1 violations \(1 actions without an approval\)/),
+    ).not.toHaveLength(0)
+  })
+
+  it('puts waiting proposals before the finished ones', async () => {
+    const { api } = await setup(async (a) => {
+      await propose(a, 'C-1001')
+      await propose(a, 'C-1002')
+      await a.decide(1, false, 'x')
+    })
+    await screen.findAllByRole('article')
+    const order = screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'))
+    expect(order).toEqual(['C-1002', 'C-1001'])
+    expect(api.approvals).toHaveLength(2)
+  })
+
+  it('shows the approval of a person and keeps the name for the tab', async () => {
+    const { user } = await setup(propose)
+    await name(user, 'Reviewer')
+    expect(window.sessionStorage.getItem('citehire.approver')).toBe('Reviewer')
+  })
+})
+
+describe('a new proposal', () => {
+  it('opens with the candidate of the card and queues the proposal', async () => {
+    const { api, user } = await setup(
+      async (a) => {
+        await a.uploadCv('CV text of one candidate')
+      },
+      { route: '/?candidate=C-1000' },
+    )
+    expect(await screen.findByRole('heading', { name: 'New interview proposal' })).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByLabelText('Candidate')).toHaveValue('C-1000'),
+    )
+    await user.type(screen.getByLabelText('Place or link'), 'Room 9')
+    await user.click(screen.getByRole('button', { name: 'Add the proposal to the queue' }))
+    expect(await screen.findByText('The proposal for C-1000 is in the queue.')).toBeInTheDocument()
+    expect(api.approvals).toHaveLength(1)
+    expect(api.approvals[0]).toMatchObject({
+      pseudonym: 'C-1000',
+      reason: 'first interview',
+      minutes: 45,
+      location: 'Room 9',
+      language: 'en',
+    })
+    expect(new Date(api.approvals[0].starts_at).getTime()).toBeGreaterThan(Date.now())
+  })
+
+  it('says so when the pool is empty', async () => {
+    await setup(undefined, { route: '/?candidate=C-1' })
+    expect(await screen.findByText('There are no candidates in the pool: add CVs first.')).toBeInTheDocument()
+  })
+})
+
+describe('the approval queue in Turkish', () => {
+  it('is written in Turkish too', async () => {
+    const { user } = await setup(async (a) => propose(a, 'C-1001', 'tr'), { lang: 'tr' })
+    const card = await screen.findByRole('article', { name: 'C-1001' })
+    expect(within(card).getByText('Onayınızı bekliyor')).toBeInTheDocument()
+    expect(within(card).getByText('İlk görüşme')).toBeInTheDocument()
+    expect(await within(card).findByText('Konu: ilk görüşme daveti')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Onaylayın ve gönderin' })).toBeInTheDocument()
+    expect(screen.getByText('Denetim kaydı')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Onaylayan'), 'Ayşe')
+    await user.click(within(card).getByRole('button', { name: 'Reddedin' }))
+    expect(await within(card).findByText('Reddedildi', { selector: '.chip' })).toBeInTheDocument()
+  })
+})

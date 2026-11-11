@@ -5,6 +5,7 @@ import '@fontsource-variable/jetbrains-mono'
 import '@fontsource-variable/plus-jakarta-sans'
 import './index.css'
 import App from './App.tsx'
+import { AuthProvider } from './auth/AuthProvider.tsx'
 import { I18nProvider } from './i18n/I18nProvider.tsx'
 import { PostingProvider } from './posting/PostingProvider.tsx'
 import { ThemeProvider } from './theme/ThemeProvider.tsx'
@@ -14,9 +15,11 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <I18nProvider>
         <PostingProvider>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
+          <AuthProvider>
+            <BrowserRouter>
+              <App />
+            </BrowserRouter>
+          </AuthProvider>
         </PostingProvider>
       </I18nProvider>
     </ThemeProvider>

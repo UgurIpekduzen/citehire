@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, API_URL, ApiError } from './client'
+import { api, API_URL, ApiError, setAuthToken } from './client'
 
 function reply(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -8,7 +8,10 @@ function reply(body: unknown, status = 200): Response {
   })
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  setAuthToken(null)
+})
 
 describe('the API client', () => {
   it('lists the CVs of the pool', async () => {
@@ -55,5 +58,54 @@ describe('the API client', () => {
     )
     const error = await api.listCvs().catch((e: unknown) => e)
     expect(error).toMatchObject({ status: 500, detail: 'Server Error' })
+  })
+})
+
+describe('the API key of the approval endpoints', () => {
+  const headersOf = (mock: ReturnType<typeof vi.fn>) =>
+    (mock.mock.calls[0][1] as RequestInit | undefined)?.headers as
+      | Record<string, string>
+      | undefined
+
+  it('goes with the approval calls and with no other call', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply([]))
+    vi.stubGlobal('fetch', fetchMock)
+    setAuthToken('the-key')
+    await api.listApprovals()
+    expect(headersOf(fetchMock)?.Authorization).toBe('Bearer the-key')
+    fetchMock.mockClear()
+    await api.listCvs()
+    await api.listPostings()
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('the-key')
+  })
+
+  it('keeps the other headers of a call and never puts the key in the address', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply({ id: 1 }))
+    vi.stubGlobal('fetch', fetchMock)
+    setAuthToken('the-key')
+    await api.decide(1, true, 'Reviewer', 'ok')
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe(`${API_URL}/approvals/1/decision`)
+    expect(url).not.toContain('the-key')
+    expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/json')
+    expect(JSON.parse(init.body as string)).toEqual({
+      approve: true,
+      approver: 'Reviewer',
+      note: 'ok',
+    })
+  })
+
+  it('is not sent when no key is set', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply([]))
+    vi.stubGlobal('fetch', fetchMock)
+    await api.listApprovals()
+    expect(headersOf(fetchMock)).toBeUndefined()
+  })
+
+  it('reports a refused key as a 401', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply({ detail: 'the approval endpoints need the API token' }, 401)))
+    setAuthToken('wrong')
+    const error = await api.listApprovals().catch((e: unknown) => e)
+    expect(error).toMatchObject({ status: 401 })
   })
 })

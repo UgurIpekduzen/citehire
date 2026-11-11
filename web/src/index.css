@@ -891,3 +891,76 @@ mark {
     gap: 6px;
   }
 }
+
+/* The approval queue. */
+.big {
+  font-size: 20px;
+  font-weight: 500;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.box {
+  background: var(--bg);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.box.locked-box {
+  background: var(--bad-bg);
+  color: var(--locked-text);
+}
+.box-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.locked-box .box-label {
+  color: var(--bad-text);
+}
+.box-text {
+  font-size: 15px;
+}
+.letter {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.btn.danger {
+  background: var(--surface);
+  color: var(--bad-text);
+  box-shadow: inset 0 0 0 1.5px var(--bad-bg);
+}
+.row.between {
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.grow-field {
+  flex: 1 1 220px;
+}
+.text-input {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 14px;
+  min-height: 44px;
+}
+.grid-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+.rule-top {
+  padding-top: 12px;
+  border-top: 1px solid var(--hover);
+}
