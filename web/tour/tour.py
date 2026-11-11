@@ -97,6 +97,11 @@ def candidate(page: Page) -> None:
     page.get_by_role("button", name="Sorun", exact=True).click()
     page.locator(".bubble.agent").wait_for(timeout=SLOW_MS)
     pause(page)
+    # The question panel in its large view, then back.
+    page.get_by_role("button", name="Büyütün").click()
+    pause(page)
+    page.get_by_role("button", name="Küçültün").click()
+    page.wait_for_timeout(1000)
     # The card's own button opens the proposal form with this candidate
     # chosen, as a person would: the best candidate of the list.
     page.get_by_role("link", name="Görüşme önerin").click()
