@@ -18,6 +18,7 @@ dependencies = [
     "pydantic>=2.14.3",
     "pypdfium2>=5.15.2",
     "pystemmer>=3.1.0",
+    "rich>=15",
     "sqlcipher3-binary>=0.6.0",
     "uvicorn>=0.54.0",
 ]

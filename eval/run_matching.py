@@ -23,10 +23,11 @@ Run `uv run python -m eval.run_matching`.
 import argparse
 import statistics
 import sys
+import time
 from collections import Counter
 from functools import partial
 
-from eval import golden, metrics, run_eval
+from eval import golden, metrics, progress, run_eval
 from src.knowledge import job_posting, requirement_match
 from src.knowledge.job_posting import Requirement
 
@@ -70,6 +71,10 @@ class MatchRanker:
         self.statuses: Counter[str] = Counter()
         self.seconds: list[float] = []
         self.calls: list[int] = []
+        # For the progress line: pools to rank in all, and when it began.
+        self.total_pools = 0
+        self.started = time.monotonic()
+        self.pools_done = 0
 
     def extract(self, posting: str) -> list[Requirement]:
         """Extract the requirements of a posting once and keep them."""
@@ -99,6 +104,13 @@ class MatchRanker:
                         judgement.first_note.split(":")[-1].strip()
                     ] += 1
             scores.append(plain_score(requirements, result.judgements))
+        self.pools_done += 1
+        progress.show(
+            f"matching {self.method}",
+            self.pools_done,
+            self.total_pools,
+            self.started,
+        )
         return scores
 
 
@@ -106,6 +118,8 @@ def run_method(
     ranker: run_eval.Ranker, examples: list[golden.RankingExample], repeat: int
 ) -> tuple[list[float], list[float]]:
     """Evaluate a ranker `repeat` times; return per-posting nDCG and P@5."""
+    if isinstance(ranker, MatchRanker):
+        ranker.total_pools = len(examples) * repeat
     ndcg: dict[str, list[float]] = {e.id: [] for e in examples}
     prec: dict[str, list[float]] = {e.id: [] for e in examples}
     for seed in range(repeat):

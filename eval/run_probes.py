@@ -19,11 +19,12 @@ Needs the model server (`task up`). Run `uv run python -m eval.run_probes`.
 import argparse
 import statistics
 import sys
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import partial
 
-from eval import probes
+from eval import probes, progress
 from src.knowledge import requirement_match
 
 JUDGES = {
@@ -73,9 +74,16 @@ def evaluate(
 ) -> Tally:
     """Judge every probe `repeat` times in one way."""
     tally = Tally()
-    for _ in range(repeat):
-        for probe in labeled:
+    total, started = repeat * len(labeled), time.monotonic()
+    for turn in range(repeat):
+        for number, probe in enumerate(labeled, start=1):
             judge_probe(method, probe, tally, judge)
+            progress.show(
+                f"probes {method}",
+                turn * len(labeled) + number,
+                total,
+                started,
+            )
     return tally
 
 

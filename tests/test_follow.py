@@ -1,0 +1,102 @@
+import os
+from pathlib import Path
+
+from eval import follow
+
+
+def test_the_banner_and_server_logs_are_dropped() -> None:
+    lines = [
+        "╭──────╮",
+        "│ FastMCP 4.1.7 │",
+        "[11/11/26 18:44:43] INFO     Starting MCP server",
+        "",
+        "question-002: expected unknown",
+        "right reply: 12 of 15",
+    ]
+    assert follow.clean(lines) == [
+        "question-002: expected unknown",
+        "right reply: 12 of 15",
+    ]
+
+
+def test_the_tail_keeps_the_last_cleaned_lines(tmp_path: Path) -> None:
+    path = tmp_path / "out.txt"
+    path.write_text("\n".join(f"line {i}" for i in range(10)))
+    assert follow.tail(path, 3) == ["line 7", "line 8", "line 9"]
+    assert follow.tail(tmp_path / "missing.txt", 3) == []
+
+
+def test_the_newest_output_file_is_found(tmp_path: Path) -> None:
+    (tmp_path / "a").mkdir()
+    old, new = tmp_path / "a" / "old.txt", tmp_path / "new.txt"
+    old.write_text("x")
+    new.write_text("y")
+    os.utime(old, (1, 1))
+    assert follow.newest_output(tmp_path) == new
+    assert follow.newest_output(tmp_path / "a" / "none") is None
+
+
+def test_the_gpu_line_is_read() -> None:
+    gpu = follow.parse_gpu("NVIDIA GeForce RTX 3060, 37, 8123, 12288, 61\n")
+    assert gpu == follow.Gpu("NVIDIA GeForce RTX 3060", 37, 8123, 12288, 61)
+    assert follow.parse_gpu("not a gpu line") is None
+
+
+def fake_process(root: Path, pid: int, command: bytes, ticks: int) -> None:
+    """Write the two /proc files the view reads for one process."""
+    folder = root / str(pid)
+    folder.mkdir()
+    (folder / "cmdline").write_bytes(command)
+    # Fields 1 and 2, then 3 to 21, then starttime (field 22).
+    after_name = " ".join(["S"] + ["0"] * 18 + [str(ticks)] + ["0"] * 5)
+    (folder / "stat").write_text(f"{pid} (py thon) {after_name}")
+
+
+def test_only_watched_processes_are_listed_with_their_run_time(
+    tmp_path: Path,
+) -> None:
+    tick = os.sysconf("SC_CLK_TCK")
+    (tmp_path / "uptime").write_text("1000.0 900.0")
+    fake_process(
+        tmp_path,
+        11,
+        b"python\0-m\0eval.run_agent\0--level\0critic",
+        910 * tick,
+    )
+    fake_process(tmp_path, 12, b"python\0-m\0http.server", 100 * tick)
+    fake_process(tmp_path, 13, b"bash\0-c\0eval.run_agent", 100 * tick)
+    (tmp_path / "self").mkdir()
+    jobs = follow.running_jobs(tmp_path)
+    assert [j.pid for j in jobs] == [11]
+    assert "eval.run_agent --level critic" in jobs[0].command
+    assert round(jobs[0].seconds) == 90
+
+
+def test_a_live_run_is_quiet_only_when_its_file_has_content() -> None:
+    job = follow.Job(1, "python -m eval.run_agent", 600)
+    assert follow.quiet_note([job], 30, 500) is None
+    assert "not changed" in follow.quiet_note([job], 400, 500)
+    assert "no output yet" in follow.quiet_note([job], 400, 0)
+    assert follow.quiet_note([], 400, 500) is None
+    assert follow.quiet_note([job], None, 0) is None
+
+
+def test_the_latest_progress_line_is_found() -> None:
+    lines = [
+        "progress cards: 1/13, 0:00:40 spent",
+        "x",
+        "progress cards: 2/13",
+    ]
+    assert follow.last_progress(lines) == "progress cards: 2/13"
+    assert follow.last_progress(["x"]) is None
+
+
+def test_a_duration_is_written_as_hours_minutes_seconds() -> None:
+    assert follow.clock(3725) == "1:02:05"
+
+
+def test_a_shell_that_only_mentions_a_run_is_not_the_run() -> None:
+    assert follow.is_watched("/x/.venv/bin/python3 -m eval.run_card")
+    assert follow.is_watched("python -m eval.run_agent --level critic")
+    assert not follow.is_watched("/bin/bash -c python -m eval.run_agent")
+    assert not follow.is_watched("")

@@ -59,6 +59,11 @@ tasks:
     cmds:
       - uv run python -m eval.run_agent {{.CLI_ARGS}}
 
+  follow:
+    desc: Watch a long evaluation run live (processes, GPU, model in memory, tail of the output file); `-- path/to/output.txt` or the newest file under data/
+    cmds:
+      - uv run python -m eval.follow {{.CLI_ARGS}}
+
   mcp-server:
     desc: Run the MCP server over stdio for one workspace file (`-- --workspace path/to/workspace.json`); the agent's client normally starts it itself
     cmds:

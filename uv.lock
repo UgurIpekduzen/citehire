@@ -413,6 +413,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pypdfium2" },
     { name = "pystemmer" },
+    { name = "rich" },
     { name = "sqlcipher3-binary" },
     { name = "uvicorn" },
 ]
@@ -439,6 +440,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.14.3" },
     { name = "pypdfium2", specifier = ">=5.15.2" },
     { name = "pystemmer", specifier = ">=3.1.0" },
+    { name = "rich", specifier = ">=15" },
     { name = "sqlcipher3-binary", specifier = ">=0.6.0" },
     { name = "uvicorn", specifier = ">=0.54.0" },
 ]
