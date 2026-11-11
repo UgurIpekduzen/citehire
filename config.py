@@ -39,6 +39,20 @@ LLM_MODEL_DIGEST = (
     "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
 )
 
+# --- CV reading (OCR) ---------------------------------------------------
+
+# Run through Ollama like the language model, so there is one server to
+# start. OLLAMA_MAX_LOADED_MODELS is 1 in docker-compose.yaml: the OCR
+# model and qwen3:8b do not fit into the 7.7 GiB of the WSL machine and
+# the 12 GB of the GPU together, so Ollama swaps them.
+OCR_MODEL = "deepseek-ocr"
+# A CV file bigger than this is refused before it is opened: a CV is a few
+# hundred kilobytes, and a huge file is a mistake or an attack.
+OCR_MAX_FILE_BYTES = 10 * 1024 * 1024
+# A CV longer than this is refused: each page costs one model call
+# (seconds on the GPU), and a long document is not a CV.
+OCR_MAX_PAGES = 5
+
 # --- Identity store ----------------------------------------------------
 
 # The encrypted identity database. data/ is git-ignored.
