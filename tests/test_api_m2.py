@@ -679,6 +679,7 @@ def scenario_bodies(
                 },
             ).text
         )
+        bodies.append(env.client.get("/health").text)
         bodies.append(env.client.get(f"/postings/{posting_id}/ranking").text)
         bodies += [
             env.client.get(f"/postings/{posting_id}/candidates/{p}/card").text

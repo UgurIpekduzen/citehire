@@ -57,7 +57,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import config
 from src.agents import qa, session
-from src.api import schemas
+from src.api import health, schemas
 from src.api.repository import Repository, StoredPosting
 from src.approval import audit, invitation
 from src.approval.log import Request as ApprovalRequest
@@ -94,6 +94,7 @@ class Services:
     asker: Asker = session.ask
     agent_ranker: AgentRanker = session.rank
     deliver: Deliver = invitation.smtp_send
+    probes: health.Probes = health.REAL
     token: str | None = None
     owned: list = field(default_factory=list)
 
@@ -275,6 +276,18 @@ def approval_out(request: ApprovalRequest) -> schemas.ApprovalOut:
         language=request.language,
         sent=request.completed_at is not None,
     )
+
+
+@router.get("/health", response_model=schemas.HealthOut)
+def read_health(services: ServicesDep) -> dict:
+    """Say whether the system and what it stands on are up.
+
+    Asks the model server, MailDev and Phoenix at once, each for at most
+    two seconds, so the answer is quick even when one of them is down. A
+    down optional service makes the status "degraded", a down core one
+    "down". The answer holds names, counts and settings only.
+    """
+    return health.collect(services, services.probes)
 
 
 @router.post("/postings", response_model=schemas.PostingOut)
@@ -643,7 +656,8 @@ def create_app(
         token: The API token of the approval endpoints; None turns them off.
         allowed_hosts: The Host names the API answers to.
         allowed_origins: The browser origins that may read its answers.
-        services: Stand-ins for `asker`, `agent_ranker` and `deliver`.
+        services: Stand-ins for `asker`, `agent_ranker`, `deliver` and
+            `probes`.
     """
     app = FastAPI(title="CiteHire", lifespan=lifespan)
     app.state.services = Services(

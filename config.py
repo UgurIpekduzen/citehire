@@ -53,6 +53,18 @@ OCR_MAX_FILE_BYTES = 10 * 1024 * 1024
 # (seconds on the GPU), and a long document is not a CV.
 OCR_MAX_PAGES = 5
 
+# --- Health check ----------------------------------------------------------
+
+# The address of Phoenix's own health check (the one docker-compose.yaml
+# uses) and of MailDev's web page, and how long /health waits for each.
+PHOENIX_HEALTH_URL = "http://127.0.0.1:6006/healthz"
+MAILDEV_HEALTH_URL = "http://127.0.0.1:1080/healthz"
+# A service that does not answer in this time is reported as down: /health
+# must itself answer quickly, and a probe runs in parallel with the others,
+# so the whole check takes about this long at worst.
+HEALTH_TIMEOUT_SECONDS = 2.0
+
+
 # --- API ------------------------------------------------------------------
 
 # What the API remembers (postings, pseudonymous CV content, judgements):

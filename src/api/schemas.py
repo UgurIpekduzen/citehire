@@ -257,3 +257,39 @@ class AuditOut(BaseModel):
     warnings: int
     # Openings or actions that no approval stands behind.
     unapproved: int
+
+
+class ComponentOut(BaseModel):
+    """One part of the system and what is known of it."""
+
+    id: str
+    kind: Literal["core", "optional"]
+    status: Literal["ok", "down", "locked"]
+    # How long the part took to answer, when it was asked over the network.
+    seconds: float | None
+    facts: dict[str, str | int | float | bool | None]
+
+
+class CheckOut(BaseModel):
+    """A start-up check: passed, failed, or not known yet (None)."""
+
+    id: str
+    ok: bool | None
+    detail: str
+
+
+class ModeOut(BaseModel):
+    """The mode the system runs in."""
+
+    data: str
+    cloud_paused: bool
+
+
+class HealthOut(BaseModel):
+    """The health of the system."""
+
+    status: Literal["ok", "degraded", "down"]
+    checked_at: str
+    mode: ModeOut
+    components: list[ComponentOut]
+    startup: list[CheckOut]
