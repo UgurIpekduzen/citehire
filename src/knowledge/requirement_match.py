@@ -91,6 +91,8 @@ class Judgement:
     quote: str
     # Why the model's answer was not used as given, or "" if it was.
     note: str = ""
+    # The note of the first answer when a review asked again; "" otherwise.
+    first_note: str = ""
 
 
 @dataclass(frozen=True)
@@ -105,6 +107,22 @@ class CvResult:
 
 
 Chat = Callable[..., ollama.ChatResult]
+
+
+# What the critic tells the model when it asks again (CITE-192). The first
+# answer is shown back to the model with one of these lines.
+FEEDBACK_NO_QUOTE = (
+    'Your answer "{status}" has no quote from the CV. A status other than '
+    '"unknown" needs an exact copy of the CV words that show it. If the CV '
+    "says it, copy those words. If the CV does not say it, answer "
+    '"unknown" with an empty quote. Absence of a mention is "unknown", '
+    'not "not_met".'
+)
+FEEDBACK_BAD_QUOTE = (
+    "The quote you gave is not in the CV. Copy the exact words from the CV "
+    'that show your status, or answer "unknown" with an empty quote if '
+    "there are none."
+)
 
 
 def describe(index: int, requirement: Requirement) -> str:
@@ -134,6 +152,30 @@ def each_messages(requirement: Requirement, cv: str) -> list[dict]:
     ]
 
 
+def review_messages(
+    requirement: Requirement, cv: str, raw: RawJudgement, note: str
+) -> list[dict]:
+    """Make the messages that ask again after an answer was not trusted.
+
+    The model sees its own first answer and one line that says what was
+    wrong with it.
+    """
+    feedback = (
+        FEEDBACK_BAD_QUOTE if "not in CV" in note else FEEDBACK_NO_QUOTE
+    ).format(status=raw.status)
+    return [
+        *each_messages(requirement, cv),
+        {
+            "role": "assistant",
+            "content": json.dumps(
+                {"status": raw.status, "quote": raw.quote},
+                ensure_ascii=False,
+            ),
+        },
+        {"role": "user", "content": feedback},
+    ]
+
+
 def check(requirement: Requirement, raw: RawJudgement, cv: str) -> Judgement:
     """Check a judgement's quote against the CV; distrust one that fails.
 
@@ -160,14 +202,30 @@ def unusable(requirement: Requirement, reason: str) -> Judgement:
 
 
 def judge_each(
-    requirements: list[Requirement], cv: str, chat: Chat = ollama.chat
+    requirements: list[Requirement],
+    cv: str,
+    chat: Chat = ollama.chat,
+    review: bool = False,
 ) -> CvResult:
-    """Judge each requirement of a CV in a call of its own."""
+    """Judge each requirement of a CV in a call of its own.
+
+    Args:
+        requirements: The requirements of the posting.
+        cv: The identity-free CV text.
+        chat: Asks the model; replaced in tests.
+        review: Turn on the critic. When an answer is not trusted (no
+            quote, or a quote that is not in the CV) the model is asked
+            once more, shown its first answer and what was wrong with it.
+            The second answer is checked like the first; an answer that is
+            still not trusted stays unknown with its note. Each extra
+            question counts in `calls`.
+    """
     judgements = []
-    prompt = output = 0
+    prompt = output = calls = 0
     seconds = 0.0
     for requirement in requirements:
         result = chat(each_messages(requirement, cv), EACH_SCHEMA)
+        calls += 1
         prompt += result.prompt_tokens
         output += result.output_tokens
         seconds += result.seconds
@@ -176,7 +234,43 @@ def judge_each(
         except (json.JSONDecodeError, ValidationError):
             judgements.append(unusable(requirement, "answer not valid"))
             continue
-        judgements.append(check(requirement, raw, cv))
-    return CvResult(
-        tuple(judgements), len(requirements), prompt, output, seconds
+        judgement = check(requirement, raw, cv)
+        if review and judgement.note:
+            again = chat(
+                review_messages(requirement, cv, raw, judgement.note),
+                EACH_SCHEMA,
+            )
+            calls += 1
+            prompt += again.prompt_tokens
+            output += again.output_tokens
+            seconds += again.seconds
+            judgement = reviewed(requirement, cv, again, judgement)
+        judgements.append(judgement)
+    return CvResult(tuple(judgements), calls, prompt, output, seconds)
+
+
+def reviewed(
+    requirement: Requirement,
+    cv: str,
+    again: ollama.ChatResult,
+    first: Judgement,
+) -> Judgement:
+    """Take the second answer of a review, keeping the first note.
+
+    An answer of the second round that cannot be read leaves the first
+    judgement as it was.
+    """
+    try:
+        raw = RawJudgement.model_validate(json.loads(again.content))
+    except (json.JSONDecodeError, ValidationError):
+        return Judgement(
+            first.skill, first.status, first.quote, first.note, first.note
+        )
+    second = check(requirement, raw, cv)
+    return Judgement(
+        second.skill,
+        second.status,
+        second.quote,
+        second.note,
+        first.note,
     )

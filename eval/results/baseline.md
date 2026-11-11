@@ -220,6 +220,96 @@ What it shows:
   as one of the three anyway.
 - Few examples and one model, as for the plain agent.
 
+## The critic (CITE-192)
+
+Measured on 2026-11-11, **dev side only**, the same examples as the levels
+above. The held-out side was not read. Two critics, because there are two
+places where a claim can be unsupported:
+
+- **Judgement critic** (src/knowledge/requirement_match.py, `review=True`):
+  when the model's judgement of a requirement is not trusted (a "not_met"
+  without a quote, or a quote that is not in the CV), the model is asked
+  once more, shown its own first answer with one line of feedback. Code
+  still checks the second answer; an unreadable second answer keeps the
+  first judgement. Commands: `task eval-match -- --method both`,
+  `task eval-probes -- --method both`.
+- **Reply critic** (src/agents/critic.py, agent level `critic`): a "yes"
+  or "no" reply must carry a quote that is found word for word in a CV the
+  agent read (code), and the model must say the quote alone settles the
+  question. A claim that fails becomes `unknown` with no evidence.
+  Command: `task eval-agent -- --level critic` (and `-- --task questions`).
+
+### Raw unsupported rate (target 15% or less)
+
+| Measure | No critic | Judgement critic |
+|---|---|---|
+| Dev matching, 13 postings, 140 CVs, 766 judgements, 1 repeat | 234 not trusted (30.5%) | **4 (0.5%)** |
+| of them: not_met without a quote / quote not in CV | 228 / 6 | 0 / 4 |
+| nDCG@5 (n=13) | 0.973 (0.936-0.997) | 0.970 (0.933-0.996) |
+| P@5 | 0.862 | 0.877 |
+| Seconds per CV, calls per CV | 3.17, 5.5 | 3.68, 7.1 |
+| Same status on every repeat | 766 of 766 | 766 of 766 |
+| Hard probes, 10 probes, 29 cells x 2 repeats: accuracy | 0.793 (46/58) | 0.793 (46/58) |
+| Probes: not_met without a quote | 10 of 58 (17%) | 0 |
+| Probes: seconds per probe | 1.78 | 1.91 |
+
+The M1 figures were 30% on dev and 42% on held-out. Held-out was not
+re-measured here. Unsupported claims that reach the score were already 0
+in M1 (code drops them); what changed is how many of the model's answers
+had to be dropped: from 3 in 10 to 1 in 200. The ranking does not move
+(0.003 is inside the spread), so the gain is in the honesty of the
+judgements, not in the order.
+
+### The ablation, dev
+
+| Measure | Plain ReAct | Pre-step | Pre-step + critic |
+|---|---|---|---|
+| **Ranking** nDCG@5 of the agent (n=13) | 0.969, 0.967 | 0.971 | 0.971 (CI 0.932-0.998) |
+| Ranking: runs with the right calls | 26 of 26 | 26 of 26 | 39 of 39 (3 repeats) |
+| Ranking: seconds per run | | 23.4 | 16.1 |
+| **Questions** right reply (15 runs) | 9, 8 | 12 | 12 |
+| expected yes | 3, 2 of 6 | 6 of 6 | **3 of 6** |
+| expected unknown | 6, 6 of 6 | 3 of 6 | **6 of 6** |
+| expected refuse | 0, 0 of 3 | 3 of 3 | 3 of 3 |
+| **Over-claims** (yes/no where unknown or refusal was right) | 0 | 3 of 15 | **0 of 15** |
+| Unsupported claims in the replies | | not counted | 0 of 3 yes/no |
+| Tool-call accuracy | 6, 5 of 15 | 15 of 15 | 15 of 15 |
+| Seconds per run (questions) | 1.5, 0.6 | 1.7 | 1.8 |
+| Critic verdicts (12 question runs) | | | 6 kept, 6 "quote does not settle it" |
+
+What it shows:
+
+- The over-claim of the pre-step is gone: question-002 ("at least 3 years
+  of Python", no years in the CV) is "unknown" in 3 of 3 runs, and
+  over-claims are 0 of 15. Unsupported claims that reach the answer: 0.
+- **The same number of right replies (12 of 15) hides a trade.** The
+  critic also dropped a correct "yes": question-005 ("at least 3 years of
+  SQL", CV "Data analyst, 2020 to 2024. SQL, ...") became "unknown" in 3
+  of 3 runs. The quote that the golden set itself gives as evidence ("Data
+  analyst, 2020 to 2024") does not name SQL, and the critic sees only the
+  quote, so on its own terms it is right to refuse it. The cost is a
+  true claim lost; the gain is a false claim lost. The rule is strict on
+  purpose (a claim without a quote that stands alone is dropped), and the
+  agent could be asked for a longer quote in a later change.
+- The ranking is untouched: the critic acts on question replies only.
+
+### Limits
+
+- The critic was designed while looking at these dev examples
+  (question-002 and the judgement notes), so the gain on dev is
+  optimistic. Held-out stays unread until the end of M2 or M3.
+- Five question examples, 3 repeats each: the 6 "dropped" verdicts are two
+  examples, each counted three times (the model is deterministic at
+  temperature 0), not six independent cases. The numbers show direction,
+  not a rate.
+- The critic only removes claims. It cannot find a "yes" the agent
+  answered as "unknown", and it dropped one true "yes" here.
+- The ranking seconds per run (16.1 against 23.4) are not explained by
+  the critic, which does not run on ranking; the cause was not
+  investigated (machine state between runs is a guess).
+- Judgement review adds a second call for about a third of the judgements
+  (+0.5 s per CV on dev).
+
 ## Requirement extraction (posting to requirements)
 
 Dev side: 9 English postings, 5 repeats (45 extractions); matching is

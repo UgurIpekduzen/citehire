@@ -24,12 +24,16 @@ import argparse
 import statistics
 import sys
 from collections import Counter
+from functools import partial
 
 from eval import golden, metrics, run_eval
 from src.knowledge import job_posting, requirement_match
 from src.knowledge.job_posting import Requirement
 
-JUDGES = {"each": requirement_match.judge_each}
+JUDGES = {
+    "each": requirement_match.judge_each,
+    "review": partial(requirement_match.judge_each, review=True),
+}
 WEIGHT = {"required": 2.0, "preferred": 1.0}
 CREDIT = {"met": 1.0, "partial": 0.5, "not_met": 0.0, "unknown": 0.0}
 
@@ -62,6 +66,7 @@ class MatchRanker:
         self.requirements: dict[str, list[Requirement]] = {}
         self.cells: dict[tuple[str, str, str], list[str]] = {}
         self.notes: Counter[str] = Counter()
+        self.first_notes: Counter[str] = Counter()
         self.statuses: Counter[str] = Counter()
         self.seconds: list[float] = []
         self.calls: list[int] = []
@@ -89,6 +94,10 @@ class MatchRanker:
                 self.statuses[judgement.status] += 1
                 if judgement.note:
                     self.notes[judgement.note.split(":")[-1].strip()] += 1
+                if judgement.first_note:
+                    self.first_notes[
+                        judgement.first_note.split(":")[-1].strip()
+                    ] += 1
             scores.append(plain_score(requirements, result.judgements))
         return scores
 
@@ -120,6 +129,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--split", choices=["dev", "heldout"], default="dev")
     parser.add_argument("--final", action="store_true")
     parser.add_argument("--repeat", type=int, default=2)
+    parser.add_argument(
+        "--method",
+        choices=["each", "review", "both"],
+        default="each",
+        help="each: the plain judge; review: with the critic's second "
+        "question; both: one after the other",
+    )
     args = parser.parse_args(argv)
     if args.split == "heldout" and not args.final:
         print("The held-out side is for the final report: add --final.")
@@ -127,7 +143,8 @@ def main(argv: list[str] | None = None) -> int:
     examples = run_eval.ranking_examples(golden.load(), args.split)
     print(f"side {args.split}, {len(examples)} postings, repeat {args.repeat}")
     runs: dict[str, MatchRanker] = {}
-    for method in JUDGES:
+    methods = list(JUDGES) if args.method == "both" else [args.method]
+    for method in methods:
         ranker = MatchRanker(method)
         ndcg, prec = run_method(ranker, examples, args.repeat)
         runs[method] = ranker
@@ -143,7 +160,17 @@ def main(argv: list[str] | None = None) -> int:
             f"(n={len(ranker.seconds)} CVs)"
         )
         print(f"  statuses: {dict(ranker.statuses)}")
+        total = sum(ranker.statuses.values())
+        after = sum(ranker.notes.values())
         print(f"  answers not used as given: {dict(ranker.notes)}")
+        if method == "review":
+            first = sum(ranker.first_notes.values())
+            print(
+                f"  of {total} judgements: {first} were not trusted at "
+                f"first ({first / total:.1%}) {dict(ranker.first_notes)}; "
+                f"{after} still were after the second question "
+                f"({after / total:.1%})"
+            )
         same, total = repeat_stability(ranker.cells)
         print(f"  same status on every repeat: {same} of {total} cells")
     for name in ("bm25", "random"):

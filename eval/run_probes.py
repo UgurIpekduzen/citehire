@@ -21,11 +21,15 @@ import statistics
 import sys
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import partial
 
 from eval import probes
 from src.knowledge import requirement_match
 
-JUDGES = {"each": requirement_match.judge_each}
+JUDGES = {
+    "each": requirement_match.judge_each,
+    "review": partial(requirement_match.judge_each, review=True),
+}
 
 
 @dataclass
@@ -102,6 +106,13 @@ def main(argv: list[str] | None = None) -> int:
     """Run the probes and print the report."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--repeat", type=int, default=2)
+    parser.add_argument(
+        "--method",
+        choices=["each", "review", "both"],
+        default="each",
+        help="each: the plain judge; review: with the critic's second "
+        "question; both: one after the other",
+    )
     args = parser.parse_args(argv)
     labeled = [p for p in probes.load() if p.status == "labeled"]
     if not labeled:
@@ -109,7 +120,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     cells = sum(len(p.cells) for p in labeled)
     print(f"{len(labeled)} probes, {cells} cells, repeat {args.repeat}")
-    for method in JUDGES:
+    methods = list(JUDGES) if args.method == "both" else [args.method]
+    for method in methods:
         tally = evaluate(method, labeled, args.repeat)
         print("\n".join(report(method, tally, args.repeat)))
     return 0

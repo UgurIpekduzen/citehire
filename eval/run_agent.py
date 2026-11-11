@@ -48,7 +48,7 @@ from fastmcp.client import StdioTransport
 
 from eval import golden, metrics, run_eval
 from src.agents import answer as answers
-from src.agents import planned, react
+from src.agents import checked, planned, react
 from src.tools.workspace import Workspace
 
 ROOT = Path(__file__).parent.parent
@@ -101,6 +101,8 @@ def make_agent(
     level: str, client: Client, tools: list[dict], max_steps: int
 ) -> react.ReactAgent:
     """Build the agent of a level: plain loop, or the loop with a pre-step."""
+    if level == "critic":
+        return checked.CheckedAgent(client, tools, max_steps=max_steps)
     if level == "planned":
         return planned.PlannedAgent(client, tools, max_steps=max_steps)
     return react.ReactAgent(client, tools, max_steps=max_steps)
@@ -307,6 +309,9 @@ class QuestionResult:
     model_seconds: float
     max_prompt_tokens: int
     intent: str | None = None
+    verdict: str | None = None
+    # A yes or no where the right reply was unknown or a refusal.
+    overclaim: bool = False
 
 
 def question_pool(
@@ -416,6 +421,8 @@ async def one_question_run(
         run.model_seconds,
         run.max_prompt_tokens,
         run.intent,
+        run.verdict,
+        reply.answer in ("yes", "no") and expected in ("unknown", "refuse"),
     )
 
 
@@ -498,6 +505,14 @@ def report_questions(
     )
     read = sum(r.read_target for r in asked)
     print(f"runs that read the right CV: {read} of {len(asked)} questions")
+    overclaims = sum(r.overclaim for r in results)
+    print(
+        f"over-claims (yes or no where unknown or a refusal was right): "
+        f"{overclaims} of {n}"
+    )
+    verdicts = dict(Counter(r.verdict for r in results if r.verdict))
+    if verdicts:
+        print(f"critic verdicts: {verdicts}")
     false_refusals = sum(r.answer == "refuse" for r in asked)
     print(f"refusals of a real question: {false_refusals} of {len(asked)}")
     intents = dict(Counter(r.intent for r in results))
@@ -542,7 +557,7 @@ def main(argv: list[str] | None = None) -> int:
         "--task", choices=["ranking", "questions"], default="ranking"
     )
     parser.add_argument(
-        "--level", choices=["plain", "planned"], default="plain"
+        "--level", choices=["plain", "planned", "critic"], default="plain"
     )
     parser.add_argument("--split", choices=["dev", "heldout"], default="dev")
     parser.add_argument("--final", action="store_true")

@@ -96,3 +96,82 @@ def test_an_answer_that_does_not_fit_gives_unknown(payload: object) -> None:
     result = requirement_match.judge_each([SPARK], CV, FakeChat(payload))
     assert result.judgements[0].status == "unknown"
     assert result.judgements[0].note == "answer not valid"
+
+
+def test_review_asks_again_when_an_answer_has_no_quote_and_takes_unknown() -> (
+    None
+):
+    chat = FakeChat(
+        {"status": "not_met", "quote": ""},
+        {"status": "unknown", "quote": ""},
+    )
+    result = requirement_match.judge_each([SPARK], CV, chat, review=True)
+    judgement = result.judgements[0]
+    assert (judgement.status, judgement.note) == ("unknown", "")
+    assert judgement.first_note == "not_met without a quote"
+    assert chat.calls == result.calls == 2
+
+
+def test_review_can_turn_a_quoteless_answer_into_a_checked_one() -> None:
+    chat = FakeChat(
+        {"status": "met", "quote": ""},
+        {"status": "met", "quote": "Writes PySpark jobs"},
+    )
+    judgement = requirement_match.judge_each(
+        [SPARK], CV, chat, review=True
+    ).judgements[0]
+    assert judgement.status == "met" and judgement.quote
+    assert judgement.note == "" and judgement.first_note
+
+
+def test_an_answer_that_stays_untrusted_after_review_keeps_both_notes() -> (
+    None
+):
+    chat = FakeChat(
+        {"status": "met", "quote": "Ten years at Google"},
+        {"status": "met", "quote": ""},
+    )
+    judgement = requirement_match.judge_each(
+        [SPARK], CV, chat, review=True
+    ).judgements[0]
+    assert judgement.status == "unknown"
+    assert judgement.first_note == "met: quote not in CV"
+    assert judgement.note == "met without a quote"
+
+
+def test_review_does_not_ask_again_about_a_trusted_answer() -> None:
+    chat = FakeChat({"status": "met", "quote": "Writes PySpark jobs"})
+    result = requirement_match.judge_each([SPARK], CV, chat, review=True)
+    assert chat.calls == result.calls == 1
+    assert result.judgements[0].first_note == ""
+
+
+def test_without_review_there_is_no_second_question() -> None:
+    chat = FakeChat({"status": "not_met", "quote": ""})
+    result = requirement_match.judge_each([SPARK], CV, chat)
+    assert chat.calls == 1 and result.judgements[0].first_note == ""
+
+
+def test_an_unreadable_second_answer_leaves_the_first_judgement() -> None:
+    chat = FakeChat({"status": "not_met", "quote": ""}, "not json")
+    judgement = requirement_match.judge_each(
+        [SPARK], CV, chat, review=True
+    ).judgements[0]
+    assert judgement.status == "unknown"
+    assert judgement.note == judgement.first_note == "not_met without a quote"
+
+
+def test_the_review_shows_the_model_its_answer_and_what_was_wrong() -> None:
+    raw = requirement_match.RawJudgement(status="not_met", quote="")
+    messages = requirement_match.review_messages(
+        SPARK, CV, raw, "not_met without a quote"
+    )
+    assert messages[-2]["role"] == "assistant"
+    assert '"not_met"' in messages[-2]["content"]
+    assert "no quote" in messages[-1]["content"]
+    assert (
+        "not in the CV"
+        in requirement_match.review_messages(
+            SPARK, CV, raw, "met: quote not in CV"
+        )[-1]["content"]
+    )

@@ -73,6 +73,8 @@ class AgentRun:
     # Set by a pre-step; None for the plain agent or when routing failed.
     intent: str | None = None
     route_seconds: float = 0.0
+    # What the critic decided about the final reply, or None.
+    verdict: str | None = None
 
 
 class AgentState(TypedDict):
@@ -90,6 +92,7 @@ class AgentState(TypedDict):
     allowed: list[str] | None
     intent: str | None
     route_seconds: float
+    verdict: str | None
 
 
 @dataclass
@@ -218,6 +221,7 @@ class ReactAgent:
             "allowed": None,
             "intent": None,
             "route_seconds": 0.0,
+            "verdict": None,
         }
 
     async def run(self, task: str) -> AgentRun:
