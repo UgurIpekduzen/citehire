@@ -1,0 +1,37 @@
+export const pool = {
+  'pool.title': 'CV havuzu',
+  'pool.intro':
+    'Her CV bir kez okunur. Kimlik bilgileri ayrı ve kilitli bir alanda saklanır; agent yalnızca anonim içeriği görür.',
+  'pool.add.title': 'CV ekleyin',
+  'pool.add.hint':
+    'Metin bilgisayarınızda ayrıştırılır. PDF okuma henüz bağlı değil: CV metnini yapıştırın ya da .txt dosyası seçin.',
+  'pool.add.textLabel': 'CV metni',
+  'pool.add.textPlaceholder': 'CV metnini buraya yapıştırın…',
+  'pool.add.submit': 'Havuza ekleyin',
+  'pool.add.files': 'Dosya seçin (.txt)',
+  'pool.add.sample': 'Örnek havuzu yükleyin',
+  'pool.add.sampleNote': 'Sentetik, uydurma kişilerden oluşan 5 CV.',
+  'pool.add.busy': 'Ekleniyor…',
+  'pool.add.done': '{count} CV eklendi.',
+  'pool.add.partial': '{done} CV eklendi, {failed} CV eklenemedi.',
+  'pool.add.empty': 'Önce bir CV metni yazın ya da bir dosya seçin.',
+  'pool.add.tooLong': 'CV metni en çok {max} karakter olabilir.',
+  'pool.count.label': 'havuzda',
+  'pool.table.label': 'Havuzdaki adaylar',
+  'pool.table.candidate': 'Aday',
+  'pool.table.size': 'Boyut',
+  'pool.table.sizeValue': '{count} karakter',
+  'pool.table.open': '{pseudonym} adayını göster',
+  'pool.empty': 'Havuz boş. Bir CV ekleyin ya da örnek havuzu yükleyin.',
+  'pool.agent.title': 'Agent ne görüyor?',
+  'pool.agent.hint':
+    'Kimlik yerine yer tutucular konur. CV metni özgün dilinde kalır.',
+  'pool.agent.none': 'Ayrıntıları görmek için listeden bir aday seçin.',
+  'pool.locked.title': 'Kilitli · agent erişemez',
+  'pool.locked.name': 'Ad soyad',
+  'pool.locked.email': 'E-posta',
+  'pool.locked.phone': 'Telefon',
+  'pool.locked.hint':
+    'Bu bilgiler yalnızca siz bir görüşme davetini onayladığınızda açılır.',
+  'pool.next': 'İlana geçin',
+} as const
