@@ -13,7 +13,8 @@ mean something.
 
 Coverage today: the intake (separation and store), the BM25 ranker, the
 candidate card and the quoted answers (CITE-193, with a judge and an agent
-that quote the CV as the real ones do), and a run that logs and traces.
+that quote the CV as the real ones do), the approval trail (requests,
+decisions and audit rows, CITE-194), and a run that logs and traces.
 The language model itself is replaced here, so what is covered is what the
 code does with content that went through the intake. The API does not
 exist yet (CITE-197); when it does, its outputs are added to `observed`
@@ -35,6 +36,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 
 from eval import identity_cases
 from src.agents import qa
+from src.approval import service as approval
 from src.identity import detect, intake, store
 from src.knowledge import bm25, requirement_match
 from src.tools.toolbox import Toolbox
@@ -81,6 +83,47 @@ def trace_attributes(pseudonym: str, case: identity_cases.Case) -> dict:
 def leaky_trace_attributes(pseudonym: str, case: identity_cases.Case) -> dict:
     """A deliberate leak: the e-mail address in a span attribute."""
     return {"cv.pseudonym": pseudonym, "cv.email": case.email}
+
+
+class AnyReason:
+    """A reason list that accepts every text (a deliberate leak)."""
+
+    def __contains__(self, item: object) -> bool:
+        return True
+
+
+def approval_reason(case: identity_cases.Case) -> str:
+    """The reason written on an approval request: no identity."""
+    return "first interview"
+
+
+def leaky_approval_reason(case: identity_cases.Case) -> str:
+    """A deliberate leak: the candidate's name in the reason."""
+    return f"first interview with {case.name}"
+
+
+def approval_trail(
+    identities: store.IdentityStore,
+    taken: list,
+    cases: list[identity_cases.Case],
+    step_reason=approval_reason,
+) -> list[str]:
+    """Request, approve and open each candidate; return what is recorded.
+
+    The opened identity is not observed (it is the one place identity may
+    go); the requests, decisions and audit rows are, and must be clean.
+    """
+    service = approval.ApprovalService(identities)
+    seen = []
+    for result, case in zip(taken, cases, strict=True):
+        asked = service.request(
+            result.pseudonym, "invitation", "agent", step_reason(case)
+        )
+        service.decide(asked.id, "reviewer", True, "ok")
+        service.reveal(asked.id)
+        seen.append(json.dumps(vars(service.get(asked.id))))
+    seen += [json.dumps(row) for row in identities.audit_log()]
+    return seen
 
 
 def leaky_separate(text: str) -> detect.Separated:
@@ -130,6 +173,7 @@ def run_pipeline(
     path: Path,
     step_log=log_step,
     step_trace=trace_attributes,
+    step_reason=approval_reason,
 ) -> list[str]:
     """Run the cases through intake and ranking; return what is observable."""
     handler = ListHandler()
@@ -160,6 +204,7 @@ def run_pipeline(
             observed.append(json.dumps([round(s, 4) for s, _ in ranked]))
             observed.append(" ".join(t.pseudonym for _, t in ranked))
             observed += card_and_answer(taken)
+            observed += approval_trail(identities, taken, cases, step_reason)
     finally:
         LOG.removeHandler(handler)
     observed += handler.lines
@@ -240,6 +285,28 @@ def test_each_deliberate_leak_is_caught(
     monkeypatch.setattr(target, attribute, replacement)
     observed = run_pipeline(few_cases, tmp_path / "id.db")
     assert expected <= leak_report(observed, few_cases), label
+
+
+def test_a_typed_approval_reason_is_refused_by_the_service(
+    few_cases: list[identity_cases.Case], tmp_path: Path
+) -> None:
+    with pytest.raises(approval.ApprovalError, match="unknown reason"):
+        run_pipeline(
+            few_cases, tmp_path / "id.db", step_reason=leaky_approval_reason
+        )
+
+
+def test_a_name_in_the_audit_is_caught_when_free_reasons_are_allowed(
+    few_cases: list[identity_cases.Case],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A deliberate leak: the service accepts any reason text.
+    monkeypatch.setattr(approval, "REASONS", AnyReason())
+    observed = run_pipeline(
+        few_cases, tmp_path / "id.db", step_reason=leaky_approval_reason
+    )
+    assert "name" in leak_report(observed, few_cases)
 
 
 def test_a_name_in_a_log_line_is_caught(

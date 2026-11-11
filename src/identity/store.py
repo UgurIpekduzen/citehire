@@ -157,6 +157,17 @@ class IdentityStore:
             self.connection.commit()
             return pseudonym
 
+    def has(self, pseudonym: str) -> bool:
+        """Tell whether a record has this pseudonym; opens nothing."""
+        with self.lock:
+            return (
+                self.connection.execute(
+                    "SELECT 1 FROM identity WHERE pseudonym = ?",
+                    (pseudonym,),
+                ).fetchone()
+                is not None
+            )
+
     def reveal(self, pseudonym: str, grant: RevealGrant) -> IdentityRecord:
         """Return the identity behind a pseudonym and record the opening.
 
