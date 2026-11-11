@@ -11,12 +11,16 @@ detection removed, a name written to a log line or to a span. Each of
 them must make the check report a leak. Only then does a clean result
 mean something.
 
-Coverage today: the intake (separation and store), the BM25 ranker, and a
-run that logs and traces. The language model step, the requirement score
-and the API do not exist yet (CITE-168, 177, 179); when they do, their
-outputs are added to `observe` and the same cases and mutants apply.
+Coverage today: the intake (separation and store), the BM25 ranker, the
+candidate card and the quoted answers (CITE-193, with a judge and an agent
+that quote the CV as the real ones do), and a run that logs and traces.
+The language model itself is replaced here, so what is covered is what the
+code does with content that went through the intake. The API does not
+exist yet (CITE-197); when it does, its outputs are added to `observed`
+and the same cases and mutants apply.
 """
 
+import asyncio
 import json
 import logging
 import re
@@ -30,8 +34,13 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 )
 
 from eval import identity_cases
+from src.agents import qa
 from src.identity import detect, intake, store
-from src.knowledge import bm25
+from src.knowledge import bm25, requirement_match
+from src.tools.toolbox import Toolbox
+from src.tools.workspace import Workspace
+from tests.test_card import FakeAgent
+from tests.test_tools import FakeExtractor
 
 KEY = "leak-test-passphrase-" + "q" * 20
 PER_TEMPLATE = 20
@@ -79,6 +88,43 @@ def leaky_separate(text: str) -> detect.Separated:
     return detect.Separated(text, detect.IdentityRecord())
 
 
+class QuotingJudge:
+    """Judges every requirement met, quoting the start of the CV.
+
+    The quote is real CV text, so a leak in the content shows up in the
+    card built from it.
+    """
+
+    def __call__(
+        self, requirements: list, cv: str
+    ) -> requirement_match.CvResult:
+        quote = cv[:60]
+        judgements = tuple(
+            requirement_match.Judgement(r.skill, "met", quote)
+            for r in requirements
+        )
+        return requirement_match.CvResult(
+            judgements, len(requirements), 1, 1, 1
+        )
+
+
+def card_and_answer(taken: list) -> list[str]:
+    """Build the card and a quoted answer of each CV; return their text."""
+    contents = {t.pseudonym: t.content for t in taken}
+    box = Toolbox(
+        Workspace({"P-1": POSTING}, contents), FakeExtractor(), QuotingJudge()
+    )
+    seen = []
+    for pseudonym, content in contents.items():
+        seen.append(json.dumps(box.candidate_card("P-1", pseudonym)))
+        reply = json.dumps({"answer": "yes", "evidence": content[:60]})
+        answer = asyncio.run(
+            qa.ask(FakeAgent(reply), contents, pseudonym, "Any skill?")
+        )
+        seen.append(json.dumps(vars(answer)))
+    return seen
+
+
 def run_pipeline(
     cases: list[identity_cases.Case],
     path: Path,
@@ -113,6 +159,7 @@ def run_pipeline(
             )
             observed.append(json.dumps([round(s, 4) for s, _ in ranked]))
             observed.append(" ".join(t.pseudonym for _, t in ranked))
+            observed += card_and_answer(taken)
     finally:
         LOG.removeHandler(handler)
     observed += handler.lines

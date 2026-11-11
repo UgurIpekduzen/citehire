@@ -310,6 +310,49 @@ What it shows:
 - Judgement review adds a second call for about a third of the judgements
   (+0.5 s per CV on dev).
 
+## The candidate card and quoted answers (CITE-193)
+
+Measured on 2026-11-11, **dev side only** (`task eval-card`): the card of
+every candidate of the 13 dev pools, built from real judgements (with the
+judgement critic), and the 4 dev question examples asked of their
+candidate through the critic agent and the last gate (src/agents/qa.py), 3
+repeats each. The held-out side was not read.
+
+| Measure | Result |
+|---|---|
+| Cards built (13 pools, 140 candidates) | 140 |
+| Claims on the cards (a status other than "unknown") | 522 |
+| Claims with a quote found word for word in that candidate's CV | **522 of 522** |
+| Cards that disagree with the ranking tool (rank or score) | 0 of 140 |
+| Seconds to judge and rank a pool, including all its cards | 45.5 |
+| Answers: right (4 questions x 3 repeats) | 9 of 12 |
+| Answers that are yes or no | 3, **3 with a quote of the candidate's CV** |
+| Answers the last gate had to withhold | 0 |
+| Seconds per answer | 2.2 |
+
+What it shows:
+
+- A card shows only what the score rests on: it is built in code from the
+  same cached judgements as the ranking, so it cannot disagree with it
+  (0 of 140) and every claim on it has a quote (522 of 522; the judgement
+  critic and the code check of CITE-168/177 are what guarantee this, the
+  card adds no new claim).
+- Answers: the same 9 of 12 as the critic level (question-005 is the
+  true "yes" the critic drops, see above). The gate did not have to act
+  because the critic had already turned the unsupported claims into
+  "unknown"; it is there for the case where the critic cannot answer and
+  for a quote taken from another candidate's CV, which the unit tests
+  cover (a quote must be in the CV of the candidate asked about).
+- The leak test now includes the card and the answers: it builds both from
+  intake output with a judge and an agent that quote the CV, and the
+  deliberate-leak mutants still all fail the check.
+
+Limits: 4 question examples (12 runs, the 3 repeats are one case each at
+temperature 0), so the answer numbers only show direction; the cards were
+checked for quotes and agreement, not for how a recruiter reads them (that
+is CITE-200). The pool time is dominated by the judgements and is the same
+work as ranking.
+
 ## Requirement extraction (posting to requirements)
 
 Dev side: 9 English postings, 5 repeats (45 extractions); matching is

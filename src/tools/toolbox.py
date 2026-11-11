@@ -28,7 +28,9 @@ from fastmcp.exceptions import ToolError
 
 from src.knowledge import job_posting, ollama, ranking, requirement_match
 from src.knowledge.job_posting import Requirement
+from src.tools import card
 from src.tools.answers import (
+    CardAnswer,
     CvAnswer,
     JudgementsAnswer,
     RankingAnswer,
@@ -102,6 +104,55 @@ class Toolbox:
             return requirements, cached(requirements, content)
         except ollama.OllamaError as error:
             raise ToolError(f"the CV could not be judged: {error}") from error
+
+    def ranked_pool(self, posting_id: str) -> list[ranking.Ranked]:
+        """Rank the whole pool for a posting, judging each CV once."""
+        requirements = list(self.requirements_of(posting_id).requirements)
+        pool = [
+            ranking.Candidate(pseudonym, content)
+            for pseudonym, content in self.workspace.cvs.items()
+        ]
+        cached = CachedJudge(self.workspace, posting_id, self.judge)
+        try:
+            return ranking.rank_pool(
+                self.workspace.postings[posting_id],
+                requirements,
+                pool,
+                judge=cached,
+            )
+        except ollama.OllamaError as error:
+            raise ToolError(
+                f"the pool could not be ranked: {error}"
+            ) from error
+
+    def candidate_card(self, posting_id: str, pseudonym: str) -> CardAnswer:
+        """Make the card of one candidate: score, rank and the quotes.
+
+        Not offered to the agent as a tool: the card is what the interface
+        shows a person (CITE-197, 200), built in code from the same cached
+        judgements as the ranking. Every status other than "unknown" comes
+        with a quote that is in the CV; the card never holds more than the
+        ranking already used.
+
+        Args:
+            posting_id: The id of the posting.
+            pseudonym: The candidate, as listed by list_candidates.
+        """
+        if pseudonym not in self.workspace.cvs:
+            raise ToolError(f"unknown candidate: {pseudonym}")
+        requirements = list(self.requirements_of(posting_id).requirements)
+        ranked = self.ranked_pool(posting_id)
+        position = next(
+            i for i, e in enumerate(ranked, 1) if e.pseudonym == pseudonym
+        )
+        return card.build_card(
+            posting_id,
+            self.requirements_of(posting_id).title,
+            requirements,
+            ranked[position - 1],
+            position,
+            len(ranked),
+        )
 
     def list_candidates(self) -> list[str]:
         """List the pseudonyms of all candidates in the pool.
@@ -221,23 +272,7 @@ class Toolbox:
             candidate its rank (1 is best), pseudonym, score (0 to 1) and
             how many requirements are met, partial, not_met and unknown.
         """
-        requirements = list(self.requirements_of(posting_id).requirements)
-        pool = [
-            ranking.Candidate(pseudonym, content)
-            for pseudonym, content in self.workspace.cvs.items()
-        ]
-        cached = CachedJudge(self.workspace, posting_id, self.judge)
-        try:
-            ranked = ranking.rank_pool(
-                self.workspace.postings[posting_id],
-                requirements,
-                pool,
-                judge=cached,
-            )
-        except ollama.OllamaError as error:
-            raise ToolError(
-                f"the pool could not be ranked: {error}"
-            ) from error
+        ranked = self.ranked_pool(posting_id)
         return {
             "posting_id": posting_id,
             "ranking": [

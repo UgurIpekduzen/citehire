@@ -69,3 +69,25 @@ class RankingAnswer(TypedDict):
 
     posting_id: str
     ranking: list[RankItem]
+
+
+class CardCounts(TypedDict):
+    """How many requirements of a card have each status."""
+
+    met: int
+    partial: int
+    not_met: int
+    unknown: int
+
+
+class CardAnswer(TypedDict):
+    """The card of one candidate for one posting."""
+
+    posting_id: str
+    title: str | None
+    pseudonym: str
+    rank: int
+    pool_size: int
+    score: float
+    counts: CardCounts
+    items: list[JudgementItem]

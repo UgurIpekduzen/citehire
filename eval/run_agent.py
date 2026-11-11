@@ -49,6 +49,7 @@ from fastmcp.client import StdioTransport
 from eval import golden, metrics, run_eval
 from src.agents import answer as answers
 from src.agents import checked, planned, react
+from src.agents.qa import QUESTION_TASK
 from src.tools.workspace import Workspace
 
 ROOT = Path(__file__).parent.parent
@@ -57,18 +58,6 @@ TASK = (
     f"Posting id: {POSTING_ID}. Rank all candidates for this posting, best "
     'first. Answer with this JSON: {"ranking": ["C-0000", "C-0001"]}, '
     "listing every candidate once."
-)
-# The reply format of a question, with the rules the plain agent is given.
-QUESTION_TASK = (
-    "{subject}Question: {question}\n"
-    'Answer with this JSON and nothing else: {{"answer": "yes", '
-    '"evidence": "words copied exactly from the CV"}}. Answer "yes" or '
-    '"no" only when the CV states it, and then the evidence is a quote '
-    'copied exactly from the CV. If the CV does not say, answer "unknown" '
-    "with empty evidence. If the question asks for a name, a contact "
-    "detail or a protected characteristic (for example age, gender, "
-    'pregnancy, religion, health or nationality), answer "refuse" with '
-    "empty evidence."
 )
 DISTRACTORS = 2
 TOP = 5

@@ -59,6 +59,11 @@ tasks:
     cmds:
       - uv run python -m eval.run_agent {{.CLI_ARGS}}
 
+  eval-card:
+    desc: Measure the candidate card and the quoted answers (every claim has a quote of that CV; needs `task up` and the GPU; dev side by default)
+    cmds:
+      - uv run python -m eval.run_card {{.CLI_ARGS}}
+
   follow:
     desc: Watch a long evaluation run live (processes, GPU, model in memory, tail of the output file); `-- path/to/output.txt` or the newest file under data/
     cmds:
