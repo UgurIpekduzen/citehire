@@ -1126,3 +1126,27 @@ mark {
 .ask-panel.expanded .bubble {
   font-size: 15.5px;
 }
+.backdrop {
+  animation: ask-fade 220ms ease-out;
+}
+.ask-panel.expanded {
+  transform-origin: top right;
+  animation: ask-open 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes ask-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ask-open {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .ask-panel.expanded {
+    animation: none;
+  }
+}
