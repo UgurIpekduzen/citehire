@@ -342,6 +342,113 @@ def test_the_approval_flow_end_to_end_through_the_api(tmp_path: Path) -> None:
     env.close()
 
 
+def test_the_preview_shows_the_invitation_without_opening_an_identity(
+    tmp_path: Path,
+) -> None:
+    env = Env(tmp_path)
+    case = identity_cases.make_case("classic", identity_cases.SEED)
+    with env.client:
+        pseudonym = env.client.post("/cvs", json={"text": case.text}).json()[
+            "pseudonym"
+        ]
+        number = invite(env, pseudonym, language="tr").json()["id"]
+        shown = env.client.get(f"/approvals/{number}/preview", headers=AUTH)
+        assert shown.status_code == 200
+        preview = shown.json()
+        assert preview["subject"] == "ilk görüşme daveti"
+        assert preview["attachment"] == "invitation.ics"
+        assert "[aday adı]" in preview["body"] and "Room 4" in preview["body"]
+        # Looking opened nothing: no audit row, and the request is unused.
+        assert env.store.audit_log() == []
+        assert (
+            env.client.get(f"/approvals/{number}", headers=AUTH).json()["sent"]
+            is False
+        )
+        # What is sent reads the same, with the name in place of the mark.
+        env.client.post(
+            f"/approvals/{number}/decision",
+            json={"approve": True, "approver": "reviewer"},
+            headers=AUTH,
+        )
+        env.client.post(f"/approvals/{number}/send", headers=AUTH)
+    (message,) = env.sink.messages
+    first = case.name.split()[0]
+    sent = message.get_body(("plain",)).get_content().strip()
+    assert preview["body"].replace(" [aday adı]", f" {first}").strip() == sent
+    env.close()
+
+
+def test_the_preview_of_an_unknown_request_is_404(env: Env) -> None:
+    assert (
+        env.client.get("/approvals/99/preview", headers=AUTH).status_code
+        == 404
+    )
+
+
+def test_a_request_tells_when_it_was_asked_decided_and_carried_out(
+    tmp_path: Path,
+) -> None:
+    env = Env(tmp_path)
+    with env.client:
+        _, pseudonyms = env.fill([canary_cv()])
+        asked = invite(env, pseudonyms[0]).json()
+        assert asked["requested_at"] and asked["decided_at"] is None
+        assert asked["completed_at"] is None
+        number = asked["id"]
+        decided = env.client.post(
+            f"/approvals/{number}/decision",
+            json={"approve": True, "approver": "reviewer"},
+            headers=AUTH,
+        ).json()
+        assert decided["decided_at"] and decided["completed_at"] is None
+        sent = env.client.post(
+            f"/approvals/{number}/send", headers=AUTH
+        ).json()
+        assert sent["completed_at"] and sent["sent"] is True
+        assert (
+            asked["requested_at"]
+            <= decided["decided_at"]
+            <= sent["completed_at"]
+        )
+    env.close()
+
+
+def test_the_audit_endpoint_reports_the_records(tmp_path: Path) -> None:
+    env = Env(tmp_path)
+    with env.client:
+        _, pseudonyms = env.fill([canary_cv()])
+        empty = env.client.get("/approvals/audit", headers=AUTH).json()
+        assert empty == {
+            "requests": 0,
+            "carried_out": 0,
+            "openings": 0,
+            "violations": 0,
+            "warnings": 0,
+            "unapproved": 0,
+        }
+        number = invite(env, pseudonyms[0]).json()["id"]
+        env.client.post(
+            f"/approvals/{number}/decision",
+            json={"approve": True, "approver": "reviewer"},
+            headers=AUTH,
+        )
+        env.client.post(f"/approvals/{number}/send", headers=AUTH)
+        done = env.client.get("/approvals/audit", headers=AUTH).json()
+        assert (done["requests"], done["carried_out"], done["openings"]) == (
+            1,
+            1,
+            1,
+        )
+        assert done["violations"] == 0 and done["unapproved"] == 0
+        # An opening by hand, with no approval behind it, is a violation.
+        from src.identity.store import RevealGrant
+
+        env.store.reveal(pseudonyms[0], RevealGrant("reviewer", "peek"))
+        broken = env.client.get("/approvals/audit", headers=AUTH).json()
+        assert broken["violations"] == 1 and broken["unapproved"] == 1
+    env.close()
+
+
 def test_a_rejected_request_cannot_be_sent(env: Env) -> None:
     _, pseudonyms = env.fill()
     number = invite(env, pseudonyms[0]).json()["id"]
@@ -438,6 +545,8 @@ APPROVAL_CALLS = [
     ("get", "/approvals/1"),
     ("post", "/approvals/1/decision"),
     ("post", "/approvals/1/send"),
+    ("get", "/approvals/1/preview"),
+    ("get", "/approvals/audit"),
 ]
 
 
@@ -594,6 +703,8 @@ def scenario_bodies(
         )
         sent = env.client.post(f"/approvals/{number}/send", headers=AUTH)
         bodies += [
+            env.client.get(f"/approvals/{number}/preview", headers=AUTH).text,
+            env.client.get("/approvals/audit", headers=AUTH).text,
             decided.text,
             sent.text,
             env.client.get("/approvals", headers=AUTH).text,

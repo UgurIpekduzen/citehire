@@ -39,6 +39,7 @@ import hmac
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from email.message import EmailMessage
 from functools import partial
 from typing import Annotated
@@ -58,7 +59,7 @@ import config
 from src.agents import qa, session
 from src.api import schemas
 from src.api.repository import Repository, StoredPosting
-from src.approval import invitation
+from src.approval import audit, invitation
 from src.approval.log import Request as ApprovalRequest
 from src.approval.service import (
     ApprovalError,
@@ -247,9 +248,19 @@ def judgement_out(
     )
 
 
+def iso(moment: float | None) -> str | None:
+    """Write a moment kept as seconds since 1970 as UTC ISO 8601."""
+    if moment is None:
+        return None
+    return datetime.fromtimestamp(moment, UTC).isoformat()
+
+
 def approval_out(request: ApprovalRequest) -> schemas.ApprovalOut:
     """Describe a request for approval."""
     return schemas.ApprovalOut(
+        requested_at=iso(request.requested_at) or "",
+        decided_at=iso(request.decided_at),
+        completed_at=iso(request.completed_at),
         id=request.id,
         pseudonym=request.pseudonym,
         action=request.action,
@@ -509,6 +520,43 @@ def list_approvals(
     """List the requests, optionally only those with one status."""
     found = services.approvals.log.all()
     return [approval_out(r) for r in found if status in (None, r.status)]
+
+
+@router.get(
+    "/approvals/audit",
+    response_model=schemas.AuditOut,
+    dependencies=[Approver],
+)
+def audit_approvals(services: ServicesDep) -> schemas.AuditOut:
+    """Check the approval records: is every opening backed by an approval?"""
+    report = audit.audit(services.identities)
+    return schemas.AuditOut(
+        requests=report.requests,
+        carried_out=report.carried_out,
+        openings=report.openings,
+        violations=len(report.violations),
+        warnings=len(report.findings) - len(report.violations),
+        unapproved=report.unapproved,
+    )
+
+
+@router.get(
+    "/approvals/{request_id}/preview",
+    response_model=schemas.PreviewOut,
+    dependencies=[Approver],
+)
+def preview_approval(
+    request_id: int, services: ServicesDep
+) -> schemas.PreviewOut:
+    """Show the invitation of a request without opening any identity."""
+    try:
+        request = services.approvals.get(request_id)
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    shown = invitation.build_preview(request)
+    return schemas.PreviewOut(
+        subject=shown.subject, body=shown.body, attachment=shown.attachment
+    )
 
 
 @router.get(

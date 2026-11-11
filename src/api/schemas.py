@@ -233,3 +233,27 @@ class ApprovalOut(BaseModel):
     location: str
     language: str
     sent: bool
+    # When it was asked, decided and carried out (UTC, ISO 8601).
+    requested_at: str
+    decided_at: str | None
+    completed_at: str | None
+
+
+class PreviewOut(BaseModel):
+    """The invitation as it will read, the name left as a mark."""
+
+    subject: str
+    body: str
+    attachment: str
+
+
+class AuditOut(BaseModel):
+    """What the audit of the approval records found."""
+
+    requests: int
+    carried_out: int
+    openings: int
+    violations: int
+    warnings: int
+    # Openings or actions that no approval stands behind.
+    unapproved: int

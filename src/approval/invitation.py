@@ -17,6 +17,7 @@ What it does not do: retry on its own, track replies, or pick a time.
 
 import smtplib
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 
@@ -159,6 +160,45 @@ def build_calendar(
     return "".join(fold(line) + "\r\n" for line in lines)
 
 
+@dataclass(frozen=True)
+class Preview:
+    """What an invitation says, with the candidate's name left as a mark."""
+
+    subject: str
+    body: str
+    attachment: str
+
+
+# Stands for the name in a preview: the identity is opened only when the
+# invitation is sent, so what a person approves is shown without it.
+NAME_MARK = {"en": " [candidate name]", "tr": " [aday adı]"}
+
+
+def render_body(request: Request, name: str) -> str:
+    """Write the text of the invitation; `name` is " Ayşe" or a mark."""
+    start = datetime.fromisoformat(request.starts_at)
+    return BODY[request.language].format(
+        name=name,
+        topic=topic_of(request),
+        when=start.astimezone(UTC).strftime("%Y-%m-%d %H:%M"),
+        minutes=request.minutes,
+        where=(
+            WHERE[request.language].format(place=request.location)
+            if request.location
+            else ""
+        ),
+    )
+
+
+def build_preview(request: Request) -> Preview:
+    """Show an approved or waiting invitation without opening an identity."""
+    return Preview(
+        SUBJECT[request.language].format(topic=topic_of(request)),
+        render_body(request, NAME_MARK[request.language]),
+        FILENAME,
+    )
+
+
 def build_message(
     request: Request,
     record: IdentityRecord,
@@ -175,7 +215,6 @@ def build_message(
     )
     if address is None:
         raise NoAddressError("the candidate has no usable e-mail address")
-    start = datetime.fromisoformat(request.starts_at)
     first = (record.name or "").split()
     message = EmailMessage()
     message["From"] = sender
@@ -183,19 +222,7 @@ def build_message(
     message["Subject"] = SUBJECT[request.language].format(
         topic=topic_of(request)
     )
-    message.set_content(
-        BODY[request.language].format(
-            name=f" {first[0]}" if first else "",
-            topic=topic_of(request),
-            when=start.astimezone(UTC).strftime("%Y-%m-%d %H:%M"),
-            minutes=request.minutes,
-            where=(
-                WHERE[request.language].format(place=request.location)
-                if request.location
-                else ""
-            ),
-        )
-    )
+    message.set_content(render_body(request, f" {first[0]}" if first else ""))
     message.add_attachment(
         build_calendar(request, record, address, sender, now).encode("utf-8"),
         maintype="text",
