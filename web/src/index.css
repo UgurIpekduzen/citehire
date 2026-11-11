@@ -225,6 +225,18 @@ body {
 .icon-btn:hover {
   background: var(--hover);
 }
+/* A quiet corner button: no fill until it is pointed at. */
+.icon-btn.small {
+  min-width: 32px;
+  min-height: 32px;
+  background: transparent;
+  color: var(--muted);
+  flex: none;
+}
+.icon-btn.small:hover {
+  background: var(--hover);
+  color: var(--text);
+}
 .seg {
   position: relative;
   display: inline-grid;
