@@ -30,7 +30,8 @@ from src.knowledge.job_posting import Requirement
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS posting ("
-    "id TEXT PRIMARY KEY, text TEXT, extraction TEXT)",
+    "id TEXT PRIMARY KEY, text TEXT, extraction TEXT, "
+    "approved INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS cv (pseudonym TEXT PRIMARY KEY, content TEXT)",
     "CREATE TABLE IF NOT EXISTS judgement ("
     "posting_id TEXT, content_hash TEXT, result TEXT, "
@@ -48,6 +49,8 @@ class StoredPosting:
 
     text: str
     extraction: job_posting.Extraction
+    # True once a person has confirmed or corrected the requirements.
+    approved: bool = False
 
 
 def quote_key(key: str) -> str:
@@ -142,6 +145,7 @@ class Repository:
         try:
             for statement in SCHEMA:
                 self.connection.execute(statement)
+            self.add_missing_columns()
             self.connection.commit()
         # A wrong passphrase fails the first page check; sqlcipher3 raises
         # MemoryError for it as well (see src/identity/store.py).
@@ -151,6 +155,23 @@ class Repository:
                 "the repository did not open: wrong passphrase or not a "
                 "repository file"
             ) from error
+
+    def add_missing_columns(self) -> None:
+        """Bring a file made by an earlier version up to the schema.
+
+        The first version of the posting table had no "approved" column
+        (CITE-197); a repository file from then gets it, with every posting
+        not yet approved.
+        """
+        columns = {
+            row[1]
+            for row in self.connection.execute("PRAGMA table_info(posting)")
+        }
+        if "approved" not in columns:
+            self.connection.execute(
+                "ALTER TABLE posting ADD COLUMN approved "
+                "INTEGER NOT NULL DEFAULT 0"
+            )
 
     def close(self) -> None:
         """Close the file."""
@@ -163,7 +184,7 @@ class Repository:
         posting_id = "P-" + uuid.uuid4().hex[:8].upper()
         with self.lock:
             self.connection.execute(
-                "INSERT INTO posting VALUES (?, ?, ?)",
+                "INSERT INTO posting (id, text, extraction) VALUES (?, ?, ?)",
                 (posting_id, text, extraction_to_json(extraction)),
             )
             self.connection.commit()
@@ -173,12 +194,51 @@ class Repository:
         """Return a posting with its extraction, or None."""
         with self.lock:
             row = self.connection.execute(
-                "SELECT text, extraction FROM posting WHERE id = ?",
+                "SELECT text, extraction, approved FROM posting WHERE id = ?",
                 (posting_id,),
             ).fetchone()
         if row is None:
             return None
-        return StoredPosting(row[0], extraction_from_json(row[1]))
+        return StoredPosting(
+            row[0], extraction_from_json(row[1]), bool(row[2])
+        )
+
+    def replace_requirements(
+        self, posting_id: str, requirements: list[Requirement]
+    ) -> StoredPosting | None:
+        """Keep the requirements a person confirmed or corrected.
+
+        The list replaces the extracted one; what was excluded as protected
+        and what the checks dropped stay as they were. The judgements kept
+        for the posting are deleted, because each one is made against a
+        list of requirements and the list changed.
+
+        Returns:
+            The posting as kept, or None if there is no such posting.
+        """
+        stored = self.get_posting(posting_id)
+        if stored is None:
+            return None
+        old = stored.extraction
+        extraction = job_posting.Extraction(
+            old.title,
+            tuple(requirements),
+            old.excluded,
+            old.dropped,
+            old.prompt_tokens,
+            old.output_tokens,
+            old.seconds,
+        )
+        with self.lock:
+            self.connection.execute(
+                "UPDATE posting SET extraction = ?, approved = 1 WHERE id = ?",
+                (extraction_to_json(extraction), posting_id),
+            )
+            self.connection.execute(
+                "DELETE FROM judgement WHERE posting_id = ?", (posting_id,)
+            )
+            self.connection.commit()
+        return StoredPosting(stored.text, extraction, True)
 
     def posting_ids(self) -> list[str]:
         """List the posting ids in the order they were added."""

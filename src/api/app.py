@@ -66,6 +66,7 @@ from src.approval.service import (
     NotFoundError,
     StateError,
 )
+from src.guardrails.protected import protected_categories
 from src.identity import intake
 from src.knowledge import job_posting, ollama, ranking, requirement_match
 from src.knowledge.job_posting import Requirement
@@ -176,6 +177,12 @@ def posting_out(posting_id: str, stored: StoredPosting) -> schemas.PostingOut:
     extraction = stored.extraction
     return schemas.PostingOut(
         posting_id=posting_id,
+        text=stored.text,
+        approved=stored.approved,
+        weights=schemas.WeightsOut(
+            required=ranking.DEFAULT_WEIGHTS.required,
+            preferred=ranking.DEFAULT_WEIGHTS.preferred,
+        ),
         title=extraction.title,
         requirements=[
             schemas.RequirementOut(**r.model_dump())
@@ -285,6 +292,7 @@ def list_postings(services: ServicesDep) -> list[schemas.PostingSummary]:
                     posting_id=posting_id,
                     title=stored.extraction.title,
                     requirements=len(stored.extraction.requirements),
+                    approved=stored.approved,
                 )
             )
     return found
@@ -294,6 +302,51 @@ def list_postings(services: ServicesDep) -> list[schemas.PostingSummary]:
 def read_posting(posting_id: str, services: ServicesDep) -> schemas.PostingOut:
     """Return a posting with the requirements extracted from it."""
     return posting_out(posting_id, stored_posting(posting_id, services))
+
+
+@router.put(
+    "/postings/{posting_id}/requirements", response_model=schemas.PostingOut
+)
+def confirm_requirements(
+    posting_id: str, body: schemas.RequirementsIn, services: ServicesDep
+) -> schemas.PostingOut:
+    """Keep the requirement list a person confirmed or corrected.
+
+    The list replaces the extracted one and is the only measure of the
+    evaluation from then on. A requirement that touches a protected
+    attribute is refused here as it is dropped at extraction: the rule is
+    in code, for what a person types as well as for what the model finds.
+    """
+    stored_posting(posting_id, services)
+    requirements = []
+    seen: set[str] = set()
+    for item in body.requirements:
+        skill = item.skill.strip()
+        if not skill:
+            raise HTTPException(422, "a requirement needs a name")
+        if skill.casefold() in seen:
+            raise HTTPException(422, f"{skill!r} is listed twice")
+        seen.add(skill.casefold())
+        quote = (item.quote or "").strip() or skill
+        categories = protected_categories(f"{quote} {skill}")
+        if categories:
+            raise HTTPException(
+                422,
+                f"{skill!r} touches a protected attribute "
+                f"({', '.join(categories)}) and cannot be a requirement",
+            )
+        requirements.append(
+            Requirement(
+                skill=skill,
+                importance=item.importance,
+                min_years=item.min_years,
+                quote=quote,
+            )
+        )
+    kept = services.repository.replace_requirements(posting_id, requirements)
+    if kept is None:
+        raise HTTPException(404, "no posting with this id")
+    return posting_out(posting_id, kept)
 
 
 @router.post("/cvs", response_model=schemas.CvOut)
@@ -556,7 +609,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(allowed_origins),
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "PUT"],
         allow_headers=["Authorization", "Content-Type"],
     )
     app.add_middleware(

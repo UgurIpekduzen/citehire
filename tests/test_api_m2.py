@@ -167,7 +167,12 @@ def test_the_lists_and_the_detail_endpoints_read_back_what_was_kept(
     posting_id, pseudonyms = env.fill()
     listing = env.client.get("/postings").json()
     assert listing == [
-        {"posting_id": posting_id, "title": "Engineer", "requirements": 3}
+        {
+            "posting_id": posting_id,
+            "title": "Engineer",
+            "requirements": 3,
+            "approved": False,
+        }
     ]
     detail = env.client.get(f"/postings/{posting_id}").json()
     assert detail["excluded"][0]["categories"] == ["gender"]
@@ -472,6 +477,21 @@ def test_a_foreign_host_name_is_refused(env: Env) -> None:
     assert reply.status_code == 400
 
 
+def test_the_interface_may_confirm_requirements_from_its_own_origin(
+    env: Env,
+) -> None:
+    preflight = env.client.options(
+        "/postings/P-1/requirements",
+        headers={
+            "Origin": "http://127.0.0.1:5173",
+            "Access-Control-Request-Method": "PUT",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert preflight.status_code == 200
+    assert "PUT" in preflight.headers["access-control-allow-methods"]
+
+
 def test_only_the_interfaces_own_origin_may_read_the_answers(env: Env) -> None:
     own = env.client.get(
         "/postings", headers={"Origin": "http://127.0.0.1:5173"}
@@ -538,6 +558,16 @@ def scenario_bodies(
             bodies.append(made.text)
         bodies += [env.client.get("/cvs").text]
         bodies += [env.client.get(f"/cvs/{p}").text for p in pseudonyms]
+        bodies.append(
+            env.client.put(
+                f"/postings/{posting_id}/requirements",
+                json={
+                    "requirements": [
+                        {"skill": "Python", "importance": "required"}
+                    ]
+                },
+            ).text
+        )
         bodies.append(env.client.get(f"/postings/{posting_id}/ranking").text)
         bodies += [
             env.client.get(f"/postings/{posting_id}/candidates/{p}/card").text

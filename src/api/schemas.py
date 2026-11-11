@@ -5,6 +5,7 @@ pseudonym and what the system found in the CV text without identity.
 """
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -43,14 +44,43 @@ class DroppedOut(BaseModel):
     reason: str
 
 
+class WeightsOut(BaseModel):
+    """How much a requirement counts in the score, by importance."""
+
+    required: float
+    preferred: float
+
+
 class PostingOut(BaseModel):
     """What the system understood of a posting."""
 
     posting_id: str
     title: str | None
+    # The posting as it was uploaded, so the interface can show it again.
+    text: str = ""
     requirements: list[RequirementOut]
     excluded: list[ExcludedOut]
     dropped: list[DroppedOut]
+    # True once a person confirmed or corrected the requirements.
+    approved: bool = False
+    weights: WeightsOut = WeightsOut(required=2.0, preferred=1.0)
+
+
+class RequirementIn(BaseModel):
+    """A requirement as a person confirms or corrects it."""
+
+    skill: str = Field(min_length=1, max_length=200)
+    importance: Literal["required", "preferred"]
+    min_years: int | None = Field(default=None, ge=0, le=60)
+    # The words of the posting that state it. A requirement a person adds
+    # has none and is its own quote.
+    quote: str | None = Field(default=None, max_length=1000)
+
+
+class RequirementsIn(BaseModel):
+    """The list a person confirms; it replaces the extracted requirements."""
+
+    requirements: list[RequirementIn] = Field(min_length=1, max_length=50)
 
 
 class CvOut(BaseModel):
@@ -93,6 +123,7 @@ class PostingSummary(BaseModel):
     posting_id: str
     title: str | None
     requirements: int
+    approved: bool = False
 
 
 class CvSummary(BaseModel):
