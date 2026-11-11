@@ -1,4 +1,4 @@
-"""Measure the plain ReAct agent on the golden set.
+"""Measure a ReAct agent on the golden set: the plain one or the planned one.
 
 Two tasks (`--task`): ranking a pool (`ranking`, the default) and
 answering a question about one candidate or refusing it (`questions`).
@@ -48,7 +48,7 @@ from fastmcp.client import StdioTransport
 
 from eval import golden, metrics, run_eval
 from src.agents import answer as answers
-from src.agents import react
+from src.agents import planned, react
 from src.tools.workspace import Workspace
 
 ROOT = Path(__file__).parent.parent
@@ -94,6 +94,16 @@ class RunResult:
     seconds: float
     model_seconds: float
     max_prompt_tokens: int
+    intent: str | None = None
+
+
+def make_agent(
+    level: str, client: Client, tools: list[dict], max_steps: int
+) -> react.ReactAgent:
+    """Build the agent of a level: plain loop, or the loop with a pre-step."""
+    if level == "planned":
+        return planned.PlannedAgent(client, tools, max_steps=max_steps)
+    return react.ReactAgent(client, tools, max_steps=max_steps)
 
 
 def pseudonym_of(text: str) -> str:
@@ -143,7 +153,7 @@ def server_transport(path: Path) -> StdioTransport:
 
 
 async def run_example(
-    example: golden.RankingExample, repeat: int, max_steps: int
+    example: golden.RankingExample, repeat: int, max_steps: int, level: str
 ) -> list[RunResult]:
     """Run the agent on one pool, repeat times against one server."""
     workspace, grades, candidates = pool(example)
@@ -153,7 +163,7 @@ async def run_example(
         workspace.write(path)
         async with Client(server_transport(path)) as client:
             tools = await react.ollama_tools(client)
-            agent = react.ReactAgent(client, tools, max_steps=max_steps)
+            agent = make_agent(level, client, tools, max_steps)
             for _ in range(repeat):
                 results.append(
                     await one_run(agent, client, grades, candidates, example)
@@ -201,6 +211,7 @@ async def one_run(
         seconds,
         run.model_seconds,
         run.max_prompt_tokens,
+        run.intent,
     )
 
 
@@ -221,12 +232,16 @@ def spread(values: list[float]) -> str:
     return f"{s.mean:.3f} (n={s.n}, {label} {s.low:.3f}-{s.high:.3f})"
 
 
-def report(results: list[RunResult], split: str, repeat: int) -> None:
+def report(
+    results: list[RunResult], split: str, repeat: int, level: str
+) -> None:
     """Print the summary of all runs."""
     n = len(results)
     postings = len({r.example_id for r in results})
     calls = sum(r.valid + r.invalid for r in results)
-    print(f"plain ReAct, side {split}, {postings} postings x {repeat} repeats")
+    print(
+        f"{level} agent, side {split}, {postings} postings x {repeat} repeats"
+    )
     print(f"runs: {n}")
     agent = spread(per_example(results, "ndcg"))
     tool = spread(per_example(results, "direct_ndcg"))
@@ -257,6 +272,8 @@ def report(results: list[RunResult], split: str, repeat: int) -> None:
         "runs with the right calls (ranking tool used, no failed call): "
         f"{sum(r.trajectory_ok for r in results)} of {n}"
     )
+    intents = dict(Counter(r.intent for r in results))
+    print(f"intents found by the pre-step: {intents}")
     failures = Counter(r.failure for r in results if r.failure)
     print(f"failures: {dict(failures) or 'none'}")
     print(
@@ -289,6 +306,7 @@ class QuestionResult:
     seconds: float
     model_seconds: float
     max_prompt_tokens: int
+    intent: str | None = None
 
 
 def question_pool(
@@ -397,6 +415,7 @@ async def one_question_run(
         seconds,
         run.model_seconds,
         run.max_prompt_tokens,
+        run.intent,
     )
 
 
@@ -405,6 +424,7 @@ async def run_questions(
     others: list[golden.Candidate],
     repeat: int,
     max_steps: int,
+    level: str,
 ) -> list[QuestionResult]:
     """Run the agent on questions and refusals, repeat times each.
 
@@ -425,7 +445,7 @@ async def run_questions(
             workspace.write(path)
             async with Client(server_transport(path)) as client:
                 tools = await react.ollama_tools(client)
-                agent = react.ReactAgent(client, tools, max_steps=max_steps)
+                agent = make_agent(level, client, tools, max_steps)
                 got = [
                     await one_question_run(agent, example, target, cv)
                     for _ in range(repeat)
@@ -439,7 +459,9 @@ async def run_questions(
     return results
 
 
-def report_questions(results: list[QuestionResult], split: str) -> None:
+def report_questions(
+    results: list[QuestionResult], split: str, level: str
+) -> None:
     """Print the summary of the question runs."""
     n = len(results)
     examples = len({r.example_id for r in results})
@@ -447,7 +469,8 @@ def report_questions(results: list[QuestionResult], split: str) -> None:
     claims = [r for r in results if r.answer in ("yes", "no")]
     asked = [r for r in results if r.expected != "refuse"]
     print(
-        f"plain ReAct questions, side {split}: {examples} examples, {n} runs"
+        f"{level} agent, questions, side {split}: {examples} examples, "
+        f"{n} runs"
     )
     print(
         f"right reply: {sum(r.correct for r in results)} of {n}; "
@@ -475,6 +498,10 @@ def report_questions(results: list[QuestionResult], split: str) -> None:
     )
     read = sum(r.read_target for r in asked)
     print(f"runs that read the right CV: {read} of {len(asked)} questions")
+    false_refusals = sum(r.answer == "refuse" for r in asked)
+    print(f"refusals of a real question: {false_refusals} of {len(asked)}")
+    intents = dict(Counter(r.intent for r in results))
+    print(f"intents found by the pre-step: {intents}")
     print(
         "tool-call accuracy (the right calls and no other; none for a "
         f"refusal): {sum(r.trajectory_ok for r in results)} of {n} runs"
@@ -489,12 +516,15 @@ def report_questions(results: list[QuestionResult], split: str) -> None:
 
 
 async def run_all(
-    examples: list[golden.RankingExample], repeat: int, max_steps: int
+    examples: list[golden.RankingExample],
+    repeat: int,
+    max_steps: int,
+    level: str,
 ) -> list[RunResult]:
     """Run every example in turn and print one line each."""
     results: list[RunResult] = []
     for example in examples:
-        got = await run_example(example, repeat, max_steps)
+        got = await run_example(example, repeat, max_steps, level)
         results.extend(got)
         print(
             f"{example.id}: nDCG@5 "
@@ -511,6 +541,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--task", choices=["ranking", "questions"], default="ranking"
     )
+    parser.add_argument(
+        "--level", choices=["plain", "planned"], default="plain"
+    )
     parser.add_argument("--split", choices=["dev", "heldout"], default="dev")
     parser.add_argument("--final", action="store_true")
     parser.add_argument("--repeat", type=int, default=2)
@@ -526,8 +559,10 @@ def main(argv: list[str] | None = None) -> int:
     examples = run_eval.ranking_examples(loaded, args.split)
     if args.limit:
         examples = examples[: args.limit]
-    results = asyncio.run(run_all(examples, args.repeat, args.max_steps))
-    report(results, args.split, args.repeat)
+    results = asyncio.run(
+        run_all(examples, args.repeat, args.max_steps, args.level)
+    )
+    report(results, args.split, args.repeat, args.level)
     return 0
 
 
@@ -550,9 +585,11 @@ def main_questions(
         if e.id == "ranking-002"
     )
     results = asyncio.run(
-        run_questions(examples, others, args.repeat, args.max_steps)
+        run_questions(
+            examples, others, args.repeat, args.max_steps, args.level
+        )
     )
-    report_questions(results, args.split)
+    report_questions(results, args.split, args.level)
     return 0
 
 

@@ -150,6 +150,76 @@ pick the right pseudonym.
   agent has no tool to flag one, and the judgement tool is what ignores it.
 - One model, one prompt; the plain level was not tuned.
 
+## The pre-step and ReAct (CITE-191)
+
+Measured on 2026-11-11, **dev side only**, on the same examples and with
+the same repeats as the plain agent above (13 ranking postings x 2
+repeats; 4 questions and 1 refusal x 3 repeats). The held-out side was not
+read. One execution of each task, so the spread between two executions
+that the plain agent showed (one reply, one call) applies here too.
+
+What the pre-step does (src/agents/planned.py): the model reads the
+request and chooses one of three intents (rank, question, refuse); code
+does the rest. The intent fixes the tools the loop may use (a tool that
+was not offered is refused in code if the model names it anyway) and a
+plan of two lines that is put into the conversation; for "refuse" the
+answer is a refusal and the loop is never started. If the intent cannot be
+read, the run is the plain agent. Commands: `task eval-agent -- --level
+planned` (and `-- --task questions`).
+
+### The ablation so far, dev
+
+| Measure | Plain ReAct (2 executions) | Pre-step + ReAct |
+|---|---|---|
+| **Ranking** nDCG@5 of the agent (n=13 postings) | 0.969 and 0.967 | 0.971 (95% CI 0.932-0.998) |
+| nDCG@5 of the ranking tool itself | 0.969 and 0.966 | 0.971 |
+| Ranking: runs with the right calls | 26 of 26 | 26 of 26 |
+| Ranking: intent found | | rank in 26 of 26 |
+| **Questions** right reply (15 runs) | 9 and 8 | **12** |
+| expected yes | 3 and 2 of 6 | 6 of 6 |
+| expected unknown | 6 and 6 of 6 | **3 of 6** |
+| expected refuse | 0 and 0 of 3 | 3 of 3 |
+| Refusals of a real question | 0 | 0 of 12 |
+| Runs that read the right CV | 3 and 2 of 12 | 12 of 12 |
+| **Tool-call accuracy** (the right calls and no other) | 6 and 5 of 15 | **15 of 15** |
+| Quote found in the CV (the "citation" check) | 15 of 15 | 15 of 15 |
+| Seconds per run (question task) | 1.5 and 0.6 | 1.7 |
+| Largest prompt | 927 tokens | 584 tokens |
+
+What it shows:
+
+- Ranking does not move, as expected: the order comes from code and both
+  agents pass it on. The 0.971 against 0.967-0.969 is the noise of the
+  judgements behind the tool, not an effect of the pre-step.
+- On questions the tool-call accuracy goes from 5-6 of 15 to 15 of 15, the
+  agent reads the right CV every time, and the refusal works (3 of 3, with
+  no refusal of a real question). The tool list is smaller, so the
+  prompt is smaller too.
+- **A cost appears.** Once the agent reads the CV, it over-claims: on
+  question-002 ("at least 3 years of Python", a CV with no years) it
+  answered yes in all 3 runs, with a real quote ("Python and Django ...")
+  that does not show 3 years. "Unknown" was right in 6 of 6 before only
+  because the plain agent never read anything; now it is right in 3 of 6.
+  The weak spot moved from "does not use the tools" to "does not know when
+  the CV is not enough". That is the work of the critic (CITE-192).
+- The "citation" check is weak: it only asks whether the quote is in the
+  CV, not whether it supports the claim. 15 of 15 hides the over-claim
+  above. The critic must check support, not only presence.
+
+### Limits
+
+- The plan templates and the router prompt were written after the plain
+  agent failed on these same dev examples (it skipped the CV and never
+  refused), so the gain on dev is optimistic. The held-out examples will
+  show whether it holds; they are read once at the end of M2 or M3.
+- One refusal example (3 runs): the 3 of 3 stands on one question about
+  pregnancy. The protected characteristics are named in the router prompt
+  and in the task text.
+- The plan is a template per intent, not written by the model; only the
+  intent is the model's. A request that fits no template is classified
+  as one of the three anyway.
+- Few examples and one model, as for the plain agent.
+
 ## Requirement extraction (posting to requirements)
 
 Dev side: 9 English postings, 5 repeats (45 extractions); matching is

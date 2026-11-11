@@ -70,6 +70,9 @@ class AgentRun:
     failure: str | None
     max_prompt_tokens: int
     model_seconds: float
+    # Set by a pre-step; None for the plain agent or when routing failed.
+    intent: str | None = None
+    route_seconds: float = 0.0
 
 
 class AgentState(TypedDict):
@@ -83,6 +86,10 @@ class AgentState(TypedDict):
     failure: str | None
     max_prompt_tokens: int
     model_seconds: float
+    # The tools offered to the model; None offers all of them.
+    allowed: list[str] | None
+    intent: str | None
+    route_seconds: float
 
 
 @dataclass
@@ -98,6 +105,10 @@ class ReactAgent:
 
     def __post_init__(self) -> None:
         """Build the graph once."""
+        self.graph = self.build_graph()
+
+    def build_graph(self) -> object:
+        """Build and compile the think-and-act loop."""
         flow = StateGraph(AgentState)
         flow.add_node("think", self.think)
         flow.add_node("act", self.act)
@@ -106,7 +117,14 @@ class ReactAgent:
             "think", self.route, {"act": "act", "end": END}
         )
         flow.add_edge("act", "think")
-        self.graph = flow.compile()
+        return flow.compile()
+
+    def offered(self, state: AgentState) -> list[dict]:
+        """Return the tools the model may use in this run."""
+        allowed = state["allowed"]
+        if allowed is None:
+            return self.tools
+        return [t for t in self.tools if t["function"]["name"] in allowed]
 
     async def think(self, state: AgentState) -> dict:
         """Ask the model what to do next."""
@@ -114,7 +132,7 @@ class ReactAgent:
             return {"failure": "step limit"}
         try:
             result = await asyncio.to_thread(
-                self.chat, state["messages"], self.tools
+                self.chat, state["messages"], self.offered(state)
             )
         except (ollama.PromptTooLongError, ollama.TruncatedPromptError):
             return {"failure": "context"}
@@ -141,8 +159,13 @@ class ReactAgent:
         """Run the tools the model asked for and add their answers."""
         messages = list(state["messages"])
         calls = list(state["calls"])
+        allowed = state["allowed"]
         for call in state["pending"]:
-            ok, text = await self.run_tool(call)
+            if allowed is not None and call.name not in allowed:
+                # The model named a tool it was not offered.
+                ok, text = False, "error: this tool is not allowed here"
+            else:
+                ok, text = await self.run_tool(call)
             calls.append(
                 CallRecord(
                     call.name,
@@ -178,9 +201,9 @@ class ReactAgent:
             return "end"
         return "act" if state["pending"] else "end"
 
-    async def run(self, task: str) -> AgentRun:
-        """Run the agent on a task and return what it did."""
-        start: AgentState = {
+    def start_state(self, task: str) -> AgentState:
+        """Make the state a run starts from."""
+        return {
             "messages": [
                 {"role": "system", "content": self.system_prompt},
                 {"role": "user", "content": task},
@@ -192,9 +215,16 @@ class ReactAgent:
             "failure": None,
             "max_prompt_tokens": 0,
             "model_seconds": 0.0,
+            "allowed": None,
+            "intent": None,
+            "route_seconds": 0.0,
         }
+
+    async def run(self, task: str) -> AgentRun:
+        """Run the agent on a task and return what it did."""
         final = await self.graph.ainvoke(
-            start, {"recursion_limit": 2 * self.max_steps + 5}
+            self.start_state(task),
+            {"recursion_limit": 2 * self.max_steps + 8},
         )
         return AgentRun(
             final["answer"],
@@ -203,6 +233,8 @@ class ReactAgent:
             final["failure"],
             final["max_prompt_tokens"],
             final["model_seconds"],
+            final["intent"],
+            final["route_seconds"],
         )
 
 
