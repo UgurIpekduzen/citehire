@@ -3,7 +3,9 @@ import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
 import {
   ApiError,
+  type Answer,
   type Api,
+  type Card,
   type CvContent,
   type CvSummary,
   type Posting,
@@ -50,6 +52,14 @@ export class FakeApi implements Api {
   excluded: Posting['excluded'] = []
   dropped: Posting['dropped'] = []
   ranking: Ranking['candidates'] = []
+  readonly questions: string[] = []
+  // What the fake agent answers to a question.
+  answer: Pick<Answer, 'answer' | 'evidence' | 'reason'> = {
+    answer: 'unknown',
+    evidence: '',
+    reason: null,
+  }
+  askFails = false
   private readonly postings = new Map<string, Posting>()
   failFrom: number | null = null
   unreachable = false
@@ -87,7 +97,7 @@ export class FakeApi implements Api {
       excluded: this.excluded,
       dropped: this.dropped,
       approved: false,
-      weights: { required: 2, preferred: 1 },
+      weights: { required: 2, preferred: 1, similarity: 0 },
     }
     this.postings.set(posting.posting_id, posting)
     return posting
@@ -119,6 +129,38 @@ export class FakeApi implements Api {
     this.check()
     await this.readPosting(id)
     return { posting_id: id, candidates: this.ranking }
+  }
+
+  async readCard(id: string, pseudonym: string): Promise<Card> {
+    this.check()
+    await this.readPosting(id)
+    const found = this.ranking.find((c) => c.pseudonym === pseudonym)
+    if (found === undefined) throw new ApiError(404, 'no CV with this pseudonym')
+    const count = (status: string) => found.judgements.filter((j) => j.status === status).length
+    return {
+      posting_id: id,
+      title: 'Backend Engineer',
+      pseudonym,
+      rank: found.rank,
+      pool_size: this.ranking.length,
+      score: found.score,
+      coverage: found.coverage,
+      similarity: found.similarity,
+      counts: {
+        met: count('met'),
+        partial: count('partial'),
+        not_met: count('not_met'),
+        unknown: count('unknown'),
+      },
+      items: found.judgements,
+    }
+  }
+
+  async askQuestion(_id: string, pseudonym: string, question: string): Promise<Answer> {
+    this.check()
+    this.questions.push(question)
+    if (this.askFails) throw new ApiError(503, 'the model server did not answer')
+    return { pseudonym, question, ...this.answer }
   }
 
   async listCvs(): Promise<CvSummary[]> {

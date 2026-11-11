@@ -1,0 +1,341 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router'
+import {
+  api as defaultApi,
+  ApiError,
+  type Answer,
+  type Api,
+  type Card,
+  type Posting,
+} from '../api/client'
+import { ScoreRing } from '../components/ScoreRing'
+import { useI18n } from '../i18n/context'
+import { segments } from '../lib/highlight'
+import { shownStatus } from '../lib/status'
+import type { TextKey } from '../locales'
+import { usePosting } from '../posting/context'
+
+interface Loaded {
+  key: string
+  card: Card
+  posting: Posting
+  content: string
+}
+
+interface Exchange {
+  question: string
+  answer: Answer
+}
+
+const STATUS_CHIP = {
+  met: 'chip ok',
+  partial: 'chip warn',
+  not_met: 'chip bad',
+  unknown: 'chip warn',
+} as const
+
+export function Candidate({ api = defaultApi }: { api?: Api }) {
+  const { t, number } = useI18n()
+  const { postingId } = usePosting()
+  const { pseudonym = '' } = useParams()
+  const [data, setData] = useState<Loaded | null>(null)
+  const [error, setError] = useState<{ key: string; text: string } | null>(null)
+  const [question, setQuestion] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [asked, setAsked] = useState<{ key: string; list: Exchange[] }>({ key: '', list: [] })
+  const [problem, setProblem] = useState<string | null>(null)
+
+  const key = `${postingId}/${pseudonym}`
+
+  useEffect(() => {
+    if (postingId === null) return
+    let current = true
+    Promise.all([api.readCard(postingId, pseudonym), api.readPosting(postingId), api.readCv(pseudonym)])
+      .then(([card, posting, cv]) => {
+        if (current) setData({ key, card, posting, content: cv.content })
+      })
+      .catch((failure: unknown) => {
+        if (!current) return
+        const text =
+          failure instanceof ApiError && failure.unreachable
+            ? t('common.error.network')
+            : t('common.error.server', {
+                detail: failure instanceof Error ? failure.message : String(failure),
+              })
+        setError({ key, text })
+      })
+    return () => {
+      current = false
+    }
+  }, [api, postingId, pseudonym, key, t])
+
+  if (postingId === null) {
+    return (
+      <section className="card stack">
+        <h1 className="h1">{t('candidate.title')}</h1>
+        <h2 className="h2">{t('candidate.none.title')}</h2>
+        <p className="muted">{t('candidate.none.text')}</p>
+        <div>
+          <Link className="btn primary" to="/job">
+            {t('candidate.none.go')}
+          </Link>
+        </div>
+      </section>
+    )
+  }
+
+  const back = (
+    <Link className="back" to="/shortlist">
+      {t('candidate.back')}
+    </Link>
+  )
+  const failed = error?.key === key ? error : null
+  const loaded = data?.key === key ? data : null
+
+  if (failed) {
+    return (
+      <div className="stack-lg">
+        {back}
+        <p className="notice bad" role="alert">
+          {failed.text}
+        </p>
+      </div>
+    )
+  }
+  if (loaded === null) {
+    return (
+      <div className="stack-lg">
+        {back}
+        <p className="muted" role="status">
+          {t('candidate.loading')}
+        </p>
+      </div>
+    )
+  }
+
+  const { card, posting, content } = loaded
+  const exchanges = asked.key === key ? asked.list : []
+
+  // The quotes to mark in the CV: those of the findings, then those of the
+  // answers given on this screen.
+  const quotes = [
+    ...card.items.filter((i) => shownStatus(i) !== 'unknown').map((i) => i.quote),
+    ...exchanges.filter((e) => e.answer.evidence !== '').map((e) => e.answer.evidence),
+  ]
+  const parts = segments(content, quotes)
+
+  async function ask(event: FormEvent) {
+    event.preventDefault()
+    const text = question.trim()
+    if (text === '') {
+      setProblem(t('candidate.ask.empty'))
+      return
+    }
+    setProblem(null)
+    setAsking(true)
+    try {
+      const answer = await api.askQuestion(postingId as string, pseudonym, text)
+      setAsked((previous) => ({
+        key,
+        list: [...(previous.key === key ? previous.list : []), { question: text, answer }],
+      }))
+      setQuestion('')
+    } catch (failure) {
+      setProblem(
+        failure instanceof ApiError && failure.unreachable
+          ? t('common.error.network')
+          : t('common.error.server', {
+              detail: failure instanceof Error ? failure.message : String(failure),
+            }),
+      )
+    } finally {
+      setAsking(false)
+    }
+  }
+
+  const share = Math.round(posting.weights.similarity * 100)
+
+  return (
+    <div className="stack-lg">
+      {back}
+
+      <div className="row wide">
+        <ScoreRing score={card.score} size="large" />
+        <div className="stack">
+          <h1 className="h1 mono">{card.pseudonym}</h1>
+          <div className="row">
+            <span className="chip neutral">{t('candidate.blind')}</span>
+            <span className="chip ok">
+              {t('candidate.rank', { rank: number(card.rank), total: number(card.pool_size) })}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="split">
+        <div className="grow stack-lg">
+          <section className="card stack" aria-labelledby="score-title">
+            <h2 id="score-title" className="h2">
+              {t('candidate.score.title')}
+            </h2>
+            <div className="tiles">
+              <div className="part">
+                <span className="part-label">{t('candidate.score.coverage')}</span>
+                <span className="part-value">{number(card.coverage, 2)}</span>
+                <span className="bar-track">
+                  <span className="bar-fill" style={{ width: `${card.coverage * 100}%` }} />
+                </span>
+                <span className="part-note">
+                  {t('candidate.score.coverageNote', {
+                    met: number(card.counts.met),
+                    partial: number(card.counts.partial),
+                    notMet: number(card.counts.not_met),
+                    unknown: number(card.counts.unknown),
+                  })}
+                </span>
+              </div>
+              <div className="part">
+                <span className="part-label">{t('candidate.score.similarity')}</span>
+                <span className="part-value">{number(card.similarity, 2)}</span>
+                <span className="bar-track">
+                  <span className="bar-fill" style={{ width: `${card.similarity * 100}%` }} />
+                </span>
+                <span className="part-note">
+                  {share === 0
+                    ? t('candidate.score.similarityOff')
+                    : t('candidate.score.similarityOn', { share: number(share) })}
+                </span>
+              </div>
+              <div className="part total">
+                <span className="part-label">{t('candidate.score.total')}</span>
+                <span className="part-value">{number(card.score, 2)}</span>
+                <span className="part-note">{t('candidate.score.totalNote')}</span>
+              </div>
+            </div>
+          </section>
+
+          <section className="card stack" aria-labelledby="evidence-title">
+            <h2 id="evidence-title" className="h2">
+              {t('candidate.evidence.title')}
+            </h2>
+            <ul className="evidence">
+              {card.items.map((item) => {
+                const status = shownStatus(item)
+                return (
+                  <li key={item.skill} className="evidence-row">
+                    <span className="strong" translate="no">
+                      {item.skill}{' '}
+                      <span className="muted weak">
+                        · {t(`candidate.evidence.${item.importance}` as TextKey)}
+                      </span>
+                    </span>
+                    <span className={STATUS_CHIP[status]}>
+                      {t(`candidate.status.${status}` as TextKey)}
+                    </span>
+                    {status === 'unknown' ? (
+                      <span className="muted small">
+                        {item.status !== 'unknown'
+                          ? t('candidate.evidence.noQuote')
+                          : t('candidate.evidence.noInfo')}
+                      </span>
+                    ) : (
+                      <q className="quote mono" translate="no">
+                        {item.quote}
+                      </q>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+
+          <section className="card stack" aria-labelledby="cv-title">
+            <h2 id="cv-title" className="h2">
+              {t('candidate.cv.title')}
+            </h2>
+            <p className="muted small">{t('candidate.cv.hint')}</p>
+            <pre className="content" translate="no">
+              {parts.map((part, index) =>
+                part.marked.length > 0 ? (
+                  <mark key={index} title={t('candidate.cv.mark')}>
+                    {part.text}
+                  </mark>
+                ) : (
+                  part.text
+                ),
+              )}
+            </pre>
+          </section>
+        </div>
+
+        <div className="side stack-lg">
+          <section className="card stack" aria-labelledby="ask-title">
+            <div className="stack tight">
+              <h2 id="ask-title" className="h2">
+                {t('candidate.ask.title')}
+              </h2>
+              <span className="muted small">{t('candidate.ask.hint')}</span>
+            </div>
+            <ol className="chat" aria-live="polite">
+              {exchanges.map((exchange, index) => (
+                <li key={index} className="stack tight">
+                  <div className="bubble you">
+                    <span className="visually-hidden">{t('candidate.ask.you')}: </span>
+                    {exchange.question}
+                  </div>
+                  <div className="bubble agent">
+                    <span className="visually-hidden">{t('candidate.ask.agent')}: </span>
+                    {t(`candidate.answer.${exchange.answer.answer}` as TextKey)}
+                    {exchange.answer.evidence !== '' && (
+                      <q className="quote mono" translate="no">
+                        {exchange.answer.evidence}
+                      </q>
+                    )}
+                    {exchange.answer.reason && (
+                      <span className="muted small">
+                        {t('candidate.answer.why', { reason: exchange.answer.reason })}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <form className="add" onSubmit={(event) => void ask(event)}>
+              <label className="visually-hidden" htmlFor="ask-input">
+                {t('candidate.ask.label')}
+              </label>
+              <input
+                id="ask-input"
+                type="text"
+                value={question}
+                placeholder={t('candidate.ask.placeholder')}
+                maxLength={300}
+                disabled={asking}
+                onChange={(event) => setQuestion(event.target.value)}
+              />
+              <button type="submit" className="btn primary compact" disabled={asking}>
+                {asking ? t('candidate.ask.busy') : t('candidate.ask.submit')}
+              </button>
+            </form>
+            <div role="status" aria-live="polite">
+              {problem && <p className="notice bad">{problem}</p>}
+            </div>
+          </section>
+
+          <section className="card stack" aria-labelledby="decision-title">
+            <h2 id="decision-title" className="h2">
+              {t('candidate.decision.title')}
+            </h2>
+            <Link
+              className="btn primary"
+              to={`/approvals?candidate=${encodeURIComponent(card.pseudonym)}`}
+            >
+              {t('candidate.decision.invite')}
+            </Link>
+            <span className="muted small">{t('candidate.decision.note')}</span>
+          </section>
+        </div>
+      </div>
+    </div>
+  )
+}

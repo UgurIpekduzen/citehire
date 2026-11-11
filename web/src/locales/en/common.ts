@@ -13,7 +13,6 @@ export const common: Record<keyof typeof tr, string> = {
   'common.lang.en': 'EN',
   'common.theme.toLight': 'Switch to the light theme',
   'common.theme.toDark': 'Switch to the dark theme',
-  'common.candidate': 'Candidate card',
   'common.skip': 'Skip to content',
   'common.loading': 'Loading…',
   'common.error.network': 'The API cannot be reached. Is `task api` running?',

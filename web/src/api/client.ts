@@ -42,6 +42,9 @@ export interface Dropped {
 export interface Weights {
   required: number
   preferred: number
+  // The share of the score that comes from the similarity to the posting;
+  // 0 means it is shown but does not count.
+  similarity: number
 }
 
 export interface Posting {
@@ -87,6 +90,38 @@ export interface RankedCandidate {
   coverage: number
   similarity: number
   judgements: Judgement[]
+}
+
+export interface Counts {
+  met: number
+  partial: number
+  not_met: number
+  unknown: number
+}
+
+export interface Card {
+  posting_id: string
+  title: string | null
+  pseudonym: string
+  rank: number
+  pool_size: number
+  score: number
+  coverage: number
+  similarity: number
+  counts: Counts
+  items: Judgement[]
+}
+
+// The reply to a question about one candidate. A yes or a no always comes
+// with a quote of the CV; the API turns any other claim into "unknown".
+export type AnswerKind = 'yes' | 'no' | 'unknown' | 'refuse'
+
+export interface Answer {
+  pseudonym: string
+  question: string
+  answer: AnswerKind
+  evidence: string
+  reason: string | null
 }
 
 export interface Ranking {
@@ -149,6 +184,15 @@ export const api = {
     ),
   readRanking: (id: string) =>
     request<Ranking>(`/postings/${encodeURIComponent(id)}/ranking`),
+  readCard: (id: string, pseudonym: string) =>
+    request<Card>(
+      `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/card`,
+    ),
+  askQuestion: (id: string, pseudonym: string, question: string) =>
+    request<Answer>(
+      `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/questions`,
+      json('POST', { question }),
+    ),
   listCvs: () => request<CvSummary[]>('/cvs'),
   readCv: (pseudonym: string) =>
     request<CvContent>(`/cvs/${encodeURIComponent(pseudonym)}`),

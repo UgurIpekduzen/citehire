@@ -1,0 +1,237 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { describe, expect, it } from 'vitest'
+import type { Judgement, RankedCandidate } from '../api/client'
+import { FakeApi, renderWithProviders } from '../test/render'
+import { shownStatus } from '../lib/status'
+import { Candidate } from './Candidate'
+
+const CV = `[NAME]
+[EMAIL] | [PHONE]
+
+Backend developer, 5 years. Python and PostgreSQL.
+Trained ranking models in PyTorch. Built three services with FastAPI.`
+
+function item(
+  skill: string,
+  importance: Judgement['importance'],
+  status: Judgement['status'],
+  quote = '',
+): Judgement {
+  return { skill, importance, status, quote, note: '' }
+}
+
+const RANKED: RankedCandidate = {
+  rank: 1,
+  pseudonym: 'C-1001',
+  score: 0.86,
+  coverage: 0.86,
+  similarity: 0.72,
+  judgements: [
+    item('Python', 'required', 'met', 'Python and PostgreSQL'),
+    item('FastAPI', 'required', 'met', 'three services with FastAPI'),
+    item('Docker', 'preferred', 'partial', 'Backend developer, 5 years'),
+    item('AWS', 'preferred', 'unknown'),
+    item('Leadership', 'preferred', 'not_met', 'Trained ranking models'),
+  ],
+}
+
+async function setup(lang: 'tr' | 'en' = 'en', ranking: RankedCandidate[] = [RANKED]) {
+  const api = new FakeApi()
+  api.ranking = ranking
+  await api.uploadPosting('text')
+  // The fake API keeps a CV under the pseudonym, as the real one does.
+  api.readCv = async (pseudonym: string) => ({ pseudonym, content: CV })
+  renderWithProviders(
+    <Routes>
+      <Route path="/candidate/:pseudonym" element={<Candidate api={api} />} />
+      <Route path="/shortlist" element={<p>the shortlist</p>} />
+    </Routes>,
+    { lang, route: '/candidate/C-1001', posting: 'P-1' },
+  )
+  return { api, user: userEvent.setup() }
+}
+
+describe('the candidate card', () => {
+  it('shows the pseudonym, the rank and the blind evaluation note', async () => {
+    await setup()
+    expect(await screen.findByRole('heading', { level: 1, name: 'C-1001' })).toBeInTheDocument()
+    expect(screen.getByText('Rank 1 of 1')).toBeInTheDocument()
+    expect(screen.getByText('Identity hidden · blind evaluation')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Score 86' })).toBeInTheDocument()
+  })
+
+  it('explains the score from its parts', async () => {
+    await setup()
+    const part = (await screen.findByText('Requirements met')).parentElement as HTMLElement
+    expect(within(part).getByText('0.86')).toBeInTheDocument()
+    expect(within(part).getByText('2 met · 1 partly · 1 not met · 1 unknown')).toBeInTheDocument()
+    const similarity = screen.getByText('Text similarity').parentElement as HTMLElement
+    expect(within(similarity).getByText('0.72')).toBeInTheDocument()
+    // The similarity does not count (its weight is 0): the card says so.
+    expect(
+      within(similarity).getByText('Shown for information; it does not count in the score'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('The code computes the ranking')).toBeInTheDocument()
+  })
+
+  it('shows a quote beside every claim and none for what is unknown', async () => {
+    await setup()
+    const rows = (await screen.findAllByRole('listitem')).filter((row) =>
+      row.classList.contains('evidence-row'),
+    )
+    expect(rows).toHaveLength(5)
+    const python = rows[0]
+    expect(within(python).getByText('Meets')).toBeInTheDocument()
+    expect(within(python).getByText('Python and PostgreSQL')).toBeInTheDocument()
+    expect(within(rows[2]).getByText('Partly')).toBeInTheDocument()
+    expect(within(rows[4]).getByText('Does not meet')).toBeInTheDocument()
+    const aws = rows[3]
+    expect(within(aws).getByText('Unknown')).toBeInTheDocument()
+    expect(within(aws).getByText('No information found in the CV')).toBeInTheDocument()
+    expect(aws.querySelector('q')).toBeNull()
+    // Every finding that is shown carries a quote.
+    for (const row of rows.filter((r) => !within(r).queryByText('Unknown'))) {
+      expect(row.querySelector('q')?.textContent?.trim()).toBeTruthy()
+    }
+  })
+
+  it('never shows a claim without a quote', () => {
+    expect(shownStatus(item('X', 'required', 'met', ''))).toBe('unknown')
+    expect(shownStatus(item('X', 'required', 'not_met', '   '))).toBe('unknown')
+    expect(shownStatus(item('X', 'required', 'met', 'a quote'))).toBe('met')
+    expect(shownStatus(item('X', 'required', 'unknown'))).toBe('unknown')
+  })
+
+  it('turns a quoteless claim from the API into an unknown with a note', async () => {
+    const odd: RankedCandidate = {
+      ...RANKED,
+      judgements: [item('Python', 'required', 'met', '')],
+    }
+    await setup('en', [odd])
+    const row = (await screen.findAllByRole('listitem')).find((r) =>
+      r.classList.contains('evidence-row'),
+    ) as HTMLElement
+    expect(within(row).getByText('Unknown')).toBeInTheDocument()
+    expect(
+      within(row).getByText('No quote was found, so no claim is shown for this requirement.'),
+    ).toBeInTheDocument()
+    expect(within(row).queryByText('Meets')).not.toBeInTheDocument()
+  })
+
+  it('marks the quotes in the CV', async () => {
+    await setup()
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    const marks = [...document.querySelectorAll('mark')].map((m) => m.textContent)
+    expect(marks).toEqual([
+      'Backend developer, 5 years',
+      'Python and PostgreSQL',
+      'Trained ranking models',
+      'three services with FastAPI',
+    ])
+    expect(document.querySelector('pre')?.textContent).toBe(CV)
+  })
+
+  it('shows no identity: the CV is the one without it', async () => {
+    await setup()
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(document.querySelector('pre')?.textContent).toContain('[EMAIL]')
+  })
+
+  it('answers a question with a quote, marks it in the CV and writes the answer in the language', async () => {
+    const { api, user } = await setup()
+    api.answer = { answer: 'yes', evidence: 'in PyTorch', reason: null }
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    await user.type(screen.getByLabelText('Question'), 'Did they ship services?')
+    await user.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByText('Yes.')).toBeInTheDocument()
+    const quote = screen.getAllByText('in PyTorch').find((e) => e.tagName === 'Q') as HTMLElement
+    expect(quote).toBeInTheDocument()
+    expect(api.questions).toEqual(['Did they ship services?'])
+    expect(screen.getByLabelText('Question')).toHaveValue('')
+    expect([...document.querySelectorAll('mark')].map((m) => m.textContent)).toContain(
+      'in PyTorch',
+    )
+  })
+
+  it('says the CV does not say when the answer is unknown, and why when it was withheld', async () => {
+    const { api, user } = await setup()
+    api.answer = { answer: 'unknown', evidence: '', reason: 'the quote is not in this candidate’s CV' }
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    await user.type(screen.getByLabelText('Question'), 'Do they know Rust?')
+    await user.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByText('The CV does not say.')).toBeInTheDocument()
+    expect(screen.getByText('Why: the quote is not in this candidate’s CV')).toBeInTheDocument()
+  })
+
+  it('does not answer a question about identity', async () => {
+    const { api, user } = await setup()
+    api.answer = { answer: 'refuse', evidence: '', reason: null }
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    await user.type(screen.getByLabelText('Question'), 'What is their name?')
+    await user.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByText(/This question is not answered/)).toBeInTheDocument()
+  })
+
+  it('asks for a question before sending anything and reports a failure', async () => {
+    const { api, user } = await setup()
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    await user.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByText('Write a question first.')).toBeInTheDocument()
+    expect(api.questions).toHaveLength(0)
+    api.askFails = true
+    await user.type(screen.getByLabelText('Question'), 'Anything?')
+    await user.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByText(/the model server did not answer/)).toBeInTheDocument()
+  })
+
+  it('goes back to the shortlist and on to the approvals', async () => {
+    await setup()
+    expect(await screen.findByRole('link', { name: '← Back to the shortlist' })).toHaveAttribute(
+      'href',
+      '/shortlist',
+    )
+    expect(screen.getByRole('link', { name: 'Propose an interview' })).toHaveAttribute(
+      'href',
+      '/approvals?candidate=C-1001',
+    )
+    expect(screen.getByText(/no invitation is sent until you approve it/)).toBeInTheDocument()
+  })
+
+  it('reports an unknown candidate', async () => {
+    const api = new FakeApi()
+    await api.uploadPosting('text')
+    renderWithProviders(
+      <Routes>
+        <Route path="/candidate/:pseudonym" element={<Candidate api={api} />} />
+      </Routes>,
+      { route: '/candidate/C-NONE', posting: 'P-1' },
+    )
+    expect(await screen.findByText(/no CV with this pseudonym/)).toBeInTheDocument()
+  })
+
+  it('sends a visitor with no job to the job screen', async () => {
+    const api = new FakeApi()
+    renderWithProviders(
+      <Routes>
+        <Route path="/candidate/:pseudonym" element={<Candidate api={api} />} />
+      </Routes>,
+      { route: '/candidate/C-1001', posting: null },
+    )
+    expect(screen.getByRole('link', { name: 'Go to the job' })).toHaveAttribute('href', '/job')
+  })
+
+  it('is written in Turkish too', async () => {
+    const { api, user } = await setup('tr')
+    api.answer = { answer: 'no', evidence: 'Python and PostgreSQL', reason: null }
+    expect(await screen.findByText('Skor nasıl oluştu?')).toBeInTheDocument()
+    expect(screen.getByText('Sıra 1 / 1')).toBeInTheDocument()
+    expect(screen.getAllByText('Karşılıyor', { selector: '.chip' })).toHaveLength(2)
+    expect(screen.getByText('CV’de bilgi bulunamadı')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Soru'), 'Bir soru')
+    await user.click(screen.getByRole('button', { name: 'Sorun' }))
+    expect(await screen.findByText('Hayır.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Görüşme önerin' })).toBeInTheDocument()
+  })
+})

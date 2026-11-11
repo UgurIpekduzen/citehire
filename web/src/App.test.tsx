@@ -104,6 +104,37 @@ describe('the language switch', () => {
   })
 })
 
+describe('the menu', () => {
+  const thumb = () => document.querySelector('.nav-thumb') as HTMLElement
+
+  it('has a pill that follows the screen', async () => {
+    stubApi()
+    const user = userEvent.setup()
+    renderWithProviders(<App />, { lang: 'en' })
+    expect(thumb()).toHaveAttribute('aria-hidden', 'true')
+    expect(thumb()).toHaveAttribute('data-active', '0')
+    await user.click(screen.getByRole('link', { name: 'Job' }))
+    expect(thumb()).toHaveAttribute('data-active', '1')
+    expect(screen.getByRole('link', { name: 'Job' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'CV pool' })).not.toHaveAttribute('aria-current')
+    await user.click(screen.getByRole('link', { name: 'System' }))
+    expect(thumb()).toHaveAttribute('data-active', '4')
+  })
+
+  it('keeps the shortlist marked on the card of a candidate', () => {
+    stubApi()
+    renderWithProviders(<App />, { route: '/candidate/C-1001', posting: null })
+    expect(thumb()).toHaveAttribute('data-active', '2')
+    expect(screen.getByRole('link', { name: 'Shortlist' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('puts the pill on the CV pool when an unknown address is sent there', () => {
+    stubApi()
+    renderWithProviders(<App />, { route: '/nowhere' })
+    expect(thumb()).toHaveAttribute('data-active', '0')
+  })
+})
+
 describe('the screens that are not built yet', () => {
   it('say so and name the task', () => {
     stubApi()
