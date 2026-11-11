@@ -24,6 +24,7 @@ from pathlib import Path
 
 import sqlcipher3
 
+from src import private_file
 from src.knowledge import job_posting, requirement_match
 from src.knowledge.job_posting import Requirement
 
@@ -132,6 +133,7 @@ class Repository:
         encrypted = path is not None and key is not None
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
+            private_file.prepare(path)
         self.connection = sqlcipher3.connect(
             str(path) if path else ":memory:", check_same_thread=False
         )

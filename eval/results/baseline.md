@@ -304,6 +304,16 @@ What it shows:
   not a rate.
 - The critic only removes claims. It cannot find a "yes" the agent
   answered as "unknown", and it dropped one true "yes" here.
+- The check "the quote settles the question" is not consistent, in both
+  directions. It dropped a true "yes" whose quote did not name the skill
+  (question-005, "SQL"). In the hand-run walk of the API (CITE-197,
+  2026-11-11, outside the measured set) it let this through: the question
+  "Does the candidate have experience with Python?" was answered "yes" with
+  a quote about PyTorch ("Trained ranking models in PyTorch ..."), which
+  does not contain the word Python. Reading PyTorch as Python is a fair
+  inference, so the answer may even be right, but it is the kind of step
+  the critic is meant to stop and did not. One example each way is not a
+  rate; the held-out read at the end of M2 or M3 should count both.
 - The ranking seconds per run (16.1 against 23.4) are not explained by
   the critic, which does not run on ranking; the cause was not
   investigated (machine state between runs is a guess).

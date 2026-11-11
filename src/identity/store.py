@@ -28,6 +28,7 @@ from pathlib import Path
 import sqlcipher3
 
 import config
+from src import private_file
 from src.identity.detect import IdentityRecord
 
 PSEUDONYM_PREFIX = "C-"
@@ -84,6 +85,7 @@ class IdentityStore:
             IdentityStoreError: If the passphrase does not open the file.
         """
         path.parent.mkdir(parents=True, exist_ok=True)
+        private_file.prepare(path)
         # The API runs its handlers on worker threads, so the connection
         # is shared between threads and every use of it takes the lock.
         self.lock = threading.RLock()
