@@ -1,0 +1,185 @@
+import os
+import re
+import stat
+from pathlib import Path
+
+import pytest
+
+import config
+from src.identity import make_key
+
+NAME = config.IDENTITY_KEY_VARIABLE
+OTHER = "# settings\nDATA_MODE=real\nEVAL_OPENAI_API_KEY=sk-test\n"
+
+
+def read_key(path: Path) -> str:
+    """Read the key the way a dotenv reader does (the last line counts)."""
+    found = make_key.effective_line(path.read_text().splitlines())
+    assert found is not None
+    return found[1]
+
+
+def test_a_missing_file_is_created_for_the_owner_only(tmp_path: Path) -> None:
+    path = tmp_path / ".env"
+    outcome = make_key.ensure_key(path)
+    assert (outcome.action, outcome.length) == ("created", 64)
+    assert re.fullmatch(r"[0-9a-f]{64}", read_key(path))
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_a_missing_line_is_added_and_the_rest_is_kept(tmp_path: Path) -> None:
+    path = tmp_path / ".env"
+    path.write_text(OTHER)
+    assert make_key.ensure_key(path).action == "added"
+    text = path.read_text()
+    assert text.startswith(OTHER)
+    assert len(read_key(path)) == 64
+
+
+def test_a_file_without_a_final_newline_is_handled(tmp_path: Path) -> None:
+    path = tmp_path / ".env"
+    path.write_text("DATA_MODE=real")
+    make_key.ensure_key(path)
+    lines = path.read_text().splitlines()
+    assert lines[0] == "DATA_MODE=real" and lines[1].startswith(NAME)
+
+
+@pytest.mark.parametrize(
+    "empty", [f"{NAME}=", f'{NAME}=""', f"{NAME} = ", f"export {NAME}=''"]
+)
+def test_an_empty_line_is_filled_in_place(tmp_path: Path, empty: str) -> None:
+    path = tmp_path / ".env"
+    path.write_text(f"A=1\n{empty}\nB=2\n")
+    assert make_key.ensure_key(path).action == "filled"
+    lines = path.read_text().splitlines()
+    assert lines[0] == "A=1" and lines[2] == "B=2"
+    assert lines[1].startswith(f"{NAME}=") and len(read_key(path)) == 64
+
+
+def test_a_commented_line_does_not_count(tmp_path: Path) -> None:
+    path = tmp_path / ".env"
+    path.write_text(f"# {NAME}=abc\n")
+    assert make_key.ensure_key(path).action == "added"
+    assert path.read_text().startswith(f"# {NAME}=abc\n")
+
+
+def test_an_existing_key_is_never_touched(tmp_path: Path) -> None:
+    path = tmp_path / ".env"
+    existing = "k" * 40
+    path.write_bytes(f"{OTHER}{NAME}={existing}\n".encode())
+    before = path.read_bytes()
+    mtime = path.stat().st_mtime_ns
+    outcome = make_key.ensure_key(path)
+    assert (outcome.action, outcome.length, outcome.too_short) == (
+        "kept",
+        40,
+        False,
+    )
+    assert path.read_bytes() == before
+    assert path.stat().st_mtime_ns == mtime
+
+
+def test_a_short_key_is_reported_and_still_not_replaced(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / ".env"
+    path.write_text(f"{NAME}=short\n")
+    outcome = make_key.ensure_key(path)
+    assert outcome.too_short and outcome.length == 5
+    assert path.read_text() == f"{NAME}=short\n"
+    assert make_key.main(["--env", str(path)]) == 1
+
+
+def test_the_last_of_repeated_lines_is_the_one_that_counts(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / ".env"
+    path.write_text(f"{NAME}={'a' * 40}\n{NAME}=\n")
+    assert make_key.ensure_key(path).action == "filled"
+    assert path.read_text().splitlines()[0] == f"{NAME}={'a' * 40}"
+    assert len(read_key(path)) == 64
+
+
+def test_a_key_in_quotes_or_with_a_comment_is_read_without_them() -> None:
+    assert make_key.value_of(' "abc def" ') == "abc def"
+    assert make_key.value_of("abc  # note") == "abc"
+    assert make_key.value_of("") == ""
+
+
+def test_a_file_others_can_read_is_closed_when_the_key_is_written(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / ".env"
+    path.write_text("A=1\n")
+    os.chmod(path, 0o644)
+    outcome = make_key.ensure_key(path)
+    assert outcome.tightened
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert "now readable by you only" in make_key.describe(outcome, path)
+
+
+def test_owner_permissions_are_not_widened_or_changed(tmp_path: Path) -> None:
+    path = tmp_path / ".env"
+    path.write_text("A=1\n")
+    os.chmod(path, 0o400)
+    outcome = make_key.ensure_key(path)
+    assert not outcome.tightened
+    assert stat.S_IMODE(path.stat().st_mode) == 0o400
+
+
+def test_an_existing_key_does_not_change_the_permissions(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / ".env"
+    path.write_text(f"{NAME}={'k' * 40}\n")
+    os.chmod(path, 0o644)
+    outcome = make_key.ensure_key(path)
+    assert not outcome.tightened and outcome.exposed
+    assert stat.S_IMODE(path.stat().st_mode) == 0o644
+    assert "chmod 600" in make_key.describe(outcome, path)
+
+
+def test_a_second_run_keeps_the_first_key(tmp_path: Path) -> None:
+    path = tmp_path / ".env"
+    make_key.ensure_key(path)
+    first = read_key(path)
+    assert make_key.ensure_key(path).action == "kept"
+    assert read_key(path) == first
+
+
+def test_two_files_get_different_keys(tmp_path: Path) -> None:
+    keys = set()
+    for name in ("a", "b", "c"):
+        path = tmp_path / name
+        make_key.ensure_key(path)
+        keys.add(read_key(path))
+    assert len(keys) == 3
+
+
+def test_the_key_is_accepted_by_the_config_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / ".env"
+    make_key.ensure_key(path)
+    monkeypatch.setenv(NAME, read_key(path))
+    assert config.identity_db_key() == read_key(path)
+
+
+def test_the_output_never_holds_the_key(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / ".env"
+    for _ in range(2):
+        assert make_key.main(["--env", str(path)]) == 0
+    key = read_key(path)
+    shown = capsys.readouterr()
+    assert key not in shown.out + shown.err
+    assert "length 64" in shown.out
+    assert "already set" in shown.out
+
+
+def test_no_leftover_temporary_file_stays(tmp_path: Path) -> None:
+    path = tmp_path / ".env"
+    path.write_text("A=1\n")
+    make_key.ensure_key(path)
+    assert [p.name for p in tmp_path.iterdir()] == [".env"]

@@ -9,6 +9,11 @@ tasks:
     cmds:
       - uv sync
 
+  identity-key:
+    desc: Make the identity store passphrase (IDENTITY_DB_KEY) in .env if there is none; never replaces or prints an existing one
+    cmds:
+      - uv run python -m src.identity.make_key {{.CLI_ARGS}}
+
   up:
     desc: Start the Docker Compose services (Ollama, Phoenix, MailDev)
     cmds:

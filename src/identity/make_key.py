@@ -1,0 +1,165 @@
+"""Make the passphrase of the identity store, safely, in one command.
+
+`task identity-key` puts a random `IDENTITY_DB_KEY` into `.env` when there
+is none. The passphrase cannot be recovered (a lost one makes the store
+unreadable), so the rule is simple: an existing key is never replaced,
+never shortened and never printed. What this does:
+
+- a key that is set is left alone (the file is not even rewritten); a
+  short one is reported and also left alone, because replacing it would
+  lock the identities already stored;
+- a missing line is added at the end; an empty line (also `=""`) is filled
+  in place; of repeated lines the last counts, as in dotenv;
+- a missing file is created, readable by the owner only; an existing file
+  keeps its permissions and every other line as it was;
+- the value is 64 hex characters from `secrets.token_hex(32)`; it goes
+  to the file and nowhere else: only its length is reported.
+
+It does not move or back up a key, and it cannot tell a key you meant to
+keep from one you pasted by mistake. Keep a copy of `.env` somewhere safe.
+"""
+
+import argparse
+import os
+import re
+import secrets
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+import config
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+# The variable name, with an optional `export ` and spaces around "=".
+LINE = re.compile(
+    rf"^\s*(?:export\s+)?{config.IDENTITY_KEY_VARIABLE}\s*=(.*)$"
+)
+KEY_BYTES = 32
+
+
+@dataclass(frozen=True)
+class Outcome:
+    """What was done, and how long the key is (never its value)."""
+
+    # "kept", "added", "filled" or "created".
+    action: str
+    length: int
+    # True when an existing key is shorter than the store accepts.
+    too_short: bool = False
+    # True when the file was readable by group or others and was closed.
+    tightened: bool = False
+    # True when a key that was kept sits in a file others can read.
+    exposed: bool = False
+
+
+def value_of(raw: str) -> str:
+    """Read the value of a line: without spaces, quotes or a comment."""
+    text = raw.strip()
+    if text[:1] in ("'", '"'):
+        end = text.find(text[0], 1)
+        return text[1:end] if end > 0 else text[1:]
+    return text.split(" #", 1)[0].strip()
+
+
+def effective_line(lines: list[str]) -> tuple[int, str] | None:
+    """Return the index and value of the line that counts, or None."""
+    found = None
+    for index, line in enumerate(lines):
+        match = LINE.match(line)
+        if match:
+            found = (index, value_of(match.group(1)))
+    return found
+
+
+def write_file(path: Path, text: str, mode: int) -> None:
+    """Write a file in one step, so a crash never leaves half a key."""
+    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".env.")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as stream:
+            stream.write(text)
+        os.chmod(temporary, mode)
+        os.replace(temporary, path)
+    except BaseException:
+        os.unlink(temporary)
+        raise
+
+
+def ensure_key(path: Path) -> Outcome:
+    """Make sure the env file holds an identity key, creating one if not.
+
+    Args:
+        path: The env file (`.env`); created when it does not exist.
+    """
+    if not path.exists():
+        key = secrets.token_hex(KEY_BYTES)
+        write_file(path, f"{config.IDENTITY_KEY_VARIABLE}={key}\n", 0o600)
+        return Outcome("created", len(key))
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    found = effective_line(lines)
+    if found and found[1]:
+        length = len(found[1])
+        return Outcome(
+            "kept",
+            length,
+            length < config.IDENTITY_KEY_MIN_LENGTH,
+            exposed=bool(path.stat().st_mode & 0o077),
+        )
+    key = secrets.token_hex(KEY_BYTES)
+    entry = f"{config.IDENTITY_KEY_VARIABLE}={key}"
+    if found:
+        lines[found[0]] = entry
+        action = "filled"
+    else:
+        lines.append(entry)
+        action = "added"
+    before = path.stat().st_mode & 0o777
+    mode = before & 0o700
+    write_file(path, "\n".join(lines) + "\n", mode)
+    return Outcome(action, len(key), tightened=mode != before)
+
+
+def describe(outcome: Outcome, path: Path) -> str:
+    """Say what happened in one line, without the key."""
+    name = config.IDENTITY_KEY_VARIABLE
+    if outcome.action == "kept":
+        text = f"{name} is already set (length {outcome.length}); not changed"
+        if outcome.too_short:
+            text += (
+                f"; it is shorter than the {config.IDENTITY_KEY_MIN_LENGTH} "
+                "characters the store needs, and replacing it would lock "
+                "the identities already stored: decide by hand"
+            )
+        if outcome.exposed:
+            text += (
+                f"; warning: {path.name} can be read by others, "
+                f"run chmod 600 {path.name}"
+            )
+        return text
+    verb = {"created": "created", "added": "added", "filled": "filled in"}
+    text = (
+        f"{name} {verb[outcome.action]} in {path.name} "
+        f"(length {outcome.length}); keep a copy of the file, a lost key "
+        "cannot be recovered"
+    )
+    if outcome.tightened:
+        text += (
+            f"; {path.name} could be read by others and is now readable by "
+            "you only"
+        )
+    return text
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Make the key in `.env` (or the file given) and report the length."""
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--env", type=Path, default=ROOT / ".env")
+    args = parser.parse_args(argv)
+    outcome = ensure_key(args.env)
+    print(describe(outcome, args.env))
+    return 1 if outcome.too_short else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
