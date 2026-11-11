@@ -165,6 +165,35 @@ describe('the candidate card', () => {
     expect(screen.getByText('Why: the quote is not in this candidate’s CV')).toBeInTheDocument()
   })
 
+  it('shows no reason for a kept answer and a known reason in the screen language', async () => {
+    const { api, user } = await setup()
+    api.answer = { answer: 'unknown', evidence: '', reason: 'kept' }
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    await user.type(screen.getByLabelText('Question'), 'Do they know Rust?')
+    await user.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByText('The CV does not say.')).toBeInTheDocument()
+    expect(screen.queryByText(/Why:/)).not.toBeInTheDocument()
+    api.answer = { answer: 'unknown', evidence: '', reason: 'quote does not settle it' }
+    await user.type(screen.getByLabelText('Question'), 'And Go?')
+    await user.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByText('Why: The quote does not settle the question.')).toBeInTheDocument()
+  })
+
+  it('enlarges the question panel and closes it with the button or Escape', async () => {
+    const { user } = await setup()
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    const panel = screen.getByRole('region', { name: 'Ask about this candidate' })
+    expect(panel).not.toHaveClass('expanded')
+    await user.click(screen.getByRole('button', { name: 'Enlarge' }))
+    expect(panel).toHaveClass('expanded')
+    expect(screen.getByLabelText('Question')).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(panel).not.toHaveClass('expanded')
+    await user.click(screen.getByRole('button', { name: 'Enlarge' }))
+    await user.click(screen.getByRole('button', { name: 'Shrink' }))
+    expect(panel).not.toHaveClass('expanded')
+  })
+
   it('does not answer a question about identity', async () => {
     const { api, user } = await setup()
     api.answer = { answer: 'refuse', evidence: '', reason: null }

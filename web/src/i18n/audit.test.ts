@@ -127,7 +127,9 @@ describe('the code of the screens', () => {
   })
 
   it('uses every text, and every key it uses exists', () => {
-    const code = sources.map((path) => readFileSync(path, 'utf8')).join('\n')
+    // The reason table is a plain .ts file that names texts by key.
+    const named = [...sources, ...files(SRC, /reason\.ts$/)]
+    const code = named.map((path) => readFileSync(path, 'utf8')).join('\n')
     const used = new Set([...code.matchAll(/['"`]([a-z]+\.[A-Za-z_.]+)['"`]/g)].map((m) => m[1]))
     const prefixes = [...code.matchAll(/`([a-z]+\.[A-Za-z_.]*)\$\{/g)].map((m) => m[1])
     const unused = keys.filter(

@@ -1033,3 +1033,84 @@ mark {
   justify-content: space-between;
   gap: 10px;
 }
+
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 560px;
+}
+.waiting-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+.waiting-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 35%;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: waiting-slide 1.4s ease-in-out infinite;
+}
+.waiting-time {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+@keyframes waiting-slide {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waiting-bar {
+    animation: none;
+    width: 100%;
+    opacity: 0.45;
+  }
+}
+
+/* The question panel: small beside the card, large on request. */
+.ask-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* column-reverse keeps the newest message in view without a script. */
+.chat-scroll {
+  display: flex;
+  flex-direction: column-reverse;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(0 0 0 / 0.45);
+}
+.ask-panel.expanded {
+  position: fixed;
+  z-index: 41;
+  inset: 6vh max(16px, calc((100vw - 860px) / 2));
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+}
+.ask-panel.expanded .chat-scroll {
+  flex: 1;
+  max-height: none;
+  min-height: 0;
+}
+.ask-panel.expanded .bubble {
+  font-size: 15.5px;
+}

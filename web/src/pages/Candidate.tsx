@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   ApiError,
@@ -7,10 +7,12 @@ import {
   type Card,
   type Posting,
 } from '../api/client'
+import { Waiting } from '../components/Waiting'
 import { ScoreRing } from '../components/ScoreRing'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { segments } from '../lib/highlight'
+import { shownReason } from '../lib/reason'
 import { shownStatus } from '../lib/status'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
@@ -34,6 +36,14 @@ const STATUS_CHIP = {
   unknown: 'chip warn',
 } as const
 
+function Reason({ reason }: { reason: string | null }) {
+  const { t } = useI18n()
+  const shown = shownReason(reason)
+  if (shown === null) return null
+  const text = 'key' in shown ? t(shown.key) : shown.raw
+  return <span className="muted small">{t('candidate.answer.why', { reason: text })}</span>
+}
+
 export function Candidate({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
@@ -43,6 +53,19 @@ export function Candidate({ api: given }: { api?: Api }) {
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState<{ key: string; text: string } | null>(null)
   const [question, setQuestion] = useState('')
+  const [expanded, setExpanded] = useState(false)
+  const askInput = useRef<HTMLInputElement | null>(null)
+
+  // Escape closes the large view, as it does for any dialog.
+  useEffect(() => {
+    if (!expanded) return
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExpanded(false)
+    }
+    window.addEventListener('keydown', close)
+    askInput.current?.focus()
+    return () => window.removeEventListener('keydown', close)
+  }, [expanded])
   const [asking, setAsking] = useState(false)
   const [asked, setAsked] = useState<{ key: string; list: Exchange[] }>({ key: '', list: [] })
   const [problem, setProblem] = useState<string | null>(null)
@@ -108,9 +131,7 @@ export function Candidate({ api: given }: { api?: Api }) {
     return (
       <div className="stack-lg">
         {back}
-        <p className="muted" role="status">
-          {t('candidate.loading')}
-        </p>
+        <Waiting message={t('candidate.loading')} />
       </div>
     )
   }
@@ -271,14 +292,29 @@ export function Candidate({ api: given }: { api?: Api }) {
         </div>
 
         <div className="side stack-lg">
-          <section className="card stack" aria-labelledby="ask-title">
-            <div className="stack tight">
-              <h2 id="ask-title" className="h2">
-                {t('candidate.ask.title')}
-              </h2>
-              <span className="muted small">{t('candidate.ask.hint')}</span>
+          {expanded && <div className="backdrop" onClick={() => setExpanded(false)} />}
+          <section
+            className={expanded ? 'card stack ask-panel expanded' : 'card stack ask-panel'}
+            aria-labelledby="ask-title"
+          >
+            <div className="ask-head">
+              <div className="stack tight">
+                <h2 id="ask-title" className="h2">
+                  {t('candidate.ask.title')}
+                </h2>
+                <span className="muted small">{t('candidate.ask.hint')}</span>
+              </div>
+              <button
+                type="button"
+                className="btn ghost compact"
+                aria-expanded={expanded}
+                onClick={() => setExpanded((open) => !open)}
+              >
+                {expanded ? t('candidate.ask.collapse') : t('candidate.ask.expand')}
+              </button>
             </div>
-            <ol className="chat" aria-live="polite">
+            <div className="chat-scroll">
+              <ol className="chat" aria-live="polite">
               {exchanges.map((exchange, index) => (
                 <li key={index} className="stack tight">
                   <div className="bubble you">
@@ -293,21 +329,19 @@ export function Candidate({ api: given }: { api?: Api }) {
                         {exchange.answer.evidence}
                       </q>
                     )}
-                    {exchange.answer.reason && (
-                      <span className="muted small">
-                        {t('candidate.answer.why', { reason: exchange.answer.reason })}
-                      </span>
-                    )}
+                    <Reason reason={exchange.answer.reason} />
                   </div>
                 </li>
               ))}
-            </ol>
+              </ol>
+            </div>
             <form className="add" onSubmit={(event) => void ask(event)}>
               <label className="visually-hidden" htmlFor="ask-input">
                 {t('candidate.ask.label')}
               </label>
               <input
                 id="ask-input"
+                ref={askInput}
                 type="text"
                 value={question}
                 placeholder={t('candidate.ask.placeholder')}

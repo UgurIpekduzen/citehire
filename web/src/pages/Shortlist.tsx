@@ -7,6 +7,7 @@ import {
   type RankedCandidate,
   type Ranking,
 } from '../api/client'
+import { Waiting } from '../components/Waiting'
 import { ScoreRing } from '../components/ScoreRing'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
@@ -103,9 +104,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
     return (
       <div className="stack-lg">
         <h1 className="h1">{t('shortlist.title')}</h1>
-        <p className="muted" role="status">
-          {t('shortlist.loading')}
-        </p>
+        <Waiting message={t('shortlist.loading')} />
       </div>
     )
   }
