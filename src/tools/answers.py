@@ -1,0 +1,71 @@
+"""The shapes of what the tools answer.
+
+The MCP server publishes these as the output schema of each tool. The
+model does not see the "Returns:" part of a docstring (FastMCP keeps only
+the summary, the body and the argument descriptions), so the schema is
+where it learns which fields an answer has. Keep the names plain.
+"""
+
+from typing import TypedDict
+
+
+class RequirementItem(TypedDict):
+    """One requirement of a posting."""
+
+    skill: str
+    importance: str
+    min_years: int | None
+    quote: str
+
+
+class RequirementsAnswer(TypedDict):
+    """The requirements of a posting."""
+
+    posting_id: str
+    title: str | None
+    requirements: list[RequirementItem]
+    excluded_count: int
+
+
+class CvAnswer(TypedDict):
+    """The content of one CV."""
+
+    pseudonym: str
+    content: str
+
+
+class JudgementItem(TypedDict):
+    """The judgement of one requirement against one CV."""
+
+    skill: str
+    importance: str
+    status: str
+    quote: str
+    note: str
+
+
+class JudgementsAnswer(TypedDict):
+    """The judgements of one candidate against a posting."""
+
+    posting_id: str
+    pseudonym: str
+    judgements: list[JudgementItem]
+
+
+class RankItem(TypedDict):
+    """One candidate in a ranking."""
+
+    rank: int
+    pseudonym: str
+    score: float
+    met: int
+    partial: int
+    not_met: int
+    unknown: int
+
+
+class RankingAnswer(TypedDict):
+    """The ranking of the pool for a posting."""
+
+    posting_id: str
+    ranking: list[RankItem]
