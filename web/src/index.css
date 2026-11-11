@@ -638,6 +638,14 @@ tr.picked {
   font-size: 14px;
   color: var(--text);
 }
+/* The focus ring goes round the whole rounded field, not the bare input
+   inside it (a square box inside a pill looks broken). */
+.add input:focus-visible {
+  outline: none;
+}
+.add:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+}
 select {
   font: inherit;
   font-size: 14px;
