@@ -56,13 +56,30 @@ def test_a_service_on_the_host_network_is_told_to_bind_the_loopback() -> None:
         for name, service in services().items()
         if service.get("network_mode") == "host"
     }
-    assert set(on_host) == {"maildev"}
+    assert set(on_host) == {"maildev", "web"}
     command = on_host["maildev"]["command"]
     assert command[command.index("--ip") + 1] == "127.0.0.1"
     assert command[command.index("--web-ip") + 1] == "127.0.0.1"
-    assert "ports" not in on_host["maildev"]
+    assert all("ports" not in service for service in on_host.values())
 
 
 def test_phoenix_is_not_on_the_host_network() -> None:
     # Its gRPC port binds every interface whatever PHOENIX_HOST says.
     assert services()["phoenix"].get("network_mode") != "host"
+
+
+def test_the_web_container_is_a_profile_with_a_loopback_dev_server() -> None:
+    # `task up` must not start it, and Vite on the host network binds every
+    # interface unless the config says otherwise.
+    web = services()["web"]
+    assert web["profiles"] == ["web"]
+    assert web["image"].startswith("node:") and "latest" not in web["image"]
+    config_text = (COMPOSE.parent / "web" / "vite.config.ts").read_text()
+    for section in ("server", "preview"):
+        block = config_text.split(f"{section}: {{", 1)[1].split("}", 1)[0]
+        assert "host: '127.0.0.1'" in block and "strictPort: true" in block
+        assert "port: 5173" in block
+
+
+def test_the_api_allows_the_origin_the_dev_server_runs_on() -> None:
+    assert "http://127.0.0.1:5173" in config.API_ALLOWED_ORIGINS

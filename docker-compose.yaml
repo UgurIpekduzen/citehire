@@ -79,6 +79,27 @@ services:
     network_mode: host
     command: ["--ip", "127.0.0.1", "--web-ip", "127.0.0.1"]
 
+  web:
+    # The React interface's tools (node, npm, the Vite dev server) run here
+    # so nothing is installed on the machine, and the Node version is the
+    # same on every clone. Not started by `task up`: use `task web`.
+    image: node:24.22.2-alpine
+    profiles: [web]
+    # Host network for the same reason as MailDev: a port Docker publishes
+    # does not reach a Windows browser under WSL's mirrored networking. The
+    # dev server is told to bind the loopback only (see web/vite.config.ts
+    # and the test that checks it).
+    network_mode: host
+    # The files npm writes into ./web belong to the user, not to root.
+    user: "${WEB_UID:-1000}:${WEB_GID:-1000}"
+    working_dir: /app
+    volumes:
+      - ./web:/app
+    environment:
+      HOME: /tmp
+      npm_config_cache: /tmp/.npm
+    command: ["npm", "run", "dev"]
+
 volumes:
   ollama:
   phoenix:
