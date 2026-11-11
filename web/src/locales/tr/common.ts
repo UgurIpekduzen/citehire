@@ -11,6 +11,7 @@ export const common = {
   'common.lang.en': 'EN',
   'common.theme.toLight': 'Açık temaya geç',
   'common.theme.toDark': 'Koyu temaya geç',
+  'common.candidate': 'Aday kartı',
   'common.skip': 'İçeriğe geç',
   'common.loading': 'Yükleniyor…',
   'common.error.network':

@@ -19,6 +19,81 @@ export interface CvCreated {
   pseudonym: string
 }
 
+export type Importance = 'required' | 'preferred'
+
+export interface Requirement {
+  skill: string
+  importance: Importance
+  min_years: number | null
+  quote: string
+}
+
+export interface Excluded {
+  skill: string
+  categories: string[]
+  quote: string
+}
+
+export interface Dropped {
+  skill: string
+  reason: string
+}
+
+export interface Weights {
+  required: number
+  preferred: number
+}
+
+export interface Posting {
+  posting_id: string
+  title: string | null
+  text: string
+  requirements: Requirement[]
+  excluded: Excluded[]
+  dropped: Dropped[]
+  approved: boolean
+  weights: Weights
+}
+
+export interface PostingSummary {
+  posting_id: string
+  title: string | null
+  requirements: number
+  approved: boolean
+}
+
+// A requirement as a person confirms it; one they add has no quote.
+export interface RequirementInput {
+  skill: string
+  importance: Importance
+  min_years: number | null
+  quote?: string | null
+}
+
+export type Status = 'met' | 'partial' | 'not_met' | 'unknown'
+
+export interface Judgement {
+  skill: string
+  importance: Importance
+  status: Status
+  quote: string
+  note: string
+}
+
+export interface RankedCandidate {
+  rank: number
+  pseudonym: string
+  score: number
+  coverage: number
+  similarity: number
+  judgements: Judgement[]
+}
+
+export interface Ranking {
+  posting_id: string
+  candidates: RankedCandidate[]
+}
+
 // The server did not answer at all (status 0), or answered with an error.
 export class ApiError extends Error {
   readonly status: number
@@ -56,16 +131,28 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T
 }
 
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
 export const api = {
+  listPostings: () => request<PostingSummary[]>('/postings'),
+  readPosting: (id: string) =>
+    request<Posting>(`/postings/${encodeURIComponent(id)}`),
+  uploadPosting: (text: string) => request<Posting>('/postings', json('POST', { text })),
+  confirmRequirements: (id: string, requirements: RequirementInput[]) =>
+    request<Posting>(
+      `/postings/${encodeURIComponent(id)}/requirements`,
+      json('PUT', { requirements }),
+    ),
+  readRanking: (id: string) =>
+    request<Ranking>(`/postings/${encodeURIComponent(id)}/ranking`),
   listCvs: () => request<CvSummary[]>('/cvs'),
   readCv: (pseudonym: string) =>
     request<CvContent>(`/cvs/${encodeURIComponent(pseudonym)}`),
-  uploadCv: (text: string) =>
-    request<CvCreated>('/cvs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
-    }),
+  uploadCv: (text: string) => request<CvCreated>('/cvs', json('POST', { text })),
 }
 
 export type Api = typeof api

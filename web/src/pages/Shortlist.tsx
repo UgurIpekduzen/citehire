@@ -1,0 +1,238 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import {
+  api as defaultApi,
+  ApiError,
+  type Api,
+  type Posting,
+  type RankedCandidate,
+  type Ranking,
+} from '../api/client'
+import { ScoreRing } from '../components/ScoreRing'
+import { useI18n } from '../i18n/context'
+import { usePosting } from '../posting/context'
+
+// How many candidates the shortlist shows before "show all".
+export const TOP = 5
+
+interface Loaded {
+  postingId: string
+  posting: Posting
+  ranking: Ranking
+  seconds: number
+}
+
+// The evidence line of a candidate: the quote of the first requirement that
+// was met, required ones first (a partial one when none was met).
+function bestQuote(candidate: RankedCandidate) {
+  const found = (status: string) =>
+    candidate.judgements.find(
+      (j) => j.status === status && j.quote.trim() !== '' && j.importance === 'required',
+    ) ??
+    candidate.judgements.find((j) => j.status === status && j.quote.trim() !== '')
+  return found('met') ?? found('partial') ?? null
+}
+
+export function Shortlist({ api = defaultApi }: { api?: Api }) {
+  const { t, number } = useI18n()
+  const { postingId } = usePosting()
+  const [data, setData] = useState<Loaded | null>(null)
+  const [error, setError] = useState<{ postingId: string; text: string } | null>(null)
+  const [showAll, setShowAll] = useState(false)
+
+  useEffect(() => {
+    if (postingId === null) return
+    let current = true
+    const started = performance.now()
+    Promise.all([api.readPosting(postingId), api.readRanking(postingId)])
+      .then(([posting, ranking]) => {
+        if (!current) return
+        setData({
+          postingId,
+          posting,
+          ranking,
+          seconds: (performance.now() - started) / 1000,
+        })
+      })
+      .catch((failure: unknown) => {
+        if (!current) return
+        const text =
+          failure instanceof ApiError && failure.unreachable
+            ? t('common.error.network')
+            : t('common.error.server', {
+                detail: failure instanceof Error ? failure.message : String(failure),
+              })
+        setError({ postingId, text })
+      })
+    return () => {
+      current = false
+    }
+  }, [api, postingId, t])
+
+  if (postingId === null) {
+    return (
+      <section className="card stack">
+        <h1 className="h1">{t('shortlist.title')}</h1>
+        <h2 className="h2">{t('shortlist.none.title')}</h2>
+        <p className="muted">{t('shortlist.none.text')}</p>
+        <div>
+          <Link className="btn primary" to="/job">
+            {t('shortlist.none.go')}
+          </Link>
+        </div>
+      </section>
+    )
+  }
+
+  const loaded = data?.postingId === postingId ? data : null
+  const failed = error?.postingId === postingId ? error : null
+
+  if (failed) {
+    return (
+      <div className="stack-lg">
+        <h1 className="h1">{t('shortlist.title')}</h1>
+        <p className="notice bad" role="alert">
+          {failed.text}
+        </p>
+      </div>
+    )
+  }
+  if (loaded === null) {
+    return (
+      <div className="stack-lg">
+        <h1 className="h1">{t('shortlist.title')}</h1>
+        <p className="muted" role="status">
+          {t('shortlist.loading')}
+        </p>
+      </div>
+    )
+  }
+
+  const { posting, ranking, seconds } = loaded
+  const candidates = ranking.candidates
+  const shown = showAll ? candidates : candidates.slice(0, TOP)
+  const claims = candidates.flatMap((c) => c.judgements).filter((j) => j.status !== 'unknown')
+  const quoted = claims.filter((j) => j.quote.trim() !== '')
+
+  return (
+    <div className="stack-lg">
+      <div className="stack">
+        {posting.title && <span className="chip ok self-start">{posting.title}</span>}
+        <h1 className="h1">
+          {candidates.length === 0 ? t('shortlist.title') : t('shortlist.top', { count: number(Math.min(TOP, candidates.length)) })}
+        </h1>
+        <p className="lead">{t('shortlist.intro', { total: number(candidates.length) })}</p>
+      </div>
+
+      {!posting.approved && (
+        <section role="note" className="warn-note">
+          <span className="warn-mark" aria-hidden="true">
+            !
+          </span>
+          <div className="stack">
+            <strong>{t('shortlist.unapproved.title')}</strong>
+            <span>{t('shortlist.unapproved.text')}</span>
+            <Link to="/job">{t('shortlist.unapproved.go')}</Link>
+          </div>
+        </section>
+      )}
+
+      {candidates.length === 0 ? (
+        <p className="card muted">{t('shortlist.emptyPool')}</p>
+      ) : (
+        <div className="split">
+          <div className="grow stack">
+            <ol className="list">
+              {shown.map((candidate) => {
+                const required = candidate.judgements.filter((j) => j.importance === 'required')
+                const metRequired = required.filter((j) => j.status === 'met').length
+                const unknown = candidate.judgements.filter((j) => j.status === 'unknown').length
+                const met = candidate.judgements.filter((j) => j.status === 'met')
+                const quote = bestQuote(candidate)
+                return (
+                  <li key={candidate.pseudonym} className="card candidate">
+                    <ScoreRing score={candidate.score} />
+                    <div className="stack tight grow">
+                      <div className="row">
+                        <span className="mono strong">{candidate.pseudonym}</span>
+                        {required.length > 0 && (
+                          <span className={metRequired === required.length ? 'chip ok' : 'chip warn'}>
+                            {t('shortlist.required', {
+                              met: number(metRequired),
+                              total: number(required.length),
+                            })}
+                          </span>
+                        )}
+                        {unknown > 0 && (
+                          <span className="chip warn">
+                            {t('shortlist.unknown', { count: number(unknown) })}
+                          </span>
+                        )}
+                      </div>
+                      <p className="line" translate="no">
+                        {met.length > 0
+                          ? t('shortlist.met', { skills: met.map((j) => j.skill).join(', ') })
+                          : t('shortlist.noneMet')}
+                      </p>
+                      {quote && (
+                        <p className="muted small" translate="no">
+                          {t('shortlist.quote', { quote: quote.quote, skill: quote.skill })}
+                        </p>
+                      )}
+                    </div>
+                    <Link
+                      className="strong"
+                      to={`/candidate/${encodeURIComponent(candidate.pseudonym)}`}
+                      aria-label={t('shortlist.card.label', { pseudonym: candidate.pseudonym })}
+                    >
+                      {t('shortlist.card')}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ol>
+            {candidates.length > TOP && (
+              <button
+                type="button"
+                className="btn ghost self-start"
+                onClick={() => setShowAll((value) => !value)}
+              >
+                {showAll
+                  ? t('shortlist.showTop', { count: number(TOP) })
+                  : t('shortlist.showAll', { total: number(candidates.length) })}
+              </button>
+            )}
+          </div>
+
+          <aside className="card stack side" aria-label={t('shortlist.how.title')}>
+            <h2 className="h2">{t('shortlist.how.title')}</h2>
+            <ol className="steps">
+              <li>{t('shortlist.how.scan', { count: number(candidates.length) })}</li>
+              <li>
+                {t('shortlist.how.score', {
+                  candidates: number(candidates.length),
+                  requirements: number(posting.requirements.length),
+                })}
+              </li>
+              <li className="steps-last">
+                {t('shortlist.how.evidence', {
+                  claims: number(claims.length),
+                  quoted: number(quoted.length),
+                })}
+              </li>
+            </ol>
+            <p className="muted small">
+              {t('shortlist.how.weights', {
+                required: number(posting.weights.required),
+                preferred: number(posting.weights.preferred),
+              })}
+            </p>
+            <p className="muted small">
+              {t('shortlist.how.time', { seconds: number(Math.round(seconds)) })}
+            </p>
+          </aside>
+        </div>
+      )}
+    </div>
+  )
+}

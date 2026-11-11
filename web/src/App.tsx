@@ -1,8 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
 import { useI18n } from './i18n/context'
+import { Job } from './pages/Job'
 import { NotBuilt } from './pages/NotBuilt'
 import { Pool } from './pages/Pool'
+import { Shortlist } from './pages/Shortlist'
 
 export default function App() {
   const { t } = useI18n()
@@ -10,13 +12,11 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Pool />} />
+        <Route path="job" element={<Job />} />
+        <Route path="shortlist" element={<Shortlist />} />
         <Route
-          path="job"
-          element={<NotBuilt title={t('common.nav.job')} task={199} />}
-        />
-        <Route
-          path="shortlist"
-          element={<NotBuilt title={t('common.nav.shortlist')} task={199} />}
+          path="candidate/:pseudonym"
+          element={<NotBuilt title={t('common.candidate')} task={200} />}
         />
         <Route
           path="approvals"

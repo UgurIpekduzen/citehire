@@ -107,9 +107,9 @@ describe('the language switch', () => {
 describe('the screens that are not built yet', () => {
   it('say so and name the task', () => {
     stubApi()
-    renderWithProviders(<App />, { lang: 'en', route: '/shortlist' })
+    renderWithProviders(<App />, { lang: 'en', route: '/approvals' })
     expect(screen.getByText('This screen is not built yet')).toBeInTheDocument()
-    expect(screen.getByText(/CITE-199/)).toBeInTheDocument()
+    expect(screen.getByText(/CITE-201/)).toBeInTheDocument()
   })
 
   it('send an unknown address to the CV pool', () => {

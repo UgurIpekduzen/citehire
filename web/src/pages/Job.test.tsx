@@ -1,0 +1,190 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { describe, expect, it } from 'vitest'
+import { FakeApi, renderWithProviders } from '../test/render'
+import { Job } from './Job'
+
+const POSTING = `We need a backend engineer.
+Required: Python, 3 years; SQL. Preferred: Docker.`
+
+function setup(prepare?: (api: FakeApi) => void, options: { posting?: string | null } = {}) {
+  const api = new FakeApi()
+  prepare?.(api)
+  const user = userEvent.setup()
+  renderWithProviders(
+    <Routes>
+      <Route path="/" element={<Job api={api} />} />
+      <Route path="/shortlist" element={<p>the shortlist</p>} />
+    </Routes>,
+    options,
+  )
+  return { api, user }
+}
+
+async function extract(user: ReturnType<typeof userEvent.setup>, text = POSTING) {
+  await user.click(screen.getByLabelText('Job description'))
+  await user.paste(text)
+  await user.click(screen.getByRole('button', { name: 'Extract requirements' }))
+}
+
+describe('the job screen', () => {
+  it('extracts the requirements and shows them by importance with the weights', async () => {
+    const { api, user } = setup()
+    await extract(user)
+    expect(await screen.findByText('Python, at least 3 years')).toBeInTheDocument()
+    expect(screen.getByText('Required · weight 2')).toBeInTheDocument()
+    expect(screen.getByText('Preferred · weight 1')).toBeInTheDocument()
+    expect(screen.getByText('Docker')).toBeInTheDocument()
+    expect(api.postingUploads).toEqual([POSTING])
+    expect(screen.getByText('Not approved yet')).toBeInTheDocument()
+  })
+
+  it('asks for a text before sending anything', async () => {
+    const { api, user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Extract requirements' }))
+    expect(await screen.findByText('Write the job description first.')).toBeInTheDocument()
+    expect(api.postingUploads).toHaveLength(0)
+  })
+
+  it('lets the person remove, change and add requirements', async () => {
+    const { user } = setup()
+    await extract(user)
+    await screen.findByText('SQL')
+
+    await user.click(screen.getByRole('button', { name: 'Remove the SQL requirement' }))
+    expect(screen.queryByText('SQL')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Make the Docker requirement required' }))
+    const required = screen.getByText('Required · weight 2').parentElement as HTMLElement
+    expect(within(required).getByText('Docker')).toBeInTheDocument()
+    expect(screen.queryByText(/Preferred · weight/)).not.toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('New requirement'), 'Kubernetes')
+    await user.selectOptions(screen.getByLabelText('Importance'), 'preferred')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    const preferred = screen.getByText('Preferred · weight 1').parentElement as HTMLElement
+    expect(within(preferred).getByText('Kubernetes')).toBeInTheDocument()
+  })
+
+  it('does not take the same requirement twice', async () => {
+    const { user } = setup()
+    await extract(user)
+    await screen.findByText('SQL')
+    await user.type(screen.getByLabelText('New requirement'), 'sql')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(await screen.findByText('“sql” is already in the list.')).toBeInTheDocument()
+  })
+
+  it('sends the confirmed list and goes to the shortlist', async () => {
+    const { api, user } = setup()
+    await extract(user)
+    await screen.findByText('SQL')
+    await user.click(screen.getByRole('button', { name: 'Remove the Docker requirement' }))
+    await user.type(screen.getByLabelText('New requirement'), 'Kubernetes')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await user.click(screen.getByRole('button', { name: 'Approve and create the shortlist' }))
+    expect(await screen.findByText('the shortlist')).toBeInTheDocument()
+    expect(api.confirmed).toHaveLength(1)
+    expect(api.confirmed[0].map((i) => [i.skill, i.importance])).toEqual([
+      ['Python', 'required'],
+      ['SQL', 'required'],
+      ['Kubernetes', 'required'],
+    ])
+    // The words of the posting go back with what was extracted; an added one has none.
+    expect(api.confirmed[0][0].quote).toBe('Python, 3 years')
+    expect(api.confirmed[0][2].quote).toBeNull()
+  })
+
+  it('cannot be approved without a requirement', async () => {
+    const { user } = setup()
+    await extract(user)
+    await screen.findByText('SQL')
+    for (const skill of ['Python', 'SQL', 'Docker']) {
+      await user.click(screen.getByRole('button', { name: `Remove the ${skill} requirement` }))
+    }
+    expect(screen.getByRole('button', { name: 'Approve and create the shortlist' })).toBeDisabled()
+    expect(screen.getByText(/No requirements yet/)).toBeInTheDocument()
+  })
+
+  it('shows what was left out as protected, with the reason, in the language', async () => {
+    const { user } = setup((api) => {
+      api.excluded = [
+        { skill: 'male candidates', categories: ['gender', 'military_service'], quote: 'Male candidates preferred' },
+      ]
+    })
+    await extract(user)
+    expect(await screen.findByText('We did not include this statement in the evaluation')).toBeInTheDocument()
+    expect(
+      screen.getByText(/“Male candidates preferred” contains protected attributes \(gender, military service status\)/),
+    ).toBeInTheDocument()
+  })
+
+  it('is written in Turkish too, reason included', async () => {
+    const api = new FakeApi()
+    api.excluded = [
+      { skill: 'male candidates', categories: ['gender', 'military_service'], quote: 'Male candidates preferred' },
+    ]
+    const user = userEvent.setup()
+    renderWithProviders(<Job api={api} />, { lang: 'tr' })
+    await user.click(screen.getByLabelText('İş tanımı'))
+    await user.paste(POSTING)
+    await user.click(screen.getByRole('button', { name: 'Gereksinimleri çıkarın' }))
+    expect(await screen.findByText('Bu ifadeyi değerlendirmeye almadık')).toBeInTheDocument()
+    expect(screen.getByText(/cinsiyet, askerlik durumu/)).toBeInTheDocument()
+    expect(screen.getByText('Zorunlu · ağırlık 2')).toBeInTheDocument()
+    expect(screen.getByText('Python, en az 3 yıl')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Onaylayın ve kısa listeyi oluşturun' }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the API’s refusal of a protected requirement the person added', async () => {
+    const { user } = setup()
+    await extract(user)
+    await screen.findByText('SQL')
+    await user.type(screen.getByLabelText('New requirement'), 'male only')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    await user.click(screen.getByRole('button', { name: 'Approve and create the shortlist' }))
+    expect(await screen.findByText(/touches a protected attribute/)).toBeInTheDocument()
+    expect(screen.queryByText('the shortlist')).not.toBeInTheDocument()
+  })
+
+  it('lists what the checks dropped', async () => {
+    const { user } = setup((api) => {
+      api.dropped = [{ skill: 'Rust', reason: 'quote is not in the posting' }]
+    })
+    await extract(user)
+    expect(
+      await screen.findByText('1 items dropped because they could not be verified'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Rust: quote is not in the posting')).toBeInTheDocument()
+  })
+
+  it('opens an earlier posting with its text and its approval', async () => {
+    const api = new FakeApi()
+    await api.uploadPosting('an earlier posting')
+    await api.confirmRequirements('P-1', [{ skill: 'Go', importance: 'required', min_years: null }])
+    const user = userEvent.setup()
+    renderWithProviders(<Job api={api} />)
+    const picker = await screen.findByLabelText('Earlier jobs')
+    await user.selectOptions(picker, 'P-1')
+    expect(await screen.findByText('Go')).toBeInTheDocument()
+    expect(screen.getByLabelText('Job description')).toHaveValue('an earlier posting')
+    expect(screen.getByText('Approved')).toBeInTheDocument()
+  })
+
+  it('shows the pool size and says when the pool is empty', async () => {
+    setup()
+    expect(await screen.findByText('The pool is empty: add CVs first.')).toBeInTheDocument()
+  })
+
+  it('says so when the API cannot be reached', async () => {
+    const api = new FakeApi()
+    api.unreachable = true
+    renderWithProviders(<Job api={api} />)
+    await waitFor(() =>
+      expect(screen.getByText(/The API cannot be reached/)).toBeInTheDocument(),
+    )
+  })
+})

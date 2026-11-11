@@ -21,6 +21,11 @@
   --seg-on-text: #ffffff;
   --ok-bg: #ddeeda;
   --ok-text: #075e40;
+  --neutral-bg: #ebe6d6;
+  --neutral-text: #3f5a4d;
+  --warn-bg: #fbefd2;
+  --warn-text: #6b4410;
+  --warn-mark: #f3d9a0;
   --bad-bg: #f8e6da;
   --bad-text: #9b2c2c;
   --bad-text-soft: #7a2525;
@@ -50,6 +55,11 @@
   --seg-on-text: #0d1914;
   --ok-bg: #123826;
   --ok-text: #8fe3bc;
+  --neutral-bg: #1d2e25;
+  --neutral-text: #a9c4b5;
+  --warn-bg: #3a2e12;
+  --warn-text: #f3cf8b;
+  --warn-mark: #5a4618;
   --bad-bg: #3a1a1a;
   --bad-text: #f6c9c9;
   --bad-text-soft: #f2b8b8;
@@ -501,4 +511,216 @@ tr.picked {
   .h1 {
     font-size: 30px;
   }
+}
+
+/* The job screen. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.req {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.req.required {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+.req.preferred {
+  background: var(--neutral-bg);
+  color: var(--neutral-text);
+}
+.x {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.x:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+.label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip.ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+.chip.warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+.self-start {
+  align-self: flex-start;
+}
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--bg);
+  border-radius: 28px;
+  padding: 5px 5px 5px 18px;
+}
+.add input {
+  flex: 1 1 140px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+}
+select {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 8px 12px;
+  min-height: 40px;
+}
+.add select {
+  border: 0;
+  background: var(--surface);
+}
+.btn.compact {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+.warn-note {
+  background: var(--warn-bg);
+  border-radius: 18px;
+  padding: 16px 22px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--warn-text);
+}
+.warn-note strong {
+  font-size: 15px;
+}
+.warn-note a {
+  color: var(--warn-text);
+  font-weight: 700;
+}
+.warn-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--warn-mark);
+  color: var(--warn-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.tight {
+  gap: 4px;
+}
+.strong {
+  font-weight: 800;
+}
+details summary {
+  cursor: pointer;
+}
+
+/* The shortlist. */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.candidate {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 20px 22px;
+}
+.line {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ring {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) 0 var(--pct), var(--accent-soft) var(--pct) 100%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ring-inner {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 17px;
+}
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.steps li {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.steps li.steps-last {
+  background: var(--accent-soft);
+  color: var(--ok-text);
 }

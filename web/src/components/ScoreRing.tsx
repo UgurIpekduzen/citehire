@@ -1,0 +1,17 @@
+import { useI18n } from '../i18n/context'
+
+// The score as a ring: the green part is the share of the score (0 to 1).
+export function ScoreRing({ score }: { score: number }) {
+  const { t, number } = useI18n()
+  const percent = Math.round(Math.min(1, Math.max(0, score)) * 100)
+  return (
+    <span
+      role="img"
+      aria-label={t('shortlist.score', { score: number(percent) })}
+      className="ring"
+      style={{ ['--pct' as string]: `${percent}%` }}
+    >
+      <span className="ring-inner">{number(percent)}</span>
+    </span>
+  )
+}
