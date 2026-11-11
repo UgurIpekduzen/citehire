@@ -53,6 +53,38 @@ OCR_MAX_FILE_BYTES = 10 * 1024 * 1024
 # (seconds on the GPU), and a long document is not a CV.
 OCR_MAX_PAGES = 5
 
+# --- Invitation e-mail --------------------------------------------------
+
+# Development sends to MailDev (docker-compose.yaml), which catches every
+# message and delivers none, so a test run can never mail a real person.
+# A real server is a deliberate change of these two variables.
+DEFAULT_SMTP_HOST = "127.0.0.1"
+DEFAULT_SMTP_PORT = 1025
+SMTP_HOST_VARIABLE = "SMTP_HOST"
+SMTP_PORT_VARIABLE = "SMTP_PORT"
+# The From address of an invitation; .local is not a real domain.
+INVITATION_SENDER = "recruiting@citehire.local"
+
+
+def smtp_server() -> tuple[str, int]:
+    """Return the SMTP host and port to send invitations through.
+
+    Raises:
+        ConfigError: If the port is not a number between 1 and 65535.
+    """
+    host = os.environ.get(SMTP_HOST_VARIABLE, "").strip() or DEFAULT_SMTP_HOST
+    raw = os.environ.get(SMTP_PORT_VARIABLE, "").strip()
+    try:
+        port = int(raw) if raw else DEFAULT_SMTP_PORT
+    except ValueError:
+        port = 0
+    if not 0 < port < 65536:
+        raise ConfigError(
+            f"{SMTP_PORT_VARIABLE} must be a number from 1 to 65535"
+        )
+    return host, port
+
+
 # --- Identity store ----------------------------------------------------
 
 # The encrypted identity database. data/ is git-ignored.

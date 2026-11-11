@@ -19,11 +19,14 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS approval ("
     "id INTEGER PRIMARY KEY AUTOINCREMENT, pseudonym TEXT, action TEXT, "
     "requested_by TEXT, reason TEXT, requested_at REAL, status TEXT, "
-    "decided_by TEXT, decided_at REAL, note TEXT, revealed_at REAL)"
+    "decided_by TEXT, decided_at REAL, note TEXT, claimed_at REAL, "
+    "completed_at REAL, starts_at TEXT, minutes INTEGER, location TEXT, "
+    "language TEXT)"
 )
 COLUMNS = (
     "id, pseudonym, action, requested_by, reason, requested_at, status, "
-    "decided_by, decided_at, note, revealed_at"
+    "decided_by, decided_at, note, claimed_at, completed_at, starts_at, "
+    "minutes, location, language"
 )
 
 
@@ -42,8 +45,17 @@ class Request:
     decided_by: str | None
     decided_at: float | None
     note: str | None
-    # Set when the identity was opened for this approval; once only.
-    revealed_at: float | None
+    # Set while an approved action holds the request (the identity is
+    # open to it), and cleared if the action fails so it can be retried.
+    claimed_at: float | None
+    # Set when the action was carried out; a request is carried out once.
+    completed_at: float | None
+    # What the invitation says: when (UTC, ISO 8601), how long, where, and
+    # in which language of the e-mail.
+    starts_at: str
+    minutes: int
+    location: str
+    language: str
 
 
 class ApprovalLog:
@@ -57,15 +69,34 @@ class ApprovalLog:
             store.connection.commit()
 
     def add(
-        self, pseudonym: str, action: str, requested_by: str, reason: str
+        self,
+        pseudonym: str,
+        action: str,
+        requested_by: str,
+        reason: str,
+        starts_at: str,
+        minutes: int,
+        location: str,
+        language: str,
     ) -> Request:
         """Write a new pending request and return it."""
         with self.store.lock:
             cursor = self.store.connection.execute(
                 "INSERT INTO approval (pseudonym, action, requested_by, "
-                "reason, requested_at, status) VALUES (?, ?, ?, ?, ?, "
-                "'pending')",
-                (pseudonym, action, requested_by, reason, time.time()),
+                "reason, requested_at, status, starts_at, minutes, "
+                "location, language) VALUES (?, ?, ?, ?, ?, 'pending', "
+                "?, ?, ?, ?)",
+                (
+                    pseudonym,
+                    action,
+                    requested_by,
+                    reason,
+                    time.time(),
+                    starts_at,
+                    minutes,
+                    location,
+                    language,
+                ),
             )
             self.store.connection.commit()
             return self.get(cursor.lastrowid)
@@ -105,13 +136,37 @@ class ApprovalLog:
             self.store.connection.commit()
             return cursor.rowcount == 1
 
-    def mark_revealed(self, request_id: int) -> bool:
-        """Mark an approved request as used; False if it already was."""
+    def claim(self, request_id: int) -> bool:
+        """Take an approved, unused request; False if it cannot be taken.
+
+        One update does the check and the taking, so two callers racing for
+        the same request cannot both get it.
+        """
         with self.store.lock:
             cursor = self.store.connection.execute(
-                "UPDATE approval SET revealed_at = ? WHERE id = ? AND "
-                "status = 'approved' AND revealed_at IS NULL",
+                "UPDATE approval SET claimed_at = ? WHERE id = ? AND "
+                "status = 'approved' AND claimed_at IS NULL AND "
+                "completed_at IS NULL",
                 (time.time(), request_id),
             )
             self.store.connection.commit()
             return cursor.rowcount == 1
+
+    def release(self, request_id: int) -> None:
+        """Give a claimed request back after its action failed."""
+        with self.store.lock:
+            self.store.connection.execute(
+                "UPDATE approval SET claimed_at = NULL WHERE id = ? AND "
+                "completed_at IS NULL",
+                (request_id,),
+            )
+            self.store.connection.commit()
+
+    def complete(self, request_id: int) -> None:
+        """Mark the action of a request as carried out."""
+        with self.store.lock:
+            self.store.connection.execute(
+                "UPDATE approval SET completed_at = ? WHERE id = ?",
+                (time.time(), request_id),
+            )
+            self.store.connection.commit()

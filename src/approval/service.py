@@ -5,8 +5,12 @@ through three steps, each written down:
 
 1. a request names the pseudonym, the action and a reason;
 2. a person decides: approve or reject, with their name and a note;
-3. only an approved request can open the identity, once, and the opening
-   is written to the store's audit table with the approver and the reason.
+3. only an approved request can open the identity, and only to carry out
+   its action (`carry_out`): the identity goes to the action and nowhere
+   else, and every opening is written to the store's audit table with the
+   approver and the reason. A request is carried out once; if the action
+   fails (the mail server is down) the request is given back and can be
+   tried again, each try being its own audited opening.
 
 Nothing else opens the identity: the agent and the MCP server do not
 import this package or the store (a test checks it), a rejected, pending
@@ -26,6 +30,9 @@ table or any log. A name typed in the middle of a note is not found: that
 is the limit of the scan, stated here and not hidden.
 """
 
+from collections.abc import Callable
+from datetime import UTC, datetime
+
 from src.approval.log import ApprovalLog, Request
 from src.identity import scan
 from src.identity.detect import IdentityRecord
@@ -41,6 +48,10 @@ REASONS = (
     "offer discussion",
 )
 MAX_TEXT = 300
+LANGUAGES = ("en", "tr")
+# An interview of a few minutes or of a day is a mistake, not a plan.
+MIN_MINUTES, MAX_MINUTES = 15, 240
+MAX_LOCATION = 120
 
 
 class ApprovalError(Exception):
@@ -70,18 +81,54 @@ class ApprovalService:
         self.log = ApprovalLog(store)
 
     def request(
-        self, pseudonym: str, action: str, requested_by: str, reason: str
+        self,
+        pseudonym: str,
+        action: str,
+        requested_by: str,
+        reason: str,
+        starts_at: datetime,
+        minutes: int = 45,
+        location: str = "",
+        language: str = "en",
+        now: datetime | None = None,
     ) -> Request:
-        """Ask for approval of an action about a candidate.
+        """Ask for approval of an invitation to a candidate.
+
+        Args:
+            pseudonym: The candidate.
+            action: What is asked for; one of ACTIONS.
+            requested_by: Who asks (a person or "agent").
+            reason: One of REASONS.
+            starts_at: When the meeting starts; timezone-aware, in the
+                future. Stored in UTC.
+            minutes: How long it lasts.
+            location: Where, or a meeting link; short free text that is
+                scanned for identity like a note.
+            language: The language of the e-mail, "en" or "tr".
+            now: The current time; replaced in tests.
 
         Raises:
-            ApprovalError: For an unknown action, reason or candidate, or
-                a requester that is empty, too long or looks like identity.
+            ApprovalError: For an unknown action, reason, language or
+                candidate, a time in the past or without a timezone, a
+                length out of range, or a text that is empty, too long or
+                looks like identity.
         """
         if action not in ACTIONS:
             raise ApprovalError(f"unknown action: {action}")
         if reason not in REASONS:
             raise ApprovalError(f"unknown reason: choose one of {REASONS}")
+        if language not in LANGUAGES:
+            raise ApprovalError(f"unknown language: choose one of {LANGUAGES}")
+        if starts_at.tzinfo is None:
+            raise ApprovalError("starts_at needs a timezone")
+        if starts_at <= (now or datetime.now(UTC)):
+            raise ApprovalError("starts_at is in the past")
+        if not MIN_MINUTES <= minutes <= MAX_MINUTES:
+            raise ApprovalError(
+                f"minutes must be from {MIN_MINUTES} to {MAX_MINUTES}"
+            )
+        if len(location.strip()) > MAX_LOCATION:
+            raise ApprovalError(f"location is longer than {MAX_LOCATION}")
         if not self.store.has(pseudonym):
             raise ApprovalError("no candidate has this pseudonym")
         return self.log.add(
@@ -89,6 +136,10 @@ class ApprovalService:
             action,
             clean_text("requested_by", requested_by),
             reason,
+            starts_at.astimezone(UTC).isoformat(),
+            minutes,
+            clean_text("location", location, required=False),
+            language,
         )
 
     def get(self, request_id: int) -> Request:
@@ -127,25 +178,43 @@ class ApprovalService:
             raise ApprovalError(f"request {request_id} was already decided")
         return self.get(request_id)
 
-    def reveal(self, request_id: int) -> IdentityRecord:
-        """Open the identity behind an approved request, once.
+    def carry_out(
+        self,
+        request_id: int,
+        action: Callable[[Request, IdentityRecord], None],
+    ) -> Request:
+        """Open the identity of an approved request for its action.
 
-        The opening is recorded in the store's audit table with the
-        approver and the request. The request is marked used before the
-        store is opened, so a second call (or a second caller racing the
-        first) gets nothing.
+        The identity is handed to `action` and to nothing else. The
+        request is taken first (so a second call, or a second caller
+        racing the first, gets nothing), the opening is recorded in the
+        store's audit table, and the action runs. If the action raises,
+        the request is given back and the error goes on; if it returns,
+        the request is complete and cannot be used again.
+
+        Args:
+            request_id: The approved request.
+            action: What to do with the request and the identity, for
+                example send the invitation.
 
         Raises:
-            ApprovalError: If the request is not approved or was already
-                used.
+            ApprovalError: If the request is not approved, or was already
+                carried out or is being carried out.
         """
         found = self.get(request_id)
         if found.status != "approved":
             raise ApprovalError(f"request {request_id} is {found.status}")
-        if not self.log.mark_revealed(request_id):
+        if not self.log.claim(request_id):
             raise ApprovalError(f"request {request_id} was already used")
-        grant = RevealGrant(
-            approved_by=found.decided_by or "",
-            reason=f"approval {request_id}: {found.action}: {found.reason}",
-        )
-        return self.store.reveal(found.pseudonym, grant)
+        try:
+            grant = RevealGrant(
+                approved_by=found.decided_by or "",
+                reason=f"approval {request_id}: {found.action}: "
+                f"{found.reason}",
+            )
+            action(found, self.store.reveal(found.pseudonym, grant))
+        except BaseException:
+            self.log.release(request_id)
+            raise
+        self.log.complete(request_id)
+        return self.get(request_id)

@@ -1,4 +1,5 @@
 import ast
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,43 @@ from src.identity import detect
 from src.identity.store import IdentityStore, IdentityStoreError
 
 KEY = "approval-passphrase-" + "z" * 24
+NOW = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
+START = NOW + timedelta(days=3)
 ROOT = Path(__file__).resolve().parent.parent
+
+
+class Capture:
+    """An action for carry_out that keeps what it was given."""
+
+    def __init__(self, fail: Exception | None = None) -> None:
+        self.records: list = []
+        self.fail = fail
+
+    def __call__(self, request, record) -> None:
+        if self.fail:
+            raise self.fail
+        self.records.append((request, record))
+
+
+class DuringAction:
+    """An action that looks at the claim while it runs and tries to reuse."""
+
+    def __init__(self, fx) -> None:
+        self.fx = fx
+        self.seen: list = []
+
+    def __call__(self, request, record) -> None:
+        self.seen.append(self.fx.service.get(request.id).claimed_at)
+        with pytest.raises(ApprovalError, match="already used"):
+            self.fx.service.carry_out(request.id, Capture())
+
+
+def ask(fx, pseudonym, action, who, reason, **kwargs):
+    """Ask for an invitation with default time arguments."""
+    kwargs.setdefault("starts_at", START)
+    return fx.service.request(
+        pseudonym, action, who, reason, now=NOW, **kwargs
+    )
 
 
 class Fixture:
@@ -25,7 +62,7 @@ class Fixture:
 
     def asked(self, reason: str = "first interview"):
         return self.service.request(
-            self.pseudonym, "invitation", "agent", reason
+            self.pseudonym, "invitation", "agent", reason, START, now=NOW
         )
 
 
@@ -74,7 +111,7 @@ def test_a_bad_request_is_refused(
     fx: Fixture, pseudonym, action, who, reason, message
 ) -> None:
     with pytest.raises(ApprovalError, match=message):
-        fx.service.request(pseudonym or fx.pseudonym, action, who, reason)
+        ask(fx, pseudonym or fx.pseudonym, action, who, reason)
     assert fx.service.pending() == []
 
 
@@ -85,17 +122,13 @@ def test_free_text_that_looks_like_identity_is_refused(fx: Fixture) -> None:
         "https://linkedin.com/in/someone",
     ):
         with pytest.raises(ApprovalError, match="holds identity"):
-            fx.service.request(
-                fx.pseudonym, "invitation", text, "first interview"
-            )
+            ask(fx, fx.pseudonym, "invitation", text, "first interview")
         request = fx.asked()
         with pytest.raises(ApprovalError, match="holds identity"):
             fx.service.decide(request.id, "reviewer", True, f"write to {text}")
         assert fx.service.get(request.id).status == "pending"
     with pytest.raises(ApprovalError, match="holds identity"):
-        fx.service.request(
-            fx.pseudonym, "invitation", fx.case.email, "first interview"
-        )
+        ask(fx, fx.pseudonym, "invitation", fx.case.email, "first interview")
 
 
 def test_a_decision_is_recorded_with_who_and_a_note(fx: Fixture) -> None:
@@ -132,27 +165,52 @@ def test_a_decision_needs_a_known_request_and_an_approver(
 
 def test_only_an_approved_request_opens_the_identity(fx: Fixture) -> None:
     pending = fx.asked()
+    action = Capture()
     with pytest.raises(ApprovalError, match="is pending"):
-        fx.service.reveal(pending.id)
+        fx.service.carry_out(pending.id, action)
     rejected = fx.asked()
     fx.service.decide(rejected.id, "reviewer", False)
     with pytest.raises(ApprovalError, match="is rejected"):
-        fx.service.reveal(rejected.id)
-    assert fx.store.audit_log() == []
+        fx.service.carry_out(rejected.id, action)
+    assert fx.store.audit_log() == [] and action.records == []
 
     fx.service.decide(pending.id, "reviewer", True)
-    record = fx.service.reveal(pending.id)
+    fx.service.carry_out(pending.id, action)
+    ((_, record),) = action.records
     assert record.emails == (fx.case.email,)
 
 
-def test_an_approval_opens_the_identity_only_once(fx: Fixture) -> None:
+def test_an_approval_is_carried_out_only_once(fx: Fixture) -> None:
     request = fx.asked()
     fx.service.decide(request.id, "reviewer", True)
-    fx.service.reveal(request.id)
+    done = fx.service.carry_out(request.id, Capture())
+    assert done.completed_at is not None
     with pytest.raises(ApprovalError, match="already used"):
-        fx.service.reveal(request.id)
+        fx.service.carry_out(request.id, Capture())
     assert len(fx.store.audit_log()) == 1
-    assert fx.service.get(request.id).revealed_at is not None
+
+
+def test_a_failed_action_gives_the_request_back_and_is_audited(
+    fx: Fixture,
+) -> None:
+    request = fx.asked()
+    fx.service.decide(request.id, "reviewer", True)
+    with pytest.raises(RuntimeError, match="server down"):
+        fx.service.carry_out(request.id, Capture(RuntimeError("server down")))
+    after = fx.service.get(request.id)
+    assert after.claimed_at is None and after.completed_at is None
+    fx.service.carry_out(request.id, Capture())
+    # Each try opened the identity and each opening is on record.
+    assert len(fx.store.audit_log()) == 2
+
+
+def test_the_claim_is_taken_before_the_action_runs(fx: Fixture) -> None:
+    request = fx.asked()
+    fx.service.decide(request.id, "reviewer", True)
+    during = DuringAction(fx)
+    fx.service.carry_out(request.id, during)
+    assert during.seen[0] is not None
+    assert len(fx.store.audit_log()) == 1
 
 
 def test_every_opening_is_in_the_audit_log_without_identity(
@@ -160,7 +218,7 @@ def test_every_opening_is_in_the_audit_log_without_identity(
 ) -> None:
     request = fx.asked("first interview")
     fx.service.decide(request.id, "reviewer", True)
-    fx.service.reveal(request.id)
+    fx.service.carry_out(request.id, Capture())
     (entry,) = fx.store.audit_log()
     _, pseudonym, approver, reason = entry
     assert (pseudonym, approver) == (fx.pseudonym, "reviewer")
@@ -168,6 +226,51 @@ def test_every_opening_is_in_the_audit_log_without_identity(
     text = " ".join(map(str, entry))
     for value in (fx.case.name, fx.case.email, *fx.case.phones):
         assert value not in text
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"starts_at": NOW - timedelta(hours=1)}, "in the past"),
+        ({"starts_at": datetime(2026, 12, 1, 9, 0)}, "needs a timezone"),
+        ({"minutes": 5}, "minutes must be"),
+        ({"minutes": 600}, "minutes must be"),
+        ({"language": "de"}, "unknown language"),
+        ({"location": "x" * 121}, "location is longer"),
+        ({"location": "write to someone@example.com"}, "holds identity"),
+    ],
+)
+def test_the_details_of_an_invitation_are_checked(
+    fx: Fixture, kwargs: dict, message: str
+) -> None:
+    with pytest.raises(ApprovalError, match=message):
+        ask(
+            fx,
+            fx.pseudonym,
+            "invitation",
+            "agent",
+            "first interview",
+            **kwargs,
+        )
+    assert fx.service.pending() == []
+
+
+def test_the_details_are_kept_in_utc_with_the_request(fx: Fixture) -> None:
+    istanbul = timezone(timedelta(hours=3))
+    start = datetime(2026, 12, 1, 12, 30, tzinfo=istanbul)
+    got = ask(
+        fx,
+        fx.pseudonym,
+        "invitation",
+        "agent",
+        "technical interview",
+        starts_at=start,
+        minutes=60,
+        location="Room 4",
+        language="tr",
+    )
+    assert got.starts_at == "2026-12-01T09:30:00+00:00"
+    assert (got.minutes, got.location, got.language) == (60, "Room 4", "tr")
 
 
 def test_requests_and_decisions_survive_a_restart(fx: Fixture) -> None:

@@ -25,6 +25,7 @@ import asyncio
 import json
 import logging
 import re
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -117,10 +118,14 @@ def approval_trail(
     seen = []
     for result, case in zip(taken, cases, strict=True):
         asked = service.request(
-            result.pseudonym, "invitation", "agent", step_reason(case)
+            result.pseudonym,
+            "invitation",
+            "agent",
+            step_reason(case),
+            datetime.now(UTC) + timedelta(days=2),
         )
         service.decide(asked.id, "reviewer", True, "ok")
-        service.reveal(asked.id)
+        service.carry_out(asked.id, lambda request, record: None)
         seen.append(json.dumps(vars(service.get(asked.id))))
     seen += [json.dumps(row) for row in identities.audit_log()]
     return seen
