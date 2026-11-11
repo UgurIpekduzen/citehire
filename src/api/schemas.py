@@ -49,6 +49,9 @@ class WeightsOut(BaseModel):
 
     required: float
     preferred: float
+    # The share of the score that comes from the similarity of the CV to
+    # the posting; 0 means it is shown but does not count.
+    similarity: float = 0.0
 
 
 class PostingOut(BaseModel):
@@ -158,6 +161,8 @@ class CardOut(BaseModel):
     rank: int
     pool_size: int
     score: float
+    coverage: float
+    similarity: float
     counts: CardCountsOut
     items: list[JudgementOut]
 

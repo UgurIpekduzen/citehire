@@ -182,6 +182,7 @@ def posting_out(posting_id: str, stored: StoredPosting) -> schemas.PostingOut:
         weights=schemas.WeightsOut(
             required=ranking.DEFAULT_WEIGHTS.required,
             preferred=ranking.DEFAULT_WEIGHTS.preferred,
+            similarity=ranking.DEFAULT_WEIGHTS.similarity,
         ),
         title=extraction.title,
         requirements=[

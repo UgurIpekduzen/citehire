@@ -31,7 +31,11 @@ def test_a_posting_starts_unapproved_with_the_weights_of_the_score(
     posting_id, _ = env.fill()
     got = env.client.get(f"/postings/{posting_id}").json()
     assert got["approved"] is False
-    assert got["weights"] == {"required": 2.0, "preferred": 1.0}
+    assert got["weights"] == {
+        "required": 2.0,
+        "preferred": 1.0,
+        "similarity": 0.0,
+    }
     assert got["text"] == POSTING
 
 

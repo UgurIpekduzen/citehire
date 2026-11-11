@@ -56,6 +56,8 @@ def build_card(
         "rank": rank,
         "pool_size": pool_size,
         "score": round(entry.score, 3),
+        "coverage": round(entry.coverage, 3),
+        "similarity": round(entry.similarity, 3),
         "counts": counts,
         "items": items,
     }

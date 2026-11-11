@@ -22,6 +22,8 @@ def test_the_card_shows_score_rank_and_a_status_for_each_requirement() -> None:
     assert card["rank"] == 1
     assert card["pool_size"] == 3
     assert card["score"] == 1.0
+    # The similarity is scaled to the best of the pool, and this is it.
+    assert (card["coverage"], card["similarity"]) == (1.0, 1.0)
     assert card["title"] == "Backend developer"
     assert [i["skill"] for i in card["items"]] == ["Python", "Rust"]
     assert card["counts"] == {

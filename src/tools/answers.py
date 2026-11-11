@@ -89,5 +89,9 @@ class CardAnswer(TypedDict):
     rank: int
     pool_size: int
     score: float
+    # The two parts of the score: how much of the requirements the CV
+    # meets, and how much it resembles the posting (BM25, scaled 0 to 1).
+    coverage: float
+    similarity: float
     counts: CardCounts
     items: list[JudgementItem]

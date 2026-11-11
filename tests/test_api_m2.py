@@ -217,6 +217,8 @@ def test_the_card_agrees_with_the_ranking_and_every_claim_has_a_quote(
             round(entry["score"], 3),
         )
         assert card["pool_size"] == len(cvs) and card["title"] == "Engineer"
+        assert card["coverage"] == round(entry["coverage"], 3)
+        assert card["similarity"] == round(entry["similarity"], 3)
         content = env.client.get(f"/cvs/{entry['pseudonym']}").json()[
             "content"
         ]
