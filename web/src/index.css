@@ -1158,3 +1158,32 @@ mark {
     animation: none;
   }
 }
+
+/* A message slides in from its own side when it is added. */
+.bubble.you {
+  transform-origin: bottom right;
+  animation: bubble-you 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bubble.agent {
+  transform-origin: bottom left;
+  /* After the question has arrived. */
+  animation: bubble-agent 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms backwards;
+}
+@keyframes bubble-you {
+  from {
+    opacity: 0;
+    transform: translateX(24px) scale(0.95);
+  }
+}
+@keyframes bubble-agent {
+  from {
+    opacity: 0;
+    transform: translateX(-24px) scale(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble.you,
+  .bubble.agent {
+    animation: none;
+  }
+}
