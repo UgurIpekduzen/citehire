@@ -116,6 +116,8 @@ export interface Schedule {
   special_days: SpecialDay[]
   offset: string
   offset_minutes: number
+  // How many days ahead a new interview is suggested at the least.
+  min_notice_days: number
 }
 
 // A holiday (no interviews) or a short day (it ends at `ends_at`, HH:MM).
@@ -138,6 +140,8 @@ export interface SuggestInput {
   minutes: number
   // The interview being moved: it may keep its own time.
   interview_id?: number
+  // Nothing earlier than this many days from now (a new invitation).
+  min_days?: number
 }
 
 export interface Interview {

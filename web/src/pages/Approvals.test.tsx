@@ -229,3 +229,80 @@ describe('the approval queue in Turkish', () => {
     expect(await within(card).findByText('Reddedildi', { selector: '.chip' })).toBeInTheDocument()
   })
 })
+
+describe('the suggested time of a new proposal', () => {
+  const DAY = 86_400_000
+  const localOf = (iso: string) => {
+    const d = new Date(iso)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  }
+
+  // A candidate to propose to, so the form can be opened.
+  async function withPool(api: FakeApi) {
+    await api.uploadCv('Backend developer with Python.')
+  }
+
+  async function openForm(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: 'New interview proposal' }))
+    return screen.findByRole('form', { name: 'New interview proposal' })
+  }
+
+  it('asks the server by itself when the form opens, for at least the notice, and fills the start', async () => {
+    const answer = new Date(Date.now() + 4 * DAY).toISOString()
+    const { api, user } = await setup(async (a) => {
+      await withPool(a)
+      a.suggestion = answer
+    })
+    const form = await openForm(user)
+    await waitFor(() => expect(within(form).getByLabelText('Start')).toHaveValue(localOf(answer)))
+    expect(api.suggests[0]).toMatchObject({ minutes: 45, min_days: 3 })
+    expect(new Date(api.suggests[0].starts_at).getTime()).toBeGreaterThanOrEqual(Date.now() + 3 * DAY - 60_000)
+    expect(within(form).getByText(/This time was suggested: at least 3 days ahead/)).toBeInTheDocument()
+  })
+
+  it('leaves a start at least three days ahead when the server has no time to give', async () => {
+    const { api, user } = await setup(withPool)
+    const form = await openForm(user)
+    await waitFor(() => expect(api.suggests).toHaveLength(1))
+    const value = (within(form).getByLabelText('Start') as HTMLInputElement).value
+    expect(new Date(value).getTime()).toBeGreaterThanOrEqual(Date.now() + 3 * DAY - 60_000)
+    expect(within(form).queryByText(/This time was suggested/)).not.toBeInTheDocument()
+  })
+
+  it('does not overwrite a start the person has typed meanwhile', async () => {
+    let release: () => void = () => {}
+    const late = new Promise<void>((resolve) => (release = resolve))
+    const answer = new Date(Date.now() + 5 * DAY).toISOString()
+    const { api, user } = await setup(withPool)
+    api.suggestSlot = async () => {
+      await late
+      return { starts_at: answer }
+    }
+    const form = await openForm(user)
+    const start = within(form).getByLabelText('Start')
+    await user.clear(start)
+    await user.type(start, '2031-05-06T14:30')
+    release()
+    await waitFor(() => expect(within(form).queryByText(/This time was suggested/)).not.toBeInTheDocument())
+    expect(start).toHaveValue('2031-05-06T14:30')
+  })
+
+  it('asks again for the notice when the nearest free time button is pressed', async () => {
+    const { api, user } = await setup(withPool)
+    const form = await openForm(user)
+    await waitFor(() => expect(api.suggests).toHaveLength(1))
+    await user.click(within(form).getByRole('button', { name: 'Find the nearest free time' }))
+    await waitFor(() => expect(api.suggests).toHaveLength(2))
+    expect(api.suggests[1]).toMatchObject({ min_days: 3 })
+  })
+
+  it('asks only once for each opening of the form', async () => {
+    const { api, user } = await setup(withPool)
+    await openForm(user)
+    await waitFor(() => expect(api.suggests).toHaveLength(1))
+    await user.click(screen.getByRole('button', { name: 'New interview proposal' })) // closes
+    await user.click(screen.getByRole('button', { name: 'New interview proposal' })) // opens again
+    await waitFor(() => expect(api.suggests).toHaveLength(2))
+  })
+})

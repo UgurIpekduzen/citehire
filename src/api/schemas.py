@@ -331,6 +331,9 @@ class SuggestIn(BaseModel):
     minutes: int = 45
     # The interview that is being moved: it may keep its own time.
     interview_id: int | None = None
+    # Give nothing earlier than this many days from now (a new invitation
+    # asks for the notice the settings give; 0 is no limit).
+    min_days: int = Field(default=0, ge=0, le=60)
 
 
 class SuggestOut(BaseModel):
@@ -353,6 +356,8 @@ class ScheduleOut(BaseModel):
     # The working weekdays (Monday 1 to Sunday 7) and the special days.
     work_days: list[int]
     special_days: list[SpecialDayOut]
+    # How many days ahead a new interview is suggested at the least.
+    min_notice_days: int
     offset: str
     offset_minutes: int
 

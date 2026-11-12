@@ -158,6 +158,11 @@ INVITATION_SENDER = "recruiting@citehire.local"
 # be changed per machine in .env. Without CITEHIRE_TIMEZONE the
 # clock of the machine the API runs on is used, so the screen, the rule and
 # the e-mails agree on one machine.
+# A new interview is suggested at least this many days ahead (decided
+# 2026-11-13): the candidate needs time to answer, and the recruiter to
+# prepare. It is a suggestion for a new invitation, not a rule: a nearer
+# time can still be typed in.
+MIN_NOTICE_DAYS = 3
 TIMEZONE_VARIABLE = "CITEHIRE_TIMEZONE"
 WORK_START_VARIABLE = "CITEHIRE_WORK_START"
 WORK_END_VARIABLE = "CITEHIRE_WORK_END"

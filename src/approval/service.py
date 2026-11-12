@@ -91,6 +91,14 @@ def clean_text(label: str, value: str, required: bool = True) -> str:
     return text
 
 
+def grid_up(moment: datetime) -> datetime:
+    """Round a moment up to the next quarter hour (itself when on it)."""
+    rounded = moment.replace(second=0, microsecond=0)
+    if moment.second or moment.microsecond:
+        rounded += timedelta(minutes=1)
+    return rounded + timedelta(minutes=-rounded.minute % SUGGEST_STEP)
+
+
 @dataclass(frozen=True)
 class Busy:
     """A stretch of time an interview holds (sent, or waiting to be)."""
@@ -299,6 +307,7 @@ class ApprovalService:
         minutes: int,
         skip_chain: int | None = None,
         now: datetime | None = None,
+        not_before: datetime | None = None,
     ) -> datetime | None:
         """Find the free time nearest to a wanted start.
 
@@ -315,16 +324,22 @@ class ApprovalService:
           next free start after it, so the meeting moves to the afternoon
           or to the next working day, never back.
 
-        A wanted time that is already past is looked for from now on.
+        A wanted time that is already past is looked for from now on. With
+        `not_before` nothing earlier than that is given (for example three
+        days from now for a new invitation), and a wanted time before it is
+        looked for from it on.
 
         Returns None when nothing within SUGGEST_DAYS days fits.
         """
         moment = now or datetime.now(UTC)
-        # A wanted time already past is looked for from now on.
-        starts_at = max(starts_at, moment)
+        # Not before now, and not before the wanted notice either.
+        earliest = max(moment + timedelta(seconds=1), not_before or moment)
         plan = self.schedule  # read once: every candidate is checked on it
+        if starts_at < earliest:
+            # Looked for from the earliest time on, on the quarter hour.
+            starts_at = grid_up(plan.local(earliest)).astimezone(UTC)
         held = self.busy(skip_chain)
-        if self._fits(plan, starts_at, minutes, moment, held):
+        if self._fits(plan, starts_at, minutes, earliest, held):
             return starts_at
         local = plan.local(starts_at).replace(second=0, microsecond=0)
         step = timedelta(minutes=SUGGEST_STEP)
@@ -334,10 +349,10 @@ class ApprovalService:
         forward_only = plan.problem(starts_at, minutes) is not None
         for k in range(SUGGEST_DAYS * 24 * 60 // SUGGEST_STEP):
             earlier, later = back - k * step, ahead + k * step
-            if self._fits(plan, later, minutes, moment, held):
+            if self._fits(plan, later, minutes, earliest, held):
                 return later.astimezone(UTC)
             if not forward_only and self._fits(
-                plan, earlier, minutes, moment, held
+                plan, earlier, minutes, earliest, held
             ):
                 return earlier.astimezone(UTC)
         return None
@@ -347,12 +362,12 @@ class ApprovalService:
         plan: Schedule,
         candidate: datetime,
         minutes: int,
-        moment: datetime,
+        earliest: datetime,
         held: list[Busy],
     ) -> bool:
-        """Say whether a start is in the future, in the hours and free."""
+        """Say whether a start is not too early, in the hours and free."""
         return (
-            candidate > moment
+            candidate >= earliest
             and plan.problem(candidate, minutes) is None
             and self.clash(candidate, minutes, held=held) is None
         )

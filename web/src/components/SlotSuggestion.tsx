@@ -15,6 +15,7 @@ export function SlotSuggestion({
   start,
   minutes,
   interviewId,
+  minDays,
   retry,
   onUse,
 }: {
@@ -23,6 +24,8 @@ export function SlotSuggestion({
   start: string
   minutes: number
   interviewId?: number
+  // Nothing earlier than this many days from now (a new invitation).
+  minDays?: number
   retry: number
   onUse: (local: string) => void
 }) {
@@ -41,6 +44,7 @@ export function SlotSuggestion({
         starts_at: wanted.toISOString(),
         minutes: latest.current.minutes,
         ...(interviewId !== undefined ? { interview_id: interviewId } : {}),
+        ...(minDays ? { min_days: minDays } : {}),
       })
       setFound(answer.starts_at ? { kind: 'time', iso: answer.starts_at } : { kind: 'none' })
     } catch {

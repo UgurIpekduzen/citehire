@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
   ApiError,
@@ -17,6 +17,7 @@ import { useSchedule } from '../api/useSchedule'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { shownDetail } from '../lib/detail'
+import { localInput } from '../lib/week'
 
 const REASONS = [
   ['first interview', 'first_interview'],
@@ -52,15 +53,22 @@ function storedApprover(): string {
   }
 }
 
-// The default start of a new proposal: tomorrow at ten, in local time, as
-// a datetime-local field wants it.
-function tomorrowAtTen(): string {
-  const day = new Date()
-  day.setDate(day.getDate() + 1)
+// The wanted start of a new proposal until the server has suggested one:
+// at ten in the morning, and not before the given number of days (of 24
+// hours) from now, in local time, as a datetime-local field wants it.
+function inDaysAtTen(days: number): string {
+  const now = new Date()
+  const day = new Date(now)
+  day.setDate(day.getDate() + days)
   day.setHours(10, 0, 0, 0)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}T${pad(day.getHours())}:${pad(day.getMinutes())}`
+  // After ten in the morning, ten o'clock of that day is less than the
+  // notice: take the next day.
+  if (day.getTime() < now.getTime() + days * 86_400_000) day.setDate(day.getDate() + 1)
+  return localInput(day.toISOString())
 }
+
+// What the server asks for when nothing says otherwise (config.MIN_NOTICE_DAYS).
+const DEFAULT_NOTICE_DAYS = 3
 
 function RequestCard({
   api,
@@ -215,7 +223,7 @@ export function Approvals({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
   const [schedule] = useSchedule(api)
-  const { t, lang } = useI18n()
+  const { t, lang, number } = useI18n()
   const { hasToken, forget } = useAuth()
   const [params] = useSearchParams()
   const [approvals, setApprovals] = useState<Approval[] | null>(null)
@@ -231,11 +239,46 @@ export function Approvals({ api: given }: { api?: Api }) {
   const [form, setForm] = useState({
     pseudonym: params.get('candidate') ?? '',
     reason: 'first interview',
-    start: tomorrowAtTen(),
+    start: inDaysAtTen(DEFAULT_NOTICE_DAYS),
     minutes: 45,
     location: '',
     language: lang as string,
   })
+  // The start the server suggested by itself when the form opened (null
+  // when none was asked or the person has typed another one since).
+  const [auto, setAuto] = useState<string | null>(null)
+  const autoAsked = useRef(false)
+  const noticeDays = schedule?.min_notice_days ?? DEFAULT_NOTICE_DAYS
+
+  // A new proposal gets a suggested time by itself: at least the notice
+  // ahead, inside the working hours, clear of the lunch break, the holidays
+  // and the other interviews. A person who has typed a start is not
+  // overwritten, and a refusal or no answer leaves the wanted default.
+  useEffect(() => {
+    if (!formOpen) {
+      autoAsked.current = false
+      return
+    }
+    if (autoAsked.current || schedule === null || !hasToken) return
+    autoAsked.current = true
+    let current = true
+    api
+      .suggestSlot({
+        starts_at: new Date(inDaysAtTen(noticeDays)).toISOString(),
+        minutes: 45,
+        min_days: noticeDays,
+      })
+      .then((answer) => {
+        if (!current || !answer.starts_at) return
+        const local = localInput(answer.starts_at)
+        setForm((was) => (was.start === inDaysAtTen(DEFAULT_NOTICE_DAYS) || was.start === inDaysAtTen(noticeDays) ? { ...was, start: local } : was))
+        setAuto(local)
+      })
+      .catch(() => {})
+    return () => {
+      current = false
+    }
+  }, [formOpen, schedule, hasToken, api, noticeDays])
   const [adding, setAdding] = useState(false)
 
   const failed = useCallback(
@@ -438,9 +481,13 @@ export function Approvals({ api: given }: { api?: Api }) {
                   api={api}
                   start={form.start}
                   minutes={Number(form.minutes)}
+                  minDays={noticeDays}
                   retry={refused}
                   onUse={(local) => setForm({ ...form, start: local })}
                 />
+                {auto !== null && form.start === auto && (
+                  <p className="muted small">{t('approvals.new.auto', { days: number(noticeDays) })}</p>
+                )}
                 {pool.length === 0 ? (
                   <p className="muted small">{t('approvals.new.noPool')}</p>
                 ) : (

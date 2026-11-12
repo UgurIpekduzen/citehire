@@ -47,7 +47,7 @@ import json
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from email.message import EmailMessage
 from functools import partial
 from typing import Annotated
@@ -336,6 +336,7 @@ def schedule_out(plan: Schedule) -> schemas.ScheduleOut:
         lunch_end=clock_text(plan.lunch_end),
         timezone=plan.zone_name,
         work_days=list(plan.work_days),
+        min_notice_days=config.MIN_NOTICE_DAYS,
         special_days=[
             schemas.SpecialDayOut(
                 day=each.day.isoformat(),
@@ -414,7 +415,8 @@ def suggest_time(
 
     The time itself when it fits; otherwise the nearest start on the
     quarter hour, before or after, in the working hours and clear of the
-    lunch break, the holidays and the other interviews. Nothing is
+    lunch break, the holidays and the other interviews. With `min_days`
+    nothing earlier than that many days from now is given. Nothing is
     requested or kept.
     """
     if body.starts_at.tzinfo is None:
@@ -424,7 +426,14 @@ def suggest_time(
             422, f"minutes must be from {MIN_MINUTES} to {MAX_MINUTES}"
         )
     found = services.approvals.suggest(
-        body.starts_at, body.minutes, skip_chain=body.interview_id
+        body.starts_at,
+        body.minutes,
+        skip_chain=body.interview_id,
+        not_before=(
+            datetime.now(UTC) + timedelta(days=body.min_days)
+            if body.min_days
+            else None
+        ),
     )
     return schemas.SuggestOut(starts_at=found.isoformat() if found else None)
 

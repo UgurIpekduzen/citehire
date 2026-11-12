@@ -21,6 +21,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.new.candidate': 'Candidate',
   'approvals.new.reason': 'Kind of interview',
   'approvals.new.start': 'Start',
+  'approvals.new.auto': 'This time was suggested: at least {days} days ahead, inside the working hours and free. Change it if you want.',
   'approvals.new.minutes': 'Length (minutes)',
   'approvals.new.location': 'Place or link',
   'approvals.new.language': 'Language of the invitation',

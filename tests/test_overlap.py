@@ -9,7 +9,7 @@ import pytest
 
 from eval import identity_cases
 from src.approval.schedule import Schedule
-from src.approval.service import ApprovalError
+from src.approval.service import ApprovalError, grid_up
 from tests.slots import workday
 from tests.test_api_interviews import sent_interview
 from tests.test_api_m2 import Env, invite
@@ -212,6 +212,76 @@ def test_a_time_in_the_past_is_never_suggested(world: World) -> None:
     assert got is not None and got > T - timedelta(days=1)
 
 
+# --- the notice before a new interview -----------------------------------
+
+
+@pytest.mark.parametrize(
+    ("clock", "rounded"),
+    [
+        ((10, 0, 0), (10, 0)),
+        ((10, 0, 1), (10, 15)),
+        ((10, 7, 13), (10, 15)),
+        ((10, 15, 0), (10, 15)),
+        ((10, 15, 1), (10, 30)),
+        ((10, 45, 30), (11, 0)),
+    ],
+)
+def test_a_moment_is_rounded_up_to_the_quarter_hour(
+    clock: tuple, rounded: tuple
+) -> None:
+    got = grid_up(datetime(2026, 12, 1, *clock, tzinfo=UTC))
+    assert (got.hour, got.minute, got.second, got.microsecond) == (
+        *rounded,
+        0,
+        0,
+    )
+
+
+def test_nothing_earlier_than_the_notice_is_suggested(world: World) -> None:
+    now = datetime(2026, 12, 1, 10, 7, 13, tzinfo=UTC)  # a Tuesday
+    notice = now + timedelta(days=3)  # Friday 10:07:13
+    got = world.service.suggest(
+        now + timedelta(hours=1), 45, now=now, not_before=notice
+    )
+    # Asked for tomorrow-ish, given the first quarter hour after the notice.
+    assert got == datetime(2026, 12, 4, 10, 15, tzinfo=UTC)
+
+
+def test_the_notice_moves_a_wanted_time_that_is_too_early_not_a_late_one(
+    world: World,
+) -> None:
+    now = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+    notice = now + timedelta(days=3)
+    late = datetime(2026, 12, 8, 14, 0, tzinfo=UTC)
+    assert world.service.suggest(late, 45, now=now, not_before=notice) == late
+
+
+def test_the_gap_before_a_taken_time_stops_at_the_notice(world: World) -> None:
+    now = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+    notice = now + timedelta(days=3)  # Friday 10:00
+    ask(world, 0, notice)  # Friday 10:00-10:45 is taken
+    # Without the notice the gap before it would be nearer for 10:30; with
+    # it, nothing before Friday 10:00 may be given.
+    got = world.service.suggest(
+        notice + timedelta(minutes=30), 45, now=now, not_before=notice
+    )
+    assert got == notice + timedelta(minutes=45)
+
+
+def test_the_notice_that_lands_on_a_weekend_goes_to_monday(
+    world: World,
+) -> None:
+    now = datetime(2026, 12, 3, 10, 0, tzinfo=UTC)  # Thursday
+    notice = now + timedelta(days=3)  # Sunday
+    got = world.service.suggest(notice, 45, now=now, not_before=notice)
+    assert got == datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
+
+
+def test_without_a_notice_the_answer_is_as_before(world: World) -> None:
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    assert world.service.suggest(T, 45, now=now) == T
+
+
 # --- through the API ------------------------------------------------------
 
 
@@ -274,3 +344,27 @@ def test_the_api_refuses_a_meeting_on_another_interviews_time(
         invite(env, pseudonyms[1], starts_at=later.isoformat()).status_code
         == 200
     )
+
+
+def test_the_api_gives_nothing_earlier_than_the_asked_notice(
+    tmp_path: Path,
+) -> None:
+    env = Env(tmp_path)
+    soon = (datetime.now(UTC) + timedelta(days=1)).replace(
+        hour=10, minute=0, second=0, microsecond=0
+    )
+    body = {"starts_at": soon.isoformat(), "minutes": 45, "min_days": 3}
+    got = env.client.post("/schedule/suggest", json=body, headers=AUTH).json()
+    found = datetime.fromisoformat(got["starts_at"])
+    assert found >= datetime.now(UTC) + timedelta(days=3)
+    assert found.minute % 15 == 0 and found.second == 0
+    for bad in (-1, 61):
+        reply = env.client.post(
+            "/schedule/suggest", json=body | {"min_days": bad}, headers=AUTH
+        )
+        assert reply.status_code == 422
+
+
+def test_the_schedule_tells_the_notice(tmp_path: Path) -> None:
+    env = Env(tmp_path)
+    assert env.client.get("/schedule").json()["min_notice_days"] == 3

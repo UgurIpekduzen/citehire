@@ -140,6 +140,7 @@ def test_the_api_gives_the_hours(tmp_path: Path) -> None:
         "timezone": "UTC",
         "work_days": [1, 2, 3, 4, 5],
         "special_days": [],
+        "min_notice_days": 3,
         "offset": "UTC+00:00",
         "offset_minutes": 0,
     }

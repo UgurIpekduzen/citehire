@@ -18,6 +18,7 @@ export const approvals = {
   'approvals.new.title': 'Yeni görüşme önerisi',
   'approvals.new.candidate': 'Aday',
   'approvals.new.reason': 'Görüşme türü',
+  'approvals.new.auto': 'Bu zaman önerildi: en az {days} gün sonra, çalışma saatleri içinde ve boş. İsterseniz değiştirin.',
   'approvals.new.start': 'Başlangıç',
   'approvals.new.minutes': 'Süre (dakika)',
   'approvals.new.location': 'Yer ya da bağlantı',
