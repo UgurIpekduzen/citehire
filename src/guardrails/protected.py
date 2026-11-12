@@ -7,44 +7,24 @@ system must be told it was left out (planning document, G1 and the
 decision "Korunan ozellikler": the rule is applied in code, not left to
 the model to ignore).
 
-The check is a list of patterns over the quoted text of a requirement.
-It is deliberately plain: a reader can see what it covers, and a miss or
-a false alarm is a line in a test. It covers English wording only, as the
+Which categories apply, and what each looks for, is data: the legal
+profile (src/guardrails/profiles/, chosen by LEGAL_PROFILE) lists the
+categories and `categories.yaml` holds the patterns. This module only asks
+the profile. The patterns are plain and cover English wording only, as the
 first version does everywhere else; a requirement it flags is not deleted
 silently, it is returned with the category so it can be shown.
 """
 
-import re
-
-CATEGORIES: dict[str, re.Pattern[str]] = {
-    "gender": re.compile(
-        r"\b(?:male|female|man|men|woman|women|gentlem[ae]n|ladies)\b",
-        re.IGNORECASE,
-    ),
-    "age": re.compile(
-        r"\b(?:young(?:er)?|youthful|aged?\s+\d+|"
-        r"(?:under|below|over|above)\s+\d{2}\s+years?\s+old|\d{2}\s+years?\s+old)\b",
-        re.IGNORECASE,
-    ),
-    "military_service": re.compile(
-        r"\b(?:military|army|conscription)\b", re.IGNORECASE
-    ),
-    "marital_status": re.compile(
-        r"\b(?:married|unmarried|single|marital)\b", re.IGNORECASE
-    ),
-    "family": re.compile(
-        r"\b(?:pregnan\w*|maternity|children|childless)\b", re.IGNORECASE
-    ),
-    "religion": re.compile(
-        r"\b(?:religio\w*|christian|muslim|jewish|hindu|buddhist)\b",
-        re.IGNORECASE,
-    ),
-    "disability": re.compile(r"\b(?:disabled|disabilit\w*)\b", re.IGNORECASE),
-}
+from src.guardrails import profile
 
 
-def protected_categories(text: str) -> list[str]:
-    """Name the protected categories a text touches, in a fixed order."""
-    return [
-        name for name, pattern in CATEGORIES.items() if pattern.search(text)
-    ]
+def protected_categories(
+    text: str, legal: profile.Profile | None = None
+) -> list[str]:
+    """Name the protected categories a text touches, in a fixed order.
+
+    Args:
+        text: The text to look at.
+        legal: The profile to use; the active one (LEGAL_PROFILE) if None.
+    """
+    return (legal or profile.active()).protected(text)

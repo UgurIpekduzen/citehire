@@ -1,0 +1,22 @@
+# The catalog of protected categories: what each one looks for in a text.
+# A legal profile (profiles/*.yaml) chooses which of these apply to it.
+#
+# The patterns are plain on purpose: a reader can see what is covered, and a
+# miss or a false alarm is a line in a test. They cover English wording only
+# (Turkish wording is an open limit). A text is matched case-insensitively.
+# A new category is a new entry here; a new jurisdiction needs no code.
+
+gender: '\b(?:male|female|man|men|woman|women|gentlem[ae]n|ladies)\b'
+age: '\b(?:young(?:er)?|youthful|aged?\s+\d+|(?:under|below|over|above)\s+\d{2}\s+years?\s+old|\d{2}\s+years?\s+old)\b'
+military_service: '\b(?:military|army|conscription)\b'
+marital_status: '\b(?:married|unmarried|single|marital)\b'
+family: '\b(?:pregnan\w*|maternity|children|childless)\b'
+religion: '\b(?:religio\w*|christian|muslim|jewish|hindu|buddhist)\b'
+disability: '\b(?:disabled|disabilit\w*)\b'
+# The special categories of personal data (KVKK article 6, GDPR article 9)
+# that a posting could name. "race" is matched as a word, so "trace" is not.
+ethnicity: '\b(?:ethnic\w*|racial\w*|race)\b'
+political_opinion: '\bpolitical\s+(?:opinion|view|affiliation|party)s?\b'
+trade_union: '\b(?:trade[- ]union\w*|union\s+member\w*)\b'
+health: '\b(?:health\s+(?:condition|status|problem)s?|medical\s+condition|chronic\s+(?:illness|disease))\b'
+sexual_orientation: '\b(?:sexual\s+orientation|gay|lesbian|lgbt\w*)\b'

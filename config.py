@@ -53,6 +53,21 @@ OCR_MAX_FILE_BYTES = 10 * 1024 * 1024
 # (seconds on the GPU), and a long document is not a CV.
 OCR_MAX_PAGES = 5
 
+# --- Legal profile --------------------------------------------------------
+
+# Which legal profile (a YAML file in src/guardrails/profiles/) decides the
+# protected categories and the field allow-lists. kvkk is the default: the
+# first user is in Turkey. A name with no file stops the API at start.
+LEGAL_PROFILE_VARIABLE = "LEGAL_PROFILE"
+DEFAULT_LEGAL_PROFILE = "kvkk"
+
+
+def legal_profile() -> str:
+    """Return the name of the active legal profile."""
+    value = os.environ.get(LEGAL_PROFILE_VARIABLE, "").strip().lower()
+    return value or DEFAULT_LEGAL_PROFILE
+
+
 # --- Health check ----------------------------------------------------------
 
 # The address of Phoenix's own health check (the one docker-compose.yaml

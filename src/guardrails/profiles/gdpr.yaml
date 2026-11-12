@@ -1,0 +1,72 @@
+# Legal profile: European Union, GDPR (Regulation 2016/679). This is a
+# technical profile for the system, not legal advice.
+name: gdpr
+title: GDPR (European Union)
+
+# Categories a posting may not use as a requirement. The phrase is moved
+# out of scoring and filters and shown to the person (src/guardrails/
+# protected.py). GDPR article 9 names the special categories and the EU
+# equal-treatment directives add sex, age and disability. Military service
+# is not listed: it is a Turkish ground (see the kvkk profile).
+protected_categories:
+  - gender
+  - age
+  - marital_status
+  - family
+  - religion
+  - disability
+  - ethnicity
+  - political_opinion
+  - trade_union
+  - health
+  - sexual_orientation
+
+# The names a reply or a request may carry. A name that is not listed is
+# refused. A profile can never list an identity field (name, email, phone,
+# links ...): the profile fails to load when it does.
+fields:
+  # Replies about candidates: the API and the screens.
+  output:
+    - posting_id
+    - title
+    - pseudonym
+    - rank
+    - pool_size
+    - score
+    - coverage
+    - similarity
+    - counts
+    - met
+    - partial
+    - not_met
+    - unknown
+    - total
+    - done
+    - best
+    - candidates
+    - judgements
+    - items
+    - skill
+    - importance
+    - status
+    - quote
+    - note
+    - characters
+    - content
+    - question
+    - answer
+    - evidence
+    - reason
+    - order
+    - strict
+    - tools
+    - steps
+    - seconds
+    - failure
+    - intent
+    - verdict
+  # A request that leaves the machine (a fallback model, CITE-204).
+  outside:
+    - content
+    - requirements
+    - question

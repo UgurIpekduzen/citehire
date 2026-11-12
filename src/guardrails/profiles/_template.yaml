@@ -1,0 +1,27 @@
+# A template for a new legal profile: copy it to a name without the leading
+# underscore (for example `profiles/uk.yaml`) and change the values. Files
+# that start with an underscore are not profiles and are never loaded.
+# Nothing else needs to change: no code. The file must pass these checks
+# when it is loaded (see src/guardrails/profile.py):
+#   - `name` is the file name without `.yaml`;
+#   - every protected category exists in categories.yaml, at least one;
+#   - the field names are plain names and none of them is an identity
+#     field (name, email, phone, links ...).
+name: template
+title: Template (copy me)
+
+protected_categories:
+  - gender
+  - age
+  - marital_status
+  - family
+  - religion
+  - disability
+
+fields:
+  output:
+    - pseudonym
+    - score
+    - quote
+  outside:
+    - content
