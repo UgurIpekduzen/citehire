@@ -23,8 +23,9 @@ itself is never recorded.
 
 The gate does not read an API key. The client is made by the evaluation
 code, which alone reads the EVAL_* variables; a test keeps the rest of
-src/ from importing this module while the application has no cloud
-fallback (the fallback decision is due at the end of M1).
+src/ from importing this module: the application has no cloud fallback.
+The fallback rule for a lost local server lives in eval/fallback.py and
+sends through this gate.
 """
 
 import json
