@@ -58,6 +58,19 @@ def go_to(page: Page, label: str) -> None:
     nav.get_by_role("link", name=label, exact=True).click()
 
 
+def expect_animation(page: Page, selector: str, name: str) -> None:
+    """Fail the step when an element does not run the named animation.
+
+    The computed style keeps the animation name after it ends, so the
+    check is not a race with the 0.3 second the animation lasts.
+    """
+    found = page.locator(selector).first.evaluate(
+        "element => getComputedStyle(element).animationName"
+    )
+    if found != name:
+        raise AssertionError(f"{selector}: animation {found!r}, not {name!r}")
+
+
 def pool(page: Page) -> None:
     """Screen 1: load the sample pool."""
     page.goto(f"{BASE_URL}/?lang=tr")
@@ -83,6 +96,17 @@ def job(page: Page) -> None:
 
 def shortlist(page: Page) -> None:
     """Screen 3: wait for the ranking, then look at the list."""
+    # The wait: a counter of judged CVs, and a bar that starts to fill
+    # once the first CV is done (a new posting is judged from the start).
+    count = page.locator(".waiting-count")
+    count.wait_for(timeout=60_000)
+    print(f"  counter: {count.inner_text()}", flush=True)
+    page.locator('[role="progressbar"]').wait_for(timeout=SLOW_MS)
+    # The best candidates so far, as pseudonyms (never an identity).
+    page.locator(".waiting-best-row").first.wait_for(timeout=SLOW_MS)
+    rows = page.locator(".waiting-best-row").all_inner_texts()
+    print(f"  best so far: {len(rows)} rows", flush=True)
+    print(f"  counter: {count.inner_text()}", flush=True)
     first = page.locator('a[href^="/candidate/"]').first
     first.wait_for(timeout=SLOW_MS)
     pause(page)
@@ -96,9 +120,13 @@ def candidate(page: Page) -> None:
     page.get_by_label("Soru", exact=True).fill("Adayın AWS deneyimi var mı?")
     page.get_by_role("button", name="Sorun", exact=True).click()
     page.locator(".bubble.agent").wait_for(timeout=SLOW_MS)
+    expect_animation(page, ".bubble.you", "bubble-you")
+    expect_animation(page, ".bubble.agent", "bubble-agent")
     pause(page)
     # The question panel in its large view, then back.
     page.get_by_role("button", name="Büyütün").click()
+    expect_animation(page, ".backdrop", "ask-fade")
+    expect_animation(page, ".ask-panel.expanded", "ask-open")
     pause(page)
     page.get_by_role("button", name="Küçültün").click()
     page.wait_for_timeout(1000)
