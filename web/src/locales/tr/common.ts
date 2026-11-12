@@ -20,4 +20,23 @@ export const common = {
   'common.waiting.best.met': '{met}/{total} gereksinim',
   'common.waiting.best.note': 'Yalnızca şu ana kadar değerlendirilen CV’ler arasında; yeni CV’ler bitince sıra değişebilir.',
   'common.waiting.progress': '{done}/{total} CV tamamlandı',
+  'common.detail.noPosting': 'Bu numarayla kayıtlı bir ilan yok.',
+  'common.detail.noCv': 'Bu kodla kayıtlı bir CV yok.',
+  'common.detail.noCandidate': 'Bu koda sahip bir aday yok.',
+  'common.detail.noAddress': 'Adayın kullanılabilir bir e-posta adresi yok.',
+  'common.detail.needsName': 'Her gereksinimin bir adı olmalı.',
+  'common.detail.listedTwice': '“{skill}” iki kez yazılmış.',
+  'common.detail.protected':
+    '“{skill}” korunan bir özelliğe ({categories}) dokunuyor ve gereksinim olamaz.',
+  'common.detail.noStart': 'Başlangıç zamanı için bir saat dilimi gerekir.',
+  'common.detail.startPast': 'Başlangıç zamanı geçmişte.',
+  'common.detail.minutes': 'Süre {from} ile {to} dakika arasında olmalı.',
+  'common.detail.tooLong': 'Metin {max} karakterden uzun olamaz.',
+  'common.detail.holdsIdentity':
+    'Bir alan kimlik bilgisi içeriyor gibi görünüyor ({kinds}); ad ve iletişim bilgilerini çıkarın.',
+  'common.detail.noProposal': '{id} numaralı öneri yok.',
+  'common.detail.decided': '{id} numaralı öneri için karar zaten verilmiş.',
+  'common.detail.used': '{id} numaralı öneri zaten kullanılmış.',
+  'common.detail.notReady': '{id} numaralı öneri şu durumda gönderilemez: {state}.',
+  'common.detail.notSent': 'E-posta gönderilemedi ({cause}).',
 } as const

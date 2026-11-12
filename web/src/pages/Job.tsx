@@ -14,6 +14,7 @@ import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
+import { shownDetail } from '../lib/detail'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -60,7 +61,7 @@ export function Job({ api: given }: { api?: Api }) {
         return t('common.error.network')
       }
       const detail = error instanceof Error ? error.message : String(error)
-      return t('common.error.server', { detail })
+      return t('common.error.server', { detail: shownDetail(detail, t) })
     },
     [t],
   )

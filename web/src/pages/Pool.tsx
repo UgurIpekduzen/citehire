@@ -4,6 +4,7 @@ import { ApiError, MAX_TEXT_CHARS, type Api, type CvSummary } from '../api/clien
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { SAMPLE_CVS } from '../sample/sampleCvs'
+import { shownDetail } from '../lib/detail'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -30,7 +31,7 @@ export function Pool({ api: given }: { api?: Api }) {
         return t('common.error.network')
       }
       const detail = error instanceof Error ? error.message : String(error)
-      return t('common.error.server', { detail })
+      return t('common.error.server', { detail: shownDetail(detail, t) })
     },
     [t],
   )

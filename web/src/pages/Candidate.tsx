@@ -16,6 +16,7 @@ import { shownReason } from '../lib/reason'
 import { shownStatus } from '../lib/status'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
+import { shownDetail } from '../lib/detail'
 
 interface Loaded {
   key: string
@@ -85,7 +86,7 @@ export function Candidate({ api: given }: { api?: Api }) {
           failure instanceof ApiError && failure.unreachable
             ? t('common.error.network')
             : t('common.error.server', {
-                detail: failure instanceof Error ? failure.message : String(failure),
+                detail: shownDetail(failure instanceof Error ? failure.message : String(failure), t),
               })
         setError({ key, text })
       })
@@ -168,7 +169,7 @@ export function Candidate({ api: given }: { api?: Api }) {
         failure instanceof ApiError && failure.unreachable
           ? t('common.error.network')
           : t('common.error.server', {
-              detail: failure instanceof Error ? failure.message : String(failure),
+              detail: shownDetail(failure instanceof Error ? failure.message : String(failure), t),
             }),
       )
     } finally {

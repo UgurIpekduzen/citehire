@@ -237,7 +237,7 @@ describe('the candidate card', () => {
       </Routes>,
       { route: '/candidate/C-NONE', posting: 'P-1' },
     )
-    expect(await screen.findByText(/no CV with this pseudonym/)).toBeInTheDocument()
+    expect(await screen.findByText(/There is no CV with this code/)).toBeInTheDocument()
   })
 
   it('sends a visitor with no job to the job screen', async () => {

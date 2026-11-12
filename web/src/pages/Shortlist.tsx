@@ -12,6 +12,7 @@ import { ScoreRing } from '../components/ScoreRing'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { usePosting } from '../posting/context'
+import { shownDetail } from '../lib/detail'
 
 // How many candidates the shortlist shows before "show all".
 export const TOP = 5
@@ -63,7 +64,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
           failure instanceof ApiError && failure.unreachable
             ? t('common.error.network')
             : t('common.error.server', {
-                detail: failure instanceof Error ? failure.message : String(failure),
+                detail: shownDetail(failure instanceof Error ? failure.message : String(failure), t),
               })
         setError({ postingId, text })
       })

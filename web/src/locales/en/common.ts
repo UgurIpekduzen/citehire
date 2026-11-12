@@ -21,4 +21,23 @@ export const common: Record<keyof typeof tr, string> = {
   'common.waiting.best.met': '{met}/{total} requirements',
   'common.waiting.best.note': 'Among the CVs judged so far only; the order can change as more are done.',
   'common.waiting.progress': '{done}/{total} CVs done',
+  'common.detail.noPosting': 'There is no posting with this id.',
+  'common.detail.noCv': 'There is no CV with this code.',
+  'common.detail.noCandidate': 'No candidate has this code.',
+  'common.detail.noAddress': 'The candidate has no usable e-mail address.',
+  'common.detail.needsName': 'Every requirement needs a name.',
+  'common.detail.listedTwice': '“{skill}” is listed twice.',
+  'common.detail.protected':
+    '“{skill}” touches a protected attribute ({categories}) and cannot be a requirement.',
+  'common.detail.noStart': 'The start time needs a time zone.',
+  'common.detail.startPast': 'The start time is in the past.',
+  'common.detail.minutes': 'The length must be from {from} to {to} minutes.',
+  'common.detail.tooLong': 'The text cannot be longer than {max} characters.',
+  'common.detail.holdsIdentity':
+    'A field looks like it holds identity ({kinds}); remove names and contact details.',
+  'common.detail.noProposal': 'There is no proposal {id}.',
+  'common.detail.decided': 'Proposal {id} was already decided.',
+  'common.detail.used': 'Proposal {id} was already used.',
+  'common.detail.notReady': 'Proposal {id} cannot be sent in this state: {state}.',
+  'common.detail.notSent': 'The e-mail could not be sent ({cause}).',
 }

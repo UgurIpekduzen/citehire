@@ -12,6 +12,7 @@ import { useAuth } from '../auth/context'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
+import { shownDetail } from '../lib/detail'
 
 const REASONS = [
   ['first interview', 'first_interview'],
@@ -267,7 +268,7 @@ export function Approvals({ api: given }: { api?: Api }) {
         return
       }
       const detail = error instanceof Error ? error.message : String(error)
-      setNotice({ kind: 'error', text: t(key, { detail }) })
+      setNotice({ kind: 'error', text: t(key, { detail: shownDetail(detail, t) }) })
     },
     [forget, t],
   )

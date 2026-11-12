@@ -133,7 +133,7 @@ describe('the shortlist screen', () => {
   it('reports an error of the API', async () => {
     const api = new FakeApi()
     renderWithProviders(<Shortlist api={api} />, { posting: 'P-404' })
-    expect(await screen.findByText(/no posting with this id/)).toBeInTheDocument()
+    expect(await screen.findByText(/There is no posting with this id/)).toBeInTheDocument()
   })
 
   it('is written in Turkish too', async () => {
