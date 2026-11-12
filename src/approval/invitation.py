@@ -15,6 +15,7 @@ shape), and the tests parse it with a real calendar library.
 What it does not do: retry on its own, track replies, or pick a time.
 """
 
+import re
 import smtplib
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -25,6 +26,14 @@ import config
 from src.approval.log import Request
 from src.approval.service import ApprovalError, ApprovalService
 from src.identity.detect import EMAIL_PATTERN, IdentityRecord
+
+# The only addresses an invitation is sent to: plain ASCII (the owner's
+# decision of 2026-11-12, CITE-215). A letter with an accent before the @
+# needs the SMTPUTF8 extension on both ends; how many providers take it is
+# not measured, and the mail catcher shows such an address garbled. The
+# identity scan keeps its wider pattern on purpose: an accented address must
+# still be taken out of a CV, or part of it would stay in the content.
+ADDRESS_PATTERN = re.compile(EMAIL_PATTERN.pattern, re.ASCII)
 
 # The subject and the name of the meeting, by language and reason.
 TOPICS = {
@@ -209,9 +218,11 @@ def build_message(
 
     Raises:
         InvitationError: If the candidate has no usable e-mail address.
+            An address with a non-ASCII letter is not usable, however
+            well formed; the first plain ASCII address is used.
     """
     address = next(
-        (e for e in record.emails if EMAIL_PATTERN.fullmatch(e)), None
+        (e for e in record.emails if ADDRESS_PATTERN.fullmatch(e)), None
     )
     if address is None:
         raise NoAddressError("the candidate has no usable e-mail address")

@@ -203,6 +203,55 @@ def test_a_candidate_without_an_address_gets_no_email_and_the_request_returns(
     assert world.service.get(request.id).claimed_at is None
 
 
+def sent_to_record(world: World, *emails: str):
+    """Approve an invitation for a candidate with exactly these addresses."""
+    record = detect.IdentityRecord(name="Test Person", emails=emails)
+    request = world.service.request(
+        world.store.add(record),
+        "invitation",
+        "agent",
+        "first interview",
+        START,
+        now=NOW,
+    )
+    world.service.decide(request.id, "reviewer", True)
+    sink = Sink()
+    return request, sink
+
+
+@pytest.mark.parametrize(
+    "address", ["rené.ruppersberger@example.com", "sihsanoğlu95@example.com"]
+)
+def test_an_address_with_an_accent_is_not_used_and_nothing_is_sent(
+    world: World, address: str
+) -> None:
+    request, sink = sent_to_record(world, address)
+    with pytest.raises(InvitationError, match="no usable e-mail"):
+        invitation.send_invitation(world.service, request.id, sink)
+    assert sink.messages == []
+    assert world.service.get(request.id).claimed_at is None
+
+
+def test_the_plain_address_is_chosen_when_there_are_two(world: World) -> None:
+    request, sink = sent_to_record(
+        world, "rené@example.com", "rene@example.com"
+    )
+    invitation.send_invitation(world.service, request.id, sink)
+    assert [m["To"].addresses[0].addr_spec for m in sink.messages] == [
+        "rene@example.com"
+    ]
+
+
+def test_an_accented_address_is_still_taken_out_of_a_cv() -> None:
+    # The scan keeps its wide pattern: the whole address leaves the content,
+    # so nothing of it is left behind even though it is never used.
+    text = "Test Person\nrené.ruppersberger@example.com\nPython developer\n"
+    separated = detect.separate(text)
+    assert separated.identity.emails == ("rené.ruppersberger@example.com",)
+    assert "ruppersberger" not in separated.content
+    assert "@" not in separated.content
+
+
 def test_nothing_is_sent_without_an_approval(world: World) -> None:
     sink = Sink()
     pending = world.service.request(
