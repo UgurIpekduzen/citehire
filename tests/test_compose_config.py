@@ -74,6 +74,10 @@ def test_the_web_container_is_a_profile_with_a_loopback_dev_server() -> None:
     web = services()["web"]
     assert web["profiles"] == ["web"]
     assert web["image"].startswith("node:") and "latest" not in web["image"]
+    # The API key must not sit in the container for every command (npm
+    # install runs package scripts there): only `task web` passes it, to the
+    # dev server alone.
+    assert not any("TOKEN" in key for key in web.get("environment", {}))
     config_text = (COMPOSE.parent / "web" / "vite.config.ts").read_text()
     for section in ("server", "preview"):
         block = config_text.split(f"{section}: {{", 1)[1].split("}", 1)[0]

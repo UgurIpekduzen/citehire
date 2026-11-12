@@ -6,7 +6,11 @@ export const TOKEN_STORAGE_KEY = 'citehire.token'
 
 function read(): string | null {
   try {
-    return window.sessionStorage.getItem(TOKEN_STORAGE_KEY)
+    // A key kept by an earlier version lived in the tab's storage only.
+    return (
+      window.localStorage.getItem(TOKEN_STORAGE_KEY) ??
+      window.sessionStorage.getItem(TOKEN_STORAGE_KEY)
+    )
   } catch {
     return null
   }
@@ -14,23 +18,31 @@ function read(): string | null {
 
 function write(token: string | null): void {
   try {
-    if (token === null) window.sessionStorage.removeItem(TOKEN_STORAGE_KEY)
-    else window.sessionStorage.setItem(TOKEN_STORAGE_KEY, token)
+    window.sessionStorage.removeItem(TOKEN_STORAGE_KEY)
+    if (token === null) window.localStorage.removeItem(TOKEN_STORAGE_KEY)
+    else window.localStorage.setItem(TOKEN_STORAGE_KEY, token)
   } catch {
     // Storage closed: the key then lives until the page is reloaded.
   }
 }
 
-// Kept for the tab (sessionStorage), not for the machine: it is gone when
-// the tab closes. Any script of the page can read sessionStorage, which is
-// why the page loads no script from elsewhere and the key is not put in the
-// address or in a message.
+// Kept for the browser (localStorage), at the owner's wish (2026-11-12): the
+// key is typed once and stays until it is forgotten, also when the tab is
+// closed. The cost: anyone who uses this browser profile can read it, and so
+// can any script of the page, which is why the page loads no script from
+// elsewhere and the key is not put in the address or in a message. The
+// "forget" button removes it.
 export function AuthProvider({
   children,
   initial,
+  devKey,
 }: {
   children: ReactNode
   initial?: string | null
+  // Development only: asks the dev server for the key (see ./devKey). A key
+  // it gives is used for this page and is not stored, and it wins over a
+  // stored one, which may be an old key.
+  devKey?: () => Promise<string | null>
 }) {
   // The client gets the key at once, not in an effect: effects run
   // children first, so a screen that asks the API in its own effect would
@@ -45,6 +57,19 @@ export function AuthProvider({
   // would run before the screens' effects and send their first request
   // without it.
   useEffect(() => () => setAuthToken(null), [])
+
+  useEffect(() => {
+    if (!devKey) return
+    let current = true
+    void devKey().then((given) => {
+      if (!current || given === null) return
+      setAuthToken(given)
+      setToken(given)
+    })
+    return () => {
+      current = false
+    }
+  }, [devKey])
 
   const save = useCallback((value: string) => {
     const trimmed = value.trim()

@@ -20,8 +20,41 @@ function Probe() {
 
 afterEach(() => vi.restoreAllMocks())
 
+describe('the key from the development server', () => {
+  it('is used at once, is not stored and wins over a stored one', async () => {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'old')
+    const spy = vi.spyOn(client, 'setAuthToken')
+    const devKey = vi.fn().mockResolvedValue('from-dev')
+    render(
+      <AuthProvider devKey={devKey}>
+        <Probe />
+      </AuthProvider>,
+    )
+    await screen.findByText('has a key')
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledWith('from-dev'))
+    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('old')
+  })
+
+  it('fills a page that has no key, and leaves the gate when it has none to give', async () => {
+    const { unmount } = render(
+      <AuthProvider devKey={() => Promise.resolve('from-dev')}>
+        <Probe />
+      </AuthProvider>,
+    )
+    expect(await screen.findByText('has a key')).toBeInTheDocument()
+    unmount()
+    render(
+      <AuthProvider devKey={() => Promise.resolve(null)}>
+        <Probe />
+      </AuthProvider>,
+    )
+    await act(async () => {})
+    expect(screen.getByText('no key')).toBeInTheDocument()
+  })
+})
+
 describe('the API key of the approval screen', () => {
-  it('starts without one and keeps one for the tab only', async () => {
+  it('starts without one and keeps one for the browser', async () => {
     const user = userEvent.setup()
     render(
       <AuthProvider>
@@ -33,9 +66,9 @@ describe('the API key of the approval screen', () => {
     expect(screen.getByText('no key')).toBeInTheDocument()
     await user.click(screen.getByText('save'))
     expect(screen.getByText('has a key')).toBeInTheDocument()
-    expect(window.sessionStorage.getItem(TOKEN_STORAGE_KEY)).toBe('the-key')
-    // Not kept for the machine.
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    // Kept for the browser, so it survives the tab; not in the tab's storage.
+    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('the-key')
+    expect(window.sessionStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
   })
 
   it('hands the key to the client and takes it back when it is forgotten', async () => {
@@ -51,17 +84,41 @@ describe('the API key of the approval screen', () => {
     await user.click(screen.getByText('forget'))
     expect(screen.getByText('no key')).toBeInTheDocument()
     expect(spy).toHaveBeenLastCalledWith(null)
-    expect(window.sessionStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
   })
 
-  it('reads the key of the tab after a reload', () => {
-    window.sessionStorage.setItem(TOKEN_STORAGE_KEY, 'kept')
+  it('reads the key of the browser after a reload or a new tab', () => {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'kept')
     render(
       <AuthProvider>
         <Probe />
       </AuthProvider>,
     )
     expect(screen.getByText('has a key')).toBeInTheDocument()
+  })
+
+  it('still reads a key that an earlier version kept for the tab only', () => {
+    window.sessionStorage.setItem(TOKEN_STORAGE_KEY, 'old')
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    )
+    expect(screen.getByText('has a key')).toBeInTheDocument()
+  })
+
+  it('forgets the key everywhere, also the one of an earlier version', async () => {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'kept')
+    window.sessionStorage.setItem(TOKEN_STORAGE_KEY, 'old')
+    const user = userEvent.setup()
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    )
+    await user.click(screen.getByText('forget'))
+    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(window.sessionStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
   })
 
   it('lets go of the key in the client when the page is gone', () => {

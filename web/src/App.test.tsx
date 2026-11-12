@@ -117,8 +117,10 @@ describe('the menu', () => {
     expect(thumb()).toHaveAttribute('data-active', '1')
     expect(screen.getByRole('link', { name: 'Job' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'CV pool' })).not.toHaveAttribute('aria-current')
-    await user.click(screen.getByRole('link', { name: 'System' }))
+    await user.click(screen.getByRole('link', { name: 'Interviews' }))
     expect(thumb()).toHaveAttribute('data-active', '4')
+    await user.click(screen.getByRole('link', { name: 'System' }))
+    expect(thumb()).toHaveAttribute('data-active', '5')
   })
 
   it('keeps the shortlist marked on the card of a candidate', () => {

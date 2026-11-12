@@ -1,0 +1,574 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { FakeApi, renderWithProviders } from '../test/render'
+import { Approvals } from './Approvals'
+import { addDays, startOfWeek } from '../lib/week'
+import { Interviews } from './Interviews'
+
+const DAY = 86_400_000
+const SOON = new Date(Date.now() + 3 * DAY).toISOString()
+const LATER = new Date(Date.now() + 6 * DAY).toISOString()
+// Two meetings in the same week (next week's Tuesday and Wednesday, 10:00),
+// whatever day the test runs on.
+const NEXT_MONDAY = addDays(startOfWeek(new Date()), 7)
+const TUESDAY = new Date(addDays(NEXT_MONDAY, 1).setHours(10, 0, 0, 0)).toISOString()
+const WEDNESDAY = new Date(addDays(NEXT_MONDAY, 2).setHours(10, 0, 0, 0)).toISOString()
+
+// Picks a meeting in the calendar and gives back its card.
+async function pick(user: ReturnType<typeof userEvent.setup>, pseudonym: string) {
+  await user.click(await screen.findByRole('button', { name: new RegExp(`^${pseudonym},`) }))
+  return screen.findByRole('article', { name: pseudonym })
+}
+
+// An invitation that was sent: asked, approved and sent through the fake API.
+async function sentInvitation(api: FakeApi, pseudonym: string, startsAt: string, language = 'en') {
+  const made = await api.requestApproval({
+    pseudonym,
+    reason: 'first interview',
+    starts_at: startsAt,
+    minutes: 45,
+    location: 'Room 4',
+    language,
+  })
+  await api.decide(made.id, true, 'Reviewer')
+  await api.sendInvitation(made.id)
+  return made
+}
+
+async function setup(
+  prepare?: (api: FakeApi) => Promise<unknown>,
+  options: { token?: string | null; lang?: 'tr' | 'en' } = {},
+) {
+  const api = new FakeApi()
+  await prepare?.(api)
+  renderWithProviders(<Interviews api={api} />, options)
+  return { api, user: userEvent.setup() }
+}
+
+describe('the interviews without a key', () => {
+  it('asks for the API key and calls nothing', async () => {
+    const { api } = await setup(undefined, { token: null })
+    expect(screen.getByText('The approval actions need the API key')).toBeInTheDocument()
+    expect(api.approvals).toHaveLength(0)
+  })
+
+  it('goes back to the key field when the API does not accept the key', async () => {
+    await setup(async (a) => {
+      a.unauthorized = true
+    })
+    expect(await screen.findByText('The API key was not accepted. Enter the right value.')).toBeInTheDocument()
+  })
+})
+
+describe('the calendar of interviews', () => {
+  it('says so when no invitation has been sent', async () => {
+    await setup()
+    expect(await screen.findByText(/No invitation has been sent yet/)).toBeInTheDocument()
+  })
+
+  it('opens on the week of the next meeting and shows only the sent invitations', async () => {
+    await setup(async (api) => {
+      await sentInvitation(api, 'C-1002', WEDNESDAY)
+      await sentInvitation(api, 'C-1001', TUESDAY)
+      await api.requestApproval({
+        pseudonym: 'C-1003',
+        reason: 'first interview',
+        starts_at: TUESDAY,
+        minutes: 45,
+        location: '',
+        language: 'en',
+      })
+    })
+    expect(await screen.findByRole('button', { name: /^C-1001, 10:00 AM–10:45 AM, Scheduled/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^C-1002,/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^C-1003,/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Interviews this week: 2')).toBeInTheDocument()
+    // Nothing is picked yet, so no card is open.
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+    expect(screen.getByText(/Select an interview in the calendar/)).toBeInTheDocument()
+  })
+
+  it('opens the card of the meeting that is picked and closes it on a second click', async () => {
+    const { user } = await setup(async (api) => {
+      await sentInvitation(api, 'C-1001', TUESDAY)
+    })
+    const card = await pick(user, 'C-1001')
+    expect(within(card).getByText('Scheduled')).toBeInTheDocument()
+    expect(within(card).getByText('Interview no. 1')).toBeInTheDocument()
+    expect(within(card).getByText('45 minutes')).toBeInTheDocument()
+    expect(within(card).getByText('Place: Room 4')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^C-1001,/ }))
+    expect(screen.queryByRole('article')).not.toBeInTheDocument()
+  })
+
+  it('moves between weeks and comes back to today', async () => {
+    const { user } = await setup(async (api) => {
+      await sentInvitation(api, 'C-1001', TUESDAY)
+    })
+    await screen.findByRole('button', { name: /^C-1001,/ })
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    expect(screen.queryByRole('button', { name: /^C-1001,/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Interviews this week: 0')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Previous week' }))
+    expect(screen.getByRole('button', { name: /^C-1001,/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Next week' }))
+    await user.click(screen.getByRole('button', { name: 'Today' }))
+    // Today's week is the week before the meeting's, so it is not on show.
+    expect(screen.queryByRole('button', { name: /^C-1001,/ })).not.toBeInTheDocument()
+  })
+
+  it('places overlapping meetings side by side', async () => {
+    await setup(async (api) => {
+      await sentInvitation(api, 'C-1001', TUESDAY)
+      await sentInvitation(api, 'C-1002', TUESDAY)
+    })
+    const one = await screen.findByRole('button', { name: /^C-1001,/ })
+    const two = screen.getByRole('button', { name: /^C-1002,/ })
+    expect(one.style.width).toBe('50%')
+    expect(two.style.width).toBe('50%')
+    expect(one.style.left).not.toBe(two.style.left)
+  })
+})
+
+describe('the working hours', () => {
+  it('marks the hours outside the day and the lunch break in the calendar', async () => {
+    await setup((api) => sentInvitation(api, 'C-1001', TUESDAY))
+    await screen.findByRole('button', { name: /^C-1001,/ })
+    // Five working days: before the day, after it and the lunch break; the
+    // weekend columns are one band each.
+    expect(document.querySelectorAll('.cal-off')).toHaveLength(5 * 3 + 2)
+    expect(document.querySelectorAll('.cal-lunch')).toHaveLength(5)
+  })
+
+  it('says in which hours an interview can be planned when a time is changed', async () => {
+    const { user } = await setup((api) => sentInvitation(api, 'C-1001', TUESDAY))
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    expect(
+      await within(card).findByText(/Interviews are planned from 09:00 to 18:00, not during lunch \(12:00–13:00\)/),
+    ).toBeInTheDocument()
+    expect(within(card).queryByText(/another time zone/)).not.toBeInTheDocument()
+  })
+
+  it('warns when the browser is in another time zone than the server', async () => {
+    const { api, user } = await setup(async (a) => {
+      a.schedule = { ...a.schedule, offset: 'UTC+14:00', offset_minutes: 840 }
+      await sentInvitation(a, 'C-1001', TUESDAY)
+    })
+    void api
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    expect(await within(card).findByText(/another time zone/)).toBeInTheDocument()
+  })
+
+  it('shows the refusal of a time outside the hours in the language of the screen', async () => {
+    const { api, user } = await setup(
+      async (a) => {
+        await sentInvitation(a, 'C-1001', TUESDAY, 'tr')
+      },
+      { lang: 'tr' },
+    )
+    const card = await pick(user, 'C-1001')
+    api.refuse = 'the meeting overlaps the lunch break (12:00-13:00)'
+    await user.click(within(card).getByRole('button', { name: 'Yeniden planlayın' }))
+    await user.click(within(card).getByRole('button', { name: 'Değişikliği kuyruğa ekleyin' }))
+    expect(
+      await screen.findByText('İşlem başarısız oldu: Görüşme öğle arasıyla (12:00-13:00) çakışamaz.'),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('changing the working hours', () => {
+  async function openEditor(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: 'Change' }))
+    return screen.getByRole('form', { name: 'Working hours' })
+  }
+
+  it('shows the hours of the day and the lunch break', async () => {
+    await setup()
+    const card = await screen.findByRole('region', { name: 'Working hours' })
+    for (const [label, value] of [['Day starts', '09:00'], ['Day ends', '18:00'], ['Lunch starts', '12:00'], ['Lunch ends', '13:00']]) {
+      expect(within(card).getByText(label).nextElementSibling).toHaveTextContent(value)
+    }
+  })
+
+  it('saves new hours, shows them and says so', async () => {
+    const { api, user } = await setup()
+    const form = await openEditor(user)
+    const end = within(form).getByLabelText('Day ends')
+    await user.clear(end)
+    await user.type(end, '16:30')
+    await user.click(within(form).getByRole('button', { name: 'Save the hours' }))
+    expect(await screen.findByText('The working hours were saved.')).toBeInTheDocument()
+    expect(api.schedule.work_end).toBe('16:30')
+    expect(within(screen.getByRole('region', { name: 'Working hours' })).getByText('16:30')).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Working hours' })).not.toBeInTheDocument()
+  })
+
+  it('shows the zone in the header and saves a new one', async () => {
+    const { api, user } = await setup()
+    expect(await screen.findByText(/^Local time \(UTC/)).toBeInTheDocument()
+    const form = await openEditor(user)
+    const zone = within(form).getByLabelText('Time zone')
+    await user.type(zone, 'Europe/Istanbul')
+    await user.click(within(form).getByRole('button', { name: 'Save the hours' }))
+    expect(await screen.findByText('The working hours were saved.')).toBeInTheDocument()
+    expect(api.schedule.timezone).toBe('Europe/Istanbul')
+    expect(screen.getByText(/Local time: Europe\/Istanbul/)).toBeInTheDocument()
+  })
+
+  it('says why when the zone is not known', async () => {
+    const { user } = await setup()
+    const form = await openEditor(user)
+    await user.type(within(form).getByLabelText('Time zone'), 'Mars')
+    await user.click(within(form).getByRole('button', { name: 'Save the hours' }))
+    expect(await screen.findByText('The action failed: The time zone is not known.')).toBeInTheDocument()
+  })
+
+  it('keeps the form and says why when the server refuses the hours', async () => {
+    const { api, user } = await setup(undefined, { lang: 'tr' })
+    await user.click(await screen.findByRole('button', { name: 'Değiştirin' }))
+    const form = screen.getByRole('form', { name: 'Çalışma saatleri' })
+    const end = within(form).getByLabelText('Mesai bitişi')
+    await user.clear(end)
+    await user.type(end, '08:00')
+    await user.click(within(form).getByRole('button', { name: 'Saatleri kaydedin' }))
+    expect(await screen.findByText('İşlem başarısız oldu: Mesai, başladıktan sonra bitmeli.')).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Çalışma saatleri' })).toBeInTheDocument()
+    expect(api.schedule.work_end).toBe('18:00')
+  })
+
+  it('closes the form without saving', async () => {
+    const { api, user } = await setup()
+    const form = await openEditor(user)
+    await user.click(within(form).getByRole('button', { name: 'Back' }))
+    expect(screen.queryByRole('form', { name: 'Working hours' })).not.toBeInTheDocument()
+    expect(api.schedule.work_end).toBe('18:00')
+  })
+})
+
+describe('holidays, short days and working days', () => {
+  const NEXT_TUESDAY = addDays(NEXT_MONDAY, 1)
+  const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+  it('marks a holiday on the calendar with its name and fills the whole column', async () => {
+    await setup(async (api) => {
+      await sentInvitation(api, 'C-1001', TUESDAY)
+      api.schedule = {
+        ...api.schedule,
+        special_days: [{ day: key(NEXT_TUESDAY), name: 'Deneme Bayramı', kind: 'holiday', ends_at: null, official: false }],
+      }
+    })
+    await screen.findByRole('button', { name: /^C-1001,/ })
+    expect(screen.getAllByText('Deneme Bayramı').length).toBeGreaterThan(0)
+    expect(document.querySelectorAll('.cal-off.holiday')).toHaveLength(1)
+  })
+
+  it('draws the end of a short day as a band from its end time', async () => {
+    await setup(async (api) => {
+      await sentInvitation(api, 'C-1001', TUESDAY)
+      api.schedule = {
+        ...api.schedule,
+        special_days: [{ day: key(NEXT_TUESDAY), name: 'Arife', kind: 'short', ends_at: '13:00', official: false }],
+      }
+    })
+    await screen.findByRole('button', { name: /^C-1001,/ })
+    expect(document.querySelectorAll('.cal-off.holiday')).toHaveLength(0)
+    expect(screen.getAllByText('Arife').length).toBeGreaterThan(0)
+  })
+
+  it('adds a short day through the form and shows it on the calendar', async () => {
+    const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', TUESDAY))
+    await screen.findByRole('button', { name: /^C-1001,/ })
+    const card = screen.getByRole('region', { name: 'Holidays and short days' })
+    await user.click(within(card).getByRole('button', { name: 'Add a holiday or short day' }))
+    const form = within(card).getByRole('form', { name: 'Add the day' })
+    await user.type(within(form).getByLabelText('Date'), key(addDays(NEXT_MONDAY, 3)))
+    await user.type(within(form).getByLabelText('Name'), 'Yarım gün')
+    await user.selectOptions(within(form).getByLabelText('Kind'), 'short')
+    await user.type(within(form).getByLabelText('Ends at'), '13:00')
+    await user.click(within(form).getByRole('button', { name: 'Add the day' }))
+    expect(await screen.findByText('The day was added.')).toBeInTheDocument()
+    expect(api.schedule.special_days.map((d) => d.name)).toContain('Yarım gün')
+    expect(screen.queryByRole('form', { name: 'Add the day' })).not.toBeInTheDocument()
+    // The day is not in a list: it shows in the header of its day.
+    expect(screen.getByRole('button', { name: 'Yarım gün' })).toBeInTheDocument()
+  })
+
+  it('opens a day of its own from the calendar and removes it', async () => {
+    const { api, user } = await setup(async (a) => {
+      await sentInvitation(a, 'C-1001', TUESDAY)
+      a.schedule = {
+        ...a.schedule,
+        special_days: [{ day: key(NEXT_TUESDAY), name: 'Köprü', kind: 'holiday', ends_at: null, official: false }],
+      }
+    })
+    await user.click(await screen.findByRole('button', { name: 'Köprü' }))
+    const card = await screen.findByRole('article', { name: 'Köprü' })
+    expect(within(card).getByText('Holiday')).toBeInTheDocument()
+    expect(within(card).queryByText('Official')).not.toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: 'Remove Köprü' }))
+    expect(await screen.findByText('The day was removed.')).toBeInTheDocument()
+    expect(api.schedule.special_days).toEqual([])
+    expect(screen.queryByRole('article', { name: 'Köprü' })).not.toBeInTheDocument()
+  })
+
+  it('shows an official day locked, with no way to remove it', async () => {
+    const { user } = await setup(async (a) => {
+      await sentInvitation(a, 'C-1001', TUESDAY)
+      a.schedule = {
+        ...a.schedule,
+        special_days: [{ day: key(NEXT_TUESDAY), name: 'Resmi Gün', kind: 'holiday', ends_at: null, official: true }],
+      }
+    })
+    await user.click(await screen.findByRole('button', { name: 'Resmi Gün' }))
+    const card = await screen.findByRole('article', { name: 'Resmi Gün' })
+    expect(within(card).getByText('Official')).toBeInTheDocument()
+    expect(within(card).getByText(/locked: it cannot be changed or removed/)).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('article', { name: 'Resmi Gün' })).not.toBeInTheDocument()
+  })
+
+  it('hides the end time of a holiday and asks for it on a short day', async () => {
+    const { user } = await setup()
+    const card = await screen.findByRole('region', { name: 'Holidays and short days' })
+    await user.click(within(card).getByRole('button', { name: 'Add a holiday or short day' }))
+    expect(within(card).queryByLabelText('Ends at')).not.toBeInTheDocument()
+    await user.selectOptions(within(card).getByLabelText('Kind'), 'short')
+    expect(within(card).getByLabelText('Ends at')).toBeRequired()
+  })
+
+
+  it('shows the working days and saves a changed week', async () => {
+    const { api, user } = await setup()
+    const card = await screen.findByRole('region', { name: 'Working hours' })
+    const week = within(card).getByRole('group', { name: 'Working days' })
+    expect(within(week).getAllByLabelText(/: working day$/)).toHaveLength(5)
+    expect(within(week).getAllByLabelText(/: day off$/)).toHaveLength(2)
+    await user.click(within(card).getByRole('button', { name: 'Change' }))
+    const form = screen.getByRole('form', { name: 'Working hours' })
+    await user.click(within(form).getByRole('checkbox', { name: 'Sat' }))
+    await user.click(within(form).getByRole('button', { name: 'Save the hours' }))
+    expect(await screen.findByText('The working hours were saved.')).toBeInTheDocument()
+    expect(api.schedule.work_days).toEqual([1, 2, 3, 4, 5, 6])
+  })
+
+  it('does not save a week with no working day, and says why', async () => {
+    const { api, user } = await setup(undefined, { lang: 'tr' })
+    await user.click(await screen.findByRole('button', { name: 'Değiştirin' }))
+    const form = screen.getByRole('form', { name: 'Çalışma saatleri' })
+    for (const box of within(form).getAllByRole('checkbox')) {
+      if ((box as HTMLInputElement).checked) await user.click(box)
+    }
+    await user.click(within(form).getByRole('button', { name: 'Saatleri kaydedin' }))
+    expect(await screen.findByText('İşlem başarısız oldu: En az bir çalışma günü gerekir.')).toBeInTheDocument()
+    expect(api.schedule.work_days).toEqual([1, 2, 3, 4, 5])
+  })
+
+  it('shows the refusal of a holiday in the language of the screen', async () => {
+    const { api, user } = await setup(
+      async (a) => {
+        await sentInvitation(a, 'C-1001', TUESDAY, 'tr')
+      },
+      { lang: 'tr' },
+    )
+    const card = await pick(user, 'C-1001')
+    api.refuse = 'the meeting falls on a holiday (Zafer Bayramı)'
+    await user.click(within(card).getByRole('button', { name: 'Yeniden planlayın' }))
+    await user.click(within(card).getByRole('button', { name: 'Değişikliği kuyruğa ekleyin' }))
+    expect(await screen.findByText('İşlem başarısız oldu: Görüşme tatil gününe (Zafer Bayramı) konamaz.')).toBeInTheDocument()
+  })
+})
+
+describe('the official holidays', () => {
+  const FUTURE = (days: number) => {
+    const d = addDays(NEXT_MONDAY, days)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+
+  it('cannot be replaced by a day added on the same date, and the server says why', async () => {
+    const { api, user } = await setup(
+      async (a) => {
+        a.schedule = {
+          ...a.schedule,
+          special_days: [{ day: FUTURE(20), name: 'Resmi Gün', kind: 'holiday', ends_at: null, official: true }],
+        }
+      },
+      { lang: 'tr' },
+    )
+    const card = await screen.findByRole('region', { name: 'Tatiller ve kısa günler' })
+    await user.click(within(card).getByRole('button', { name: 'Tatil ya da kısa gün ekleyin' }))
+    const form = within(card).getByRole('form', { name: 'Günü ekleyin' })
+    await user.type(within(form).getByLabelText('Tarih'), FUTURE(20))
+    await user.type(within(form).getByLabelText('Ad'), 'Başka')
+    await user.click(within(form).getByRole('button', { name: 'Günü ekleyin' }))
+    expect(
+      await screen.findByText('İşlem başarısız oldu: Resmi ve dini tatiller değiştirilemez ve silinemez.'),
+    ).toBeInTheDocument()
+    expect(api.schedule.special_days.map((d) => d.name)).toEqual(['Resmi Gün'])
+  })
+})
+
+describe('the nearest free time', () => {
+  it('is asked for with the wanted time and the interview being moved, and can be taken', async () => {
+    const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', TUESDAY))
+    api.suggestion = new Date(addDays(NEXT_MONDAY, 2).setHours(14, 30, 0, 0)).toISOString()
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    await user.click(within(card).getByRole('button', { name: 'Find the nearest free time' }))
+    expect(await within(card).findByText(/Nearest free time: .*2:30 PM–3:15 PM/)).toBeInTheDocument()
+    expect(api.suggests).toHaveLength(1)
+    expect(api.suggests[0]).toMatchObject({ minutes: 45, interview_id: 1 })
+    expect(api.suggests[0].starts_at).toBe(new Date(TUESDAY).toISOString())
+    await user.click(within(card).getByRole('button', { name: 'Use this time' }))
+    expect(within(card).getByLabelText('Start')).toHaveValue(
+      `${addDays(NEXT_MONDAY, 2).getFullYear()}-${String(addDays(NEXT_MONDAY, 2).getMonth() + 1).padStart(2, '0')}-${String(addDays(NEXT_MONDAY, 2).getDate()).padStart(2, '0')}T14:30`,
+    )
+  })
+
+  it('says so when there is no free time in two weeks', async () => {
+    const { user } = await setup((a) => sentInvitation(a, 'C-1001', TUESDAY))
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    await user.click(within(card).getByRole('button', { name: 'Find the nearest free time' }))
+    expect(await within(card).findByText('No free time in the next two weeks.')).toBeInTheDocument()
+  })
+
+  it('is asked for by itself after the server refuses a time', async () => {
+    const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', TUESDAY))
+    api.suggestion = new Date(addDays(NEXT_MONDAY, 3).setHours(15, 0, 0, 0)).toISOString()
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    expect(api.suggests).toHaveLength(0)
+    api.refuse = 'the meeting overlaps another interview (C-1002 10:00-10:45)'
+    await user.click(within(card).getByRole('button', { name: 'Add the change to the queue' }))
+    expect(
+      await screen.findByText('The action failed: The interview overlaps another interview (C-1002 10:00-10:45).'),
+    ).toBeInTheDocument()
+    expect(await within(card).findByText(/Nearest free time: .*3:00 PM–3:45 PM/)).toBeInTheDocument()
+    expect(api.suggests).toHaveLength(1)
+  })
+})
+
+describe('a crowded slot', () => {
+  it('draws three meetings and lists the rest of the day behind a +N button', async () => {
+    const { user } = await setup(async (api) => {
+      for (const code of ['C-1001', 'C-1002', 'C-1003', 'C-1004', 'C-1005']) await sentInvitation(api, code, TUESDAY)
+    })
+    await screen.findByRole('button', { name: /^C-1001,/ })
+    expect(screen.queryByRole('button', { name: /^C-1004,/ })).not.toBeInTheDocument()
+    const more = screen.getByRole('button', { name: '+2' })
+    await user.click(more)
+    const list = screen.getByRole('group', { name: 'Interviews of the day' })
+    await user.click(within(list).getByRole('button', { name: /C-1005/ }))
+    expect(await screen.findByRole('article', { name: 'C-1005' })).toBeInTheDocument()
+  })
+})
+
+describe('moving an interview', () => {
+  it('adds a reschedule to the approval queue and marks the interview as waiting', async () => {
+    const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const minutes = within(card).getByLabelText('Length (minutes)')
+    await user.clear(minutes)
+    await user.type(minutes, '30')
+    await user.click(within(card).getByRole('button', { name: 'Add the change to the queue' }))
+    expect(await screen.findByText('The new time for C-1001 is in the approval queue.')).toBeInTheDocument()
+    const sent = api.approvals[1]
+    expect(sent).toMatchObject({ action: 'reschedule', parent_id: 1, minutes: 30, status: 'pending' })
+    expect(within(card).getByText('Change waiting')).toBeInTheDocument()
+    expect(within(card).getByText(/A new time is waiting in the approval queue/)).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'Open the approval queue' })).toHaveAttribute('href', '/approvals')
+    // While a change waits, no second one can be started.
+    expect(within(card).queryByRole('button', { name: 'Reschedule' })).not.toBeInTheDocument()
+    // The interview itself did not move: it is the approval that sends it.
+    expect(api.sends).toEqual([1])
+  })
+
+  it('closes the form without asking for anything', async () => {
+    const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    await user.click(within(card).getByRole('button', { name: 'Back' }))
+    expect(within(card).getByRole('button', { name: 'Reschedule' })).toBeInTheDocument()
+    expect(api.approvals).toHaveLength(1)
+  })
+})
+
+describe('cancelling an interview', () => {
+  it('asks first and does nothing when the person keeps it', async () => {
+    const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Propose cancellation' }))
+    expect(within(card).getByText(/Cancel the interview with C-1001\?/)).toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: 'Keep it' }))
+    expect(api.approvals).toHaveLength(1)
+    expect(within(card).getByRole('button', { name: 'Propose cancellation' })).toBeInTheDocument()
+  })
+
+  it('adds a cancel to the approval queue after the question', async () => {
+    const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Propose cancellation' }))
+    await user.click(within(card).getByRole('button', { name: 'Yes, propose cancellation' }))
+    expect(await screen.findByText('The cancellation for C-1001 is in the approval queue.')).toBeInTheDocument()
+    expect(api.approvals[1]).toMatchObject({ action: 'cancel', parent_id: 1, status: 'pending' })
+    expect(within(card).getByText(/A cancellation is waiting in the approval queue/)).toBeInTheDocument()
+  })
+
+  it('shows a cancelled interview struck out and without actions', async () => {
+    const { user } = await setup(async (api) => {
+      const early = await sentInvitation(api, 'C-1001', TUESDAY)
+      await sentInvitation(api, 'C-1002', WEDNESDAY)
+      const cancel = await api.requestCancel(early.id)
+      await api.decide(cancel.id, true, 'Reviewer')
+      await api.sendInvitation(cancel.id)
+    })
+    expect(await screen.findByRole('button', { name: /^C-1001,.*Cancelled$/ })).toHaveClass('cancelled')
+    const card = await pick(user, 'C-1001')
+    expect(within(card).getByText('Cancelled')).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Reschedule' })).not.toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Propose cancellation' })).not.toBeInTheDocument()
+  })
+})
+
+describe('a refusal of the API', () => {
+  it('is shown in the language of the screen', async () => {
+    const { api, user } = await setup(
+      async (a) => {
+        await sentInvitation(a, 'C-1001', SOON, 'tr')
+      },
+      { lang: 'tr' },
+    )
+    const card = await pick(user, 'C-1001')
+    // Someone else asked for a change meanwhile.
+    await api.requestCancel(1)
+    await user.click(within(card).getByRole('button', { name: 'İptal önerin' }))
+    await user.click(within(card).getByRole('button', { name: 'Evet, iptal önerin' }))
+    expect(
+      await screen.findByText('İşlem başarısız oldu: 1 numaralı görüşmenin bekleyen bir değişikliği var.'),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('the approval queue with changes', () => {
+  it('names a reschedule and a cancel and says what the preview is', async () => {
+    const api = new FakeApi()
+    await sentInvitation(api, 'C-1001', SOON)
+    await api.requestReschedule(1, { starts_at: LATER, minutes: 30, location: 'B' })
+    renderWithProviders(<Approvals api={api} />)
+    // The sent invitation and the reschedule that waits are two cards.
+    const cards = await screen.findAllByRole('article', { name: 'C-1001' })
+    expect(cards).toHaveLength(2)
+    const card = cards.find((c) => within(c).queryByText('Reschedule', { selector: '.chip' }))!
+    expect(card).toBeDefined()
+    expect(within(card).getByText('New time')).toBeInTheDocument()
+    expect(within(card).getByText('E-mail preview')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText(/A reschedule was proposed for C-1001/)).toBeInTheDocument())
+    // Only invitations are counted as invitations sent.
+    expect(screen.getByText('Invitations sent: 1')).toBeInTheDocument()
+  })
+})

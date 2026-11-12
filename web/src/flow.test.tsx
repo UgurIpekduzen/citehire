@@ -1,4 +1,4 @@
-// The six screens, end to end, in both languages: a person adds CVs, writes
+// The seven screens, end to end, in both languages: a person adds CVs, writes
 // the job and approves its requirements, reads the shortlist, opens a card
 // and asks about the candidate, proposes an interview, approves and sends
 // it, and looks at the status. The API is the in-memory one of the tests.
@@ -110,10 +110,24 @@ async function journey(lang: Lang) {
   expect(api.decisions).toEqual([[1, true, 'Reviewer']])
   expectClean()
 
-  // 6. The status.
+  // 6. The interviews: the invitation that was sent can be moved.
+  await nav('common.nav.interviews')
+  expect(await screen.findByRole('heading', { level: 1, name: t('interviews.title') })).toBeInTheDocument()
+  expect(thumb()).toBe('4')
+  // The calendar opens on the week of the meeting; picking it opens the card.
+  await user.click(await screen.findByRole('button', { name: new RegExp(`^${best},`) }))
+  const interview = await screen.findByRole('article', { name: best })
+  await user.click(within(interview).getByRole('button', { name: t('interviews.reschedule') }))
+  await user.click(within(interview).getByRole('button', { name: t('interviews.form.submit') }))
+  expect(await screen.findByText(t('interviews.done.reschedule', { pseudonym: best }))).toBeInTheDocument()
+  expect(within(interview).getByText(t('interviews.state.waiting'))).toBeInTheDocument()
+  expect(api.approvals.map((a) => a.action)).toEqual(['invitation', 'reschedule'])
+  expectClean()
+
+  // 7. The status.
   await nav('common.nav.status')
   expect(await screen.findByRole('heading', { level: 1, name: t('status.title') })).toBeInTheDocument()
-  expect(thumb()).toBe('4')
+  expect(thumb()).toBe('5')
   expect(await screen.findByText(t('status.banner.ok.title'))).toBeInTheDocument()
   expectClean()
 }
@@ -129,7 +143,7 @@ describe('the check for raw text', () => {
   })
 })
 
-describe('the six screens end to end', () => {
+describe('the seven screens end to end', () => {
   it('work in English', async () => {
     await journey('en')
   })

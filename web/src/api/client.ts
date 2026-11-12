@@ -77,7 +77,8 @@ export interface RequirementInput {
   quote?: string | null
 }
 
-// A request to invite a candidate, and what became of it.
+// A request to invite a candidate, or to move or cancel a sent invitation
+// ("reschedule", "cancel"), and what became of it.
 export interface Approval {
   id: number
   pseudonym: string
@@ -92,9 +93,71 @@ export interface Approval {
   location: string
   language: string
   sent: boolean
+  // For a reschedule or a cancel: the number of the interview it changes.
+  parent_id: number | null
   requested_at: string
   decided_at: string | null
   completed_at: string | null
+}
+
+// A sent invitation as it stands after the changes made to it. `open_change`
+// is a reschedule or a cancel that waits for a decision or for sending.
+// The hours an interview may be planned in (wall-clock HH:MM) and the
+// offset of the server's clock from UTC.
+export interface Schedule {
+  work_start: string
+  work_end: string
+  lunch_start: string
+  lunch_end: string
+  // The zone's name; empty is the clock of the machine the server runs on.
+  timezone: string
+  // The working weekdays (Monday 1 to Sunday 7) and the special days.
+  work_days: number[]
+  special_days: SpecialDay[]
+  offset: string
+  offset_minutes: number
+}
+
+// A holiday (no interviews) or a short day (it ends at `ends_at`, HH:MM).
+export interface SpecialDay {
+  day: string
+  name: string
+  kind: 'holiday' | 'short'
+  ends_at: string | null
+  // An official day is locked: it cannot be changed or removed.
+  official: boolean
+}
+
+export type ScheduleInput = Pick<
+  Schedule,
+  'work_start' | 'work_end' | 'lunch_start' | 'lunch_end' | 'timezone' | 'work_days'
+>
+
+export interface SuggestInput {
+  starts_at: string
+  minutes: number
+  // The interview being moved: it may keep its own time.
+  interview_id?: number
+}
+
+export interface Interview {
+  id: number
+  pseudonym: string
+  reason: string
+  language: string
+  starts_at: string
+  minutes: number
+  location: string
+  state: 'scheduled' | 'cancelled'
+  changes: number
+  sent_at: string
+  open_change: Approval | null
+}
+
+export interface RescheduleInput {
+  starts_at: string
+  minutes: number
+  location: string
 }
 
 export interface ApprovalInput {
@@ -237,16 +300,24 @@ export class ApiError extends Error {
 }
 
 // The API token of the approval endpoints. It is kept here, in memory, for
-// the calls of the approval screen only: it is never put in an address, in
-// a message or in the page, and no other call carries it.
+// the calls that need it only: it is never put in an address, in a message
+// or in the page, and no other call carries it. Those calls are the approval
+// endpoints and the ones of the schedule that change something or ask for a
+// free time (the reading of the schedule is open and goes without it).
 let authToken: string | null = null
 
 export function setAuthToken(token: string | null): void {
   authToken = token
 }
 
+// Whether the API asks for the token on this call.
+function needsToken(path: string, init?: RequestInit): boolean {
+  if (path.startsWith('/approvals')) return true
+  return path.startsWith('/schedule') && (init?.method ?? 'GET') !== 'GET'
+}
+
 function withToken(path: string, init?: RequestInit): RequestInit | undefined {
-  if (authToken === null || !path.startsWith('/approvals')) return init
+  if (authToken === null || !needsToken(path, init)) return init
   return {
     ...init,
     headers: { ...(init?.headers as Record<string, string>), Authorization: `Bearer ${authToken}` },
@@ -312,6 +383,17 @@ export const api = {
   sendInvitation: (id: number) =>
     request<Approval>(`/approvals/${id}/send`, { method: 'POST' }),
   readAudit: () => request<AuditSummary>('/approvals/audit'),
+  suggestSlot: (input: SuggestInput) =>
+    request<{ starts_at: string | null }>('/schedule/suggest', json('POST', input)),
+  readSchedule: () => request<Schedule>('/schedule'),
+  saveSchedule: (input: ScheduleInput) => request<Schedule>('/schedule', json('PUT', input)),
+  putSpecialDay: (input: SpecialDay) => request<Schedule>('/schedule/days', json('PUT', input)),
+  deleteSpecialDay: (day: string) => request<Schedule>(`/schedule/days/${day}`, { method: 'DELETE' }),
+  listInterviews: () => request<Interview[]>('/approvals/interviews'),
+  requestReschedule: (id: number, input: RescheduleInput) =>
+    request<Approval>(`/approvals/interviews/${id}/reschedule`, json('POST', input)),
+  requestCancel: (id: number) =>
+    request<Approval>(`/approvals/interviews/${id}/cancel`, json('POST', {})),
   listCvs: () => request<CvSummary[]>('/cvs'),
   readCv: (pseudonym: string) =>
     request<CvContent>(`/cvs/${encodeURIComponent(pseudonym)}`),

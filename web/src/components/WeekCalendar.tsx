@@ -1,0 +1,269 @@
+import { useState } from 'react'
+import type { Interview, Schedule, SpecialDay } from '../api/client'
+import { useI18n } from '../i18n/context'
+import { addDays, dayKey, HOUR_PX, hourRange, layoutDay, minutesOf, sameDay, startOfWeek, type Span } from '../lib/week'
+import type { TextKey } from '../locales'
+
+function stateOf(interview: Interview): 'cancelled' | 'waiting' | 'scheduled' {
+  if (interview.state === 'cancelled') return 'cancelled'
+  return interview.open_change ? 'waiting' : 'scheduled'
+}
+
+// The vertical place of a stretch of the day, from minute `from` to `to`
+// (minutes from midnight), on a grid that starts at hour `first`. A stretch
+// left of the grid's first hour is cut off.
+function band(from: number, to: number, first: number): { top: number; height: number } {
+  const top = Math.max(from - first * 60, 0)
+  const bottom = Math.max(to - first * 60, 0)
+  return { top: (top / 60) * HOUR_PX, height: ((bottom - top) / 60) * HOUR_PX }
+}
+
+// What is not open on one day, as gray bands: the whole day for a day off or
+// a holiday, otherwise before the day, after it (or after a short day's end)
+// and the lunch break.
+function DayBands({
+  schedule,
+  day,
+  first,
+  last,
+  lunch,
+}: {
+  schedule: Schedule
+  day: Date
+  first: number
+  last: number
+  lunch: string
+}) {
+  const special = schedule.special_days.find((d) => d.day === dayKey(day))
+  const weekday = ((day.getDay() + 6) % 7) + 1
+  const whole = band(0, last * 60, first)
+  if (special?.kind === 'holiday' || !schedule.work_days.includes(weekday)) {
+    return <span className={special?.kind === 'holiday' ? 'cal-off holiday' : 'cal-off'} style={whole} aria-hidden="true" />
+  }
+  const closing = special?.ends_at ? Math.min(minutesOf(special.ends_at), minutesOf(schedule.work_end)) : minutesOf(schedule.work_end)
+  return (
+    <>
+      <span className="cal-off" style={band(0, minutesOf(schedule.work_start), first)} aria-hidden="true" />
+      <span className="cal-off" style={band(closing, last * 60, first)} aria-hidden="true" />
+      <span
+        className="cal-off cal-lunch"
+        style={band(minutesOf(schedule.lunch_start), minutesOf(schedule.lunch_end), first)}
+        aria-hidden="true"
+        title={lunch}
+      />
+    </>
+  )
+}
+
+// The week as a grid of days and hours, like a calendar program. It only
+// shows and selects: the change itself is made in the card below it.
+// How many overlapping meetings are drawn side by side; the rest of a crowded
+// group is reached through a "+N" button that lists the day.
+const LANES_SHOWN = 3
+
+export function WeekCalendar({
+  interviews,
+  week,
+  selectedId,
+  onSelect,
+  onDay,
+  onWeek,
+  schedule,
+}: {
+  interviews: Interview[]
+  week: Date
+  selectedId: number | null
+  onSelect: (id: number) => void
+  // Called with the special day whose name in a day's header is clicked.
+  onDay: (day: SpecialDay) => void
+  onWeek: (monday: Date) => void
+  // The working day to mark; none until the server has answered.
+  schedule: Schedule | null
+}) {
+  const { t, lang, number } = useI18n()
+  // Read once: what counts as today does not change while the screen is open.
+  const [today] = useState(() => new Date())
+  const [openDay, setOpenDay] = useState<string | null>(null)
+  const days = Array.from({ length: 7 }, (_, i) => addDays(week, i))
+
+  const spans: (Span & { interview: Interview })[] = interviews
+    .map((interview) => {
+      const start = new Date(interview.starts_at)
+      return { id: interview.id, start, end: new Date(start.getTime() + interview.minutes * 60_000), interview }
+    })
+    .filter((s) => days.some((day) => sameDay(day, s.start)))
+  const base: [number, number] | undefined = schedule
+    ? [Math.floor(minutesOf(schedule.work_start) / 60), Math.ceil(minutesOf(schedule.work_end) / 60)]
+    : undefined
+  const [first, last] = hourRange(spans, base)
+  const hours = Array.from({ length: last - first }, (_, i) => first + i)
+
+  const weekday = new Intl.DateTimeFormat(lang, { weekday: 'short' })
+  const dayNumber = new Intl.DateTimeFormat(lang, { day: 'numeric' })
+  const title = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' })
+  // No leading zero ('9:00 AM'): the short form that still fits a narrow
+  // column and the hour column.
+  const clock = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' })
+  const hourLabel = (hour: number) => clock.format(new Date(2000, 0, 1, hour))
+
+  return (
+    <section className="cal" aria-label={t('interviews.cal.label')}>
+      <div className="row cal-bar">
+        <button type="button" className="btn ghost compact" onClick={() => onWeek(startOfWeek(new Date()))}>
+          {t('interviews.cal.today')}
+        </button>
+        <button
+          type="button"
+          className="btn ghost compact"
+          aria-label={t('interviews.cal.prev')}
+          onClick={() => onWeek(addDays(week, -7))}
+        >
+          ‹
+        </button>
+        <button
+          type="button"
+          className="btn ghost compact"
+          aria-label={t('interviews.cal.next')}
+          onClick={() => onWeek(addDays(week, 7))}
+        >
+          ›
+        </button>
+        <h2 className="h2 cal-title">{title.format(addDays(week, 3))}</h2>
+        <span className="muted small push-right">
+          {t('interviews.cal.count', { count: number(spans.length) })}
+        </span>
+      </div>
+
+      {spans.length === 0 && <p className="muted small">{t('interviews.cal.none')}</p>}
+
+      <div className="cal-scroll">
+        <div className="cal-grid">
+          <div className="cal-head cal-corner" />
+          {days.map((day) => {
+            const special = schedule?.special_days.find((d) => d.day === dayKey(day))
+            return (
+              <div key={day.toISOString()} className={sameDay(day, today) ? 'cal-head today' : 'cal-head'}>
+                <span className="small muted">{weekday.format(day)}</span>
+                <span className="cal-daynum">{dayNumber.format(day)}</span>
+                {special ? (
+                  <button
+                    type="button"
+                    className={`cal-dayname small ${special.kind}`}
+                    translate="no"
+                    title={special.name}
+                    onClick={() => onDay(special)}
+                  >
+                    {special.name}
+                  </button>
+                ) : (
+                  <span className="cal-dayname small"> </span>
+                )}
+              </div>
+            )
+          })}
+
+          <div className="cal-hours" style={{ height: hours.length * HOUR_PX }}>
+            {hours.map((hour, i) => (
+              <span key={hour} className="cal-hour small muted" style={{ top: i * HOUR_PX }}>
+                {hourLabel(hour)}
+              </span>
+            ))}
+          </div>
+
+          {days.map((day) => (
+            <div
+              key={day.toISOString()}
+              className={sameDay(day, today) ? 'cal-day today' : 'cal-day'}
+              style={{ height: hours.length * HOUR_PX }}
+              role="group"
+              aria-label={new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(day)}
+            >
+              {schedule && <DayBands schedule={schedule} day={day} first={first} last={last} lunch={t('interviews.cal.lunch')} />}
+              {hours.map((hour, i) => (
+                <span key={hour} className="cal-line" style={{ top: i * HOUR_PX }} aria-hidden="true" />
+              ))}
+              {(() => {
+                const placed = layoutDay(spans, day, first)
+                const hidden = placed.filter((item) => item.lane >= LANES_SHOWN)
+                return (
+                  <>
+                    {placed
+                      .filter((item) => item.lane < LANES_SHOWN)
+                      .map((item) => {
+                        const found = spans.find((s) => s.id === item.id)!.interview
+                        const state = stateOf(found)
+                        const stateKey = `interviews.state.${state}` as TextKey
+                        const range = t('approvals.time.value', {
+                          from: clock.format(item.start),
+                          to: clock.format(item.end),
+                        })
+                        // A crowded group leaves the last quarter for "+N".
+                        const lanes = item.lanes > LANES_SHOWN ? LANES_SHOWN + 1 : item.lanes
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className={`cal-event ${state}${selectedId === item.id ? ' selected' : ''}`}
+                            style={{
+                              top: (item.top / 60) * HOUR_PX,
+                              height: (item.height / 60) * HOUR_PX - 2,
+                              left: `${(item.lane / lanes) * 100}%`,
+                              width: `${100 / lanes}%`,
+                            }}
+                            title={`${found.pseudonym}, ${range}`}
+                            aria-pressed={selectedId === item.id}
+                            aria-label={t('interviews.cal.event', {
+                              pseudonym: found.pseudonym,
+                              range,
+                              state: t(stateKey),
+                            })}
+                            onClick={() => onSelect(item.id)}
+                          >
+                            <span className="cal-line1 mono strong">{found.pseudonym}</span>
+                            <span className="cal-line2 small">{range}</span>
+                          </button>
+                        )
+                      })}
+                    {hidden.length > 0 && (
+                      <button
+                        type="button"
+                        className="cal-more"
+                        style={{
+                          top: (Math.min(...hidden.map((h) => h.top)) / 60) * HOUR_PX,
+                          left: `${(LANES_SHOWN / (LANES_SHOWN + 1)) * 100}%`,
+                          width: `${100 / (LANES_SHOWN + 1)}%`,
+                        }}
+                        aria-expanded={openDay === day.toDateString()}
+                        onClick={() => setOpenDay(openDay === day.toDateString() ? null : day.toDateString())}
+                      >
+                        {t('interviews.cal.more', { count: number(hidden.length) })}
+                      </button>
+                    )}
+                  </>
+                )
+              })()}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {openDay && (
+        <div className="row cal-daylist" role="group" aria-label={t('interviews.cal.dayList')}>
+          {spans
+            .filter((span) => span.start.toDateString() === openDay)
+            .map((span) => (
+              <button
+                key={span.id}
+                type="button"
+                className={`btn ghost compact${selectedId === span.id ? ' selected' : ''}`}
+                aria-pressed={selectedId === span.id}
+                onClick={() => onSelect(span.id)}
+              >
+                {span.interview.pseudonym} · {clock.format(span.start)}
+              </button>
+            ))}
+        </div>
+      )}
+    </section>
+  )
+}

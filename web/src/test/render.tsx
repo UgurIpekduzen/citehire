@@ -7,6 +7,12 @@ import {
   type Api,
   type Approval,
   type ApprovalInput,
+  type Interview,
+  type RescheduleInput,
+  type Schedule,
+  type ScheduleInput,
+  type SpecialDay,
+  type SuggestInput,
   type AuditSummary,
   type Card,
   type CvCreated,
@@ -21,6 +27,7 @@ import {
   type RequirementInput,
 } from '../api/client'
 import { I18nProvider } from '../i18n/I18nProvider'
+import { offsetText } from '../lib/week'
 import type { Lang } from '../i18n/lang'
 import { ApiContext } from '../api/context'
 import { AuthProvider } from '../auth/AuthProvider'
@@ -254,12 +261,151 @@ export class FakeApi implements Api {
       location: input.location,
       language: input.language,
       sent: false,
+      parent_id: null,
       requested_at: new Date(2026, 10, 12, 14, 2).toISOString(),
       decided_at: null,
       completed_at: null,
     }
     this.approvals.push(made)
     return made
+  }
+
+  // The working day the fake server has (a test can replace it).
+  schedule: Schedule = {
+    work_start: '09:00',
+    work_end: '18:00',
+    lunch_start: '12:00',
+    lunch_end: '13:00',
+    timezone: '',
+    work_days: [1, 2, 3, 4, 5],
+    special_days: [],
+    offset: offsetText(-new Date().getTimezoneOffset()),
+    offset_minutes: -new Date().getTimezoneOffset(),
+  }
+
+  // What the fake server suggests when asked (a test can replace it).
+  suggestion: string | null = null
+  suggests: SuggestInput[] = []
+
+  async suggestSlot(input: SuggestInput): Promise<{ starts_at: string | null }> {
+    this.guard()
+    this.suggests.push(input)
+    return { starts_at: this.suggestion }
+  }
+
+  async readSchedule(): Promise<Schedule> {
+    return this.schedule
+  }
+
+  async saveSchedule(input: ScheduleInput): Promise<Schedule> {
+    this.guard()
+    if (input.work_days.length === 0) throw new ApiError(422, 'at least one working day is needed')
+    if (input.work_end <= input.work_start) throw new ApiError(422, 'the working day must end after it starts')
+    if (input.timezone && !input.timezone.includes('/') && input.timezone !== 'UTC')
+      throw new ApiError(422, 'the time zone is not known')
+    this.schedule = { ...this.schedule, ...input }
+    return this.schedule
+  }
+
+  async putSpecialDay(input: SpecialDay): Promise<Schedule> {
+    this.guard()
+    if (input.kind === 'short' && !input.ends_at) throw new ApiError(422, 'a short day needs an end time')
+    if (this.schedule.special_days.some((d) => d.day === input.day && d.official))
+      throw new ApiError(422, 'an official holiday cannot be changed')
+    const rest = this.schedule.special_days.filter((d) => d.day !== input.day)
+    this.schedule = { ...this.schedule, special_days: [...rest, { ...input, official: false }].sort((a, b) => (a.day < b.day ? -1 : 1)) }
+    return this.schedule
+  }
+
+  async deleteSpecialDay(day: string): Promise<Schedule> {
+    this.guard()
+    const found = this.schedule.special_days.find((d) => d.day === day)
+    if (!found) throw new ApiError(404, 'no special day on this date')
+    if (found.official) throw new ApiError(422, 'an official holiday cannot be changed')
+    this.schedule = { ...this.schedule, special_days: this.schedule.special_days.filter((d) => d.day !== day) }
+    return this.schedule
+  }
+
+  // A sent invitation as the API shows it: moved by its carried-out
+  // reschedules, closed by a carried-out cancel, with a change that waits.
+  async listInterviews(): Promise<Interview[]> {
+    this.guard()
+    const found = this.approvals
+      .filter((a) => a.action === 'invitation' && a.sent)
+      .map((first) => {
+        let current = first
+        let state: Interview['state'] = 'scheduled'
+        let changes = 0
+        let open: Approval | null = null
+        for (const each of this.approvals.filter((a) => a.parent_id === first.id)) {
+          if (each.status === 'rejected') continue
+          if (!each.sent) {
+            open = each
+            continue
+          }
+          changes += 1
+          if (each.action === 'cancel') state = 'cancelled'
+          else current = each
+        }
+        return {
+          id: first.id,
+          pseudonym: first.pseudonym,
+          reason: first.reason,
+          language: first.language,
+          starts_at: current.starts_at,
+          minutes: current.minutes,
+          location: current.location,
+          state,
+          changes,
+          sent_at: first.completed_at ?? '',
+          open_change: open,
+        }
+      })
+    return found.sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))
+  }
+
+  private async change(id: number, action: 'reschedule' | 'cancel', input?: RescheduleInput) {
+    this.guard()
+    const interview = (await this.listInterviews()).find((i) => i.id === id)
+    if (interview === undefined) throw new ApiError(404, `no interview ${id}`)
+    if (interview.state === 'cancelled') throw new ApiError(409, `interview ${id} is cancelled`)
+    if (interview.open_change !== null) {
+      throw new ApiError(409, `interview ${id} already has a change waiting`)
+    }
+    const made: Approval = {
+      id: this.approvals.length + 1,
+      pseudonym: interview.pseudonym,
+      action,
+      requested_by: 'interface',
+      reason: interview.reason,
+      status: 'pending',
+      decided_by: null,
+      note: null,
+      starts_at: input?.starts_at ?? interview.starts_at,
+      minutes: input?.minutes ?? interview.minutes,
+      location: input?.location ?? interview.location,
+      language: interview.language,
+      sent: false,
+      parent_id: id,
+      requested_at: new Date(2026, 10, 12, 14, 3).toISOString(),
+      decided_at: null,
+      completed_at: null,
+    }
+    this.approvals.push(made)
+    return made
+  }
+
+  // When set, the next change is refused with this sentence (422), as the
+  // server does for a time outside the hours.
+  refuse: string | null = null
+
+  async requestReschedule(id: number, input: RescheduleInput): Promise<Approval> {
+    if (this.refuse) throw new ApiError(422, this.refuse)
+    return this.change(id, 'reschedule', input)
+  }
+
+  async requestCancel(id: number): Promise<Approval> {
+    return this.change(id, 'cancel')
   }
 
   private find(id: number): Approval {

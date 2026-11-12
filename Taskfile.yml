@@ -85,14 +85,17 @@ tasks:
       - uv run python -m eval.follow {{.CLI_ARGS}}
 
   web:
-    desc: Run the React dev server (Vite) in Docker on 127.0.0.1:5173; installs the packages first when they are missing; open http://127.0.0.1:5173 in the browser
+    desc: Run the React dev server (Vite) in Docker on 127.0.0.1:5173; installs the packages first when they are missing; gives the page the API key from .env (development only, the key is not typed in; web/dev-key.ts); open http://127.0.0.1:5173 in the browser
     env:
       WEB_UID:
         sh: id -u
       WEB_GID:
         sh: id -g
     cmds:
-      - docker compose --profile web run --rm --no-deps web sh -c "[ -d node_modules ] || npm install; npm run dev"
+      - |
+        set -a; [ -f ./.env ] && . ./.env; set +a
+        DEV_API_TOKEN="$API_TOKEN" docker compose --profile web run --rm --no-deps -e DEV_API_TOKEN web \
+          sh -c "[ -d node_modules ] || env -u DEV_API_TOKEN npm install; npm run dev"
 
   web:tour:
     desc: Walk through the six screens in a real browser (Playwright in Docker) and record a video to data/tour/; needs `task api` and `task web` running, the model up and API_TOKEN in .env; takes a few minutes

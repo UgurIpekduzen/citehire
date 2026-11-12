@@ -14,6 +14,18 @@ const EXACT: Record<string, TextKey> = {
   'a requirement needs a name': 'common.detail.needsName',
   'starts_at needs a timezone': 'common.detail.noStart',
   'starts_at is in the past': 'common.detail.startPast',
+  'nothing would change': 'common.detail.nothingChanges',
+  'the working day must end after it starts': 'common.detail.dayOrder',
+  'the lunch break must be inside the working day': 'common.detail.lunchInside',
+  'the time zone is not known': 'common.detail.badZone',
+  'an official holiday cannot be changed': 'common.detail.officialLocked',
+  'the meeting falls on a day off': 'common.detail.dayOff',
+  'no special day on this date': 'common.detail.noSpecialDay',
+  'a special day needs a name': 'common.detail.dayNeedsName',
+  'a short day needs an end time': 'common.detail.shortNeedsEnd',
+  'a holiday has no end time': 'common.detail.holidayNoEnd',
+  'a special day is a holiday or a short day': 'common.detail.dayKind',
+  'at least one working day is needed': 'common.detail.noWorkDay',
 }
 
 type Pattern = [RegExp, TextKey, string[]]
@@ -30,9 +42,18 @@ const PATTERNS: Pattern[] = [
   [/^\w+ is longer than (\d+)(?: characters)?$/, 'common.detail.tooLong', ['max']],
   [/^\w+ looks like it holds identity \((.*)\)$/, 'common.detail.holdsIdentity', ['kinds']],
   [/^no request (\d+)$/, 'common.detail.noProposal', ['id']],
+  [/^no interview (\d+)$/, 'common.detail.noInterview', ['id']],
+  [/^interview (\d+) is cancelled$/, 'common.detail.interviewCancelled', ['id']],
+  [/^interview (\d+) already has a change waiting$/, 'common.detail.changeWaiting', ['id']],
+  [/^interview (\d+) has already started$/, 'common.detail.interviewStarted', ['id']],
   [/^request (\d+) was already decided$/, 'common.detail.decided', ['id']],
   [/^request (\d+) was already used$/, 'common.detail.used', ['id']],
   [/^request (\d+) is (\w+)$/, 'common.detail.notReady', ['id', 'state']],
+  [/^the meeting must be within working hours \((.+)\)$/, 'common.detail.outsideHours', ['hours']],
+  [/^the meeting falls on a holiday \((.+)\)$/, 'common.detail.onHoliday', ['name']],
+  [/^the meeting must end by (\d\d:\d\d) on a short day \((.+)\)$/, 'common.detail.shortDayEnd', ['time', 'name']],
+  [/^the meeting overlaps another interview \((.+)\)$/, 'common.detail.overlaps', ['who']],
+  [/^the meeting overlaps the lunch break \((.+)\)$/, 'common.detail.lunchBreak', ['hours']],
   [/^the e-mail could not be sent: (.*)$/, 'common.detail.notSent', ['cause']],
 ]
 

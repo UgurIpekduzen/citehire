@@ -4,13 +4,13 @@ export const approvals = {
     'Agent görüşme önerir; davet yalnızca siz onayladığınızda gönderilir. Adayın kimlik bilgileri de yalnızca bu adımda açılır.',
   'approvals.token.title': 'Onay işlemleri için API anahtarı gerekli',
   'approvals.token.text':
-    'Davet göndermek geri alınamaz bir işlem olduğu için onay uçları bir anahtarla korunur. Anahtar, `.env` dosyanızdaki API_TOKEN değeridir (yoksa `task api-token` ile üretin). Yalnızca bu sekmede tutulur (sayfayı yenileseniz de kalır); sekmeyi kapatınca silinir.',
+    'Davet göndermek geri alınamaz bir işlem olduğu için onay uçları bir anahtarla korunur. Anahtar, `.env` dosyanızdaki API_TOKEN değeridir (yoksa `task api-token` ile üretin). Bu tarayıcıda tutulur (sayfayı yenileseniz ya da sekmeyi kapatsanız da kalır); siz silene kadar durur.',
   'approvals.token.label': 'API anahtarı',
   'approvals.token.save': 'Kaydedin',
   'approvals.token.rejected': 'API anahtarı kabul edilmedi. Doğru değeri girin.',
   'approvals.token.off':
     'Onay uçları kapalı: API’de bir anahtar tanımlı değil. `task api-token` ile üretip API’yi yeniden başlatın.',
-  'approvals.token.forget': 'Anahtarı bu sekmeden silin',
+  'approvals.token.forget': 'Anahtarı bu tarayıcıdan silin',
   'approvals.who.label': 'Onaylayan',
   'approvals.who.hint': 'Kararlar bu adla kayda geçer.',
   'approvals.who.placeholder': 'Adınız',
@@ -74,4 +74,13 @@ export const approvals = {
     'Kayıt denetimi {violations} ihlal buldu ({unapproved} onaysız işlem). `task approvals-audit` ile ayrıntıya bakın.',
   'approvals.audit.note':
     'Agent e-posta gönderemez ve takvime yazamaz. Bu işlemleri yalnızca sizin onayınız başlatır.',
+  'approvals.kind.reschedule': 'Yeniden planlama',
+  'approvals.kind.cancel': 'İptal',
+  'approvals.time.titleChange': 'Yeni zaman',
+  'approvals.time.titleCancel': 'İptal edilecek görüşme',
+  'approvals.preview.titleChange': 'E-posta önizlemesi',
+  'approvals.audit.requestedChange': '{pseudonym} için {kind} önerildi',
+  'approvals.audit.sentChange': '{pseudonym} için {kind} gönderildi · kimlik açıldı',
+  'approvals.audit.kind.reschedule': 'yeniden planlama',
+  'approvals.audit.kind.cancel': 'iptal',
 } as const

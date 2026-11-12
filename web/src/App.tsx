@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
 import { Approvals } from './pages/Approvals'
+import { Interviews } from './pages/Interviews'
 import { Candidate } from './pages/Candidate'
 import { Job } from './pages/Job'
 import { Pool } from './pages/Pool'
@@ -16,6 +17,7 @@ export default function App() {
         <Route path="shortlist" element={<Shortlist />} />
         <Route path="candidate/:pseudonym" element={<Candidate />} />
         <Route path="approvals" element={<Approvals />} />
+        <Route path="interviews" element={<Interviews />} />
         <Route path="status" element={<Status />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

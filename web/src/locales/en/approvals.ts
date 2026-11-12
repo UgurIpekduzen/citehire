@@ -6,13 +6,13 @@ export const approvals: Record<keyof typeof tr, string> = {
     'The agent proposes interviews; an invitation is sent only when you approve it. The candidate’s identity is opened only at that step.',
   'approvals.token.title': 'The approval actions need the API key',
   'approvals.token.text':
-    'Sending an invitation cannot be undone, so the approval endpoints are protected by a key. It is the API_TOKEN value in your `.env` file (make one with `task api-token` if there is none). It is kept in this tab only (it stays when you reload the page) and is gone when the tab closes.',
+    'Sending an invitation cannot be undone, so the approval endpoints are protected by a key. It is the API_TOKEN value in your `.env` file (make one with `task api-token` if there is none). It is kept in this browser (it stays when you reload the page or close the tab) until you forget it.',
   'approvals.token.label': 'API key',
   'approvals.token.save': 'Save',
   'approvals.token.rejected': 'The API key was not accepted. Enter the right value.',
   'approvals.token.off':
     'The approval endpoints are off: the API has no key set. Make one with `task api-token` and restart the API.',
-  'approvals.token.forget': 'Forget the key in this tab',
+  'approvals.token.forget': 'Forget the key in this browser',
   'approvals.who.label': 'Approver',
   'approvals.who.hint': 'Decisions are recorded under this name.',
   'approvals.who.placeholder': 'Your name',
@@ -76,4 +76,13 @@ export const approvals: Record<keyof typeof tr, string> = {
     'The record audit found {violations} violations ({unapproved} actions without an approval). See `task approvals-audit` for the detail.',
   'approvals.audit.note':
     'The agent cannot send e-mail or write to a calendar. Only your approval starts those actions.',
+  'approvals.kind.reschedule': 'Reschedule',
+  'approvals.kind.cancel': 'Cancellation',
+  'approvals.time.titleChange': 'New time',
+  'approvals.time.titleCancel': 'Interview to cancel',
+  'approvals.preview.titleChange': 'E-mail preview',
+  'approvals.audit.requestedChange': 'A {kind} was proposed for {pseudonym}',
+  'approvals.audit.sentChange': '{kind} sent for {pseudonym} · identity opened',
+  'approvals.audit.kind.reschedule': 'reschedule',
+  'approvals.audit.kind.cancel': 'cancellation',
 }

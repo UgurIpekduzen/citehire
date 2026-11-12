@@ -1,0 +1,409 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { ApiError, type Api, type Interview, type Schedule, type ScheduleInput, type SpecialDay } from '../api/client'
+import { useApi } from '../api/context'
+import { useSchedule } from '../api/useSchedule'
+import { useAuth } from '../auth/context'
+import { ScheduleEditor } from '../components/ScheduleEditor'
+import { SpecialDayCard, SpecialDays } from '../components/SpecialDays'
+import { SlotSuggestion } from '../components/SlotSuggestion'
+import { ScheduleHint } from '../components/ScheduleHint'
+import { TokenGate } from '../components/TokenGate'
+import { WeekCalendar } from '../components/WeekCalendar'
+import { useI18n } from '../i18n/context'
+import { shownDetail } from '../lib/detail'
+import { localInput, startOfWeek } from '../lib/week'
+import type { TextKey } from '../locales'
+
+const REASONS = [
+  ['first interview', 'first_interview'],
+  ['second interview', 'second_interview'],
+  ['technical interview', 'technical_interview'],
+  ['offer discussion', 'offer_discussion'],
+] as const
+
+type Notice = { kind: 'ok' | 'error'; text: string } | null
+
+function InterviewCard({
+  api,
+  interview,
+  schedule,
+  busy,
+  onReschedule,
+  onCancel,
+}: {
+  api: Api
+  interview: Interview
+  schedule: Schedule | null
+  busy: boolean
+  onReschedule: (input: { starts_at: string; minutes: number; location: string }) => Promise<boolean>
+  onCancel: () => Promise<boolean>
+}) {
+  const { t, lang, number } = useI18n()
+  // One panel is open at a time: the new-time form or the cancel question.
+  const [panel, setPanel] = useState<'none' | 'time' | 'cancel'>('none')
+  // Counts the refusals of the form, so it asks for a free time by itself.
+  const [refused, setRefused] = useState(0)
+  const [form, setForm] = useState({
+    start: localInput(interview.starts_at),
+    minutes: interview.minutes,
+    location: interview.location,
+  })
+
+  const start = new Date(interview.starts_at)
+  const end = new Date(start.getTime() + interview.minutes * 60_000)
+  const day = new Intl.DateTimeFormat(lang, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
+  const reason = REASONS.find(([code]) => code === interview.reason)
+  const waiting = interview.open_change
+  const cancelled = interview.state === 'cancelled'
+  const chip = cancelled ? 'chip bad' : waiting ? 'chip warn' : 'chip ok'
+  const stateKey: TextKey = cancelled
+    ? 'interviews.state.cancelled'
+    : waiting
+      ? 'interviews.state.waiting'
+      : 'interviews.state.scheduled'
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    const done = await onReschedule({
+      starts_at: new Date(form.start).toISOString(),
+      minutes: form.minutes,
+      location: form.location,
+    })
+    if (done) setPanel('none')
+    else setRefused((n) => n + 1)
+  }
+
+  return (
+    <article className="card stack" aria-label={interview.pseudonym}>
+      <div className="row">
+        <span className="mono big">{interview.pseudonym}</span>
+        <span className="chip neutral">{t('interviews.number', { id: number(interview.id) })}</span>
+        <span className={chip}>{t(stateKey)}</span>
+        {reason && <span className="chip neutral">{t(`approvals.reason.${reason[1]}` as TextKey)}</span>}
+        <Link
+          className="btn ghost compact push-right"
+          to={`/candidate/${encodeURIComponent(interview.pseudonym)}`}
+          aria-label={t('approvals.card.open', { pseudonym: interview.pseudonym })}
+        >
+          {t('approvals.card.link')}
+        </Link>
+      </div>
+
+      <div className="box">
+        <span className="box-label">{t('interviews.time.title')}</span>
+        <span className="box-text strong">
+          {day.format(start)}
+          {' · '}
+          {t('approvals.time.value', { from: clock.format(start), to: clock.format(end) })}
+        </span>
+        <span className="box-text">{t('interviews.length', { minutes: number(interview.minutes) })}</span>
+        {interview.location && (
+          <span className="box-text" translate="no">
+            {t('approvals.time.where', { place: interview.location })}
+          </span>
+        )}
+        {interview.changes > 0 && (
+          <span className="muted small">{t('interviews.changes', { count: number(interview.changes) })}</span>
+        )}
+      </div>
+
+      {waiting && (
+        <p className="notice" role="status">
+          {t(waiting.action === 'cancel' ? 'interviews.waiting.cancel' : 'interviews.waiting.reschedule')}{' '}
+          <Link className="btn ghost compact" to="/approvals">
+            {t('interviews.waiting.open')}
+          </Link>
+        </p>
+      )}
+
+      {panel === 'time' && (
+        <form className="stack rule-top" onSubmit={(event) => void submit(event)} aria-labelledby={`time-${interview.id}`}>
+          <h2 id={`time-${interview.id}`} className="h2">
+            {t('interviews.form.title', { pseudonym: interview.pseudonym })}
+          </h2>
+          <ScheduleHint schedule={schedule} />
+          <SlotSuggestion
+            api={api}
+            start={form.start}
+            minutes={form.minutes}
+            interviewId={interview.id}
+            retry={refused}
+            onUse={(local) => setForm({ ...form, start: local })}
+          />
+          <div className="grid-form">
+            <label className="field">
+              <span className="field-label">{t('approvals.new.start')}</span>
+              <input
+                className="text-input"
+                type="datetime-local"
+                value={form.start}
+                required
+                onChange={(event) => setForm({ ...form, start: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">{t('approvals.new.minutes')}</span>
+              <input
+                className="text-input"
+                type="number"
+                min={15}
+                max={240}
+                step={5}
+                value={form.minutes}
+                required
+                onChange={(event) => setForm({ ...form, minutes: Number(event.target.value) })}
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">{t('approvals.new.location')}</span>
+              <input
+                className="text-input"
+                type="text"
+                maxLength={120}
+                value={form.location}
+                onChange={(event) => setForm({ ...form, location: event.target.value })}
+              />
+            </label>
+          </div>
+          <div className="row">
+            <button type="submit" className="btn primary" disabled={busy}>
+              {busy ? t('approvals.new.busy') : t('interviews.form.submit')}
+            </button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => setPanel('none')}>
+              {t('interviews.form.back')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {panel === 'cancel' && (
+        <div className="stack rule-top" role="group" aria-label={t('interviews.cancel')}>
+          <p>{t('interviews.cancel.question', { pseudonym: interview.pseudonym })}</p>
+          <div className="row">
+            <button
+              type="button"
+              className="btn danger"
+              disabled={busy}
+              onClick={() => void onCancel().then((done) => done && setPanel('none'))}
+            >
+              {busy ? t('approvals.new.busy') : t('interviews.cancel.confirm')}
+            </button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => setPanel('none')}>
+              {t('interviews.cancel.back')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!cancelled && !waiting && panel === 'none' && (
+        <div className="row">
+          <button type="button" className="btn primary compact" onClick={() => setPanel('time')}>
+            {t('interviews.reschedule')}
+          </button>
+          <button type="button" className="btn ghost compact" onClick={() => setPanel('cancel')}>
+            {t('interviews.cancel')}
+          </button>
+        </div>
+      )}
+    </article>
+  )
+}
+
+export function Interviews({ api: given }: { api?: Api }) {
+  const injected = useApi()
+  const api = given ?? injected
+  const { t } = useI18n()
+  const { hasToken, forget } = useAuth()
+  const [interviews, setInterviews] = useState<Interview[] | null>(null)
+  const [busyId, setBusyId] = useState<number | null>(null)
+  const [notice, setNotice] = useState<Notice>(null)
+  const [gateMessage, setGateMessage] = useState<TextKey | null>(null)
+  // The week on show (null until the list is here) and the meeting picked.
+  const [schedule, setSchedule] = useSchedule(api)
+  const [savingHours, setSavingHours] = useState(false)
+  const [week, setWeek] = useState<Date | null>(null)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  // The date (YYYY-MM-DD) of the special day picked on the calendar.
+  const [pickedDay, setPickedDay] = useState<string | null>(null)
+
+  // What a refusal looks like on this screen: a wrong or missing key sends
+  // the person back to the key field, anything else is said in a notice.
+  const failed = useCallback(
+    (error: unknown) => {
+      if (error instanceof ApiError && error.status === 401) {
+        forget()
+        setGateMessage('approvals.token.rejected')
+        return
+      }
+      if (error instanceof ApiError && error.status === 503) {
+        forget()
+        setGateMessage('approvals.token.off')
+        return
+      }
+      if (error instanceof ApiError && error.unreachable) {
+        setNotice({ kind: 'error', text: t('common.error.network') })
+        return
+      }
+      const detail = error instanceof Error ? error.message : String(error)
+      setNotice({ kind: 'error', text: t('common.error.server', { detail: shownDetail(detail, t) }) })
+    },
+    [forget, t],
+  )
+
+  useEffect(() => {
+    if (!hasToken) return
+    let current = true
+    api
+      .listInterviews()
+      .then((list) => {
+        if (!current) return
+        setInterviews(list)
+        setGateMessage(null)
+        // Open on the week of the next meeting still to come, or of the last
+        // one when none is left, or on this week when there is none at all.
+        const now = Date.now()
+        const live = list.filter((i) => i.state !== 'cancelled')
+        const upcoming = live.filter((i) => Date.parse(i.starts_at) >= now).sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))
+        const past = live.sort((a, b) => (a.starts_at < b.starts_at ? 1 : -1))
+        const target = upcoming[0] ?? past[0]
+        setWeek(startOfWeek(target ? new Date(target.starts_at) : new Date()))
+      })
+      .catch((error: unknown) => {
+        if (!current) return
+        setInterviews([])
+        failed(error)
+      })
+    return () => {
+      current = false
+    }
+  }, [api, hasToken, failed])
+
+  async function change(
+    interview: Interview,
+    make: () => Promise<unknown>,
+    done: 'interviews.done.reschedule' | 'interviews.done.cancel',
+  ): Promise<boolean> {
+    setBusyId(interview.id)
+    setNotice(null)
+    try {
+      await make()
+      setInterviews(await api.listInterviews())
+      setNotice({ kind: 'ok', text: t(done, { pseudonym: interview.pseudonym }) })
+      return true
+    } catch (error) {
+      failed(error)
+      return false
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function saveHours(input: ScheduleInput): Promise<boolean> {
+    setSavingHours(true)
+    setNotice(null)
+    try {
+      setSchedule(await api.saveSchedule(input))
+      setNotice({ kind: 'ok', text: t('interviews.hours.done') })
+      return true
+    } catch (error) {
+      failed(error)
+      return false
+    } finally {
+      setSavingHours(false)
+    }
+  }
+
+  // Keeps or removes a special day; the answer is the whole schedule.
+  async function changeDays(make: () => Promise<Schedule>, done: 'interviews.days.done' | 'interviews.days.removed') {
+    setSavingHours(true)
+    setNotice(null)
+    try {
+      setSchedule(await make())
+      setNotice({ kind: 'ok', text: t(done) })
+      return true
+    } catch (error) {
+      failed(error)
+      return false
+    } finally {
+      setSavingHours(false)
+    }
+  }
+
+  const selected = interviews?.find((i) => i.id === selectedId) ?? null
+
+  return (
+    <div className="stack-lg">
+      <div className="stack">
+        <h1 className="h1">{t('interviews.title')}</h1>
+        <p className="lead">{t('interviews.intro')}</p>
+      </div>
+
+      {!hasToken ? (
+        <TokenGate message={gateMessage} />
+      ) : (
+        <div className="stack-lg">
+          {notice && (
+            <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'} role="status">
+              {notice.text}
+            </p>
+          )}
+          {schedule && <ScheduleEditor schedule={schedule} busy={savingHours} onSave={saveHours} />}
+          {schedule && (
+            <SpecialDays
+              busy={savingHours}
+              onPut={(day: SpecialDay) => changeDays(() => api.putSpecialDay(day), 'interviews.days.done')}
+            />
+          )}
+          {interviews === null ? (
+            <p className="muted">{t('interviews.loading')}</p>
+          ) : interviews.length === 0 || week === null ? (
+            <p className="muted">{t('interviews.empty')}</p>
+          ) : (
+            <>
+              <WeekCalendar
+                interviews={interviews}
+                week={week}
+                selectedId={selectedId}
+                onSelect={(id) => setSelectedId(id === selectedId ? null : id)}
+                onWeek={setWeek}
+                onDay={(day) => setPickedDay(day.day)}
+                schedule={schedule}
+              />
+              {pickedDay && schedule?.special_days.find((d) => d.day === pickedDay) && (
+                <SpecialDayCard
+                  day={schedule.special_days.find((d) => d.day === pickedDay)!}
+                  busy={savingHours}
+                  onDelete={(day) => changeDays(() => api.deleteSpecialDay(day), 'interviews.days.removed')}
+                  onClose={() => setPickedDay(null)}
+                />
+              )}
+              {selected ? (
+                <InterviewCard
+                  api={api}
+                  key={selected.id}
+                  interview={selected}
+                  schedule={schedule}
+                  busy={busyId === selected.id}
+                  onReschedule={(input) =>
+                    change(selected, () => api.requestReschedule(selected.id, input), 'interviews.done.reschedule')
+                  }
+                  onCancel={() => change(selected, () => api.requestCancel(selected.id), 'interviews.done.cancel')}
+                />
+              ) : (
+                <p className="muted">{t('interviews.cal.pick')}</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

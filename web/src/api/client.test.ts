@@ -79,6 +79,35 @@ describe('the API key of the approval endpoints', () => {
     expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('the-key')
   })
 
+  it('goes with the calls of the schedule that change it or ask for a free time, not with reading it', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply({}))
+    vi.stubGlobal('fetch', fetchMock)
+    setAuthToken('the-key')
+    const hours = {
+      work_start: '09:00',
+      work_end: '18:00',
+      lunch_start: '12:00',
+      lunch_end: '13:00',
+      timezone: '',
+      work_days: [1, 2, 3, 4, 5],
+    }
+    const day = { day: '2026-12-24', name: 'A', kind: 'holiday' as const, ends_at: null, official: false }
+    const calls = [
+      () => api.suggestSlot({ starts_at: '2026-12-01T10:00:00Z', minutes: 45 }),
+      () => api.saveSchedule(hours),
+      () => api.putSpecialDay(day),
+      () => api.deleteSpecialDay('2026-12-24'),
+    ]
+    for (const call of calls) {
+      fetchMock.mockClear()
+      await call()
+      expect(headersOf(fetchMock)?.Authorization).toBe('Bearer the-key')
+    }
+    fetchMock.mockClear()
+    await api.readSchedule()
+    expect(JSON.stringify(fetchMock.mock.calls)).not.toContain('the-key')
+  })
+
   it('keeps the other headers of a call and never puts the key in the address', async () => {
     const fetchMock = vi.fn().mockResolvedValue(reply({ id: 1 }))
     vi.stubGlobal('fetch', fetchMock)

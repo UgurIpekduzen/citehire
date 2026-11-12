@@ -1,25 +1,32 @@
-"""Walk through the six screens of the interface and record a video.
+"""Walk through the seven screens of the interface and record a video.
 
 The bot drives a real browser like a person would: it loads the sample
 pool, extracts and approves the requirements of a synthetic posting, opens
 a candidate card and asks a question, proposes and approves one invitation
-(it goes to MailDev only) and looks at the system screen. It pauses
+(it goes to MailDev only), moves that interview and cancels it, each change
+approved as well, and looks at the system screen. It pauses
 PAUSE_SECONDS on every screen so the video can be followed.
 
 What it does not do: judge whether a screen looks right. It reports only
 steps that failed to run; a person watches the video for the rest.
 """
 
+import json
 import os
+import random
+import re
 import sys
 import time
-from datetime import datetime, timedelta
+import urllib.request
+from datetime import date, datetime, timedelta
+from datetime import time as clock
 from pathlib import Path
 
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Locator, Page, sync_playwright
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 BASE_URL = os.environ.get("TOUR_URL", "http://127.0.0.1:5173")
+API_URL = os.environ.get("TOUR_API", "http://127.0.0.1:8000")
 OUT_DIR = Path(os.environ.get("TOUR_OUT", "/out"))
 # The pause the owner asked for between two screens.
 PAUSE_SECONDS = 5
@@ -35,10 +42,68 @@ POSTING = (
 )
 
 FAILED: list[str] = []
+# The candidate the tour invited, so the interviews step moves that one.
+INVITED: list[str] = []
+# The start of that invitation, to find its block in the calendar.
+SLOT: list[datetime] = []
+
+
+# The page is taller than the 720 pixel window, so a still picture hides its
+# lower part. The pause scrolls down, holds the bottom, and scrolls back up.
+# A short page takes two seconds each way and one second of rest, which add
+# up to the five seconds; a long page (the approval list grows with every
+# tour) is scrolled at a speed the eye can follow, up to eight seconds each
+# way, so it takes longer than the five.
+MIN_SCROLL_SECONDS = 2
+MAX_SCROLL_SECONDS = 8
+SCROLL_PIXELS_PER_SECOND = 700
+REST_SECONDS = 1
+
+SCROLL_JS = """
+async ([least, most, speed, rest]) => {
+  const root = document.scrollingElement;
+  const far = root.scrollHeight - window.innerHeight;
+  if (far <= 8) return 0;
+  const seconds = Math.min(most, Math.max(least, far / speed));
+  const ease = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+  const move = (from, to) => new Promise(done => {
+    const start = performance.now();
+    const tick = now => {
+      const t = Math.min(1, (now - start) / (seconds * 1000));
+      root.scrollTop = from + (to - from) * ease(t);
+      if (t < 1) requestAnimationFrame(tick); else done();
+    };
+    requestAnimationFrame(tick);
+  });
+  const from = root.scrollTop;
+  await move(from, far);
+  await new Promise(resolve => setTimeout(resolve, rest * 1000));
+  await move(far, 0);
+  return far;
+}
+"""
 
 
 def pause(page: Page) -> None:
-    """Hold the current screen so it can be seen in the video."""
+    """Hold the current screen so it can be seen in the video.
+
+    A page longer than the window is scrolled down and back up during the
+    pause, so the whole screen is shown. A large view that covers the page
+    (the enlarged question panel) is only held.
+    """
+    if page.locator(".backdrop").count() == 0:
+        far = page.evaluate(
+            SCROLL_JS,
+            [
+                MIN_SCROLL_SECONDS,
+                MAX_SCROLL_SECONDS,
+                SCROLL_PIXELS_PER_SECOND,
+                REST_SECONDS,
+            ],
+        )
+        if far:
+            print(f"  scrolled {far} px down and back", flush=True)
+            return
     page.wait_for_timeout(PAUSE_SECONDS * 1000)
 
 
@@ -169,30 +234,125 @@ def candidate(page: Page) -> None:
     page.get_by_role("link", name="Görüşme önerin").click()
 
 
+def next_open_day() -> date:
+    """Return the next day an interview may be planned on.
+
+    The API refuses a day off or a holiday, so the day is read from its
+    schedule: from tomorrow on, a working weekday that is no special day.
+    """
+    with urllib.request.urlopen(f"{API_URL}/schedule", timeout=10) as reply:
+        plan = json.load(reply)
+    skipped = {d["day"] for d in plan["special_days"]}
+    day = date.today() + timedelta(days=1)
+    while (
+        day.isoweekday() not in plan["work_days"] or day.isoformat() in skipped
+    ):
+        day += timedelta(days=1)
+    return day
+
+
 def approvals(page: Page) -> None:
     """Screen 5: key, new proposal, approval and sending."""
     page.wait_for_url("**/approvals?candidate=*")
     pause(page)
+    # The dev server fills the key by itself; the gate shows only when it
+    # does not (a server started another way), so it is filled when it is
+    # there after a moment.
+    page.wait_for_timeout(1500)
     key = page.locator("#token-input")
-    key.fill(os.environ["API_TOKEN"])
-    page.get_by_role("button", name="Kaydedin").click()
+    if key.is_visible():
+        key.fill(os.environ["API_TOKEN"])
+        page.get_by_role("button", name="Kaydedin").click()
     page.get_by_label("Onaylayan", exact=True).fill("Deneme")
-    start = datetime.now() + timedelta(days=2)
+    # A quarter-hour slot of the afternoon, chosen at random: earlier tours
+    # left meetings on the same day and a free slot keeps this one in view.
+    start = datetime.combine(next_open_day(), clock(14, 0)) + timedelta(
+        minutes=15 * random.randrange(9)
+    )
+    SLOT.append(start)
     page.get_by_label("Başlangıç", exact=True).fill(
-        start.strftime("%Y-%m-%dT10:00")
+        start.strftime("%Y-%m-%dT%H:%M")
     )
     page.get_by_role("button", name="Öneriyi kuyruğa ekleyin").click()
     page.get_by_role("button", name="Onaylayın ve gönderin").first.wait_for(
         timeout=60_000
     )
+    INVITED.append(page.locator("article").first.get_attribute("aria-label"))
     pause(page)
     page.get_by_role("button", name="Onaylayın ve gönderin").first.click()
     page.wait_for_timeout(3000)
     pause(page)
 
 
+def approve_first(page: Page) -> None:
+    """Approve and send the newest request of the approval queue."""
+    go_to(page, "Onay")
+    button = page.get_by_role("button", name="Onaylayın ve gönderin").first
+    button.wait_for(timeout=60_000)
+    button.click()
+    page.wait_for_timeout(3000)
+
+
+def open_card(page: Page, invited: str, minutes: int) -> Locator:
+    """Pick the invited candidate's interview in the calendar; give its card.
+
+    The calendar opens on the week of the next interview, which may not be
+    this one: go to today's week and on to the week of the meeting, then
+    click the block with the time of the meeting (the length changes when it
+    is moved, so the end time is given).
+    """
+    go_to(page, "Görüşmeler")
+    start = SLOT[0]
+    monday = lambda d: d.date() - timedelta(days=d.weekday())  # noqa: E731
+    weeks = (monday(start) - monday(datetime.now())).days // 7
+    page.get_by_role("button", name="Bugün").click()
+    for _ in range(weeks):
+        page.get_by_role("button", name="Sonraki hafta").click()
+    end = start + timedelta(minutes=minutes)
+    block = page.get_by_role(
+        "button",
+        name=re.compile(rf"^{invited}, {start:%H:%M}.{end:%H:%M}, "),
+    ).first
+    block.scroll_into_view_if_needed()
+    pause(page)
+    block.click()
+    return page.locator(f'article[aria-label="{invited}"]')
+
+
+def interviews(page: Page) -> None:
+    """Screen 6: move the sent invitation, then cancel it, each approved."""
+    invited = INVITED[0]
+    go_to(page, "Görüşmeler")
+    pause(page)
+
+    card = open_card(page, invited, 45)
+    card.get_by_role("button", name="Yeniden planlayın").click()
+    # The card no longer matches once its form is open (the button is
+    # hidden), so the form is found on the page: only one is ever open.
+    form = page.locator('form[aria-labelledby^="time-"]')
+    form.get_by_label("Süre (dakika)").fill("30")
+    pause(page)
+    form.get_by_role("button", name="Değişikliği kuyruğa ekleyin").click()
+    page.get_by_text("onay kuyruğunda").first.wait_for(timeout=SLOW_MS)
+    pause(page)
+    approve_first(page)
+    # The queue names the change; then the interview shows it was sent.
+    page.get_by_text("Yeniden planlama", exact=True).first.wait_for()
+    pause(page)
+    card = open_card(page, invited, 30)
+    card.get_by_text("Gönderilen değişiklik: 1").wait_for()
+    pause(page)
+    card.get_by_role("button", name="İptal önerin").click()
+    page.get_by_role("button", name="Evet, iptal önerin").click()
+    page.get_by_text("onay kuyruğunda").first.wait_for(timeout=SLOW_MS)
+    approve_first(page)
+    card = open_card(page, invited, 30)
+    card.get_by_text("İptal edildi", exact=True).first.wait_for()
+    pause(page)
+
+
 def status(page: Page) -> None:
-    """Screen 6: the system status."""
+    """Screen 7: the system status."""
     go_to(page, "Sistem")
     pause(page)
 
@@ -227,6 +387,7 @@ def main() -> int:
             ("Kısa liste", shortlist),
             ("Aday kartı", candidate),
             ("Onay", approvals),
+            ("Görüşmeler", interviews),
             ("Sistem", status),
         ):
             step(page, name, action)

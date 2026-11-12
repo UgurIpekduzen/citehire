@@ -314,6 +314,11 @@ body {
   gap: 10px;
   align-items: center;
 }
+/* The last item of a row goes to its far end, and stays there when the
+   row wraps. */
+.row > .push-right {
+  margin-left: auto;
+}
 .h1 {
   margin: 0;
   font-size: 40px;
@@ -1270,3 +1275,46 @@ mark {
     animation: none;
   }
 }
+
+/* The week calendar of the interviews screen: seven day columns and an hour
+   scale, a meeting is a block placed by its time (CITE-216). */
+.cal { display: flex; flex-direction: column; gap: 12px; }
+.cal-bar { align-items: center; }
+.cal-title { margin: 0 8px; text-transform: capitalize; }
+.cal-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.cal-grid { display: grid; grid-template-columns: 4.75rem repeat(7, minmax(7rem, 1fr)); min-width: 53rem; }
+.cal-head { display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); }
+.cal-head.cal-corner { border-left: 0; }
+.cal-daynum { font-size: 1.25rem; line-height: 1.6rem; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; }
+.cal-head.today .cal-daynum { background: var(--accent); color: var(--on-accent); }
+.cal-hours { position: relative; }
+.cal-hour { position: absolute; right: 8px; transform: translateY(-50%); white-space: nowrap; font-size: 0.75rem; line-height: 1; }
+.cal-hours .cal-hour:first-child { transform: none; }
+.cal-day { position: relative; border-left: 1px solid var(--border); }
+.cal-day.today { background: color-mix(in srgb, var(--accent-soft) 35%, transparent); }
+.cal-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); opacity: 0.6; }
+.cal-event { position: absolute; display: flex; flex-direction: column; gap: 0; padding: 2px 6px; overflow: hidden; text-align: left; font: inherit; color: var(--text); background: var(--accent-soft); border: 0; border-left: 4px solid var(--accent); border-radius: 6px; cursor: pointer; box-sizing: border-box; }
+.cal-event:hover { filter: brightness(0.96); }
+.cal-event.waiting { background: var(--warn-bg); border-left-color: var(--warn-text); color: var(--warn-text); }
+.cal-event.cancelled { background: var(--neutral-bg); border-left-color: var(--neutral-text); color: var(--neutral-text); text-decoration: line-through; }
+.cal-event.selected { outline: 2px solid var(--focus); outline-offset: 1px; z-index: 1; }
+.cal-event:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; z-index: 1; }
+.cal-event { line-height: 1.15; font-size: 0.8rem; padding: 1px 6px; }
+.cal-more { position: absolute; padding: 2px 6px; font: inherit; font-size: 0.8rem; text-align: center; color: var(--text); background: var(--neutral-bg); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; box-sizing: border-box; }
+.cal-daylist { flex-wrap: wrap; }
+.btn.selected { outline: 2px solid var(--focus); }
+.cal-dayname { min-height: 1.1rem; max-width: 100%; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--warn-text); }
+/* The closed stretches of a day: before and after it, the lunch break, a
+   day off, a holiday. Drawn under the meetings and never take a click. */
+.cal-off { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--border) 55%, transparent); pointer-events: none; }
+.cal-off.cal-lunch { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--border) 70%, transparent) 0 6px, transparent 6px 12px); }
+.cal-off.holiday { background: var(--bad-bg); }
+.card ul.stack { margin: 0; padding: 0; list-style: none; }
+.cal-dayname { background: none; border: 0; font: inherit; font-size: 0.8rem; cursor: pointer; text-decoration: underline dotted; }
+span.cal-dayname { cursor: default; text-decoration: none; }
+.cal-dayname.holiday { color: var(--bad-text); }
+/* A line of a meeting never wraps: it is cut with an ellipsis, so text does
+   not run into the next block; the whole text is in the title. */
+.cal-event .cal-line1, .cal-event .cal-line2 { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-more { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-dayname { min-width: 0; }

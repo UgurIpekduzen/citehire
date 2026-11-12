@@ -8,8 +8,12 @@ import {
   type CvSummary,
   type Preview,
 } from '../api/client'
+import { SlotSuggestion } from '../components/SlotSuggestion'
+import { ScheduleHint } from '../components/ScheduleHint'
+import { TokenGate } from '../components/TokenGate'
 import { useAuth } from '../auth/context'
 import { useApi } from '../api/context'
+import { useSchedule } from '../api/useSchedule'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { shownDetail } from '../lib/detail'
@@ -30,6 +34,16 @@ function stateOf(approval: Approval): State {
   return approval.status
 }
 
+// The line of the log for an event: a change to a sent invitation (a
+// reschedule or a cancel) names its kind; the decisions read the same.
+function auditKey(action: string, kind: 'requested' | 'approved' | 'rejected' | 'sent'): TextKey {
+  if (action !== 'invitation') {
+    if (kind === 'requested') return 'approvals.audit.requestedChange'
+    if (kind === 'sent') return 'approvals.audit.sentChange'
+  }
+  return `approvals.audit.${kind}` as TextKey
+}
+
 function storedApprover(): string {
   try {
     return window.sessionStorage.getItem(APPROVER_KEY) ?? ''
@@ -46,48 +60,6 @@ function tomorrowAtTen(): string {
   day.setHours(10, 0, 0, 0)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}T${pad(day.getHours())}:${pad(day.getMinutes())}`
-}
-
-function TokenGate({ message }: { message: TextKey | null }) {
-  const { t } = useI18n()
-  const { save } = useAuth()
-  const [value, setValue] = useState('')
-  return (
-    <section className="card stack" aria-labelledby="token-title">
-      <h2 id="token-title" className="h2">
-        {t('approvals.token.title')}
-      </h2>
-      <p className="muted small">{t('approvals.token.text')}</p>
-      {message && (
-        <p className="notice bad" role="alert">
-          {t(message)}
-        </p>
-      )}
-      <form
-        className="add"
-        onSubmit={(event) => {
-          event.preventDefault()
-          save(value)
-          setValue('')
-        }}
-      >
-        <label className="visually-hidden" htmlFor="token-input">
-          {t('approvals.token.label')}
-        </label>
-        <input
-          id="token-input"
-          type="password"
-          autoComplete="off"
-          value={value}
-          placeholder={t('approvals.token.label')}
-          onChange={(event) => setValue(event.target.value)}
-        />
-        <button type="submit" className="btn primary compact">
-          {t('approvals.token.save')}
-        </button>
-      </form>
-    </section>
-  )
 }
 
 function RequestCard({
@@ -146,6 +118,8 @@ function RequestCard({
         <span className="mono big">{approval.pseudonym}</span>
         <span className={chip}>{t(`approvals.state.${state}` as TextKey)}</span>
         {reason && <span className="chip neutral">{t(`approvals.reason.${reason[1]}` as TextKey)}</span>}
+        {approval.action === 'reschedule' && <span className="chip neutral">{t('approvals.kind.reschedule')}</span>}
+        {approval.action === 'cancel' && <span className="chip neutral">{t('approvals.kind.cancel')}</span>}
       </div>
 
       <div className="pair">
@@ -162,7 +136,15 @@ function RequestCard({
           </span>
         </div>
         <div className="box">
-          <span className="box-label">{t('approvals.time.title')}</span>
+          <span className="box-label">
+            {t(
+              approval.action === 'cancel'
+                ? 'approvals.time.titleCancel'
+                : approval.action === 'reschedule'
+                  ? 'approvals.time.titleChange'
+                  : 'approvals.time.title',
+            )}
+          </span>
           <span className="box-text strong">
             {day.format(start)}
             {' · '}
@@ -178,7 +160,9 @@ function RequestCard({
       </div>
 
       <div className="box">
-        <span className="box-label">{t('approvals.preview.title')}</span>
+        <span className="box-label">
+          {t(approval.action === 'invitation' ? 'approvals.preview.title' : 'approvals.preview.titleChange')}
+        </span>
         {preview === null ? (
           <span className="muted small">{t('approvals.preview.loading')}</span>
         ) : preview === 'failed' ? (
@@ -230,6 +214,7 @@ function RequestCard({
 export function Approvals({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
+  const [schedule] = useSchedule(api)
   const { t, lang } = useI18n()
   const { hasToken, forget } = useAuth()
   const [params] = useSearchParams()
@@ -240,6 +225,8 @@ export function Approvals({ api: given }: { api?: Api }) {
   const [busyId, setBusyId] = useState<number | null>(null)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [gateMessage, setGateMessage] = useState<TextKey | null>(null)
+  // Counts the refusals of the form, so it asks for a free time by itself.
+  const [refused, setRefused] = useState(0)
   const [formOpen, setFormOpen] = useState(params.has('candidate'))
   const [form, setForm] = useState({
     pseudonym: params.get('candidate') ?? '',
@@ -381,6 +368,7 @@ export function Approvals({ api: given }: { api?: Api }) {
       setNotice({ kind: 'ok', text: t('approvals.new.done', { pseudonym: form.pseudonym }) })
     } catch (error) {
       failed(error)
+      setRefused((n) => n + 1)
     } finally {
       setAdding(false)
     }
@@ -396,7 +384,7 @@ export function Approvals({ api: given }: { api?: Api }) {
     ])
     .sort((x, y) => (x.at < y.at ? 1 : -1))
     .slice(0, 12)
-  const sentCount = (approvals ?? []).filter((a) => a.sent).length
+  const sentCount = (approvals ?? []).filter((a) => a.sent && a.action === 'invitation').length
   const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
   const queue = [...(approvals ?? [])].sort((a, b) => {
     const rank = { pending: 0, approved: 1, sent: 2, rejected: 3 } as const
@@ -445,6 +433,14 @@ export function Approvals({ api: given }: { api?: Api }) {
                 <h2 id="new-title" className="h2">
                   {t('approvals.new.title')}
                 </h2>
+                <ScheduleHint schedule={schedule} />
+                <SlotSuggestion
+                  api={api}
+                  start={form.start}
+                  minutes={Number(form.minutes)}
+                  retry={refused}
+                  onUse={(local) => setForm({ ...form, start: local })}
+                />
                 {pool.length === 0 ? (
                   <p className="muted small">{t('approvals.new.noPool')}</p>
                 ) : (
@@ -565,9 +561,12 @@ export function Approvals({ api: given }: { api?: Api }) {
                   <li key={`${event.a.id}-${event.kind}`}>
                     <span className="mono muted">{clock.format(new Date(event.at))}</span>
                     {' · '}
-                    {t(`approvals.audit.${event.kind}` as TextKey, {
+                    {t(auditKey(event.a.action, event.kind), {
                       pseudonym: event.a.pseudonym,
                       who: event.a.decided_by ?? '',
+                      kind: t(
+                        event.a.action === 'cancel' ? 'approvals.audit.kind.cancel' : 'approvals.audit.kind.reschedule',
+                      ),
                     })}
                   </li>
                 ))}

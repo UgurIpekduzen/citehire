@@ -10,6 +10,7 @@ const SCREENS: readonly { to: string; label: TextKey }[] = [
   { to: '/job', label: 'common.nav.job' },
   { to: '/shortlist', label: 'common.nav.shortlist' },
   { to: '/approvals', label: 'common.nav.approvals' },
+  { to: '/interviews', label: 'common.nav.interviews' },
   { to: '/status', label: 'common.nav.status' },
 ]
 
