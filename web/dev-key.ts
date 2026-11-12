@@ -1,8 +1,8 @@
 import type { IncomingHttpHeaders } from 'node:http'
 import type { Plugin } from 'vite'
 
-// Hands the API key to the page, in development only (the owner's wish of
-// 2026-11-12: the key is not typed in on this machine). The dev server of
+// Hands the API key to the page, in development only (decided 2026-11-12:
+// the key is not typed in on this machine). The dev server of
 // `task web` is given the key in DEV_API_TOKEN (only that command passes it,
 // see Taskfile.yml) and serves it at /__dev-key to the page of its own
 // origin. It is a plugin of `vite serve`: a build has no such route and the

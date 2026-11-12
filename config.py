@@ -153,9 +153,9 @@ INVITATION_SENDER = "recruiting@citehire.local"
 # --- Interview hours ----------------------------------------------------
 
 # The hours an interview may be planned in, as the clock on the wall shows
-# them where the work is done. The owner asked for office hours with a lunch
-# break left out (2026-11-12); the values are the usual Turkish office day
-# and can be changed per machine in .env. Without CITEHIRE_TIMEZONE the
+# them where the work is done: office hours with a lunch break left out
+# (decided 2026-11-12). The values are the usual Turkish office day and can
+# be changed per machine in .env. Without CITEHIRE_TIMEZONE the
 # clock of the machine the API runs on is used, so the screen, the rule and
 # the e-mails agree on one machine.
 TIMEZONE_VARIABLE = "CITEHIRE_TIMEZONE"

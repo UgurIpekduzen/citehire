@@ -26,9 +26,8 @@ function write(token: string | null): void {
   }
 }
 
-// Kept for the browser (localStorage), at the owner's wish (2026-11-12): the
-// key is typed once and stays until it is forgotten, also when the tab is
-// closed. The cost: anyone who uses this browser profile can read it, and so
+// Kept for the browser (localStorage), as decided on 2026-11-12: the key is
+// typed once and stays until it is forgotten, also when the tab is closed. The cost: anyone who uses this browser profile can read it, and so
 // can any script of the page, which is why the page loads no script from
 // elsewhere and the key is not put in the address or in a message. The
 // "forget" button removes it.

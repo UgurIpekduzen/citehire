@@ -1,9 +1,9 @@
 """The starting list of Turkish public holidays and half days.
 
 Written to the store at every start of the API (`ScheduleStore.sync_official`)
-as official days: nobody changes or removes them in the interface (the
-owner's decision of 2026-11-12), while a person adds days of their own (a
-bridge day, a company holiday) beside them. It holds 2026 and 2027 only: the
+as official days: nobody changes or removes them in the interface (decided
+2026-11-12), while a person adds days of their own (a bridge day, a company
+holiday) beside them. It holds 2026 and 2027 only: the
 dates of the religious holidays change every year and are not computed here,
 so a later year is added to this file.
 
