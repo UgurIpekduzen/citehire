@@ -9,6 +9,7 @@ import {
   type ApprovalInput,
   type AuditSummary,
   type Card,
+  type CvCreated,
   type Health,
   type CvContent,
   type CvSummary,
@@ -186,6 +187,8 @@ export class FakeApi implements Api {
     return { posting_id: id, candidates: this.ranking }
   }
 
+  people = new Map<string, string>()
+
   progress: Omit<Progress, 'posting_id'> = { done: 0, total: 0, best: [] }
 
   async readProgress(id: string): Promise<Progress> {
@@ -328,18 +331,27 @@ export class FakeApi implements Api {
     return { pseudonym, content }
   }
 
-  async uploadCv(text: string): Promise<{ pseudonym: string }> {
+  async uploadCv(text: string): Promise<CvCreated> {
     this.check()
     this.uploads.push(text)
     if (this.failFrom !== null && this.uploads.length >= this.failFrom) {
       throw new ApiError(413, 'the text is too long')
     }
-    const pseudonym = `C-${String(1000 + this.cvs.size)}`
     const content = text
       .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[EMAIL]')
       .replace(/\+\d[\d ]{8,}/g, '[PHONE]')
       .replace(/^[^\n]*\n/, '[NAME]\n')
+    // The same person is the one with the same first line (the name).
+    const person = text.split('\n')[0]
+    const known = this.people.get(person)
+    if (known !== undefined) {
+      const same = this.cvs.get(known) === content
+      this.cvs.set(known, content)
+      return { pseudonym: known, status: same ? 'unchanged' : 'updated' }
+    }
+    const pseudonym = `C-${String(1000 + this.cvs.size)}`
+    this.people.set(person, pseudonym)
     this.cvs.set(pseudonym, content)
-    return { pseudonym }
+    return { pseudonym, status: 'added' }
   }
 }

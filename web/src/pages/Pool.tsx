@@ -78,13 +78,18 @@ export function Pool({ api: given }: { api?: Api }) {
     setBusy(true)
     setNotice(null)
     let done = 0
+    let unchanged = 0
+    let updated = 0
     let failed = 0
     let last: string | null = null
     let firstError: unknown = null
     for (const body of texts) {
       try {
-        last = (await api.uploadCv(body)).pseudonym
-        done += 1
+        const created = await api.uploadCv(body)
+        last = created.pseudonym
+        if (created.status === 'unchanged') unchanged += 1
+        else if (created.status === 'updated') updated += 1
+        else done += 1
       } catch (error) {
         failed += 1
         firstError ??= error
@@ -98,7 +103,15 @@ export function Pool({ api: given }: { api?: Api }) {
     if (last !== null) setSelected(last)
     setBusy(false)
     if (failed === 0) {
-      setNotice({ kind: 'ok', text: t('pool.add.done', { count: done }) })
+      // What went in, what was already there and what was replaced.
+      const parts = [
+        done > 0 || (unchanged === 0 && updated === 0)
+          ? t('pool.add.done', { count: done })
+          : null,
+        updated > 0 ? t('pool.add.updated', { count: updated }) : null,
+        unchanged > 0 ? t('pool.add.known', { count: unchanged }) : null,
+      ].filter((part) => part !== null)
+      setNotice({ kind: 'ok', text: parts.join(' ') })
     } else if (done === 0) {
       setNotice({ kind: 'error', text: describe(firstError) })
     } else {

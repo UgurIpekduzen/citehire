@@ -73,6 +73,37 @@ describe('the CV pool screen', () => {
     expect(screen.getAllByRole('button', { name: /Show candidate C-/ })).toHaveLength(5)
   })
 
+  it('does not add the sample pool twice', async () => {
+    const { user } = setup()
+    const load = screen.getByRole('button', { name: 'Load the sample pool' })
+    await user.click(load)
+    await screen.findByText('5 CVs added.')
+    await user.click(load)
+    expect(
+      await screen.findByText('5 CVs were already in the pool and were not added again.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/CVs added/)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Show candidate C-/ })).toHaveLength(5)
+  })
+
+  it('tells new, updated and known CVs apart in one report', async () => {
+    const { user } = setup()
+    await addCv(user, 'Ada Test\nPython developer.')
+    await screen.findByText('1 CVs added.')
+    const file = (text: string) => new File([text], 'cv.txt', { type: 'text/plain' })
+    await user.upload(screen.getByLabelText('Choose files (.txt)'), [
+      file('Ada Test\nPython and SQL developer.'),
+      file('Ada Test\nPython and SQL developer.'),
+      file('Bo New\nAnalyst.'),
+    ])
+    expect(
+      await screen.findByText(
+        '1 CVs added. 1 CVs updated. 1 CVs were already in the pool and were not added again.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Show candidate C-/ })).toHaveLength(2)
+  })
+
   it('asks for a text before sending anything', async () => {
     const { api, user } = setup()
     await user.click(screen.getByRole('button', { name: 'Add to the pool' }))

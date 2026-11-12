@@ -13,6 +13,8 @@ export const pool = {
   'pool.add.sampleNote': 'Sentetik, uydurma kişilerden oluşan 5 CV.',
   'pool.add.busy': 'Ekleniyor…',
   'pool.add.done': '{count} CV eklendi.',
+  'pool.add.updated': '{count} CV güncellendi.',
+  'pool.add.known': '{count} CV zaten havuzdaydı, yeniden eklenmedi.',
   'pool.add.partial': '{done} CV eklendi, {failed} CV eklenemedi.',
   'pool.add.empty': 'Önce bir CV metni yazın ya da bir dosya seçin.',
   'pool.add.tooLong': 'CV metni en çok {max} karakter olabilir.',

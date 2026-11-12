@@ -15,8 +15,12 @@ export interface CvContent {
   content: string
 }
 
+// "added": a new person; "unchanged": the same person with the same CV was
+// already in the pool; "updated": the same person, the new text replaced the
+// old one.
 export interface CvCreated {
   pseudonym: string
+  status: 'added' | 'unchanged' | 'updated'
 }
 
 export type Importance = 'required' | 'preferred'
