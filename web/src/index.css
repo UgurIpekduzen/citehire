@@ -1163,9 +1163,31 @@ mark {
     transform: scale(0.9) translateY(-8px);
   }
 }
+/* The way back: the same movement in reverse. CLOSE_MS in Candidate.tsx
+   is the length of this animation; "forwards" holds the last frame until
+   the script removes the panel, so it does not flash back. */
+.backdrop.closing {
+  animation: ask-fade-out 200ms ease-in forwards;
+}
+.ask-panel.expanded.closing {
+  animation: ask-close 200ms ease-in forwards;
+}
+@keyframes ask-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes ask-close {
+  to {
+    opacity: 0;
+    transform: scale(0.9) translateY(-8px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .backdrop,
-  .ask-panel.expanded {
+  .backdrop.closing,
+  .ask-panel.expanded,
+  .ask-panel.expanded.closing {
     animation: none;
   }
 }

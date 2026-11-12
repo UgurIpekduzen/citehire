@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   ApiError,
@@ -30,6 +30,11 @@ interface Exchange {
   answer: Answer
 }
 
+// The large question panel keeps its place for this long while it closes;
+// it is the length of the ask-close animation in index.css.
+const CLOSE_MS = 200
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
 const STATUS_CHIP = {
   met: 'chip ok',
   partial: 'chip warn',
@@ -55,18 +60,38 @@ export function Candidate({ api: given }: { api?: Api }) {
   const [error, setError] = useState<{ key: string; text: string } | null>(null)
   const [question, setQuestion] = useState('')
   const [expanded, setExpanded] = useState(false)
+  // The large view stays in the page while its closing animation runs.
+  const [closing, setClosing] = useState(false)
+  const closeTimer = useRef<number | undefined>(undefined)
   const askInput = useRef<HTMLInputElement | null>(null)
+  const open = expanded && !closing
+
+  // Close the large view: with the closing animation, or at once when the
+  // person asked for less motion (or the browser cannot tell: a test).
+  const collapse = useCallback(() => {
+    if (!(typeof window.matchMedia === 'function' && !window.matchMedia(REDUCED_MOTION).matches)) {
+      setExpanded(false)
+      return
+    }
+    setClosing(true)
+    closeTimer.current = window.setTimeout(() => {
+      setExpanded(false)
+      setClosing(false)
+    }, CLOSE_MS)
+  }, [])
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), [])
 
   // Escape closes the large view, as it does for any dialog.
   useEffect(() => {
-    if (!expanded) return
+    if (!open) return
     const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setExpanded(false)
+      if (event.key === 'Escape') collapse()
     }
     window.addEventListener('keydown', close)
     askInput.current?.focus()
     return () => window.removeEventListener('keydown', close)
-  }, [expanded])
+  }, [open, collapse])
   const [asking, setAsking] = useState(false)
   const [asked, setAsked] = useState<{ key: string; list: Exchange[] }>({ key: '', list: [] })
   const [problem, setProblem] = useState<string | null>(null)
@@ -293,9 +318,11 @@ export function Candidate({ api: given }: { api?: Api }) {
         </div>
 
         <div className="side stack-lg">
-          {expanded && <div className="backdrop" onClick={() => setExpanded(false)} />}
+          {expanded && <div className={closing ? 'backdrop closing' : 'backdrop'} onClick={collapse} />}
           <section
-            className={expanded ? 'card stack ask-panel expanded' : 'card stack ask-panel'}
+            className={
+              closing ? 'card stack ask-panel expanded closing' : expanded ? 'card stack ask-panel expanded' : 'card stack ask-panel'
+            }
             aria-labelledby="ask-title"
           >
             <div className="ask-head">
@@ -308,10 +335,10 @@ export function Candidate({ api: given }: { api?: Api }) {
               <button
                 type="button"
                 className="icon-btn small"
-                aria-expanded={expanded}
-                aria-label={expanded ? t('candidate.ask.collapse') : t('candidate.ask.expand')}
-                title={expanded ? t('candidate.ask.collapse') : t('candidate.ask.expand')}
-                onClick={() => setExpanded((open) => !open)}
+                aria-expanded={open}
+                aria-label={open ? t('candidate.ask.collapse') : t('candidate.ask.expand')}
+                title={open ? t('candidate.ask.collapse') : t('candidate.ask.expand')}
+                onClick={() => (open ? collapse() : setExpanded(true))}
               >
                 <svg
                   width="16"
@@ -324,7 +351,7 @@ export function Candidate({ api: given }: { api?: Api }) {
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  {expanded ? (
+                  {open ? (
                     <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
                   ) : (
                     <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />

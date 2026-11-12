@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Judgement, RankedCandidate } from '../api/client'
 import { FakeApi, renderWithProviders } from '../test/render'
 import { shownStatus } from '../lib/status'
@@ -12,6 +12,12 @@ const CV = `[NAME]
 
 Backend developer, 5 years. Python and PostgreSQL.
 Trained ranking models in PyTorch. Built three services with FastAPI.`
+
+// A matchMedia that answers the same for every query; the page listens for
+// changes too, so it needs the listener methods.
+function media(matches: boolean) {
+  return () => ({ matches, addEventListener: () => {}, removeEventListener: () => {} })
+}
 
 function item(
   skill: string,
@@ -192,6 +198,38 @@ describe('the candidate card', () => {
     await user.click(screen.getByRole('button', { name: 'Enlarge' }))
     await user.click(screen.getByRole('button', { name: 'Shrink' }))
     expect(panel).not.toHaveClass('expanded')
+  })
+
+  it('plays the closing animation before it removes the large view', async () => {
+    // jsdom has no matchMedia; a browser that allows motion does.
+    vi.stubGlobal('matchMedia', media(false))
+    try {
+      const { user } = await setup()
+      await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+      const panel = screen.getByRole('region', { name: 'Ask about this candidate' })
+      await user.click(screen.getByRole('button', { name: 'Enlarge' }))
+      await user.click(screen.getByRole('button', { name: 'Shrink' }))
+      expect(panel).toHaveClass('expanded', 'closing')
+      expect(screen.getByRole('button', { name: 'Enlarge' })).toHaveAttribute('aria-expanded', 'false')
+      await waitFor(() => expect(panel).not.toHaveClass('expanded'))
+      expect(panel).not.toHaveClass('closing')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('closes at once when the person asked for less motion', async () => {
+    vi.stubGlobal('matchMedia', media(true))
+    try {
+      const { user } = await setup()
+      await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+      const panel = screen.getByRole('region', { name: 'Ask about this candidate' })
+      await user.click(screen.getByRole('button', { name: 'Enlarge' }))
+      await user.click(screen.getByRole('button', { name: 'Shrink' }))
+      expect(panel).not.toHaveClass('expanded')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('does not answer a question about identity', async () => {

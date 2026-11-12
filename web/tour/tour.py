@@ -17,6 +17,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 BASE_URL = os.environ.get("TOUR_URL", "http://127.0.0.1:5173")
 OUT_DIR = Path(os.environ.get("TOUR_OUT", "/out"))
@@ -69,6 +70,33 @@ def expect_animation(page: Page, selector: str, name: str) -> None:
     )
     if found != name:
         raise AssertionError(f"{selector}: animation {found!r}, not {name!r}")
+
+
+def watch_animations(page: Page) -> None:
+    """Start recording the names of the animations that begin on the page.
+
+    A closing animation ends and its element leaves the page within a
+    fifth of a second, so the computed style cannot be read afterwards;
+    the start event can.
+    """
+    page.evaluate(
+        "window.__started = [];"
+        "document.addEventListener('animationstart',"
+        " event => window.__started.push(event.animationName), true)"
+    )
+
+
+def expect_started(page: Page, name: str) -> None:
+    """Fail the step when the named animation did not begin since the watch."""
+    try:
+        page.wait_for_function(
+            "name => window.__started.includes(name)", arg=name, timeout=2000
+        )
+    except PlaywrightTimeoutError:
+        found = page.evaluate("window.__started")
+        raise AssertionError(
+            f"animation {name!r} did not start: {found}"
+        ) from None
 
 
 def pool(page: Page) -> None:
@@ -128,7 +156,13 @@ def candidate(page: Page) -> None:
     expect_animation(page, ".backdrop", "ask-fade")
     expect_animation(page, ".ask-panel.expanded", "ask-open")
     pause(page)
+    watch_animations(page)
     page.get_by_role("button", name="Küçültün").click()
+    expect_started(page, "ask-close")
+    expect_started(page, "ask-fade-out")
+    page.locator(".ask-panel.expanded").wait_for(
+        state="detached", timeout=2000
+    )
     page.wait_for_timeout(1000)
     # The card's own button opens the proposal form with this candidate
     # chosen, as a person would: the best candidate of the list.
