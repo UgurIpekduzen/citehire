@@ -104,7 +104,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
     return (
       <div className="stack-lg">
         <h1 className="h1">{t('shortlist.title')}</h1>
-        <Waiting message={t('shortlist.loading')} />
+        <Waiting message={t('shortlist.loading')} postingId={postingId} />
       </div>
     )
   }

@@ -198,6 +198,23 @@ export interface Ranking {
   candidates: RankedCandidate[]
 }
 
+// How many CVs of the pool are judged for a posting (the ranking itself is
+// still running when this is read).
+export interface BestSoFar {
+  pseudonym: string
+  score: number
+  met: number
+  total: number
+}
+
+export interface Progress {
+  posting_id: string
+  done: number
+  total: number
+  // Ranked among the CVs judged so far only: provisional.
+  best: BestSoFar[]
+}
+
 // The server did not answer at all (status 0), or answered with an error.
 export class ApiError extends Error {
   readonly status: number
@@ -270,6 +287,8 @@ export const api = {
     ),
   readRanking: (id: string) =>
     request<Ranking>(`/postings/${encodeURIComponent(id)}/ranking`),
+  readProgress: (id: string) =>
+    request<Progress>(`/postings/${encodeURIComponent(id)}/progress`),
   readCard: (id: string, pseudonym: string) =>
     request<Card>(
       `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/card`,

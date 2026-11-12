@@ -15,6 +15,7 @@ import {
   type Posting,
   type PostingSummary,
   type Preview,
+  type Progress,
   type Ranking,
   type RequirementInput,
 } from '../api/client'
@@ -183,6 +184,13 @@ export class FakeApi implements Api {
     this.check()
     await this.readPosting(id)
     return { posting_id: id, candidates: this.ranking }
+  }
+
+  progress: Omit<Progress, 'posting_id'> = { done: 0, total: 0, best: [] }
+
+  async readProgress(id: string): Promise<Progress> {
+    this.check()
+    return { posting_id: id, ...this.progress }
   }
 
   async readCard(id: string, pseudonym: string): Promise<Card> {

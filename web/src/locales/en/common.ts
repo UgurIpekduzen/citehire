@@ -17,5 +17,8 @@ export const common: Record<keyof typeof tr, string> = {
   'common.loading': 'Loading…',
   'common.error.network': 'The API cannot be reached. Is `task api` running?',
   'common.error.server': 'The action failed: {detail}',
-  'common.waiting.elapsed': '{seconds} s',
+  'common.waiting.best.title': 'Best so far',
+  'common.waiting.best.met': '{met}/{total} requirements',
+  'common.waiting.best.note': 'Among the CVs judged so far only; the order can change as more are done.',
+  'common.waiting.progress': '{done}/{total} CVs done',
 }

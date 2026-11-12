@@ -131,7 +131,7 @@ export function Candidate({ api: given }: { api?: Api }) {
     return (
       <div className="stack-lg">
         {back}
-        <Waiting message={t('candidate.loading')} />
+        <Waiting message={t('candidate.loading')} postingId={postingId} />
       </div>
     )
   }

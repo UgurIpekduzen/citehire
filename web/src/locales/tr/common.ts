@@ -16,5 +16,8 @@ export const common = {
   'common.error.network':
     'API’ye ulaşılamadı. `task api` çalışıyor mu?',
   'common.error.server': 'İşlem başarısız oldu: {detail}',
-  'common.waiting.elapsed': '{seconds} sn',
+  'common.waiting.best.title': 'Şimdilik en iyiler',
+  'common.waiting.best.met': '{met}/{total} gereksinim',
+  'common.waiting.best.note': 'Yalnızca şu ana kadar değerlendirilen CV’ler arasında; yeni CV’ler bitince sıra değişebilir.',
+  'common.waiting.progress': '{done}/{total} CV tamamlandı',
 } as const
