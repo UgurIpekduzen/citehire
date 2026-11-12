@@ -45,6 +45,7 @@ from pathlib import Path
 from fastmcp import Client
 
 from eval import golden, metrics, run_eval
+from src import tracing
 from src.agents import answer as answers
 from src.agents import checked, planned, react
 from src.agents.qa import QUESTION_TASK
@@ -545,9 +546,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.split == "heldout" and not args.final:
         print("The held-out side is for the final report: add --final.")
         return 2
+    tracing.enable()
     loaded = golden.load()
     if args.task == "questions":
-        return main_questions(loaded, args)
+        code = main_questions(loaded, args)
+        tracing.flush()
+        return code
     examples = run_eval.ranking_examples(loaded, args.split)
     if args.limit:
         examples = examples[: args.limit]
@@ -555,6 +559,7 @@ def main(argv: list[str] | None = None) -> int:
         run_all(examples, args.repeat, args.max_steps, args.level)
     )
     report(results, args.split, args.repeat, args.level)
+    tracing.flush()
     return 0
 
 

@@ -68,6 +68,25 @@ def legal_profile() -> str:
     return value or DEFAULT_LEGAL_PROFILE
 
 
+# --- Traces ----------------------------------------------------------------
+
+# Traces go to Phoenix only when this is 1: a program that was not asked to
+# trace sends nothing. Off by default so a test or a plain run never needs
+# Phoenix.
+TRACING_VARIABLE = "CITEHIRE_TRACING"
+# Phoenix's OpenTelemetry port (gRPC), published on 127.0.0.1 only by
+# docker-compose.yaml.
+TRACE_ENDPOINT = "127.0.0.1:4317"
+# The Phoenix project the agent's spans are filed under.
+TRACE_PROJECT = "citehire"
+
+
+def tracing_enabled() -> bool:
+    """Tell whether the program was asked to write traces to Phoenix."""
+    value = os.environ.get(TRACING_VARIABLE, "").strip().lower()
+    return value in TRUE_VALUES
+
+
 # --- Health check ----------------------------------------------------------
 
 # The address of Phoenix's own health check (the one docker-compose.yaml

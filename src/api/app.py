@@ -60,6 +60,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse, Response
 
 import config
+from src import tracing
 from src.agents import qa, session
 from src.api import health, schemas
 from src.api.repository import Repository, StoredPosting, hash_of
@@ -726,6 +727,7 @@ def send_approved(
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Close what the app opened when it stops."""
     yield
+    tracing.flush()
     app.state.services.close()
 
 
@@ -821,6 +823,8 @@ def create_default_app() -> FastAPI:
         config.ConfigError: If the identity passphrase is not set or the
             API token is too short.
     """
+    # Only the real app traces; a test app made by create_app never does.
+    tracing.enable()
     identities = intake.open_default_store()
     repository = Repository(config.WORK_DB_PATH, config.identity_db_key())
     app = create_app(

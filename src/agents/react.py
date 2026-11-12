@@ -34,6 +34,7 @@ from typing import TypedDict
 from fastmcp import Client
 from langgraph.graph import END, StateGraph
 
+from src import tracing
 from src.knowledge import ollama
 
 MAX_STEPS = 10
@@ -133,14 +134,21 @@ class ReactAgent:
         """Ask the model what to do next."""
         if state["steps"] >= self.max_steps:
             return {"failure": "step limit"}
-        try:
-            result = await asyncio.to_thread(
-                self.chat, state["messages"], self.offered(state)
-            )
-        except (ollama.PromptTooLongError, ollama.TruncatedPromptError):
-            return {"failure": "context"}
-        except ollama.OllamaError:
-            return {"failure": "model"}
+        with tracing.tracer().start_as_current_span("agent.think") as span:
+            span.set_attribute("agent.step", state["steps"] + 1)
+            try:
+                result = await asyncio.to_thread(
+                    self.chat, state["messages"], self.offered(state)
+                )
+            except (ollama.PromptTooLongError, ollama.TruncatedPromptError):
+                span.set_attribute("agent.failure", "context")
+                return {"failure": "context"}
+            except ollama.OllamaError:
+                span.set_attribute("agent.failure", "model")
+                return {"failure": "model"}
+            span.set_attribute("agent.tool_calls", len(result.tool_calls))
+            span.set_attribute("agent.prompt_tokens", result.prompt_tokens)
+            span.set_attribute("agent.output_tokens", result.output_tokens)
         message: dict = {"role": "assistant", "content": result.content}
         if result.tool_calls:
             message["tool_calls"] = [
@@ -168,7 +176,7 @@ class ReactAgent:
                 # The model named a tool it was not offered.
                 ok, text = False, "error: this tool is not allowed here"
             else:
-                ok, text = await self.run_tool(call)
+                ok, text = await self.traced_tool(call)
             calls.append(
                 CallRecord(
                     call.name,
@@ -181,6 +189,22 @@ class ReactAgent:
                 {"role": "tool", "tool_name": call.name, "content": text}
             )
         return {"messages": messages, "calls": calls, "pending": []}
+
+    async def traced_tool(self, call: ollama.ToolCall) -> tuple[bool, str]:
+        """Run one tool inside a span.
+
+        The span holds the tool's name, the names of its arguments (not
+        their values), whether it worked and how long the answer was.
+        """
+        with tracing.tracer().start_as_current_span("agent.tool") as span:
+            span.set_attribute("tool.name", call.name)
+            span.set_attribute(
+                "tool.arguments", ",".join(sorted(call.arguments))
+            )
+            ok, text = await self.run_tool(call)
+            span.set_attribute("tool.ok", ok)
+            span.set_attribute("tool.answer_length", len(text))
+            return ok, text
 
     async def run_tool(self, call: ollama.ToolCall) -> tuple[bool, str]:
         """Call one tool through the client; return success and its text."""
@@ -226,10 +250,13 @@ class ReactAgent:
 
     async def run(self, task: str) -> AgentRun:
         """Run the agent on a task and return what it did."""
-        final = await self.graph.ainvoke(
-            self.start_state(task),
-            {"recursion_limit": 2 * self.max_steps + 8},
-        )
+        with tracing.tracer().start_as_current_span("agent.run") as span:
+            final = await self.graph.ainvoke(
+                self.start_state(task),
+                {"recursion_limit": 2 * self.max_steps + 8},
+            )
+            span.set_attribute("agent.steps", final["steps"])
+            span.set_attribute("agent.failure", final["failure"] or "")
         return AgentRun(
             final["answer"],
             tuple(final["calls"]),
