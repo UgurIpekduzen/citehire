@@ -50,7 +50,7 @@ def test_the_shipped_profiles_load_and_differ() -> None:
     assert protected_categories(text, gdpr) == []
     # What both treat alike.
     assert protected_categories("Male candidates only", gdpr) == ["gender"]
-    assert protected_categories("Trade union members", kvkk) == ["trade_union"]
+    assert protected_categories("No disabilities", kvkk) == ["disability"]
 
 
 def test_the_default_profile_is_kvkk(monkeypatch) -> None:

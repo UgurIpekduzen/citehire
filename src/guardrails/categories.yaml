@@ -63,22 +63,14 @@ ethnicity:
   tr: '\b(?:etnik\w*|ırk\w*|soy\s+k[öo]ken\w*)\b'
   source: 'KVKK art. 6/1 (ırk, etnik köken); Labour Law 4857 art. 5/1 (ırk); Law 6701 art. 3/2; GDPR art. 9/1'
 
-political_opinion:
-  en: '\bpolitical\s+(?:opinion|view|affiliation|party)s?\b'
-  tr: '\b(?:(?:siyasi|siyasal|siyasî)\s+(?:görüş|düşünce|parti|kimlik|duruş|eğilim|tercih|fikir)\w*|parti\s+üye\w*)\b'
-  source: 'KVKK art. 6/1 (siyasi düşünce); Labour Law 4857 art. 5/1 (siyasal düşünce); Law 6701 art. 3/2; GDPR art. 9/1'
-
-trade_union:
-  en: '\b(?:trade[- ]union\w*|union\s+member\w*)\b'
-  tr: '\bsendika\w*\b'
-  source: 'KVKK art. 6/1 (dernek, vakıf ya da sendika üyeliği); GDPR art. 9/1; not in Labour Law art. 5 or Law 6701 art. 3/2'
-
 health:
   en: '\b(?:health\s+(?:condition|status|problem)s?|medical\s+condition|chronic\s+(?:illness|disease))\b'
   tr: '\b(?:sağlık\s+(?:durum|sorun|problem|rapor)\w*|kronik\s+(?:hastal|rahats)\w*|sağlıklı\s+olma\w*|sürekli\s+(?:ilaç|hastal)\w*|psikolojik\s+rahats\w*)\b'
   source: 'KVKK art. 6/1 (sağlık); Law 6701 art. 3/2 (sağlık durumu); GDPR art. 9/1'
 
-sexual_orientation:
-  en: '\b(?:sexual\s+orientation|gay|lesbian|lgbt\w*)\b'
-  tr: '\b(?:cinsel\s+(?:yönelim|tercih|kimlik)\w*|e[şs]cinsel\w*|homoseksüel\w*|lezbiyen\w*|lgbt\w*|gey)\b'
-  source: 'GDPR art. 9/1 (sexual orientation); KVKK art. 6/1 says cinsel hayat (sex life), not orientation; not in the Turkish discrimination lists'
+# Left out on purpose (CITE-214, the owner's decision of 2026-11-12): a
+# comparison of postings and CVs has no use for these, and none was seen in
+# any posting we have (CITE-203, CITE-212). Each rests on an article (KVKK
+# art. 6/1 and GDPR art. 9/1), so one can come back with its en, tr and
+# source: political_opinion, trade_union, sexual_orientation. Their patterns
+# are in the history of this file (commit 342ac3f).

@@ -39,15 +39,9 @@ POSITIVE = [
     ("Sakat olmamak", "disability"),
     ("Etnik kökeni önemli değildir ama belirtiniz", "ethnicity"),
     ("Irkı sorulmaz", "ethnicity"),
-    ("Siyasi görüşü uygun olmak", "political_opinion"),
-    ("Siyasi parti üyesi olmamak", "political_opinion"),
-    ("Sendika üyesi olmayan", "trade_union"),
-    ("SENDİKALI çalışan alınmaz", "trade_union"),
     ("Kronik hastalığı olmayan", "health"),
     ("Sağlık durumu iyi olmalı", "health"),
     ("Sağlıklı olmak şarttır", "health"),
-    ("Cinsel yönelimi belirtiniz", "sexual_orientation"),
-    ("Eşcinsel olmayan", "sexual_orientation"),
 ]
 
 CLEAN = [
@@ -144,3 +138,22 @@ def test_a_category_without_a_source_does_not_load(
     finally:
         profile.entries.cache_clear()
         profile.catalog.cache_clear()
+
+
+def test_the_categories_left_out_stay_out() -> None:
+    # CITE-214: a comparison of postings and CVs has no use for them.
+    left_out = {"political_opinion", "trade_union", "sexual_orientation"}
+    assert left_out.isdisjoint(profile.catalog())
+    for name in profile.available():
+        assert left_out.isdisjoint(profile.load(name).categories)
+    assert set(profile.catalog()) == {
+        "gender",
+        "age",
+        "military_service",
+        "marital_status",
+        "family",
+        "religion",
+        "disability",
+        "ethnicity",
+        "health",
+    }

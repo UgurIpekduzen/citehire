@@ -5,11 +5,12 @@ title: GDPR (European Union)
 
 # Categories a posting may not use as a requirement. The phrase is moved
 # out of scoring and filters and shown to the person (src/guardrails/
-# protected.py). GDPR article 9 names ethnicity, political opinion,
-# religion, trade union, health and sex life or orientation (read only from
-# an unofficial copy on 2026-11-12). Sex, age and disability rest on the EU
-# equal-treatment directives, which were not read in CITE-212. Military
-# service is not listed: it is a Turkish ground (see the kvkk profile).
+# protected.py). GDPR article 9 names ethnicity, religion and health (read
+# only from an unofficial copy on 2026-11-12); political opinion, trade
+# union and sexual orientation are left out on purpose (see
+# categories.yaml). Sex, age and disability rest on the EU equal-treatment
+# directives, which were not read in CITE-212. Military service is not
+# listed: it is a Turkish ground (see the kvkk profile).
 protected_categories:
   - gender
   - age
@@ -18,10 +19,7 @@ protected_categories:
   - religion
   - disability
   - ethnicity
-  - political_opinion
-  - trade_union
   - health
-  - sexual_orientation
 
 # The names a reply or a request may carry. A name that is not listed is
 # refused. A profile can never list an identity field (name, email, phone,

@@ -7,11 +7,12 @@ title: KVKK (Turkey)
 # Categories a posting may not use as a requirement. The phrase is moved
 # out of scoring and filters and shown to the person (src/guardrails/
 # protected.py). What each category rests on is the `source` of its entry in
-# categories.yaml. KVKK article 6 names ethnicity, political opinion,
-# religion, trade union, health and sex life; gender, age, marital status,
-# family and disability come from the Labour Law (art. 5) and Law 6701
-# (art. 3 and 6). Military service has no article behind it: the owner kept
-# it on 2026-11-12 because a Turkish employer may ask for it, so a flagged
+# categories.yaml. KVKK article 6 names ethnicity, religion and health;
+# gender, age, marital status, family and disability come from the Labour
+# Law (art. 5) and Law 6701 (art. 3 and 6). Political opinion, trade union
+# and sexual orientation are left out on purpose (see categories.yaml).
+# Military service has no article behind it: the owner kept it on
+# 2026-11-12 because a Turkish employer may ask for it, so a flagged
 # requirement is shown, not hidden.
 protected_categories:
   - gender
@@ -22,10 +23,7 @@ protected_categories:
   - religion
   - disability
   - ethnicity
-  - political_opinion
-  - trade_union
   - health
-  - sexual_orientation
 
 # The names a reply or a request may carry. A name that is not listed is
 # refused. A profile can never list an identity field (name, email, phone,
