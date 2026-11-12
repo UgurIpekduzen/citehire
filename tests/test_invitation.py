@@ -1,4 +1,6 @@
+import secrets
 import socket
+import time
 from datetime import UTC, datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
@@ -289,17 +291,45 @@ def maildev_up() -> bool:
         return False
 
 
+def mails_to(address: str, wait: float = 5.0) -> list[dict]:
+    """Return the mails MailDev holds for an address, waiting for the first.
+
+    MailDev stores a mail a moment after the SMTP call returns, so the
+    inbox is read until the mail shows or the time is up.
+    """
+    deadline = time.monotonic() + wait
+    while True:
+        mails = httpx.get("http://127.0.0.1:1080/email", timeout=5).json()
+        mine = [
+            m for m in mails if any(t["address"] == address for t in m["to"])
+        ]
+        if mine or time.monotonic() >= deadline:
+            return mine
+        time.sleep(0.1)
+
+
 @pytest.mark.skipif(not maildev_up(), reason="MailDev is not running")
 def test_the_invitation_and_the_calendar_file_reach_maildev(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     for name in ("SMTP_HOST", "SMTP_PORT"):
         monkeypatch.delenv(name, raising=False)
-    request = world.approved(0, location="Room 4")
+    # A candidate of its own, with an address no other run has: MailDev's
+    # inbox is shared by every test run on the machine (CITE-211: two runs
+    # at once, with the same address in both, failed 14 times in 20 because
+    # each found the other's mail and deleted it).
+    # Only a plain ASCII address: about one case in eight has an accent in
+    # it, and MailDev does not list such an address under the same text.
+    case = identity_cases.make_case("classic", secrets.randbelow(2**31))
+    while not case.email.isascii():
+        case = identity_cases.make_case("classic", secrets.randbelow(2**31))
+    world.cases.append(case)
+    world.pseudonyms.append(
+        world.store.add(detect.separate(case.text).identity)
+    )
+    request = world.approved(len(world.cases) - 1, location="Room 4")
     invitation.send_invitation(world.service, request.id)
-    address = world.cases[0].email
-    mails = httpx.get("http://127.0.0.1:1080/email", timeout=5).json()
-    mine = [m for m in mails if any(t["address"] == address for t in m["to"])]
+    mine = mails_to(case.email)
     try:
         assert len(mine) == 1
         mail = mine[0]
