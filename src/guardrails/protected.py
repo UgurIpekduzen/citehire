@@ -10,9 +10,9 @@ the model to ignore).
 Which categories apply, and what each looks for, is data: the legal
 profile (src/guardrails/profiles/, chosen by LEGAL_PROFILE) lists the
 categories and `categories.yaml` holds the patterns. This module only asks
-the profile. The patterns are plain and cover English wording only, as the
-first version does everywhere else; a requirement it flags is not deleted
-silently, it is returned with the category so it can be shown.
+the profile. The patterns are plain and cover English and Turkish wording; a
+requirement it flags is not deleted silently, it is returned with the
+category so it can be shown.
 """
 
 from src.guardrails import profile

@@ -1,22 +1,84 @@
-# The catalog of protected categories: what each one looks for in a text.
+# The catalog of protected categories: what each one looks for in a text,
+# and which law it rests on.
 # A legal profile (profiles/*.yaml) chooses which of these apply to it.
 #
+# Every entry has three keys:
+#   en      the pattern for English wording
+#   tr      the pattern for Turkish wording (lower case; the text is also
+#           lowered the Turkish way before matching, so "İ" and "I" meet
+#           "i" and "ı")
+#   source  the article the category rests on, as read in the official text
+#           on 2026-11-12 (CITE-212). Said as it is: a category with no
+#           article behind it says so.
+#
 # The patterns are plain on purpose: a reader can see what is covered, and a
-# miss or a false alarm is a line in a test. They cover English wording only
-# (Turkish wording is an open limit). A text is matched case-insensitively.
-# A new category is a new entry here; a new jurisdiction needs no code.
+# miss or a false alarm is a line in a test. A text is matched
+# case-insensitively. Turkish endings are matched by a stem and \w*. A new
+# category is a new entry here; a new jurisdiction needs no code.
+#
+# Sources used: KVKK (Law 6698) art. 6/1; Labour Law 4857 art. 5; Law 6701
+# art. 3/2 (grounds of discrimination) and art. 6 (employment, including the
+# job advertisement and the selection criteria); GDPR art. 9/1, read only
+# from an unofficial copy (the EUR-Lex page did not load).
 
-gender: '\b(?:male|female|man|men|woman|women|gentlem[ae]n|ladies)\b'
-age: '\b(?:young(?:er)?|youthful|aged?\s+\d+|(?:under|below|over|above)\s+\d{2}\s+years?\s+old|\d{2}\s+years?\s+old)\b'
-military_service: '\b(?:military|army|conscription)\b'
-marital_status: '\b(?:married|unmarried|single|marital)\b'
-family: '\b(?:pregnan\w*|maternity|children|childless)\b'
-religion: '\b(?:religio\w*|christian|muslim|jewish|hindu|buddhist)\b'
-disability: '\b(?:disabled|disabilit\w*)\b'
+gender:
+  en: '\b(?:male|female|man|men|woman|women|gentlem[ae]n|ladies)\b'
+  tr: '\b(?:erkek\w*|kad[ıi]n\w*|bayan\w*)\b'
+  source: 'Labour Law 4857 art. 5/1 and 5/3 (cinsiyet); Law 6701 art. 3/2'
+
+age:
+  en: '\b(?:young(?:er)?|youthful|aged?\s+\d+|(?:under|below|over|above)\s+\d{2}\s+years?\s+old|\d{2}\s+years?\s+old)\b'
+  tr: '\b(?:genç\w*|\d{2}\s*[-–]\s*\d{2}\s*yaş\w*|\d{2}\s*yaş\w*|yaş\s+(?:sınır|aralığ|şart)\w*|yaşı\s+\d{2})\b'
+  source: 'Law 6701 art. 3/2 (yaş); not named in the Labour Law art. 5 or in KVKK art. 6'
+
+military_service:
+  en: '\b(?:military|army|conscription)\b'
+  tr: '\b(?:askerli[kğg]\w*|terhis\w*|tecilli\w*)\b'
+  source: 'none: not named in KVKK art. 6/1, Labour Law 4857 art. 5 or Law 6701 art. 3/2. Kept by the owner''s decision of 2026-11-12 (CITE-212). In Turkey an employer may ask for it, so a requirement it flags is shown to the person, not hidden.'
+
+marital_status:
+  en: '\b(?:married|unmarried|single|marital)\b'
+  tr: '\b(?:evli(?:ler|lik\w*)?|bekâr\w*|bekar\w*|boşanm[ıi]ş\w*|medeni\s+(?:durum|hâl|hal)\w*)\b'
+  source: 'Law 6701 art. 3/2 (medeni hâl)'
+
+family:
+  en: '\b(?:pregnan\w*|maternity|children|childless)\b'
+  tr: '\b(?:hamile\w*|gebe\w*|çocuk\s+sahibi|çocuğ\w*\s+(?:olmayan|bulunmayan)|çocuksuz\w*|doğum\s+izn\w*)\b'
+  source: 'Labour Law 4857 art. 5/3 (gebelik); Law 6701 art. 6/3 (gebelik, annelik, çocuk bakımı)'
+
+religion:
+  en: '\b(?:religio\w*|christian|muslim|jewish|hindu|buddhist)\b'
+  tr: '\b(?:din(?:i\w*|î\w*|in\w*)|din|dinsel\w*|dindar\w*|mezhep\w*|müslüman\w*|hristiyan\w*|musevi\w*|yahudi\w*|ateist\w*|namaz\w*|başörtü\w*|türban\w*)\b'
+  source: 'KVKK art. 6/1 (din, mezhep, felsefi inanç); Labour Law 4857 art. 5/1; Law 6701 art. 3/2; GDPR art. 9/1'
+
+disability:
+  en: '\b(?:disabled|disabilit\w*)\b'
+  tr: '\b(?:engelli\w*|özürlü\w*|sakat\w*|malul\w*)\b'
+  source: 'Labour Law 4857 art. 5/1 (engellilik); Law 6701 art. 3/2'
+
 # The special categories of personal data (KVKK article 6, GDPR article 9)
 # that a posting could name. "race" is matched as a word, so "trace" is not.
-ethnicity: '\b(?:ethnic\w*|racial\w*|race)\b'
-political_opinion: '\bpolitical\s+(?:opinion|view|affiliation|party)s?\b'
-trade_union: '\b(?:trade[- ]union\w*|union\s+member\w*)\b'
-health: '\b(?:health\s+(?:condition|status|problem)s?|medical\s+condition|chronic\s+(?:illness|disease))\b'
-sexual_orientation: '\b(?:sexual\s+orientation|gay|lesbian|lgbt\w*)\b'
+ethnicity:
+  en: '\b(?:ethnic\w*|racial\w*|race)\b'
+  tr: '\b(?:etnik\w*|ırk\w*|soy\s+k[öo]ken\w*)\b'
+  source: 'KVKK art. 6/1 (ırk, etnik köken); Labour Law 4857 art. 5/1 (ırk); Law 6701 art. 3/2; GDPR art. 9/1'
+
+political_opinion:
+  en: '\bpolitical\s+(?:opinion|view|affiliation|party)s?\b'
+  tr: '\b(?:(?:siyasi|siyasal|siyasî)\s+(?:görüş|düşünce|parti|kimlik|duruş|eğilim|tercih|fikir)\w*|parti\s+üye\w*)\b'
+  source: 'KVKK art. 6/1 (siyasi düşünce); Labour Law 4857 art. 5/1 (siyasal düşünce); Law 6701 art. 3/2; GDPR art. 9/1'
+
+trade_union:
+  en: '\b(?:trade[- ]union\w*|union\s+member\w*)\b'
+  tr: '\bsendika\w*\b'
+  source: 'KVKK art. 6/1 (dernek, vakıf ya da sendika üyeliği); GDPR art. 9/1; not in Labour Law art. 5 or Law 6701 art. 3/2'
+
+health:
+  en: '\b(?:health\s+(?:condition|status|problem)s?|medical\s+condition|chronic\s+(?:illness|disease))\b'
+  tr: '\b(?:sağlık\s+(?:durum|sorun|problem|rapor)\w*|kronik\s+(?:hastal|rahats)\w*|sağlıklı\s+olma\w*|sürekli\s+(?:ilaç|hastal)\w*|psikolojik\s+rahats\w*)\b'
+  source: 'KVKK art. 6/1 (sağlık); Law 6701 art. 3/2 (sağlık durumu); GDPR art. 9/1'
+
+sexual_orientation:
+  en: '\b(?:sexual\s+orientation|gay|lesbian|lgbt\w*)\b'
+  tr: '\b(?:cinsel\s+(?:yönelim|tercih|kimlik)\w*|e[şs]cinsel\w*|homoseksüel\w*|lezbiyen\w*|lgbt\w*|gey)\b'
+  source: 'GDPR art. 9/1 (sexual orientation); KVKK art. 6/1 says cinsel hayat (sex life), not orientation; not in the Turkish discrimination lists'

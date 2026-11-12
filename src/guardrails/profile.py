@@ -17,7 +17,7 @@ in an allow-list does not load, so the hard rule survives a careless edit.
 
 What this module does not do: judge whether a profile is legally right (the
 files say they are technical profiles, not legal advice), and cover wording
-in any language but English (the patterns in the catalog are English).
+in any language but English and Turkish (the catalog has a pattern for each).
 """
 
 import functools
@@ -153,10 +153,12 @@ class Profile:
         list.
         """
         patterns = catalog()
+        texts = spellings(text)
         return [
             name
             for name, pattern in patterns.items()
-            if name in self.categories and pattern.search(text)
+            if name in self.categories
+            and any(pattern.search(each) for each in texts)
         ]
 
     def allowed(self, destination: str) -> frozenset[str]:
@@ -192,9 +194,24 @@ def keys_of(payload: Any) -> list[str]:
     return []
 
 
+def spellings(text: str) -> tuple[str, ...]:
+    """Return the text as it is and lowered the Turkish way.
+
+    Python lowers "I" to "i" and "İ" to "i" plus a combining dot, so
+    "KADIN" and "EVLİ" would miss a Turkish pattern. The Turkish way maps
+    "I" to "ı" and "İ" to "i". Both spellings are matched: the Turkish one
+    would turn the capital I of an English word into "ı".
+    """
+    turkish = text.replace("İ", "i").replace("I", "ı").lower()
+    return (text, turkish)
+
+
+CATEGORY_KEYS = frozenset({"en", "tr", "source"})
+
+
 @functools.cache
-def catalog() -> dict[str, re.Pattern[str]]:
-    """Read the category catalog: name to compiled pattern, in file order."""
+def entries() -> dict[str, dict[str, str]]:
+    """Read the category catalog: name to its en, tr and source texts."""
     try:
         raw = yaml.safe_load(CATALOG_PATH.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as error:
@@ -203,17 +220,43 @@ def catalog() -> dict[str, re.Pattern[str]]:
         ) from error
     if not isinstance(raw, dict) or not raw:
         raise ProfileError("the category catalog is empty")
-    patterns = {}
-    for name, text in raw.items():
+    found: dict[str, dict[str, str]] = {}
+    for name, entry in raw.items():
         if not isinstance(name, str) or not FIELD.match(name):
             raise ProfileError(f"bad category name in the catalog: {name!r}")
+        if not isinstance(entry, dict) or set(entry) != CATEGORY_KEYS:
+            raise ProfileError(
+                f"category {name}: needs exactly the keys "
+                f"{', '.join(sorted(CATEGORY_KEYS))}"
+            )
+        if any(
+            not isinstance(text, str) or not text.strip()
+            for text in entry.values()
+        ):
+            raise ProfileError(f"category {name}: a key is empty")
+        found[name] = {key: str(text) for key, text in entry.items()}
+    return found
+
+
+@functools.cache
+def catalog() -> dict[str, re.Pattern[str]]:
+    """Return name to compiled pattern (English and Turkish), in order."""
+    patterns = {}
+    for name, entry in entries().items():
         try:
-            patterns[name] = re.compile(str(text), re.IGNORECASE)
+            patterns[name] = re.compile(
+                f"(?:{entry['en']})|(?:{entry['tr']})", re.IGNORECASE
+            )
         except re.error as error:
             raise ProfileError(
                 f"category {name}: bad pattern: {error}"
             ) from error
     return patterns
+
+
+def sources() -> dict[str, str]:
+    """Return the law each category rests on, as the catalog says it."""
+    return {name: entry["source"] for name, entry in entries().items()}
 
 
 def available(directory: Path = PROFILES_DIR) -> list[str]:

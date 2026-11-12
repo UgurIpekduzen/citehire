@@ -6,8 +6,13 @@ title: KVKK (Turkey)
 
 # Categories a posting may not use as a requirement. The phrase is moved
 # out of scoring and filters and shown to the person (src/guardrails/
-# protected.py). KVKK article 6 names the special categories; military
-# service is a ground that matters in Turkey and not in the GDPR profile.
+# protected.py). What each category rests on is the `source` of its entry in
+# categories.yaml. KVKK article 6 names ethnicity, political opinion,
+# religion, trade union, health and sex life; gender, age, marital status,
+# family and disability come from the Labour Law (art. 5) and Law 6701
+# (art. 3 and 6). Military service has no article behind it: the owner kept
+# it on 2026-11-12 because a Turkish employer may ask for it, so a flagged
+# requirement is shown, not hidden.
 protected_categories:
   - gender
   - age
