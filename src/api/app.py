@@ -38,6 +38,7 @@ the API token as a bearer token; without a token set they are off.
 """
 
 import hmac
+import json
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -56,6 +57,7 @@ from fastapi import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.responses import JSONResponse, Response
 
 import config
 from src.agents import qa, session
@@ -69,6 +71,8 @@ from src.approval.service import (
     NotFoundError,
     StateError,
 )
+from src.guardrails import profile
+from src.guardrails.profile import FieldNotAllowedError
 from src.guardrails.protected import protected_categories
 from src.identity import intake
 from src.knowledge import job_posting, ollama, ranking, requirement_match
@@ -131,6 +135,12 @@ class PostingJudge:
 
 
 router = APIRouter()
+
+# The tag of the routes whose replies are about candidates. Their replies
+# pass the field allow-list of the legal profile before they leave
+# (screen_replies); a test checks that every route that returns a
+# pseudonym carries the tag.
+CANDIDATE_DATA = "candidate-data"
 
 
 def get_services(request: Request) -> Services:
@@ -376,7 +386,7 @@ def confirm_requirements(
     return posting_out(posting_id, kept)
 
 
-@router.post("/cvs", response_model=schemas.CvOut)
+@router.post("/cvs", response_model=schemas.CvOut, tags=[CANDIDATE_DATA])
 def upload_cv(body: schemas.TextIn, services: ServicesDep) -> schemas.CvOut:
     """Separate a CV's identity, keep the rest and return the pseudonym.
 
@@ -393,7 +403,9 @@ def upload_cv(body: schemas.TextIn, services: ServicesDep) -> schemas.CvOut:
     return schemas.CvOut(pseudonym=taken.pseudonym, status=status)
 
 
-@router.get("/cvs", response_model=list[schemas.CvSummary])
+@router.get(
+    "/cvs", response_model=list[schemas.CvSummary], tags=[CANDIDATE_DATA]
+)
 def list_cvs(services: ServicesDep) -> list[schemas.CvSummary]:
     """List the CVs of the pool by pseudonym."""
     return [
@@ -402,7 +414,11 @@ def list_cvs(services: ServicesDep) -> list[schemas.CvSummary]:
     ]
 
 
-@router.get("/cvs/{pseudonym}", response_model=schemas.CvContentOut)
+@router.get(
+    "/cvs/{pseudonym}",
+    response_model=schemas.CvContentOut,
+    tags=[CANDIDATE_DATA],
+)
 def read_cv(pseudonym: str, services: ServicesDep) -> schemas.CvContentOut:
     """Return the identity-free content of one CV."""
     content = services.repository.get_cv(pseudonym)
@@ -430,7 +446,9 @@ BEST_SHOWN = 3
 
 
 @router.get(
-    "/postings/{posting_id}/progress", response_model=schemas.ProgressOut
+    "/postings/{posting_id}/progress",
+    response_model=schemas.ProgressOut,
+    tags=[CANDIDATE_DATA],
 )
 def read_progress(
     posting_id: str, services: ServicesDep
@@ -472,7 +490,9 @@ def read_progress(
 
 
 @router.get(
-    "/postings/{posting_id}/ranking", response_model=schemas.RankingOut
+    "/postings/{posting_id}/ranking",
+    response_model=schemas.RankingOut,
+    tags=[CANDIDATE_DATA],
 )
 def read_ranking(posting_id: str, services: ServicesDep) -> schemas.RankingOut:
     """Judge every uploaded CV against a posting and return the ranking."""
@@ -499,6 +519,7 @@ def read_ranking(posting_id: str, services: ServicesDep) -> schemas.RankingOut:
 @router.get(
     "/postings/{posting_id}/candidates/{pseudonym}/card",
     response_model=schemas.CardOut,
+    tags=[CANDIDATE_DATA],
 )
 def read_card(
     posting_id: str, pseudonym: str, services: ServicesDep
@@ -523,6 +544,7 @@ def read_card(
 @router.post(
     "/postings/{posting_id}/candidates/{pseudonym}/questions",
     response_model=schemas.AnswerOut,
+    tags=[CANDIDATE_DATA],
 )
 async def ask_question(
     posting_id: str,
@@ -547,7 +569,9 @@ async def ask_question(
 
 
 @router.post(
-    "/postings/{posting_id}/agent-runs", response_model=schemas.AgentRunOut
+    "/postings/{posting_id}/agent-runs",
+    response_model=schemas.AgentRunOut,
+    tags=[CANDIDATE_DATA],
 )
 async def run_agent(
     posting_id: str, services: ServicesDep
@@ -705,6 +729,39 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.services.close()
 
 
+async def screen_replies(request: Request, call_next):
+    """Refuse a reply about candidates that carries a name not allowed.
+
+    Only the routes tagged CANDIDATE_DATA are looked at, and only the keys
+    of the JSON, never the values. A refused reply becomes a 500 that names
+    the keys, so a field added by mistake (a name, an e-mail) fails loudly
+    in tests and never reaches the screen.
+    """
+    response = await call_next(request)
+    route = request.scope.get("route")
+    if route is None or CANDIDATE_DATA not in getattr(route, "tags", []):
+        return response
+    # An error body is only {"detail": "..."}, written by this API.
+    if response.status_code >= 400:
+        return response
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    try:
+        profile.active().screen("output", json.loads(body or b"null"))
+    except FieldNotAllowedError as error:
+        return JSONResponse({"detail": str(error)}, status_code=500)
+    headers = {
+        k: v
+        for k, v in response.headers.items()
+        if k.lower() != "content-length"
+    }
+    return Response(
+        body,
+        status_code=response.status_code,
+        headers=headers,
+        media_type=response.media_type,
+    )
+
+
 def create_app(
     identities: intake.Store,
     extractor: Extractor = job_posting.extract,
@@ -730,6 +787,9 @@ def create_app(
         services: Stand-ins for `asker`, `agent_ranker`, `deliver` and
             `probes`.
     """
+    # A profile that is missing or broken stops the app here, not at the
+    # first reply.
+    profile.active()
     app = FastAPI(title="CiteHire", lifespan=lifespan)
     app.state.services = Services(
         identities,
@@ -740,6 +800,7 @@ def create_app(
         token=token,
         **services,
     )
+    app.middleware("http")(screen_replies)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(allowed_origins),
