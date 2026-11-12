@@ -1,3 +1,4 @@
+import threading
 import urllib.request
 from pathlib import Path
 
@@ -145,6 +146,84 @@ def test_a_ranking_without_cvs_is_an_empty_list(client) -> None:
     posting = client.post("/postings", json={"text": POSTING}).json()
     reply = client.get(f"/postings/{posting['posting_id']}/ranking")
     assert reply.json()["candidates"] == []
+
+
+def test_progress_counts_the_judged_cvs_without_asking_the_model(
+    client, judge: ScriptedJudge
+) -> None:
+    posting = client.post("/postings", json={"text": POSTING}).json()
+    url = f"/postings/{posting['posting_id']}/progress"
+    assert client.get(url).json() == {
+        "posting_id": posting["posting_id"],
+        "done": 0,
+        "total": 0,
+        "best": [],
+    }
+    client.post("/cvs", json={"text": "Python developer."})
+    client.post("/cvs", json={"text": "SQL analyst."})
+    assert client.get(url).json()["done"] == 0
+    assert client.get(url).json()["total"] == 2
+    client.get(f"/postings/{posting['posting_id']}/ranking")
+    calls = judge.calls
+    assert client.get(url).json()["done"] == 2
+    assert judge.calls == calls
+
+
+class PausingJudge(ScriptedJudge):
+    """Judges the first CV, then waits until the test lets it go on."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.first_done = threading.Event()
+        self.go_on = threading.Event()
+
+    def __call__(self, requirements: list[Requirement], cv: str):
+        if self.calls == 1:
+            self.first_done.set()
+            assert self.go_on.wait(timeout=20)
+        return super().__call__(requirements, cv)
+
+
+def test_progress_is_readable_while_the_ranking_is_running(
+    tmp_path: Path,
+) -> None:
+    judge = PausingJudge()
+    store = intake.Store(tmp_path / "id.db", KEY)
+    app = create_app(store, extractor=fake_extraction, judge=judge)
+    with TestClient(app, base_url=LOOPBACK) as client:
+        posting = client.post("/postings", json={"text": POSTING}).json()
+        for text in ("Python developer.", "SQL analyst.", "Gardener."):
+            client.post("/cvs", json={"text": text})
+        posting_id = posting["posting_id"]
+        outcome: list = []
+        ranking = threading.Thread(
+            target=lambda: outcome.append(
+                client.get(f"/postings/{posting_id}/ranking").json()
+            )
+        )
+        ranking.start()
+        assert judge.first_done.wait(timeout=20)
+        midway = client.get(f"/postings/{posting_id}/progress").json()
+        judge.go_on.set()
+        ranking.join(timeout=20)
+        done = client.get(f"/postings/{posting_id}/progress").json()
+    store.close()
+    final = outcome[0]["candidates"]
+    assert (midway["done"], midway["total"]) == (1, 3)
+    assert (done["done"], done["total"]) == (3, 3)
+    # Midway only the one judged CV can be among the best; at the end the
+    # best are the top of the real ranking, with the same scores.
+    assert len(midway["best"]) == 1
+    assert midway["best"][0]["pseudonym"] in [c["pseudonym"] for c in final]
+    assert [b["pseudonym"] for b in done["best"]] == [
+        c["pseudonym"] for c in final
+    ]
+    assert [b["score"] for b in done["best"]] == [c["score"] for c in final]
+    assert set(done["best"][0]) == {"pseudonym", "score", "met", "total"}
+
+
+def test_progress_of_an_unknown_posting_is_a_404(client) -> None:
+    assert client.get("/postings/P-NOPE/progress").status_code == 404
 
 
 def test_an_unknown_posting_is_a_404(client) -> None:

@@ -285,6 +285,22 @@ class Repository:
             ).fetchone()
         return result_from_json(row[0]) if row else None
 
+    def kept_judgements(
+        self, posting_id: str
+    ) -> dict[str, requirement_match.CvResult]:
+        """Return the kept judgements of a posting, by hash of the CV.
+
+        Reads the kept rows only, so it can run while another request is
+        judging the pool: it shows how far that request has come.
+        """
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT content_hash, result FROM judgement "
+                "WHERE posting_id = ?",
+                (posting_id,),
+            ).fetchall()
+        return {row[0]: result_from_json(row[1]) for row in rows}
+
     def save_judgement(
         self,
         posting_id: str,

@@ -120,6 +120,28 @@ class RankingOut(BaseModel):
     candidates: list[CandidateOut]
 
 
+class BestSoFar(BaseModel):
+    """One of the best candidates among the CVs judged so far."""
+
+    pseudonym: str
+    score: float
+    met: int
+    total: int
+
+
+class ProgressOut(BaseModel):
+    """How far the judging of the pool for a posting has come.
+
+    `best` ranks only the CVs judged so far, so it is provisional: a CV
+    not yet judged may still take a place in it.
+    """
+
+    posting_id: str
+    done: int
+    total: int
+    best: list[BestSoFar] = []
+
+
 class PostingSummary(BaseModel):
     """One posting in the list of postings."""
 

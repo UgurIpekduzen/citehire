@@ -6,6 +6,8 @@
 - CVs: `POST /cvs` separates a CV's identity into the encrypted store and
   keeps the rest under a pseudonym; `GET /cvs` and `GET /cvs/{pseudonym}`
   read the identity-free content;
+- progress: `GET /postings/{id}/progress` counts the CVs judged so far and
+  names the best three among them;
 - ranking: `GET /postings/{id}/ranking` judges every CV against the
   requirements and ranks them, each with its quotes;
 - the card: `GET /postings/{id}/candidates/{pseudonym}/card` shows why a
@@ -58,7 +60,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 import config
 from src.agents import qa, session
 from src.api import health, schemas
-from src.api.repository import Repository, StoredPosting
+from src.api.repository import Repository, StoredPosting, hash_of
 from src.approval import audit, invitation
 from src.approval.log import Request as ApprovalRequest
 from src.approval.service import (
@@ -398,6 +400,66 @@ def read_cv(pseudonym: str, services: ServicesDep) -> schemas.CvContentOut:
     if content is None:
         raise HTTPException(404, "no CV with this pseudonym")
     return schemas.CvContentOut(pseudonym=pseudonym, content=content)
+
+
+class KeptJudge:
+    """A judge that only reads the judgements already kept."""
+
+    def __init__(self, kept: dict[str, requirement_match.CvResult]) -> None:
+        """Keep the judgements, by hash of the CV."""
+        self.kept = kept
+
+    def __call__(
+        self, requirements: list[Requirement], cv: str
+    ) -> requirement_match.CvResult:
+        """Return the kept judgements of a CV; the model is never asked."""
+        return self.kept[hash_of(cv)]
+
+
+# How many of the best candidates the waiting screen shows.
+BEST_SHOWN = 3
+
+
+@router.get(
+    "/postings/{posting_id}/progress", response_model=schemas.ProgressOut
+)
+def read_progress(
+    posting_id: str, services: ServicesDep
+) -> schemas.ProgressOut:
+    """Say how far the judging goes and who is best so far.
+
+    The interface asks this while a ranking request is still running; the
+    model is not asked. A CV counts when its judgements are kept, so a
+    pool judged earlier is complete at once. The best candidates are
+    ranked among the judged CVs only (pseudonyms, scores and counts, never
+    an identity).
+    """
+    stored = stored_posting(posting_id, services)
+    kept = services.repository.kept_judgements(posting_id)
+    cvs = services.repository.cvs()
+    judged = [
+        ranking.Candidate(pseudonym, content)
+        for pseudonym, content in cvs.items()
+        if hash_of(content) in kept
+    ]
+    requirements = list(stored.extraction.requirements)
+    ranked = ranking.rank_pool(
+        stored.text, requirements, judged, KeptJudge(kept)
+    )
+    return schemas.ProgressOut(
+        posting_id=posting_id,
+        done=len(judged),
+        total=len(cvs),
+        best=[
+            schemas.BestSoFar(
+                pseudonym=item.pseudonym,
+                score=item.score,
+                met=sum(j.status == "met" for j in item.judgements),
+                total=len(requirements),
+            )
+            for item in ranked[:BEST_SHOWN]
+        ],
+    )
 
 
 @router.get(
