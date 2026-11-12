@@ -71,6 +71,16 @@ def quote_key(key: str) -> str:
     return "'" + key.replace("'", "''") + "'"
 
 
+def comparable(record: IdentityRecord) -> tuple:
+    """Return the values of a record in the form used to compare two."""
+    return (
+        record.name,
+        tuple(sorted(e.casefold() for e in record.emails)),
+        tuple(sorted(record.phones)),
+        tuple(sorted(record.links)),
+    )
+
+
 class IdentityStore:
     """An open encrypted identity database."""
 
@@ -158,6 +168,35 @@ class IdentityStore:
             )
             self.connection.commit()
             return pseudonym
+
+    def find(self, record: IdentityRecord) -> str | None:
+        """Return the pseudonym of a record that is the same person, or None.
+
+        The same person means every value equal (e-mails compared without
+        regard to case) and at least one e-mail address or phone number,
+        which belong to one person. A name alone is never enough: two
+        people can share a name, and merging them would silently drop a
+        candidate. Nothing is opened for the caller, only a pseudonym
+        comes back.
+        """
+        if not (record.emails or record.phones):
+            return None
+        wanted = comparable(record)
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT pseudonym, name, emails, phones, links "
+                "FROM identity ORDER BY rowid"
+            ).fetchall()
+        for pseudonym, name, emails, phones, links in rows:
+            stored = IdentityRecord(
+                name,
+                tuple(json.loads(emails)),
+                tuple(json.loads(phones)),
+                tuple(json.loads(links)),
+            )
+            if comparable(stored) == wanted:
+                return pseudonym
+        return None
 
     def has(self, pseudonym: str) -> bool:
         """Tell whether a record has this pseudonym; opens nothing."""

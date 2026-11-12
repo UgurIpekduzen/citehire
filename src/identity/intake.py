@@ -32,6 +32,9 @@ class Intake:
 
     pseudonym: str
     content: str
+    # True when the same person was already in the store: the CV then
+    # takes that pseudonym instead of a new one.
+    known: bool = False
 
 
 def take_in(cv_text: str, store: Store) -> Intake:
@@ -42,9 +45,12 @@ def take_in(cv_text: str, store: Store) -> Intake:
         store: The open identity store.
 
     Returns:
-        The pseudonym under which the identity is kept, and the content
-        with identity replaced by placeholders.
+        The pseudonym under which the identity is kept (the existing one
+        when the same person is already there), and the content with
+        identity replaced by placeholders.
     """
     result = separate(cv_text)
-    pseudonym = store.add(result.identity)
-    return Intake(pseudonym, result.content)
+    existing = store.find(result.identity)
+    if existing is not None:
+        return Intake(existing, result.content, known=True)
+    return Intake(store.add(result.identity), result.content)

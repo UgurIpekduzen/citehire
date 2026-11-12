@@ -141,6 +141,41 @@ def test_intake_returns_only_the_pseudonym_and_clean_content(
         assert s.reveal(result.pseudonym, GRANT).emails == (case.email,)
 
 
+def test_find_matches_the_same_person_and_nobody_else(
+    tmp_path: Path,
+) -> None:
+    _, record = case_record()
+    with open_store(tmp_path / "id.db") as s:
+        pseudonym = s.add(record)
+        assert s.find(record) == pseudonym
+        shouting = detect.IdentityRecord(
+            record.name,
+            tuple(e.upper() for e in record.emails),
+            record.phones,
+            record.links,
+        )
+        assert s.find(shouting) == pseudonym
+        other_email = detect.IdentityRecord(
+            record.name, ("someone.else@example.com",), record.phones
+        )
+        assert s.find(other_email) is None
+        # A name alone never matches, even the same name.
+        assert s.find(detect.IdentityRecord(record.name)) is None
+        assert s.find(detect.IdentityRecord()) is None
+
+
+def test_intake_gives_the_same_pseudonym_to_the_same_person(
+    tmp_path: Path,
+) -> None:
+    case = identity_cases.make_case("labeled", identity_cases.SEED)
+    with open_store(tmp_path / "id.db") as s:
+        first = intake.take_in(case.text, s)
+        second = intake.take_in(case.text, s)
+        assert (first.known, second.known) == (False, True)
+        assert second.pseudonym == first.pseudonym
+        assert s.count() == 1
+
+
 def imports_store(tree: ast.AST) -> bool:
     """Tell whether a module imports the identity store."""
     for node in ast.walk(tree):

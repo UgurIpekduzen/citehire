@@ -378,10 +378,19 @@ def confirm_requirements(
 
 @router.post("/cvs", response_model=schemas.CvOut)
 def upload_cv(body: schemas.TextIn, services: ServicesDep) -> schemas.CvOut:
-    """Separate a CV's identity, keep the rest and return the pseudonym."""
+    """Separate a CV's identity, keep the rest and return the pseudonym.
+
+    A person already in the pool (same e-mail or phone and the same
+    identity values) keeps the pseudonym: the same CV is not added twice
+    and a changed CV replaces the old text.
+    """
     taken = intake.take_in(body.text, services.identities)
+    before = services.repository.get_cv(taken.pseudonym)
+    if before == taken.content:
+        return schemas.CvOut(pseudonym=taken.pseudonym, status="unchanged")
     services.repository.add_cv(taken.pseudonym, taken.content)
-    return schemas.CvOut(pseudonym=taken.pseudonym)
+    status = "updated" if before is not None else "added"
+    return schemas.CvOut(pseudonym=taken.pseudonym, status=status)
 
 
 @router.get("/cvs", response_model=list[schemas.CvSummary])

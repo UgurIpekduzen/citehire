@@ -97,10 +97,69 @@ def test_a_cv_upload_returns_only_a_pseudonym(client) -> None:
     case = identity_cases.make_case("classic", identity_cases.SEED)
     reply = client.post("/cvs", json={"text": case.text})
     assert reply.status_code == 200
-    assert set(reply.json()) == {"pseudonym"}
+    assert set(reply.json()) == {"pseudonym", "status"}
+    assert reply.json()["status"] == "added"
     assert reply.json()["pseudonym"].startswith("C-")
     assert identity_cases.remaining(reply.text, case) == []
     assert client.store.count() == 1
+
+
+def cv_text(name: str, email: str, skills: str) -> str:
+    return f"{name}\n{email}\n\n{skills}"
+
+
+def test_the_same_person_is_not_added_twice(client) -> None:
+    text = cv_text("Ayse Ornek", "ayse@example.com", "Python developer.")
+    first = client.post("/cvs", json={"text": text}).json()
+    again = client.post("/cvs", json={"text": text}).json()
+    assert first["status"] == "added"
+    assert again == {"pseudonym": first["pseudonym"], "status": "unchanged"}
+    assert len(client.get("/cvs").json()) == 1
+    assert client.store.count() == 1
+
+
+def test_a_changed_cv_of_the_same_person_replaces_the_text(client) -> None:
+    first = client.post(
+        "/cvs",
+        json={
+            "text": cv_text("Ayse Ornek", "ayse@example.com", "Python only.")
+        },
+    ).json()
+    changed = client.post(
+        "/cvs",
+        json={
+            "text": cv_text(
+                "Ayse Ornek", "AYSE@example.com", "Python and SQL."
+            )
+        },
+    ).json()
+    # The e-mail differs only in case; the person is the same.
+    assert changed == {"pseudonym": first["pseudonym"], "status": "updated"}
+    kept = client.get(f"/cvs/{first['pseudonym']}").json()["content"]
+    assert "SQL" in kept
+    assert len(client.get("/cvs").json()) == 1
+
+
+def test_two_people_are_never_merged_by_name_alone(client) -> None:
+    one = client.post(
+        "/cvs",
+        json={"text": cv_text("Ali Yilmaz", "ali.a@example.com", "Cook.")},
+    ).json()
+    two = client.post(
+        "/cvs",
+        json={"text": cv_text("Ali Yilmaz", "ali.b@example.com", "Cook.")},
+    ).json()
+    assert two["status"] == "added"
+    assert one["pseudonym"] != two["pseudonym"]
+    assert len(client.get("/cvs").json()) == 2
+
+
+def test_a_cv_without_contact_values_is_always_a_new_person(client) -> None:
+    text = "A developer who writes Python."
+    first = client.post("/cvs", json={"text": text}).json()
+    second = client.post("/cvs", json={"text": text}).json()
+    assert second["status"] == "added"
+    assert first["pseudonym"] != second["pseudonym"]
 
 
 def test_the_ranking_is_sorted_and_carries_the_quotes(client) -> None:

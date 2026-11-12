@@ -87,9 +87,15 @@ class RequirementsIn(BaseModel):
 
 
 class CvOut(BaseModel):
-    """The answer to a CV upload: its pseudonym and nothing of its identity."""
+    """The answer to a CV upload: its pseudonym and nothing of its identity.
+
+    `status` says what happened to the pool: "added" (a new person),
+    "unchanged" (the same person with the same CV was already there) or
+    "updated" (the same person, a changed CV: the new text replaces it).
+    """
 
     pseudonym: str
+    status: Literal["added", "unchanged", "updated"] = "added"
 
 
 class JudgementOut(BaseModel):
