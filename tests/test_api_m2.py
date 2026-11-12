@@ -1,5 +1,4 @@
 import json
-from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -13,6 +12,7 @@ from src.approval import audit
 from src.approval.invitation import InvitationError
 from src.approval.service import ApprovalService
 from src.identity import intake
+from tests.slots import workday
 from tests.test_api import (
     KEY,
     LOOPBACK,
@@ -26,7 +26,7 @@ from tests.test_invitation import Sink
 
 TOKEN = "t" * 40
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
-START = (datetime.now(UTC) + timedelta(days=5)).isoformat()
+START = workday(5).isoformat()
 CVS = [
     "Backend developer: Python and SQL and Terraform.",
     "Gardener with years of experience.",
@@ -547,6 +547,9 @@ APPROVAL_CALLS = [
     ("post", "/approvals/1/send"),
     ("get", "/approvals/1/preview"),
     ("get", "/approvals/audit"),
+    ("get", "/approvals/interviews"),
+    ("post", "/approvals/interviews/1/reschedule"),
+    ("post", "/approvals/interviews/1/cancel"),
 ]
 
 

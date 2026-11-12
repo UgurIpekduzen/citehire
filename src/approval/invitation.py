@@ -1,5 +1,11 @@
 """The invitation: an e-mail and a calendar file made from an approved request.
 
+The same two things are written for a change to a sent invitation: a
+reschedule sends the new time as an update of the calendar entry (same UID,
+a higher SEQUENCE, so a calendar program moves the entry instead of adding
+one) and a cancel sends METHOD:CANCEL for it. Each is a request of its own
+and waits for its own approval.
+
 Everything in the message comes from the approved request (the reason, the
 time, the length, the place, the language) and from the identity the
 approval service opens for it (the name and the address of the one
@@ -24,7 +30,8 @@ from email.message import EmailMessage
 
 import config
 from src.approval.log import Request
-from src.approval.service import ApprovalError, ApprovalService
+from src.approval.schedule import Schedule
+from src.approval.service import ACTIONS, ApprovalError, ApprovalService
 from src.identity.detect import EMAIL_PATTERN, IdentityRecord
 
 # The only addresses an invitation is sent to: plain ASCII (the owner's
@@ -50,28 +57,73 @@ TOPICS = {
         "offer discussion": "teklif görüşmesi",
     },
 }
+# The subject, by action and language.
 SUBJECT = {
-    "en": "Invitation to a {topic}",
-    "tr": "{topic} daveti",
+    "invitation": {
+        "en": "Invitation to a {topic}",
+        "tr": "{topic} daveti",
+    },
+    "reschedule": {
+        "en": "New time for your {topic}",
+        "tr": "{topic} için yeni zaman",
+    },
+    "cancel": {
+        "en": "Your {topic} is cancelled",
+        "tr": "{topic} iptal edildi",
+    },
 }
 BODY = {
-    "en": (
-        "Hello{name},\n\n"
-        "We would like to invite you to a {topic}.\n\n"
-        "When: {when} UTC\n"
-        "Duration: {minutes} minutes\n"
-        "{where}\n"
-        "A calendar file is attached. Please reply to this e-mail to "
-        "confirm.\n"
-    ),
-    "tr": (
-        "Merhaba{name},\n\n"
-        "Sizi bir {topic} için davet etmek istiyoruz.\n\n"
-        "Zaman: {when} UTC\n"
-        "Süre: {minutes} dakika\n"
-        "{where}\n"
-        "Takvim dosyası ekte. Onaylamak için bu e-postayı yanıtlayın.\n"
-    ),
+    "invitation": {
+        "en": (
+            "Hello{name},\n\n"
+            "We would like to invite you to a {topic}.\n\n"
+            "When: {when}\n"
+            "Duration: {minutes} minutes\n"
+            "{where}\n"
+            "A calendar file is attached. Please reply to this e-mail to "
+            "confirm.\n"
+        ),
+        "tr": (
+            "Merhaba{name},\n\n"
+            "Sizi bir {topic} için davet etmek istiyoruz.\n\n"
+            "Zaman: {when}\n"
+            "Süre: {minutes} dakika\n"
+            "{where}\n"
+            "Takvim dosyası ekte. Onaylamak için bu e-postayı yanıtlayın.\n"
+        ),
+    },
+    "reschedule": {
+        "en": (
+            "Hello{name},\n\n"
+            "The time of your {topic} has changed.\n\n"
+            "New time: {when}\n"
+            "Duration: {minutes} minutes\n"
+            "{where}\n"
+            "The attached calendar file replaces the earlier one. Please "
+            "reply to this e-mail to confirm.\n"
+        ),
+        "tr": (
+            "Merhaba{name},\n\n"
+            "{topic} zamanı değişti.\n\n"
+            "Yeni zaman: {when}\n"
+            "Süre: {minutes} dakika\n"
+            "{where}\n"
+            "Ekteki takvim dosyası öncekinin yerine geçer. Onaylamak için "
+            "bu e-postayı yanıtlayın.\n"
+        ),
+    },
+    "cancel": {
+        "en": (
+            "Hello{name},\n\n"
+            "We have to cancel your {topic} planned for {when}. We are "
+            "sorry for the inconvenience.\n"
+        ),
+        "tr": (
+            "Merhaba{name},\n\n"
+            "{when} için planlanan {topic} iptal edildi. Verdiğimiz "
+            "rahatsızlıktan dolayı özür dileriz.\n"
+        ),
+    },
 }
 WHERE = {"en": "Where: {place}\n", "tr": "Yer: {place}\n"}
 FILENAME = "invitation.ics"
@@ -123,6 +175,13 @@ def topic_of(request: Request) -> str:
     return TOPICS[request.language][request.reason]
 
 
+def subject_of(request: Request) -> str:
+    """Return the subject of the e-mail of a request, in its language."""
+    return SUBJECT[request.action][request.language].format(
+        topic=topic_of(request)
+    )
+
+
 def person(record: IdentityRecord) -> str:
     """Return the candidate's display name for a header, or a fallback."""
     name = (record.name or "").replace('"', "").strip()
@@ -135,8 +194,9 @@ def build_calendar(
     address: str,
     sender: str = config.INVITATION_SENDER,
     now: datetime | None = None,
+    sequence: int = 0,
 ) -> str:
-    """Write the calendar file of an approved invitation.
+    """Write the calendar file of an approved request.
 
     Args:
         request: The approved request: when, how long, where, why.
@@ -144,7 +204,10 @@ def build_calendar(
         address: The candidate's e-mail address.
         sender: The organizer's address.
         now: The current time for DTSTAMP; replaced in tests.
+        sequence: The revision of the calendar entry; it grows with every
+            change, or a calendar program ignores the update.
     """
+    cancelled = request.action == "cancel"
     start = datetime.fromisoformat(request.starts_at)
     end = start + timedelta(minutes=request.minutes)
     lines = [
@@ -152,16 +215,17 @@ def build_calendar(
         "VERSION:2.0",
         "PRODID:-//CiteHire//Invitation//EN",
         "CALSCALE:GREGORIAN",
-        "METHOD:REQUEST",
+        f"METHOD:{'CANCEL' if cancelled else 'REQUEST'}",
         "BEGIN:VEVENT",
-        f"UID:approval-{request.id}@citehire.local",
+        f"UID:approval-{request.parent_id or request.id}@citehire.local",
+        f"SEQUENCE:{sequence}",
         f"DTSTAMP:{stamp(now or datetime.now(UTC))}",
         f"DTSTART:{stamp(start)}",
         f"DTEND:{stamp(end)}",
-        f"SUMMARY:{escape(SUBJECT[request.language].format(topic=topic_of(request)))}",
+        f"SUMMARY:{escape(subject_of(request))}",
         f"ORGANIZER:mailto:{sender}",
         f'ATTENDEE;CN="{person(record)}";RSVP=TRUE:mailto:{address}',
-        "STATUS:CONFIRMED",
+        f"STATUS:{'CANCELLED' if cancelled else 'CONFIRMED'}",
     ]
     if request.location:
         lines.append(f"LOCATION:{escape(request.location)}")
@@ -183,13 +247,21 @@ class Preview:
 NAME_MARK = {"en": " [candidate name]", "tr": " [aday adı]"}
 
 
-def render_body(request: Request, name: str) -> str:
-    """Write the text of the invitation; `name` is " Ayşe" or a mark."""
+def render_body(
+    request: Request, name: str, schedule: Schedule | None = None
+) -> str:
+    """Write the text of the invitation; `name` is " Ayşe" or a mark.
+
+    The time is written on the wall clock of the schedule's zone with its
+    offset from UTC, so a reader needs no conversion; the calendar file
+    carries the same moment in UTC and a calendar program shows it in the
+    reader's own zone.
+    """
     start = datetime.fromisoformat(request.starts_at)
-    return BODY[request.language].format(
+    return BODY[request.action][request.language].format(
         name=name,
         topic=topic_of(request),
-        when=start.astimezone(UTC).strftime("%Y-%m-%d %H:%M"),
+        when=(schedule or Schedule.from_config()).when_text(start),
         minutes=request.minutes,
         where=(
             WHERE[request.language].format(place=request.location)
@@ -202,7 +274,7 @@ def render_body(request: Request, name: str) -> str:
 def build_preview(request: Request) -> Preview:
     """Show an approved or waiting invitation without opening an identity."""
     return Preview(
-        SUBJECT[request.language].format(topic=topic_of(request)),
+        subject_of(request),
         render_body(request, NAME_MARK[request.language]),
         FILENAME,
     )
@@ -213,8 +285,16 @@ def build_message(
     record: IdentityRecord,
     sender: str = config.INVITATION_SENDER,
     now: datetime | None = None,
+    sequence: int = 0,
 ) -> EmailMessage:
-    """Make the invitation e-mail with its calendar file attached.
+    """Make the e-mail of an approved request with its calendar file.
+
+    Args:
+        request: The approved invitation, reschedule or cancel.
+        record: The opened identity of the candidate.
+        sender: The organizer's address.
+        now: The current time for DTSTAMP; replaced in tests.
+        sequence: The revision of the calendar entry (see build_calendar).
 
     Raises:
         InvitationError: If the candidate has no usable e-mail address.
@@ -230,16 +310,19 @@ def build_message(
     message = EmailMessage()
     message["From"] = sender
     message["To"] = f'"{person(record)}" <{address}>'
-    message["Subject"] = SUBJECT[request.language].format(
-        topic=topic_of(request)
-    )
+    message["Subject"] = subject_of(request)
     message.set_content(render_body(request, f" {first[0]}" if first else ""))
     message.add_attachment(
-        build_calendar(request, record, address, sender, now).encode("utf-8"),
+        build_calendar(request, record, address, sender, now, sequence).encode(
+            "utf-8"
+        ),
         maintype="text",
         subtype="calendar",
         filename=FILENAME,
-        params={"method": "REQUEST", "charset": "utf-8"},
+        params={
+            "method": "CANCEL" if request.action == "cancel" else "REQUEST",
+            "charset": "utf-8",
+        },
     )
     return message
 
@@ -263,16 +346,20 @@ class Delivery:
         self,
         deliver: Callable[[EmailMessage], None] = smtp_send,
         sender: str = config.INVITATION_SENDER,
+        sequence: int = 0,
     ) -> None:
-        """Keep how to send and who the mail is from."""
+        """Keep how to send, who the mail is from and the revision number."""
         self.deliver = deliver
         self.sender = sender
+        self.sequence = sequence
 
     def __call__(self, request: Request, record: IdentityRecord) -> None:
-        """Send the invitation of one approved request."""
-        if request.action != "invitation":
+        """Send the e-mail of one approved request."""
+        if request.action not in ACTIONS:
             raise ApprovalError(f"cannot send a {request.action}")
-        self.deliver(build_message(request, record, self.sender))
+        self.deliver(
+            build_message(request, record, self.sender, sequence=self.sequence)
+        )
 
 
 def send_invitation(
@@ -280,7 +367,7 @@ def send_invitation(
     request_id: int,
     deliver: Callable[[EmailMessage], None] = smtp_send,
 ) -> Request:
-    """Send the invitation of an approved request, once.
+    """Send the e-mail of an approved request (invitation or change), once.
 
     The identity is opened inside the approval service for this one send
     (and audited). If sending fails the request is given back, so the same
@@ -291,4 +378,8 @@ def send_invitation(
         InvitationError: If the candidate has no address or the mail
             server did not take the message.
     """
-    return service.carry_out(request_id, Delivery(deliver))
+    # The revision is read before the request is taken: it is the number of
+    # requests of this interview carried out so far, and only one change of
+    # an interview can be open at a time, so it cannot move meanwhile.
+    sequence = service.sequence(service.get(request_id))
+    return service.carry_out(request_id, Delivery(deliver, sequence=sequence))

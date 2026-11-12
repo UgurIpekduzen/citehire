@@ -1,7 +1,8 @@
 """The approval service: the only way from a pseudonym to an identity.
 
-An irreversible action about a candidate (today: an invitation) goes
-through three steps, each written down:
+An irreversible action about a candidate (an invitation, and a change to a
+sent invitation: a reschedule or a cancel) goes through three steps, each
+written down:
 
 1. a request names the pseudonym, the action and a reason;
 2. a person decides: approve or reject, with their name and a note;
@@ -31,15 +32,20 @@ is the limit of the scan, stated here and not hidden.
 """
 
 from collections.abc import Callable
-from datetime import UTC, datetime
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
 
 from src.approval.log import ApprovalLog, Request
+from src.approval.schedule import Schedule, ScheduleStore, SpecialDay
 from src.identity import scan
 from src.identity.detect import IdentityRecord
 from src.identity.store import IdentityStore, RevealGrant
 
 # What a request may ask for. A new action is a new entry and its own test.
-ACTIONS = ("invitation",)
+# A reschedule and a cancel change an invitation that was already sent; each
+# is a request of its own with its own approval and its own audited opening.
+ACTIONS = ("invitation", "reschedule", "cancel")
+CHANGES = ("reschedule", "cancel")
 # Why an action is asked for. A new reason is a new entry, not free text.
 REASONS = (
     "first interview",
@@ -51,6 +57,11 @@ MAX_TEXT = 300
 LANGUAGES = ("en", "tr")
 # An interview of a few minutes or of a day is a mistake, not a plan.
 MIN_MINUTES, MAX_MINUTES = 15, 240
+# The grid a suggested start is on, and how far from the wanted day a free
+# time is looked for: two weeks, which is long enough to pass a holiday
+# week and short enough to answer at once.
+SUGGEST_STEP = 15
+SUGGEST_DAYS = 14
 MAX_LOCATION = 120
 
 
@@ -80,13 +91,87 @@ def clean_text(label: str, value: str, required: bool = True) -> str:
     return text
 
 
+@dataclass(frozen=True)
+class Busy:
+    """A stretch of time an interview holds (sent, or waiting to be)."""
+
+    pseudonym: str
+    start: datetime
+    end: datetime
+
+
+@dataclass(frozen=True)
+class Interview:
+    """A sent invitation as it stands after the changes made to it.
+
+    It is computed from the approval records, never stored: the invitation
+    and each carried-out change are rows of the approval table, and the last
+    carried-out reschedule says when the meeting is now.
+    """
+
+    # The number of the invitation, which is also the number in the UID of
+    # the calendar file, so a change updates the same calendar entry.
+    id: int
+    pseudonym: str
+    reason: str
+    language: str
+    starts_at: str
+    minutes: int
+    location: str
+    # "scheduled" or "cancelled".
+    state: str
+    # How many changes were carried out.
+    changes: int
+    # When the invitation was sent (seconds since 1970).
+    sent_at: float
+    # A change that waits for a decision or for sending, if there is one.
+    open_change: Request | None
+
+
 class ApprovalService:
     """Requests, decisions and approved openings over one identity store."""
 
     def __init__(self, store: IdentityStore) -> None:
-        """Keep the store and make sure the approval table exists."""
+        """Keep the store and make sure the approval tables exist."""
         self.store = store
+        self.hours = ScheduleStore(store)
         self.log = ApprovalLog(store)
+
+    @property
+    def schedule(self) -> Schedule:
+        """The days and hours a meeting may be planned in.
+
+        What a person set in the interface, else the environment's values,
+        else the defaults. Read at every use, so a change counts at once.
+        """
+        return self.hours.load()
+
+    def set_schedule(self, schedule: Schedule) -> Schedule:
+        """Keep new hours for the meetings planned from now on.
+
+        Meetings already planned are not looked at again.
+        """
+        self.hours.save(schedule)
+        return self.schedule
+
+    def set_special_day(self, day: SpecialDay) -> Schedule:
+        """Add a holiday or a short day (or replace the one of that date).
+
+        Raises:
+            ScheduleError: If the date holds an official day (locked).
+        """
+        self.hours.put_day(day)
+        return self.schedule
+
+    def remove_special_day(self, day: date) -> Schedule | None:
+        """Remove the special day of a date; None when there was none.
+
+        Raises:
+            ScheduleError: If the day is an official one (locked).
+        """
+        if not self.hours.remove_day(day):
+            return None
+        return self.schedule
 
     def request(
         self,
@@ -123,20 +208,15 @@ class ApprovalService:
         """
         if action not in ACTIONS:
             raise ApprovalError(f"unknown action: {action}")
+        if action != "invitation":
+            raise ApprovalError(
+                f"{action} changes a sent invitation: use request_change"
+            )
         if reason not in REASONS:
             raise ApprovalError(f"unknown reason: choose one of {REASONS}")
         if language not in LANGUAGES:
             raise ApprovalError(f"unknown language: choose one of {LANGUAGES}")
-        if starts_at.tzinfo is None:
-            raise ApprovalError("starts_at needs a timezone")
-        if starts_at <= (now or datetime.now(UTC)):
-            raise ApprovalError("starts_at is in the past")
-        if not MIN_MINUTES <= minutes <= MAX_MINUTES:
-            raise ApprovalError(
-                f"minutes must be from {MIN_MINUTES} to {MAX_MINUTES}"
-            )
-        if len(location.strip()) > MAX_LOCATION:
-            raise ApprovalError(f"location is longer than {MAX_LOCATION}")
+        self.check_slot(starts_at, minutes, location, now)
         if not self.store.has(pseudonym):
             raise ApprovalError("no candidate has this pseudonym")
         return self.log.add(
@@ -148,6 +228,318 @@ class ApprovalService:
             minutes,
             clean_text("location", location, required=False),
             language,
+        )
+
+    def busy(self, skip_chain: int | None = None) -> list[Busy]:
+        """List the stretches of time that interviews hold.
+
+        An invitation holds its time from the moment it is asked for (a
+        waiting one counts: someone may approve it) until it is rejected or
+        the interview is cancelled. A reschedule that waits holds its new
+        time as well as the old one. The interviews are those of one
+        recruiter: two cannot run at the same time.
+
+        Args:
+            skip_chain: The number of an interview to leave out, so it can
+                be moved over its own time.
+        """
+        groups: dict[int, list[Request]] = {}
+        for each in self.log.all():
+            groups.setdefault(each.parent_id or each.id, []).append(each)
+        held: list[Busy] = []
+        for root, chain in groups.items():
+            first = chain[0]
+            if (
+                root == skip_chain
+                or first.action != "invitation"
+                or first.status == "rejected"
+            ):
+                continue
+            current, waiting, cancelled = first, [], False
+            for each in chain[1:]:
+                if each.status == "rejected":
+                    continue
+                done = each.completed_at is not None
+                if each.action == "cancel":
+                    cancelled = cancelled or done
+                elif done:
+                    current = each
+                else:
+                    waiting.append(each)
+            if cancelled:
+                continue
+            for each in (current, *waiting):
+                start = datetime.fromisoformat(each.starts_at)
+                held.append(
+                    Busy(
+                        first.pseudonym,
+                        start,
+                        start + timedelta(minutes=each.minutes),
+                    )
+                )
+        return held
+
+    def clash(
+        self,
+        starts_at: datetime,
+        minutes: int,
+        skip_chain: int | None = None,
+        held: list[Busy] | None = None,
+    ) -> Busy | None:
+        """Return an interview that holds part of the time, or None."""
+        end = starts_at + timedelta(minutes=minutes)
+        for each in self.busy(skip_chain) if held is None else held:
+            if starts_at < each.end and end > each.start:
+                return each
+        return None
+
+    def suggest(
+        self,
+        starts_at: datetime,
+        minutes: int,
+        skip_chain: int | None = None,
+        now: datetime | None = None,
+    ) -> datetime | None:
+        """Find the free time nearest to a wanted start.
+
+        The wanted time itself when it fits. Otherwise a start on the
+        quarter-hour grid that is in the future, inside the working day,
+        clear of the lunch break, on a working day and clear of the other
+        interviews. Which one depends on why the wanted time does not fit:
+
+        - It is a good time that another interview holds: the nearest free
+          start before or after it (the later one when both are as close),
+          that is, the gap on either side.
+        - It breaks the hours (it runs into lunch or past closing, it is
+          before the day starts, or it is a day off or a holiday): the
+          next free start after it, so the meeting moves to the afternoon
+          or to the next working day, never back.
+
+        A wanted time that is already past is looked for from now on.
+
+        Returns None when nothing within SUGGEST_DAYS days fits.
+        """
+        moment = now or datetime.now(UTC)
+        # A wanted time already past is looked for from now on.
+        starts_at = max(starts_at, moment)
+        plan = self.schedule  # read once: every candidate is checked on it
+        held = self.busy(skip_chain)
+        if self._fits(plan, starts_at, minutes, moment, held):
+            return starts_at
+        local = plan.local(starts_at).replace(second=0, microsecond=0)
+        step = timedelta(minutes=SUGGEST_STEP)
+        back = local - timedelta(minutes=local.minute % SUGGEST_STEP)
+        ahead = back if back == local else back + step
+        # Only forward when the hours are what is wrong with the wanted time.
+        forward_only = plan.problem(starts_at, minutes) is not None
+        for k in range(SUGGEST_DAYS * 24 * 60 // SUGGEST_STEP):
+            earlier, later = back - k * step, ahead + k * step
+            if self._fits(plan, later, minutes, moment, held):
+                return later.astimezone(UTC)
+            if not forward_only and self._fits(
+                plan, earlier, minutes, moment, held
+            ):
+                return earlier.astimezone(UTC)
+        return None
+
+    def _fits(
+        self,
+        plan: Schedule,
+        candidate: datetime,
+        minutes: int,
+        moment: datetime,
+        held: list[Busy],
+    ) -> bool:
+        """Say whether a start is in the future, in the hours and free."""
+        return (
+            candidate > moment
+            and plan.problem(candidate, minutes) is None
+            and self.clash(candidate, minutes, held=held) is None
+        )
+
+    def check_slot(
+        self,
+        starts_at: datetime,
+        minutes: int,
+        location: str,
+        now: datetime | None = None,
+        skip_chain: int | None = None,
+    ) -> None:
+        """Refuse a meeting time, length or place that makes no sense.
+
+        The time must be in the future, inside the working day, clear of
+        the lunch break (see Schedule) and clear of the other interviews
+        (`skip_chain` is the interview being moved, which may keep its own
+        time).
+        """
+        if starts_at.tzinfo is None:
+            raise ApprovalError("starts_at needs a timezone")
+        if starts_at <= (now or datetime.now(UTC)):
+            raise ApprovalError("starts_at is in the past")
+        if not MIN_MINUTES <= minutes <= MAX_MINUTES:
+            raise ApprovalError(
+                f"minutes must be from {MIN_MINUTES} to {MAX_MINUTES}"
+            )
+        if len(location.strip()) > MAX_LOCATION:
+            raise ApprovalError(f"location is longer than {MAX_LOCATION}")
+        problem = self.schedule.problem(starts_at, minutes)
+        if problem:
+            raise ApprovalError(problem)
+        other = self.clash(starts_at, minutes, skip_chain)
+        if other:
+            plan = self.schedule
+            first, last = plan.local(other.start), plan.local(other.end)
+            raise ApprovalError(
+                "the meeting overlaps another interview "
+                f"({other.pseudonym} {first:%H:%M}-{last:%H:%M})"
+            )
+
+    def interview_of(self, chain: list[Request]) -> Interview | None:
+        """Work out an interview from an invitation and its changes.
+
+        Returns None when there is no request, or the first is not an
+        invitation that was sent: a meeting nobody was told about is not an
+        interview yet.
+        """
+        if not chain:
+            return None
+        first = chain[0]
+        if first.action != "invitation" or first.completed_at is None:
+            return None
+        current, state, changes, open_change = first, "scheduled", 0, None
+        for each in chain[1:]:
+            if each.status == "rejected":
+                continue
+            if each.completed_at is None:
+                open_change = each
+                continue
+            changes += 1
+            if each.action == "cancel":
+                state = "cancelled"
+            else:
+                current = each
+        return Interview(
+            first.id,
+            first.pseudonym,
+            first.reason,
+            first.language,
+            current.starts_at,
+            current.minutes,
+            current.location,
+            state,
+            changes,
+            first.completed_at,
+            open_change,
+        )
+
+    def interviews(self) -> list[Interview]:
+        """List the sent invitations as interviews, soonest meeting first."""
+        groups: dict[int, list[Request]] = {}
+        for each in self.log.all():
+            groups.setdefault(each.parent_id or each.id, []).append(each)
+        found = [self.interview_of(chain) for chain in groups.values()]
+        return sorted(
+            (i for i in found if i is not None),
+            key=lambda i: datetime.fromisoformat(i.starts_at),
+        )
+
+    def interview(self, interview_id: int) -> Interview:
+        """Return one interview.
+
+        Raises:
+            NotFoundError: If there is no sent invitation with this number.
+        """
+        found = self.interview_of(self.log.chain(interview_id))
+        if found is None or found.id != interview_id:
+            raise NotFoundError(f"no interview {interview_id}")
+        return found
+
+    def sequence(self, request: Request) -> int:
+        """Return the revision number of a request in its calendar entry.
+
+        It is the number of requests of the same interview that were carried
+        out before this one: 0 for the invitation, 1 for its first change,
+        and so on, as the SEQUENCE of a calendar file must grow.
+        """
+        root = request.parent_id or request.id
+        return sum(
+            1
+            for each in self.log.chain(root)
+            if each.id < request.id and each.completed_at is not None
+        )
+
+    def request_change(
+        self,
+        interview_id: int,
+        action: str,
+        requested_by: str,
+        starts_at: datetime | None = None,
+        minutes: int | None = None,
+        location: str | None = None,
+        now: datetime | None = None,
+    ) -> Request:
+        """Ask for approval to move or to cancel a sent invitation.
+
+        A change is an irreversible action like the invitation (the
+        candidate gets a new e-mail and calendar file), so it waits for a
+        decision like any request. The reason and the language are those of
+        the invitation. A cancel keeps the meeting time of the interview.
+
+        Args:
+            interview_id: The number of the sent invitation.
+            action: "reschedule" or "cancel".
+            requested_by: Who asks.
+            starts_at: The new start (reschedule only); timezone-aware, in
+                the future.
+            minutes: The new length (reschedule only).
+            location: The new place (reschedule only).
+            now: The current time; replaced in tests.
+
+        Raises:
+            ApprovalError: For an unknown action, an interview that does
+                not exist, is cancelled, has a change waiting or (for a
+                cancel) has already started, a reschedule that changes
+                nothing, or a time, length or place that is not allowed.
+        """
+        if action not in CHANGES:
+            raise ApprovalError(f"unknown action: {action}")
+        found = self.interview(interview_id)
+        if found.state == "cancelled":
+            raise StateError(f"interview {interview_id} is cancelled")
+        if found.open_change is not None:
+            raise StateError(
+                f"interview {interview_id} already has a change waiting"
+            )
+        moment = datetime.now(UTC) if now is None else now
+        if action == "cancel":
+            if datetime.fromisoformat(found.starts_at) <= moment:
+                raise StateError(
+                    f"interview {interview_id} has already started"
+                )
+            new = (found.starts_at, found.minutes, found.location)
+        else:
+            if starts_at is None or minutes is None or location is None:
+                raise ApprovalError(
+                    "a reschedule needs starts_at, minutes and location"
+                )
+            self.check_slot(
+                starts_at, minutes, location, moment, skip_chain=interview_id
+            )
+            new = (
+                starts_at.astimezone(UTC).isoformat(),
+                minutes,
+                clean_text("location", location, required=False),
+            )
+            if new == (found.starts_at, found.minutes, found.location):
+                raise ApprovalError("nothing would change")
+        return self.log.add(
+            found.pseudonym,
+            action,
+            clean_text("requested_by", requested_by),
+            found.reason,
+            *new,
+            found.language,
+            parent_id=interview_id,
         )
 
     def get(self, request_id: int) -> Request:

@@ -11,7 +11,7 @@ from src.identity.store import IdentityStore, IdentityStoreError
 
 KEY = "approval-passphrase-" + "z" * 24
 NOW = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
-START = NOW + timedelta(days=3)
+START = NOW + timedelta(days=3, hours=2)
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -43,7 +43,7 @@ class DuringAction:
 
 def ask(fx, pseudonym, action, who, reason, **kwargs):
     """Ask for an invitation with default time arguments."""
-    kwargs.setdefault("starts_at", START)
+    kwargs.setdefault("starts_at", fx.slot())
     return fx.service.request(
         pseudonym, action, who, reason, now=NOW, **kwargs
     )
@@ -60,9 +60,15 @@ class Fixture:
         self.pseudonym = self.store.add(record)
         self.service = ApprovalService(self.store)
 
+    def slot(self) -> datetime:
+        """Give START, then a time a week later each time: one recruiter,
+        so two interviews cannot share a time."""
+        self.booked = getattr(self, "booked", -1) + 1
+        return START + timedelta(days=7 * self.booked)
+
     def asked(self, reason: str = "first interview"):
         return self.service.request(
-            self.pseudonym, "invitation", "agent", reason, START, now=NOW
+            self.pseudonym, "invitation", "agent", reason, self.slot(), now=NOW
         )
 
 

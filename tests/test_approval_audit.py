@@ -11,7 +11,7 @@ from src.approval import service as service_module
 from src.approval.log import ApprovalLog
 from src.approval.service import ApprovalError, ApprovalService
 from src.identity.store import RevealGrant
-from tests.test_invitation import NOW, START, Sink, World
+from tests.test_invitation import NOW, Sink, World
 
 
 @pytest.fixture
@@ -27,7 +27,7 @@ def asked(world: World, index: int = 0):
         "invitation",
         "agent",
         "first interview",
-        START,
+        world.slot(),
         now=NOW,
     )
 

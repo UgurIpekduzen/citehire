@@ -21,12 +21,12 @@ SCHEMA = (
     "requested_by TEXT, reason TEXT, requested_at REAL, status TEXT, "
     "decided_by TEXT, decided_at REAL, note TEXT, claimed_at REAL, "
     "completed_at REAL, starts_at TEXT, minutes INTEGER, location TEXT, "
-    "language TEXT)"
+    "language TEXT, parent_id INTEGER)"
 )
 COLUMNS = (
     "id, pseudonym, action, requested_by, reason, requested_at, status, "
     "decided_by, decided_at, note, claimed_at, completed_at, starts_at, "
-    "minutes, location, language"
+    "minutes, location, language, parent_id"
 )
 
 
@@ -56,6 +56,10 @@ class Request:
     minutes: int
     location: str
     language: str
+    # For a change (a reschedule or a cancel): the number of the invitation
+    # it changes, which is also the number in the calendar UID. None for an
+    # invitation itself.
+    parent_id: int | None = None
 
 
 class ApprovalLog:
@@ -66,6 +70,17 @@ class ApprovalLog:
         self.store = store
         with store.lock:
             store.connection.execute(SCHEMA)
+            # A store made before changes existed has no parent_id.
+            columns = {
+                row[1]
+                for row in store.connection.execute(
+                    "PRAGMA table_info(approval)"
+                )
+            }
+            if "parent_id" not in columns:
+                store.connection.execute(
+                    "ALTER TABLE approval ADD COLUMN parent_id INTEGER"
+                )
             store.connection.commit()
 
     def add(
@@ -78,14 +93,15 @@ class ApprovalLog:
         minutes: int,
         location: str,
         language: str,
+        parent_id: int | None = None,
     ) -> Request:
         """Write a new pending request and return it."""
         with self.store.lock:
             cursor = self.store.connection.execute(
                 "INSERT INTO approval (pseudonym, action, requested_by, "
                 "reason, requested_at, status, starts_at, minutes, "
-                "location, language) VALUES (?, ?, ?, ?, ?, 'pending', "
-                "?, ?, ?, ?)",
+                "location, language, parent_id) VALUES (?, ?, ?, ?, ?, "
+                "'pending', ?, ?, ?, ?, ?)",
                 (
                     pseudonym,
                     action,
@@ -96,6 +112,7 @@ class ApprovalLog:
                     minutes,
                     location,
                     language,
+                    parent_id,
                 ),
             )
             self.store.connection.commit()
@@ -114,6 +131,16 @@ class ApprovalLog:
         with self.store.lock:
             rows = self.store.connection.execute(
                 f"SELECT {COLUMNS} FROM approval ORDER BY id"
+            ).fetchall()
+        return [Request(*row) for row in rows]
+
+    def chain(self, interview_id: int) -> list[Request]:
+        """List an invitation and the changes made to it, oldest first."""
+        with self.store.lock:
+            rows = self.store.connection.execute(
+                f"SELECT {COLUMNS} FROM approval WHERE id = ? OR "
+                "parent_id = ? ORDER BY id",
+                (interview_id, interview_id),
             ).fetchall()
         return [Request(*row) for row in rows]
 

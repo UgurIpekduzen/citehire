@@ -10,7 +10,9 @@ a test checks that nothing under src/ mentions them.
 """
 
 import os
+from datetime import time, tzinfo
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 # --- Data mode ----------------------------------------------------------
 
@@ -147,6 +149,61 @@ SMTP_HOST_VARIABLE = "SMTP_HOST"
 SMTP_PORT_VARIABLE = "SMTP_PORT"
 # The From address of an invitation; .local is not a real domain.
 INVITATION_SENDER = "recruiting@citehire.local"
+
+# --- Interview hours ----------------------------------------------------
+
+# The hours an interview may be planned in, as the clock on the wall shows
+# them where the work is done. The owner asked for office hours with a lunch
+# break left out (2026-11-12); the values are the usual Turkish office day
+# and can be changed per machine in .env. Without CITEHIRE_TIMEZONE the
+# clock of the machine the API runs on is used, so the screen, the rule and
+# the e-mails agree on one machine.
+TIMEZONE_VARIABLE = "CITEHIRE_TIMEZONE"
+WORK_START_VARIABLE = "CITEHIRE_WORK_START"
+WORK_END_VARIABLE = "CITEHIRE_WORK_END"
+LUNCH_START_VARIABLE = "CITEHIRE_LUNCH_START"
+LUNCH_END_VARIABLE = "CITEHIRE_LUNCH_END"
+DEFAULT_WORK_START, DEFAULT_WORK_END = "09:00", "18:00"
+DEFAULT_LUNCH_START, DEFAULT_LUNCH_END = "12:00", "13:00"
+
+
+def _clock(variable: str, default: str) -> time:
+    """Read a wall-clock time written HH:MM from the environment."""
+    raw = os.environ.get(variable, "").strip() or default
+    try:
+        return time.fromisoformat(raw).replace(second=0, microsecond=0)
+    except ValueError:
+        raise ConfigError(f"{variable} must be a time written HH:MM") from None
+
+
+def local_zone() -> tzinfo | None:
+    """Return the zone interviews are planned in, None for the machine's.
+
+    Raises:
+        ConfigError: If CITEHIRE_TIMEZONE names no known zone.
+    """
+    name = os.environ.get(TIMEZONE_VARIABLE, "").strip()
+    if not name:
+        return None
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise ConfigError(f"{TIMEZONE_VARIABLE} is not a known zone") from None
+
+
+def interview_hours() -> tuple[time, time, time, time]:
+    """Return the work start and end and the lunch start and end.
+
+    The order of the four is checked by `Schedule`, which reads them.
+
+    Raises:
+        ConfigError: If a time is not HH:MM.
+    """
+    start = _clock(WORK_START_VARIABLE, DEFAULT_WORK_START)
+    end = _clock(WORK_END_VARIABLE, DEFAULT_WORK_END)
+    lunch_start = _clock(LUNCH_START_VARIABLE, DEFAULT_LUNCH_START)
+    lunch_end = _clock(LUNCH_END_VARIABLE, DEFAULT_LUNCH_END)
+    return start, end, lunch_start, lunch_end
 
 
 def smtp_server() -> tuple[str, int]:

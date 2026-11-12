@@ -11,7 +11,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = ROOT / "web" / "src" / "lib" / "detail.ts"
-SOURCES = ("api/app.py", "approval/service.py", "approval/invitation.py")
+SOURCES = (
+    "api/app.py",
+    "approval/service.py",
+    "approval/invitation.py",
+    "approval/schedule.py",
+)
 
 
 def sources() -> str:
@@ -27,7 +32,7 @@ def exact_sentences() -> list[str]:
 
 
 def test_the_table_has_its_sentences() -> None:
-    assert len(exact_sentences()) == 7
+    assert len(exact_sentences()) == 19
 
 
 def test_every_exact_sentence_is_still_worded_so_in_the_api() -> None:
@@ -47,6 +52,27 @@ def test_the_pattern_sentences_are_still_worded_so_in_the_api() -> None:
         "no request {request_id}",
         "was already decided",
         "was already used",
+        "no interview {interview_id}",
+        "is cancelled",
+        "already has a change waiting",
+        "has already started",
+        "the meeting must be within working hours",
+        "the meeting overlaps the lunch break",
+        "the meeting overlaps another interview",
+        "the working day must end after it starts",
+        "the lunch break must be inside the working day",
+        "the time zone is not known",
+        "the meeting falls on a holiday",
+        "the meeting falls on a day off",
+        "the meeting must end by",
+        "on a short day",
+        "a special day needs a name",
+        "a short day needs an end time",
+        "a holiday has no end time",
+        "a special day is a holiday or a short day",
+        "at least one working day is needed",
+        "no special day on this date",
+        "an official holiday cannot be changed",
         "the e-mail could not be sent: ",
     ]
     assert [f for f in fragments if f not in code] == []

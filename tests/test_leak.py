@@ -25,7 +25,7 @@ import asyncio
 import json
 import logging
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -42,6 +42,7 @@ from src.identity import detect, intake, store
 from src.knowledge import bm25, requirement_match
 from src.tools.toolbox import Toolbox
 from src.tools.workspace import Workspace
+from tests.slots import workday
 from tests.test_card import FakeAgent
 from tests.test_tools import FakeExtractor
 
@@ -116,13 +117,14 @@ def approval_trail(
     """
     service = approval.ApprovalService(identities)
     seen = []
-    for result, case in zip(taken, cases, strict=True):
+    for number, (result, case) in enumerate(zip(taken, cases, strict=True)):
         asked = service.request(
             result.pseudonym,
             "invitation",
             "agent",
             step_reason(case),
-            datetime.now(UTC) + timedelta(days=2),
+            # One recruiter: a week apart, so no two share a time.
+            workday(2) + timedelta(days=7 * number),
         )
         service.decide(asked.id, "reviewer", True, "ok")
         service.carry_out(asked.id, lambda request, record: None)

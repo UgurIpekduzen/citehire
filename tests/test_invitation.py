@@ -51,6 +51,12 @@ class World:
             for c in self.cases
         ]
 
+    def slot(self) -> datetime:
+        """Give START, then a time a week later each time: one recruiter,
+        so two interviews cannot share a time."""
+        self.booked = getattr(self, "booked", -1) + 1
+        return START + timedelta(days=7 * self.booked)
+
     def approved(self, index: int = 0, **kwargs):
         kwargs.setdefault("minutes", 60)
         request = self.service.request(
@@ -58,7 +64,7 @@ class World:
             "invitation",
             "agent",
             kwargs.pop("reason", "first interview"),
-            START,
+            self.slot(),
             now=NOW,
             **kwargs,
         )
@@ -80,10 +86,12 @@ def sent_message(world: World, index: int = 0, **kwargs) -> EmailMessage:
     return message
 
 
-def calendar_of(message: EmailMessage) -> tuple[Calendar, str]:
+def calendar_of(
+    message: EmailMessage, method: str = "REQUEST"
+) -> tuple[Calendar, str]:
     part = next(message.iter_attachments())
     assert part.get_content_type() == "text/calendar"
-    assert part.get_param("method") == "REQUEST"
+    assert part.get_param("method") == method
     assert part.get_filename() == invitation.FILENAME
     text = part.get_content()
     return Calendar.from_ical(text), text
@@ -107,7 +115,7 @@ def test_the_body_says_when_how_long_where_and_nothing_else(
     first = world.cases[0].name.split()[0]
     assert f"Hello {first}," in body
     assert "first interview" in body
-    assert "2026-12-01 09:30 UTC" in body
+    assert "2026-12-01 09:30 (UTC+00:00)" in body
     assert "60 minutes" in body and "Where: Room 4" in body
     for pseudonym in world.pseudonyms:
         assert pseudonym not in str(message)
@@ -259,7 +267,7 @@ def test_nothing_is_sent_without_an_approval(world: World) -> None:
         "invitation",
         "agent",
         "first interview",
-        START,
+        world.slot(),
         now=NOW,
     )
     with pytest.raises(ApprovalError, match="is pending"):
@@ -269,7 +277,7 @@ def test_nothing_is_sent_without_an_approval(world: World) -> None:
         "invitation",
         "agent",
         "first interview",
-        START,
+        world.slot(),
         now=NOW,
     )
     world.service.decide(rejected.id, "reviewer", False)

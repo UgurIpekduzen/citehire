@@ -17,6 +17,11 @@
   "unknown";
 - agent runs: `POST /postings/{id}/agent-runs` lets the agent rank the pool
   through the tools;
+- `GET /schedule`: the working week, hours, lunch break, zone and special
+  days; `POST /schedule/suggest` gives the free time nearest to a wanted one,
+  `PUT /schedule` sets the hours, zone and working days, `PUT
+  /schedule/days` and `DELETE /schedule/days/{day}` keep the special days
+  (holidays, short days); these three need the API token.
 - approvals (these need the API token): `POST /approvals` asks to invite a
   candidate, `GET /approvals` lists the requests, `POST
   /approvals/{id}/decision` approves or rejects, `POST /approvals/{id}/send`
@@ -42,10 +47,11 @@ import json
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
 from email.message import EmailMessage
 from functools import partial
 from typing import Annotated
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import (
     APIRouter,
@@ -64,11 +70,20 @@ from src import tracing
 from src.agents import qa, session
 from src.api import health, schemas
 from src.api.repository import Repository, StoredPosting, hash_of
-from src.approval import audit, invitation
+from src.approval import audit, holidays, invitation
 from src.approval.log import Request as ApprovalRequest
+from src.approval.schedule import (
+    Schedule,
+    ScheduleError,
+    SpecialDay,
+    clock_text,
+)
 from src.approval.service import (
+    MAX_MINUTES,
+    MIN_MINUTES,
     ApprovalError,
     ApprovalService,
+    Interview,
     NotFoundError,
     StateError,
 )
@@ -288,7 +303,180 @@ def approval_out(request: ApprovalRequest) -> schemas.ApprovalOut:
         location=request.location,
         language=request.language,
         sent=request.completed_at is not None,
+        parent_id=request.parent_id,
     )
+
+
+def interview_out(found: Interview) -> schemas.InterviewOut:
+    """Describe an interview: a sent invitation and its changes."""
+    return schemas.InterviewOut(
+        id=found.id,
+        pseudonym=found.pseudonym,
+        reason=found.reason,
+        language=found.language,
+        starts_at=found.starts_at,
+        minutes=found.minutes,
+        location=found.location,
+        state=found.state,
+        changes=found.changes,
+        sent_at=iso(found.sent_at) or "",
+        open_change=(
+            approval_out(found.open_change) if found.open_change else None
+        ),
+    )
+
+
+def schedule_out(plan: Schedule) -> schemas.ScheduleOut:
+    """Describe the working hours and today's offset of their clock."""
+    offset = plan.local(datetime.now(UTC)).utcoffset()
+    return schemas.ScheduleOut(
+        work_start=clock_text(plan.work_start),
+        work_end=clock_text(plan.work_end),
+        lunch_start=clock_text(plan.lunch_start),
+        lunch_end=clock_text(plan.lunch_end),
+        timezone=plan.zone_name,
+        work_days=list(plan.work_days),
+        special_days=[
+            schemas.SpecialDayOut(
+                day=each.day.isoformat(),
+                name=each.name,
+                kind=each.kind,
+                ends_at=clock_text(each.ends_at) if each.ends_at else None,
+                official=each.official,
+            )
+            for each in plan.special_days
+        ],
+        offset=plan.now_offset(),
+        offset_minutes=int(offset.total_seconds() // 60) if offset else 0,
+    )
+
+
+@router.get("/schedule", response_model=schemas.ScheduleOut)
+def read_schedule(services: ServicesDep) -> schemas.ScheduleOut:
+    """Give the working week, hours, lunch break, zone and special days.
+
+    Open to read: it holds no candidate data, and the screens use it to
+    draw the calendar and to say what a refused time breaks.
+    """
+    return schedule_out(services.approvals.schedule)
+
+
+@router.put(
+    "/schedule", response_model=schemas.ScheduleOut, dependencies=[Approver]
+)
+def change_schedule(
+    body: schemas.ScheduleIn, services: ServicesDep
+) -> schemas.ScheduleOut:
+    """Set new working hours, lunch break, zone, days (needs the token).
+
+    They count for every meeting planned from now on; meetings already
+    planned are not looked at again. A zone name, if given, changes the
+    clock the hours are read on; left out, the zone stays.
+    """
+    zone = services.approvals.schedule.zone
+    if body.timezone is not None:
+        try:
+            zone = ZoneInfo(body.timezone) if body.timezone else None
+        except (ZoneInfoNotFoundError, ValueError):
+            raise HTTPException(422, "the time zone is not known") from None
+    try:
+        plan = Schedule(
+            *(
+                time.fromisoformat(value)
+                for value in (
+                    body.work_start,
+                    body.work_end,
+                    body.lunch_start,
+                    body.lunch_end,
+                )
+            ),
+            zone=zone,
+            work_days=(
+                tuple(sorted(set(body.work_days)))
+                if body.work_days is not None
+                else services.approvals.schedule.work_days
+            ),
+        )
+    except ScheduleError as error:
+        raise HTTPException(422, str(error)) from None
+    return schedule_out(services.approvals.set_schedule(plan))
+
+
+@router.post(
+    "/schedule/suggest",
+    response_model=schemas.SuggestOut,
+    dependencies=[Approver],
+)
+def suggest_time(
+    body: schemas.SuggestIn, services: ServicesDep
+) -> schemas.SuggestOut:
+    """Give the free time nearest to a wanted one (needs the API token).
+
+    The time itself when it fits; otherwise the nearest start on the
+    quarter hour, before or after, in the working hours and clear of the
+    lunch break, the holidays and the other interviews. Nothing is
+    requested or kept.
+    """
+    if body.starts_at.tzinfo is None:
+        raise HTTPException(422, "starts_at needs a timezone")
+    if not MIN_MINUTES <= body.minutes <= MAX_MINUTES:
+        raise HTTPException(
+            422, f"minutes must be from {MIN_MINUTES} to {MAX_MINUTES}"
+        )
+    found = services.approvals.suggest(
+        body.starts_at, body.minutes, skip_chain=body.interview_id
+    )
+    return schemas.SuggestOut(starts_at=found.isoformat() if found else None)
+
+
+@router.put(
+    "/schedule/days",
+    response_model=schemas.ScheduleOut,
+    dependencies=[Approver],
+)
+def put_special_day(
+    body: schemas.SpecialDayIn, services: ServicesDep
+) -> schemas.ScheduleOut:
+    """Add a holiday or a short day, or replace the one of that date.
+
+    Needs the API token. A short day needs the time it ends; a holiday has
+    none. An official day cannot be replaced. Meetings already planned for
+    the date are not looked at again.
+    """
+    try:
+        day = SpecialDay(
+            body.day,
+            body.name,
+            body.kind,
+            time.fromisoformat(body.ends_at) if body.ends_at else None,
+        )
+    except ScheduleError as error:
+        raise HTTPException(422, str(error)) from None
+    try:
+        return schedule_out(services.approvals.set_special_day(day))
+    except ScheduleError as error:
+        raise HTTPException(422, str(error)) from None
+
+
+@router.delete(
+    "/schedule/days/{day}",
+    response_model=schemas.ScheduleOut,
+    dependencies=[Approver],
+)
+def delete_special_day(
+    day: date, services: ServicesDep
+) -> schemas.ScheduleOut:
+    """Remove the special day of a date (needs the API token).
+
+    An official holiday cannot be removed.
+    """
+    try:
+        plan = services.approvals.remove_special_day(day)
+    except ScheduleError as error:
+        raise HTTPException(422, str(error)) from None
+    if plan is None:
+        raise HTTPException(404, "no special day on this date")
+    return schedule_out(plan)
 
 
 @router.get("/health", response_model=schemas.HealthOut)
@@ -632,6 +820,57 @@ def list_approvals(
 
 
 @router.get(
+    "/approvals/interviews",
+    response_model=list[schemas.InterviewOut],
+    dependencies=[Approver],
+)
+def list_interviews(services: ServicesDep) -> list[schemas.InterviewOut]:
+    """List the sent invitations as interviews, soonest meeting first."""
+    return [interview_out(i) for i in services.approvals.interviews()]
+
+
+@router.post(
+    "/approvals/interviews/{interview_id}/reschedule",
+    response_model=schemas.ApprovalOut,
+    dependencies=[Approver],
+)
+def request_reschedule(
+    interview_id: int, body: schemas.ChangeIn, services: ServicesDep
+) -> schemas.ApprovalOut:
+    """Ask to move a sent invitation; nothing is sent until it is approved."""
+    try:
+        made = services.approvals.request_change(
+            interview_id,
+            "reschedule",
+            body.requested_by,
+            body.starts_at,
+            body.minutes,
+            body.location,
+        )
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    return approval_out(made)
+
+
+@router.post(
+    "/approvals/interviews/{interview_id}/cancel",
+    response_model=schemas.ApprovalOut,
+    dependencies=[Approver],
+)
+def request_cancel(
+    interview_id: int, body: schemas.CancelIn, services: ServicesDep
+) -> schemas.ApprovalOut:
+    """Ask to cancel a sent invitation; nothing is sent before approval."""
+    try:
+        made = services.approvals.request_change(
+            interview_id, "cancel", body.requested_by
+        )
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    return approval_out(made)
+
+
+@router.get(
     "/approvals/audit",
     response_model=schemas.AuditOut,
     dependencies=[Approver],
@@ -709,7 +948,7 @@ def decide_approval(
 def send_approved(
     request_id: int, services: ServicesDep
 ) -> schemas.ApprovalOut:
-    """Send the invitation of an approved request, once."""
+    """Send the e-mail of an approved request (invitation or change), once."""
     try:
         done = invitation.send_invitation(
             services.approvals, request_id, services.deliver
@@ -806,7 +1045,7 @@ def create_app(
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(allowed_origins),
-        allow_methods=["GET", "POST", "PUT"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
     app.add_middleware(
@@ -831,4 +1070,7 @@ def create_default_app() -> FastAPI:
         identities, repository=repository, token=config.api_token()
     )
     app.state.services.owned = [identities, repository]
+    # The official Turkish holidays and half days are written at every start
+    # and are locked; the days a person adds stay beside them.
+    app.state.services.approvals.hours.sync_official(holidays.turkey())
     return app

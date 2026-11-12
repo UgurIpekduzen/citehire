@@ -4,8 +4,8 @@ None of the responses holds a name or a contact detail: a candidate is a
 pseudonym and what the system found in the CV text without identity.
 """
 
-from datetime import datetime
-from typing import Literal
+from datetime import date, datetime
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -237,6 +237,21 @@ class ApprovalIn(BaseModel):
     requested_by: str = Field(default="interface", max_length=100)
 
 
+class ChangeIn(BaseModel):
+    """A request to move a sent invitation to a new time, length or place."""
+
+    starts_at: datetime
+    minutes: int = 45
+    location: str = Field(default="", max_length=200)
+    requested_by: str = Field(default="interface", max_length=100)
+
+
+class CancelIn(BaseModel):
+    """A request to cancel a sent invitation."""
+
+    requested_by: str = Field(default="interface", max_length=100)
+
+
 class DecisionIn(BaseModel):
     """A person's decision on a request."""
 
@@ -261,10 +276,105 @@ class ApprovalOut(BaseModel):
     location: str
     language: str
     sent: bool
+    # For a reschedule or a cancel: the number of the interview it changes.
+    parent_id: int | None = None
     # When it was asked, decided and carried out (UTC, ISO 8601).
     requested_at: str
     decided_at: str | None
     completed_at: str | None
+
+
+CLOCK = r"^([01]\d|2[0-3]):[0-5]\d$"
+
+
+class SpecialDayIn(BaseModel):
+    """A holiday or a short day: a date, a name, a kind and an end."""
+
+    day: date
+    name: str = Field(max_length=200)
+    kind: Literal["holiday", "short"]
+    # Only for a short day: when it ends (HH:MM).
+    ends_at: str | None = Field(default=None, pattern=CLOCK)
+
+
+class SpecialDayOut(BaseModel):
+    """A special day as the screens show it."""
+
+    day: str
+    name: str
+    kind: str
+    ends_at: str | None
+    # An official day is locked: it cannot be changed or removed.
+    official: bool
+
+
+class ScheduleIn(BaseModel):
+    """New working hours: wall-clock times written HH:MM."""
+
+    work_start: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    work_end: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    lunch_start: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    lunch_end: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    # A zone name such as Europe/Istanbul; "" is the clock of the machine
+    # the API runs on; left out, the zone stays as it is.
+    timezone: str | None = Field(default=None, max_length=64)
+    # ISO weekdays, Monday 1 to Sunday 7; left out, they stay as they are.
+    work_days: list[Annotated[int, Field(ge=1, le=7)]] | None = Field(
+        default=None, max_length=7
+    )
+
+
+class SuggestIn(BaseModel):
+    """A wanted meeting time for which a free one is asked."""
+
+    starts_at: datetime
+    minutes: int = 45
+    # The interview that is being moved: it may keep its own time.
+    interview_id: int | None = None
+
+
+class SuggestOut(BaseModel):
+    """The nearest free time, or none within two weeks."""
+
+    starts_at: str | None
+
+
+class ScheduleOut(BaseModel):
+    """The hours an interview may be planned in."""
+
+    # Wall-clock times as HH:MM, in the zone whose offset from UTC is
+    # `offset` today (for example "UTC+03:00") and in minutes.
+    work_start: str
+    work_end: str
+    lunch_start: str
+    lunch_end: str
+    # The zone's name, "" for the clock of the machine the API runs on.
+    timezone: str
+    # The working weekdays (Monday 1 to Sunday 7) and the special days.
+    work_days: list[int]
+    special_days: list[SpecialDayOut]
+    offset: str
+    offset_minutes: int
+
+
+class InterviewOut(BaseModel):
+    """A sent invitation as it stands after the changes made to it."""
+
+    id: int
+    pseudonym: str
+    reason: str
+    language: str
+    # The meeting as it stands now (UTC, ISO 8601), its length and place.
+    starts_at: str
+    minutes: int
+    location: str
+    # "scheduled" or "cancelled".
+    state: str
+    # How many changes were carried out.
+    changes: int
+    sent_at: str
+    # A change that waits for a decision or for sending, if there is one.
+    open_change: ApprovalOut | None
 
 
 class PreviewOut(BaseModel):
