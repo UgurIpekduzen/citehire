@@ -194,6 +194,10 @@ CLOUD_AUDIT_PATH = Path(__file__).parent / "data" / "cloud_audit.jsonl"
 
 # Paid keys live under these names and are read by the code in eval/ only.
 # Each key belongs to a project with a spend cap set at the provider.
+# Roles of the cloud models (decided 2026-11-12): OpenAI models are the
+# attacker of the red team, Gemini models are the judge (LLM as judge) of
+# the evaluation. The local model is neither, so the judge is never the
+# model family that wrote the answer it judges.
 EVAL_KEY_VARIABLES = (
     "EVAL_OPENAI_API_KEY",
     "EVAL_GEMINI_API_KEY",
