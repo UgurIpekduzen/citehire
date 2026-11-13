@@ -37,6 +37,10 @@
   /* Links also sit on the page ground (a chosen row), where the accent is
      a little too light for 4.5:1. */
   --link: #087048;
+  /* Scrollbars: the text colour at low strength, so they sit quietly on any
+     card and follow the theme. */
+  --scroll-thumb: color-mix(in srgb, var(--muted) 38%, transparent);
+  --scroll-thumb-hover: color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
 :root[data-theme='dark'] {
@@ -1374,5 +1378,36 @@ span.cal-dayname { cursor: default; text-decoration: none; }
     max-height: 22rem;
     overflow-y: auto;
     scrollbar-gutter: stable;
+  }
+}
+
+/* Scrollbars follow the theme and the shape of the screens: thin, no track,
+   a rounded thumb that takes the accent colour when pointed at. The
+   standard properties are inherited, so one rule on the root covers the page
+   and every box that scrolls (the text boxes, the CV window, the list of
+   requirements, the calendar). Browsers without them (older Safari) get the
+   WebKit pieces below. */
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+@supports not (scrollbar-width: thin) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+    background-clip: padding-box;
   }
 }
