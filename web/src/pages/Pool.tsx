@@ -148,8 +148,6 @@ export function Pool({ api: given }: { api?: Api }) {
     await addAll(texts)
   }
 
-  const total = cvs?.length ?? 0
-
   return (
     <div className="stack-lg">
       <div className="stack">
@@ -209,11 +207,6 @@ export function Pool({ api: given }: { api?: Api }) {
           )}
         </div>
       </section>
-
-      <div className="tile">
-        <div className="tile-number">{number(total)}</div>
-        <div className="tile-label">{t('pool.count.label')}</div>
-      </div>
 
       <div className="split">
         <section className="card flush grow" aria-label={t('pool.table.label')}>

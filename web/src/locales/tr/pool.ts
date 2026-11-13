@@ -18,7 +18,6 @@ export const pool = {
   'pool.add.partial': '{done} CV eklendi, {failed} CV eklenemedi.',
   'pool.add.empty': 'Önce bir CV metni yazın ya da bir dosya seçin.',
   'pool.add.tooLong': 'CV metni en çok {max} karakter olabilir.',
-  'pool.count.label': 'havuzda',
   'pool.table.label': 'Havuzdaki adaylar',
   'pool.table.candidate': 'Aday',
   'pool.table.size': 'Boyut',

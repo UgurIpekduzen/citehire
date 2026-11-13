@@ -20,7 +20,6 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.add.partial': '{done} CVs added, {failed} could not be added.',
   'pool.add.empty': 'Write a CV text or choose a file first.',
   'pool.add.tooLong': 'A CV text can be at most {max} characters.',
-  'pool.count.label': 'in the pool',
   'pool.table.label': 'Candidates in the pool',
   'pool.table.candidate': 'Candidate',
   'pool.table.size': 'Size',
