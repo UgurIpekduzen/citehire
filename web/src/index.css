@@ -41,6 +41,8 @@
      card and follow the theme. */
   --scroll-thumb: color-mix(in srgb, var(--muted) 38%, transparent);
   --scroll-thumb-hover: color-mix(in srgb, var(--accent) 70%, transparent);
+  /* The arrow of a select box, in the muted text colour of each theme. */
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%234b6357' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
 }
 
 :root[data-theme='dark'] {
@@ -74,6 +76,7 @@
   --shadow-bar: 0 6px 24px rgba(0, 0, 0, 0.4);
   --focus: #3dd6a0;
   --link: #3dd6a0;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%239fb9ab' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
 }
 
 * {
@@ -653,11 +656,19 @@ select {
   font: inherit;
   font-size: 14px;
   color: var(--text);
-  background: var(--bg);
   border: 1.5px solid var(--border);
   border-radius: 999px;
-  padding: 8px 12px;
+  padding: 8px 40px 8px 14px;
   min-height: 40px;
+  /* Our own arrow, set in from the edge: the native one sat against the
+     rounded end of the box. */
+  appearance: none;
+  background-color: var(--bg);
+  background-image: var(--chevron);
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 12px 8px;
+  cursor: pointer;
 }
 .btn.compact {
   min-height: 40px;
