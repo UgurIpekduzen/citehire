@@ -479,6 +479,10 @@ th {
   color: var(--muted);
   white-space: nowrap;
 }
+/* A candidate code is one word: it must not break at its hyphen. */
+td.mono {
+  white-space: nowrap;
+}
 tbody tr + tr td {
   border-top: 1px solid var(--hover);
 }
@@ -736,6 +740,20 @@ details summary {
   gap: 18px;
   align-items: center;
   padding: 20px 22px;
+}
+/* In a narrow window the card button takes its own full-width line under
+   the text, so it neither squeezes the text nor breaks its label. */
+@media (max-width: 720px) {
+  .candidate {
+    flex-wrap: wrap;
+  }
+  .candidate > .grow {
+    flex: 1 1 0;
+    min-width: 8rem;
+  }
+  .candidate > .btn {
+    flex: 1 1 100%;
+  }
 }
 .line {
   margin: 0;
@@ -1334,9 +1352,22 @@ span.cal-dayname { cursor: default; text-decoration: none; }
   min-height: 34px;
   padding: 0 14px;
   font-size: 13px;
+  /* A small button is one short word or two; squeezed between other
+     items it broke into two lines inside its pill. */
+  white-space: nowrap;
 }
 .cv-dialog .row.between {
-  align-items: center;
+  align-items: flex-start;
+  /* The close button stays at the top right of the title; a wrapped row
+     dropped it under the title in a narrow window. */
+  flex-wrap: nowrap;
+}
+.cv-dialog .row.between .h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cv-dialog .row.between .icon-btn {
+  flex: none;
 }
 .zoom-bar {
   gap: 6px;
