@@ -28,6 +28,7 @@ dev = [
     "icalendar>=7.3.0",
     "pip-audit>=2.10.1",
     "pytest>=8.3",
+    "pytest-xdist>=3.8",
     "pyyaml>=6.0.3",
     "ruff>=0.8",
 ]
@@ -53,3 +54,8 @@ convention = "google"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# Four workers (pytest-xdist): the 915 tests took 3 min 42 s in one process
+# (2026-11-14). The number is fixed, not one for each CPU: the machine shows
+# 20 CPUs but WSL holds 10 GB, and every worker is a process with its own
+# test databases. Give -n 0 on the command line to run in one process.
+addopts = "-n 4"
