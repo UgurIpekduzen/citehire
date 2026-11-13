@@ -5,6 +5,7 @@ import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { SAMPLE_CVS } from '../sample/sampleCvs'
 import { shownDetail } from '../lib/detail'
+import { CvDialog } from '../components/CvDialog'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -66,7 +67,10 @@ export function Pool({ api: given }: { api?: Api }) {
       .readCv(selected)
       .then((cv) => current && setLoaded({ pseudonym: cv.pseudonym, content: cv.content }))
       .catch((error: unknown) => {
-        if (current) setNotice({ kind: 'error', text: describe(error) })
+        if (!current) return
+        // There is nothing to show in the window: close it, say why.
+        setSelected(null)
+        setNotice({ kind: 'error', text: describe(error) })
       })
     return () => {
       current = false
@@ -82,12 +86,10 @@ export function Pool({ api: given }: { api?: Api }) {
     let unchanged = 0
     let updated = 0
     let failed = 0
-    let last: string | null = null
     let firstError: unknown = null
     for (const body of texts) {
       try {
         const created = await api.uploadCv(body)
-        last = created.pseudonym
         if (created.status === 'unchanged') unchanged += 1
         else if (created.status === 'updated') updated += 1
         else done += 1
@@ -101,7 +103,6 @@ export function Pool({ api: given }: { api?: Api }) {
     } catch (error) {
       firstError ??= error
     }
-    if (last !== null) setSelected(last)
     setBusy(false)
     if (failed === 0) {
       // What went in, what was already there and what was replaced.
@@ -227,6 +228,7 @@ export function Pool({ api: given }: { api?: Api }) {
                   <tr>
                     <th scope="col">{t('pool.table.candidate')}</th>
                     <th scope="col">{t('pool.table.size')}</th>
+                    <th scope="col">{t('pool.table.output')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -235,18 +237,18 @@ export function Pool({ api: given }: { api?: Api }) {
                       key={cv.pseudonym}
                       className={cv.pseudonym === selected ? 'picked' : undefined}
                     >
+                      <td className="mono">{cv.pseudonym}</td>
+                      <td>{t('pool.table.sizeValue', { count: number(cv.characters) })}</td>
                       <td>
                         <button
                           type="button"
-                          className="link mono"
-                          aria-current={cv.pseudonym === selected}
-                          aria-label={t('pool.table.open', { pseudonym: cv.pseudonym })}
+                          className="btn ghost small"
+                          aria-label={t('pool.table.inspectLabel', { pseudonym: cv.pseudonym })}
                           onClick={() => setSelected(cv.pseudonym)}
                         >
-                          {cv.pseudonym}
+                          {t('pool.table.inspect')}
                         </button>
                       </td>
-                      <td>{t('pool.table.sizeValue', { count: number(cv.characters) })}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -255,24 +257,7 @@ export function Pool({ api: given }: { api?: Api }) {
           )}
         </section>
 
-        <aside className="side stack" aria-label={t('pool.agent.title')}>
-          <section className="card stack">
-            <h2 className="h2">
-              {selected ? <span className="mono">{selected}</span> : null}
-              {selected ? ' · ' : ''}
-              {t('pool.agent.title')}
-            </h2>
-            {content === null ? (
-              <p className="muted small">{t('pool.agent.none')}</p>
-            ) : (
-              <>
-                <p className="muted small">{t('pool.agent.hint')}</p>
-                <pre className="content" translate="no">
-                  {content}
-                </pre>
-              </>
-            )}
-          </section>
+        <aside className="side stack">
           <section className="card locked stack">
             <h2 className="h2 locked-title">
               <svg
@@ -306,6 +291,10 @@ export function Pool({ api: given }: { api?: Api }) {
           </Link>
         </aside>
       </div>
+
+      {selected !== null && (
+        <CvDialog pseudonym={selected} content={content} onClose={() => setSelected(null)} />
+      )}
     </div>
   )
 }

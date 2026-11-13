@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { MAX_TEXT_CHARS } from '../api/client'
@@ -23,6 +23,12 @@ async function addCv(user: ReturnType<typeof userEvent.setup>, text = CV) {
   await user.click(screen.getByRole('button', { name: 'Add to the pool' }))
 }
 
+async function inspect(user: ReturnType<typeof userEvent.setup>, pseudonym: string) {
+  await user.click(
+    screen.getByRole('button', { name: `Inspect the output of candidate ${pseudonym}` }),
+  )
+}
+
 describe('the CV pool screen', () => {
   it('starts with an empty pool and says so', async () => {
     setup()
@@ -34,7 +40,7 @@ describe('the CV pool screen', () => {
     await addCv(user)
     expect(await screen.findByText('1 CVs added.')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Show candidate C-1000' }),
+      screen.getByRole('button', { name: 'Inspect the output of candidate C-1000' }),
     ).toBeInTheDocument()
   })
 
@@ -42,7 +48,9 @@ describe('the CV pool screen', () => {
     const { user } = setup()
     await addCv(user)
     await screen.findByText('1 CVs added.')
-    await waitFor(() => expect(screen.getByText(/\[NAME\]/)).toBeInTheDocument())
+    await inspect(user, 'C-1000')
+    const shown = await screen.findByText(/Backend developer, 5 years/)
+    expect(shown.textContent).toContain('[NAME]')
     const page = document.body.textContent ?? ''
     for (const value of ['Ayşe', 'Örnek', 'ayse.ornek@example.com', '532 000 00 01']) {
       expect(page).not.toContain(value)
@@ -55,6 +63,7 @@ describe('the CV pool screen', () => {
     const { user } = setup()
     await addCv(user)
     await screen.findByText('1 CVs added.')
+    await inspect(user, 'C-1000')
     const content = await screen.findByText(/Backend developer, 5 years/)
     expect(content).toHaveAttribute('translate', 'no')
   })
@@ -70,7 +79,7 @@ describe('the CV pool screen', () => {
     await user.click(screen.getByRole('button', { name: 'Load the sample pool' }))
     expect(await screen.findByText('5 CVs added.')).toBeInTheDocument()
     expect(api.uploads).toHaveLength(5)
-    expect(screen.getAllByRole('button', { name: /Show candidate C-/ })).toHaveLength(5)
+    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(5)
   })
 
   it('does not add the sample pool twice', async () => {
@@ -83,7 +92,7 @@ describe('the CV pool screen', () => {
       await screen.findByText('5 CVs were already in the pool and were not added again.'),
     ).toBeInTheDocument()
     expect(screen.queryByText(/CVs added/)).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /Show candidate C-/ })).toHaveLength(5)
+    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(5)
   })
 
   it('tells new, updated and known CVs apart in one report', async () => {
@@ -101,7 +110,7 @@ describe('the CV pool screen', () => {
         '1 CVs added. 1 CVs updated. 1 CVs were already in the pool and were not added again.',
       ),
     ).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /Show candidate C-/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(2)
   })
 
   it('asks for a text before sending anything', async () => {
@@ -123,7 +132,7 @@ describe('the CV pool screen', () => {
     api.failFrom = 3
     await user.click(screen.getByRole('button', { name: 'Load the sample pool' }))
     expect(await screen.findByText('2 CVs added, 3 could not be added.')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /Show candidate C-/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(2)
   })
 
   it('says so when the API cannot be reached', async () => {
@@ -133,11 +142,152 @@ describe('the CV pool screen', () => {
     expect(await screen.findByText(/The API cannot be reached/)).toBeInTheDocument()
   })
 
-  it('marks the chosen candidate for assistive technology', async () => {
+  it('lists the size and the output of every candidate in one table', async () => {
     const { user } = setup()
     await addCv(user)
     await screen.findByText('1 CVs added.')
-    const button = screen.getByRole('button', { name: 'Show candidate C-1000' })
-    expect(button).toHaveAttribute('aria-current', 'true')
+    const table = screen.getByRole('table')
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Candidate', 'Size', 'Output'])
+    expect(within(table).getByText(/characters/)).toBeInTheDocument()
   })
+
+  it('shows no window and no agent card until a candidate is inspected', async () => {
+    const { user } = setup()
+    await addCv(user)
+    await screen.findByText('1 CVs added.')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByText(/\[NAME\]/)).not.toBeInTheDocument()
+    await inspect(user, 'C-1000')
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('opens a window that names the candidate and explains the output', async () => {
+    const { user } = setup()
+    await addCv(user)
+    await screen.findByText('1 CVs added.')
+    await inspect(user, 'C-1000')
+    const dialog = await screen.findByRole('dialog', { name: /C-1000 · What does the agent see\?/ })
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(within(dialog).getByText(/The agent and the scoring see only this text/)).toBeInTheDocument()
+    expect(await within(dialog).findByText(/Backend developer, 5 years/)).toBeInTheDocument()
+  })
+
+  it('closes with its close button and gives the focus back', async () => {
+    const { user } = setup()
+    await addCv(user)
+    await screen.findByText('1 CVs added.')
+    const opener = screen.getByRole('button', { name: 'Inspect the output of candidate C-1000' })
+    await user.click(opener)
+    await screen.findByRole('dialog')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(opener).toHaveFocus()
+  })
+
+  it('stays open on Escape and on a click on the dimmed page', async () => {
+    const { user } = setup()
+    await addCv(user)
+    await screen.findByText('1 CVs added.')
+    await inspect(user, 'C-1000')
+    await screen.findByRole('dialog')
+    await user.keyboard('{Escape}')
+    await user.click(document.querySelector('.backdrop') as Element)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('keeps the page behind from scrolling while open and frees it again', async () => {
+    const { user } = setup()
+    await addCv(user)
+    await screen.findByText('1 CVs added.')
+    await inspect(user, 'C-1000')
+    await screen.findByRole('dialog')
+    expect(document.body.style.overflow).toBe('hidden')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(document.body.style.overflow).toBe('')
+  })
+
+  it('keeps the focus inside the window when Tab goes round', async () => {
+    const { user } = setup()
+    await addCv(user)
+    await screen.findByText('1 CVs added.')
+    await inspect(user, 'C-1000')
+    const dialog = await screen.findByRole('dialog')
+    await screen.findByText(/Backend developer, 5 years/)
+    for (let i = 0; i < 8; i += 1) {
+      await user.tab()
+      expect(dialog).toContainElement(document.activeElement as HTMLElement)
+    }
+  })
+
+  it('zooms the text in and out and back to the normal size', async () => {
+    const { user } = setup()
+    await addCv(user)
+    await screen.findByText('1 CVs added.')
+    await inspect(user, 'C-1000')
+    const text = await screen.findByText(/Backend developer, 5 years/)
+    expect(text).toHaveStyle({ fontSize: '15px' })
+    expect(screen.getByRole('button', { name: 'Back to the original size' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }))
+    expect(screen.getByRole('button', { name: 'Back to the original size' })).toHaveTextContent('125%')
+    expect(text).toHaveStyle({ fontSize: '18.75px' })
+    await user.click(screen.getByRole('button', { name: 'Zoom out' }))
+    await user.click(screen.getByRole('button', { name: 'Zoom out' }))
+    expect(text).toHaveStyle({ fontSize: '13.5px' })
+    await user.click(screen.getByRole('button', { name: 'Back to the original size' }))
+    expect(text).toHaveStyle({ fontSize: '15px' })
+  })
+
+  it('stops zooming at the smallest and the largest size', async () => {
+    const { user } = setup()
+    await addCv(user)
+    await screen.findByText('1 CVs added.')
+    await inspect(user, 'C-1000')
+    await screen.findByText(/Backend developer, 5 years/)
+    const out = screen.getByRole('button', { name: 'Zoom out' })
+    const zoomIn = screen.getByRole('button', { name: 'Zoom in' })
+    for (let i = 0; i < 10; i += 1) await user.click(out)
+    expect(out).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Back to the original size' })).toHaveTextContent('60%')
+    for (let i = 0; i < 10; i += 1) await user.click(zoomIn)
+    expect(zoomIn).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Back to the original size' })).toHaveTextContent('200%')
+  })
+
+  it('zooms with the plus, minus and zero keys, but leaves the browser zoom alone', async () => {
+    const { user } = setup()
+    await addCv(user)
+    await screen.findByText('1 CVs added.')
+    await inspect(user, 'C-1000')
+    const text = await screen.findByText(/Backend developer, 5 years/)
+    await user.keyboard('+')
+    expect(text).toHaveStyle({ fontSize: '18.75px' })
+    await user.keyboard('{Control>}+{/Control}')
+    expect(text).toHaveStyle({ fontSize: '18.75px' })
+    await user.keyboard('0')
+    expect(text).toHaveStyle({ fontSize: '15px' })
+    await user.keyboard('-')
+    expect(text).toHaveStyle({ fontSize: '13.5px' })
+  })
+
+  it('does not open the window by itself when CVs are added', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Load the sample pool' }))
+    await screen.findByText('5 CVs added.')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows the lines of a CV as they are, without joining them', async () => {
+    const { user } = setup()
+    await addCv(user, 'Ada Test\nLine one of the text\nline two of the text')
+    await screen.findByText('1 CVs added.')
+    await inspect(user, 'C-1000')
+    const text = await screen.findByText(/Line one of the text/)
+    expect(text.textContent).toContain('Line one of the text\nline two of the text')
+  })
+
 })

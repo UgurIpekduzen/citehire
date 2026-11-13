@@ -171,6 +171,16 @@ def pool(page: Page) -> None:
     page.get_by_role("button", name="Örnek havuzu yükleyin").click()
     page.wait_for_timeout(2000)
     pause(page)
+    # The output window: what the agent reads of one CV, zoomed in and back.
+    page.get_by_role("button", name="adayının çıktısını incele").first.click()
+    page.get_by_role("dialog").wait_for()
+    pause(page)
+    page.get_by_role("button", name="Yakınlaştırın").click()
+    page.get_by_role("button", name="Yakınlaştırın").click()
+    pause(page)
+    page.get_by_role("button", name="Özgün boyuta dönün").click()
+    page.get_by_role("button", name="Kapatın").click()
+    page.get_by_role("dialog").wait_for(state="detached")
 
 
 def job(page: Page) -> None:

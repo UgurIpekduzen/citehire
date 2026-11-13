@@ -429,6 +429,7 @@ textarea {
   color: var(--bad-text);
 }
 
+
 .tile {
   background: var(--accent-soft);
   border-radius: 18px;
@@ -1318,3 +1319,47 @@ span.cal-dayname { cursor: default; text-decoration: none; }
 .cal-event .cal-line1, .cal-event .cal-line2 { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-more { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-dayname { min-width: 0; }
+
+/* The window of the CV pool that shows what the agent reads of one CV. It
+   is the large view of the candidate card's questions (same backdrop and
+   movement) with a bar to zoom the text. */
+.btn.small {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.cv-dialog .row.between {
+  align-items: center;
+}
+.zoom-bar {
+  gap: 6px;
+}
+.zoom-value {
+  min-width: 64px;
+  font-variant-numeric: tabular-nums;
+}
+.cv-dialog .content.cv-content {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+/* The window is as tall as the text needs, not the whole page, so a short
+   CV does not sit in a field of empty space; a long one fills it and
+   scrolls. */
+.ask-panel.expanded.cv-dialog {
+  bottom: auto;
+  min-height: min(45vh, 420px);
+  max-height: 88vh;
+  /* Wider than the question window: a CV line is long. */
+  left: max(16px, calc((100vw - 1240px) / 2));
+  right: max(16px, calc((100vw - 1240px) / 2));
+  /* On a low screen the whole window scrolls rather than clipping the
+     text box, which keeps a height of its own. */
+  overflow-y: auto;
+}
+.cv-dialog .content.cv-content {
+  min-height: 160px;
+  /* A scroll that reaches the end stays in the text; it does not carry on
+     to the page behind. */
+  overscroll-behavior: contain;
+}
