@@ -376,6 +376,12 @@ def main() -> int:
         context = browser.new_context(
             viewport={"width": 1280, "height": 720},
             locale="tr-TR",
+            # The browser in the container reads UTC whatever /etc/localtime
+            # says, while the API judges the working day in the machine's
+            # zone: a form start of 15:30 became 18:30 and was refused. The
+            # zone name comes from the task; without it the browser keeps
+            # its own.
+            timezone_id=os.environ.get("TOUR_TZ") or None,
             record_video_dir=str(OUT_DIR),
             record_video_size={"width": 1280, "height": 720},
         )
