@@ -183,7 +183,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
                       )}
                     </div>
                     <Link
-                      className="strong"
+                      className="btn ghost small"
                       to={`/candidate/${encodeURIComponent(candidate.pseudonym)}`}
                       aria-label={t('shortlist.card.label', { pseudonym: candidate.pseudonym })}
                     >
