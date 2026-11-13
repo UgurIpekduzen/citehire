@@ -104,13 +104,9 @@ function RequestCard({
 
   const start = new Date(approval.starts_at)
   const end = new Date(start.getTime() + approval.minutes * 60_000)
-  const day = new Intl.DateTimeFormat(lang, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  // The day only: the hours come right after it as a range, and a start time
+  // here would show the start twice.
+  const day = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' })
   const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
   const reason = REASONS.find(([code]) => code === approval.reason)
   const chip = {

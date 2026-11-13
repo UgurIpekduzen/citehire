@@ -31,6 +31,24 @@ async function name(user: ReturnType<typeof userEvent.setup>, who = 'Reviewer') 
   await user.type(await screen.findByLabelText('Approver'), who)
 }
 
+// How often the start of a meeting is written in its time line.
+function startsShown(text: string, startsAt: string): number {
+  const start = new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit' }).format(
+    new Date(startsAt),
+  )
+  return text.split(start).length - 1
+}
+
+describe('the time of a request', () => {
+  it('writes the day, then the hours once: the start is not shown twice', async () => {
+    await setup(propose)
+    const card = await screen.findByRole('article', { name: 'C-1001' })
+    const line = card.querySelector('.box-text.strong')?.textContent ?? ''
+    expect(line).toMatch(/^[A-Za-z]+, [A-Za-z]+ \d+ · \d{2}:\d{2} [AP]M–\d{2}:\d{2} [AP]M$/)
+    expect(startsShown(line, START)).toBe(1)
+  })
+})
+
 describe('the approval queue without a key', () => {
   it('asks for the API key and calls nothing', async () => {
     const { api } = await setup(undefined, { token: null })

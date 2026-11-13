@@ -467,6 +467,17 @@ describe('a crowded slot', () => {
   })
 })
 
+describe('the time of an interview', () => {
+  it('writes the day, then the hours once: the start is not shown twice', async () => {
+    const { user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
+    const card = await pick(user, 'C-1001')
+    const line = card.querySelector('.box-text.strong')?.textContent ?? ''
+    expect(line).toMatch(/^[A-Za-z]+, [A-Za-z]+ \d+ · \d{2}:\d{2} [AP]M–\d{2}:\d{2} [AP]M$/)
+    const start = new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit' }).format(new Date(SOON))
+    expect(line.split(start).length - 1).toBe(1)
+  })
+})
+
 describe('moving an interview', () => {
   it('adds a reschedule to the approval queue and marks the interview as waiting', async () => {
     const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
