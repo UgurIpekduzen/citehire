@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Interview, Schedule, SpecialDay } from '../api/client'
 import { useI18n } from '../i18n/context'
-import { addDays, dayKey, HOUR_PX, hourRange, layoutDay, minutesOf, sameDay, startOfWeek, type Span } from '../lib/week'
+import { addDays, CAL_PAD, dayKey, HOUR_PX, hourRange, layoutDay, minutesOf, sameDay, startOfWeek, type Span } from '../lib/week'
 import type { TextKey } from '../locales'
 
 function stateOf(interview: Interview): 'cancelled' | 'waiting' | 'scheduled' {
@@ -162,22 +162,25 @@ export function WeekCalendar({
             )
           })}
 
-          <div className="cal-hours" style={{ height: hours.length * HOUR_PX }}>
-            {hours.map((hour, i) => (
-              <span key={hour} className="cal-hour small muted" style={{ top: i * HOUR_PX }}>
-                {hourLabel(hour)}
-              </span>
-            ))}
+          <div className="cal-hours" style={{ height: hours.length * HOUR_PX + CAL_PAD }}>
+            <div className="cal-inner" style={{ top: CAL_PAD }}>
+              {hours.map((hour, i) => (
+                <span key={hour} className="cal-hour small muted" style={{ top: i * HOUR_PX }}>
+                  {hourLabel(hour)}
+                </span>
+              ))}
+            </div>
           </div>
 
           {days.map((day) => (
             <div
               key={day.toISOString()}
               className={sameDay(day, today) ? 'cal-day today' : 'cal-day'}
-              style={{ height: hours.length * HOUR_PX }}
+              style={{ height: hours.length * HOUR_PX + CAL_PAD }}
               role="group"
               aria-label={new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(day)}
             >
+              <div className="cal-inner" style={{ top: CAL_PAD }}>
               {schedule && <DayBands schedule={schedule} day={day} first={first} last={last} lunch={t('interviews.cal.lunch')} />}
               {hours.map((hour, i) => (
                 <span key={hour} className="cal-line" style={{ top: i * HOUR_PX }} aria-hidden="true" />
@@ -242,6 +245,7 @@ export function WeekCalendar({
                   </>
                 )
               })()}
+              </div>
             </div>
           ))}
         </div>

@@ -2,6 +2,9 @@
 // functions, so the placement of a meeting is tested without a browser.
 
 export const HOUR_PX = 48
+// Space above the first hour line, so its label (centred on the line, like
+// every other) has room under the day headers instead of touching them.
+export const CAL_PAD = 14
 const DAY_MS = 86_400_000
 
 // A week starts on Monday (the working week of both interface languages).

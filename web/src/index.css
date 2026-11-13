@@ -1272,7 +1272,10 @@ mark {
 .cal-head.today .cal-daynum { background: var(--accent); color: var(--on-accent); }
 .cal-hours { position: relative; }
 .cal-hour { position: absolute; right: 8px; transform: translateY(-50%); white-space: nowrap; font-size: 0.75rem; line-height: 1; }
-.cal-hours .cal-hour:first-child { transform: none; }
+/* The block that holds lines, bands, events and hour labels starts CAL_PAD
+   (lib/week.ts) below the top of its column; everything in it is placed from
+   its own top. */
+.cal-inner { position: absolute; left: 0; right: 0; bottom: 0; }
 .cal-day { position: relative; border-left: 1px solid var(--border); }
 .cal-day.today { background: color-mix(in srgb, var(--accent-soft) 35%, transparent); }
 .cal-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); opacity: 0.6; }
