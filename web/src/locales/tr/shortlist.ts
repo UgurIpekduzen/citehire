@@ -24,6 +24,8 @@ export const shortlist = {
   'shortlist.quote': '“{quote}” · {skill}',
   'shortlist.card': 'Kartı açın',
   'shortlist.card.label': '{pseudonym} kartını açın',
+  'shortlist.refreshing': 'Önceki taramanın sonuçları gösteriliyor, güncelleniyor…',
+  'shortlist.refreshFailed': 'Aşağıdaki sonuçlar önceki taramadan; yenilenemedi.',
   'shortlist.how.title': 'Bunu nasıl bulduk?',
   'shortlist.how.scan': 'Tarama · havuzda {count} aday',
   'shortlist.how.score':

@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { PostingContext, type PostingState } from './context'
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { PostingContext, type PostingState, type ShortlistSnapshot, type Snapshots } from './context'
 
 export const POSTING_STORAGE_KEY = 'citehire.posting'
 
@@ -34,9 +34,20 @@ export function PostingProvider({
     setId(id)
     write(id)
   }, [])
+  // A plain map in a ref: a screen reads it when it opens, and nothing has to
+  // draw again when it changes.
+  const kept = useRef(new Map<string, ShortlistSnapshot>())
+  const snapshots = useMemo<Snapshots>(
+    () => ({
+      get: (id) => kept.current.get(id),
+      set: (snapshot) => void kept.current.set(snapshot.postingId, snapshot),
+      forget: (id) => void kept.current.delete(id),
+    }),
+    [],
+  )
   const value = useMemo<PostingState>(
-    () => ({ postingId, setPostingId }),
-    [postingId, setPostingId],
+    () => ({ postingId, setPostingId, snapshots }),
+    [postingId, setPostingId, snapshots],
   )
   return <PostingContext.Provider value={value}>{children}</PostingContext.Provider>
 }

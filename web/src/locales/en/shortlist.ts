@@ -26,6 +26,8 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.quote': '“{quote}” · {skill}',
   'shortlist.card': 'Open the card',
   'shortlist.card.label': 'Open the card of {pseudonym}',
+  'shortlist.refreshing': 'Showing the results of the earlier scan, updating…',
+  'shortlist.refreshFailed': 'The results below are from the earlier scan; they could not be refreshed.',
   'shortlist.how.title': 'How did we find this?',
   'shortlist.how.scan': 'Scan · {count} candidates in the pool',
   'shortlist.how.score':

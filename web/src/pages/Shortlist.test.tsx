@@ -1,7 +1,8 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
-import type { Judgement, RankedCandidate } from '../api/client'
+import type { Judgement, RankedCandidate, Ranking } from '../api/client'
 import { FakeApi, renderWithProviders } from '../test/render'
 import { Shortlist, TOP } from './Shortlist'
 
@@ -143,5 +144,89 @@ describe('the shortlist screen', () => {
     expect(screen.getByText('Karşılanan: Python, SQL')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'C-1001 kartını açın' })).toBeInTheDocument()
     expect(screen.getByText('Bunu nasıl bulduk?')).toBeInTheDocument()
+  })
+})
+
+// A fake API whose ranking can be held back, to look at the screen while a
+// new read is on its way.
+class HeldApi extends FakeApi {
+  gate: Promise<void> | null = null
+
+  async readRanking(id: string): Promise<Ranking> {
+    if (this.gate) await this.gate
+    return super.readRanking(id)
+  }
+}
+
+// The shortlist, shown and hidden: coming back to the screen is a new visit.
+function Visits({ api }: { api: HeldApi }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <>
+      <button type="button" onClick={() => setOpen((now) => !now)}>
+        switch
+      </button>
+      {open && <Shortlist api={api} />}
+    </>
+  )
+}
+
+async function visited() {
+  const api = new HeldApi()
+  api.ranking = [candidate(1, 0.9, GOOD)]
+  const made = await api.uploadPosting('text')
+  await api.confirmRequirements(made.posting_id, made.requirements.map((r) => ({ ...r })))
+  renderWithProviders(<Visits api={api} />, { posting: made.posting_id })
+  const user = userEvent.setup()
+  expect(await screen.findByText('C-1001')).toBeInTheDocument()
+  return { api, user }
+}
+
+describe('coming back to the shortlist', () => {
+  it('shows the earlier scan at once and replaces it when the new read arrives', async () => {
+    const { api, user } = await visited()
+    await user.click(screen.getByRole('button', { name: 'switch' }))
+    expect(screen.queryByText('C-1001')).not.toBeInTheDocument()
+
+    let release: () => void = () => undefined
+    api.gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    api.ranking = [candidate(1, 0.9, GOOD), candidate(2, 0.5, WEAK)]
+    await user.click(screen.getByRole('button', { name: 'switch' }))
+
+    // Before the new read has answered: the earlier result, and a note.
+    expect(screen.getByText('C-1001')).toBeInTheDocument()
+    expect(screen.queryByText('C-1002')).not.toBeInTheDocument()
+    expect(screen.getByText(/Showing the results of the earlier scan, updating/)).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+
+    release()
+    expect(await screen.findByText('C-1002')).toBeInTheDocument()
+    expect(screen.queryByText(/Showing the results of the earlier scan/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the earlier scan on screen when the new read fails, and says so', async () => {
+    const { api, user } = await visited()
+    await user.click(screen.getByRole('button', { name: 'switch' }))
+    api.unreachable = true
+    await user.click(screen.getByRole('button', { name: 'switch' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be refreshed/)
+    expect(screen.getByText('C-1001')).toBeInTheDocument()
+  })
+
+  it('has nothing to show for a posting that was not read before', async () => {
+    const api = new HeldApi()
+    api.ranking = [candidate(1, 0.9, GOOD)]
+    const made = await api.uploadPosting('text')
+    let release: () => void = () => undefined
+    api.gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    renderWithProviders(<Visits api={api} />, { posting: made.posting_id })
+    expect(screen.queryByText('C-1001')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Showing the results of the earlier scan/)).not.toBeInTheDocument()
+    release()
+    await waitFor(() => expect(screen.getByText('C-1001')).toBeInTheDocument())
   })
 })

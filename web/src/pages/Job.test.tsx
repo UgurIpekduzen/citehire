@@ -1,7 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useEffect } from 'react'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import type { Posting } from '../api/client'
+import { usePosting } from '../posting/context'
 import { FakeApi, renderWithProviders } from '../test/render'
 import { Job } from './Job'
 
@@ -186,5 +189,49 @@ describe('the job screen', () => {
     await waitFor(() =>
       expect(screen.getByText(/The API cannot be reached/)).toBeInTheDocument(),
     )
+  })
+})
+
+// Puts a shortlist in the memory of the screens, as if it had been read.
+function Seed({ id }: { id: string }) {
+  const { snapshots } = usePosting()
+  useEffect(() => {
+    snapshots.set({
+      postingId: id,
+      posting: {} as Posting,
+      ranking: { posting_id: id, candidates: [] },
+      seconds: 1,
+    })
+  }, [snapshots, id])
+  return null
+}
+
+// What the memory holds for a posting, shown as text.
+function Memory({ id }: { id: string }) {
+  const { snapshots } = usePosting()
+  return <p>{snapshots.get(id) ? 'a shortlist is kept' : 'no shortlist is kept'}</p>
+}
+
+describe('the shortlist kept for a posting', () => {
+  it('is dropped when the requirements are approved, so the new scan shows as it runs', async () => {
+    const api = new FakeApi()
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <>
+              <Seed id="P-1" />
+              <Job api={api} />
+            </>
+          }
+        />
+        <Route path="/shortlist" element={<Memory id="P-1" />} />
+      </Routes>,
+    )
+    await extract(user)
+    await user.click(await screen.findByRole('button', { name: 'Approve and create the shortlist' }))
+    expect(await screen.findByText('no shortlist is kept')).toBeInTheDocument()
   })
 })

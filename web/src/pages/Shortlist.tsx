@@ -1,28 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import {
-  ApiError,
-  type Api,
-  type Posting,
-  type RankedCandidate,
-  type Ranking,
-} from '../api/client'
+import { ApiError, type Api, type RankedCandidate } from '../api/client'
 import { Waiting } from '../components/Waiting'
 import { ScoreRing } from '../components/ScoreRing'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
-import { usePosting } from '../posting/context'
+import { usePosting, type ShortlistSnapshot } from '../posting/context'
 import { shownDetail } from '../lib/detail'
 
 // How many candidates the shortlist shows before "show all".
 export const TOP = 5
-
-interface Loaded {
-  postingId: string
-  posting: Posting
-  ranking: Ranking
-  seconds: number
-}
 
 // The evidence line of a candidate: the quote of the first requirement that
 // was met, required ones first (a partial one when none was met).
@@ -39,8 +26,10 @@ export function Shortlist({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
   const { t, number } = useI18n()
-  const { postingId } = usePosting()
-  const [data, setData] = useState<Loaded | null>(null)
+  const { postingId, snapshots } = usePosting()
+  // What this visit has read; the snapshot kept from an earlier visit fills
+  // in until it arrives.
+  const [data, setData] = useState<ShortlistSnapshot | null>(null)
   const [error, setError] = useState<{ postingId: string; text: string } | null>(null)
   const [showAll, setShowAll] = useState(false)
 
@@ -51,12 +40,14 @@ export function Shortlist({ api: given }: { api?: Api }) {
     Promise.all([api.readPosting(postingId), api.readRanking(postingId)])
       .then(([posting, ranking]) => {
         if (!current) return
-        setData({
+        const read = {
           postingId,
           posting,
           ranking,
           seconds: (performance.now() - started) / 1000,
-        })
+        }
+        snapshots.set(read)
+        setData(read)
       })
       .catch((failure: unknown) => {
         if (!current) return
@@ -71,7 +62,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
     return () => {
       current = false
     }
-  }, [api, postingId, t])
+  }, [api, postingId, snapshots, t])
 
   if (postingId === null) {
     return (
@@ -88,10 +79,13 @@ export function Shortlist({ api: given }: { api?: Api }) {
     )
   }
 
-  const loaded = data?.postingId === postingId ? data : null
+  const fresh = data?.postingId === postingId ? data : null
+  // An earlier read of this posting shows at once while a new one is made.
+  const loaded = fresh ?? snapshots.get(postingId) ?? null
+  const refreshing = loaded !== null && fresh === null
   const failed = error?.postingId === postingId ? error : null
 
-  if (failed) {
+  if (failed && loaded === null) {
     return (
       <div className="stack-lg">
         <h1 className="h1">{t('shortlist.title')}</h1>
@@ -124,7 +118,18 @@ export function Shortlist({ api: given }: { api?: Api }) {
           {candidates.length === 0 ? t('shortlist.title') : t('shortlist.top', { count: number(Math.min(TOP, candidates.length)) })}
         </h1>
         <p className="lead">{t('shortlist.intro', { total: number(candidates.length) })}</p>
+        {refreshing && !failed && (
+          <p className="muted small" role="status">
+            {t('shortlist.refreshing')}
+          </p>
+        )}
       </div>
+
+      {failed && (
+        <p className="notice bad" role="alert">
+          {failed.text} {t('shortlist.refreshFailed')}
+        </p>
+      )}
 
       {!posting.approved && (
         <section role="note" className="warn-note">

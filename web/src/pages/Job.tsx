@@ -42,7 +42,7 @@ export function Job({ api: given }: { api?: Api }) {
   const api = given ?? injected
   const { t, number } = useI18n()
   const navigate = useNavigate()
-  const { postingId, setPostingId } = usePosting()
+  const { postingId, setPostingId, snapshots } = usePosting()
 
   const [postings, setPostings] = useState<PostingSummary[]>([])
   const [poolCount, setPoolCount] = useState<number | null>(null)
@@ -162,6 +162,10 @@ export function Job({ api: given }: { api?: Api }) {
     setNotice(null)
     try {
       show(await api.confirmRequirements(posting.posting_id, items))
+      // The judgements of this posting were made for the old list and are
+      // gone: the shortlist read before is not an answer any more, so the
+      // screen shows the scan as it runs.
+      snapshots.forget(posting.posting_id)
       setPostingId(posting.posting_id)
       navigate('/shortlist')
     } catch (error) {
