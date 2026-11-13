@@ -230,8 +230,8 @@ export function Job({ api: given }: { api?: Api }) {
         <p className="lead">{t('job.intro')}</p>
       </div>
 
-      <div className="split">
-        <section className="card stack grow">
+      <div className="split job-split">
+        <section className="card stack grow job-card">
           <label htmlFor="job-text" className="h2">
             {t('job.text.label')}
           </label>
@@ -257,6 +257,7 @@ export function Job({ api: given }: { api?: Api }) {
           )}
           <textarea
             id="job-text"
+            className="fixed"
             value={text}
             rows={12}
             placeholder={t('job.text.placeholder')}
@@ -277,7 +278,7 @@ export function Job({ api: given }: { api?: Api }) {
           </div>
         </section>
 
-        <section className="card stack side" aria-labelledby="req-title">
+        <section className="card stack side job-card" aria-labelledby="req-title">
           <h2 id="req-title" className="h2">
             {t('job.req.title')}
           </h2>
@@ -286,6 +287,7 @@ export function Job({ api: given }: { api?: Api }) {
               {approved ? t('job.req.approved') : t('job.req.notApproved')}
             </span>
           )}
+          <div className="req-list stack">
           {items.length === 0 ? (
             <p className="muted small">{t('job.req.empty')}</p>
           ) : (
@@ -308,6 +310,7 @@ export function Job({ api: given }: { api?: Api }) {
               )}
             </>
           )}
+          </div>
           <form className="add" onSubmit={onAdd}>
             <label className="visually-hidden" htmlFor="req-new">
               {t('job.req.addLabel')}
@@ -320,20 +323,22 @@ export function Job({ api: given }: { api?: Api }) {
               onChange={(event) => setNewSkill(event.target.value)}
               translate="no"
             />
-            <label className="visually-hidden" htmlFor="req-new-importance">
-              {t('job.req.addImportance')}
-            </label>
-            <select
-              id="req-new-importance"
-              value={newImportance}
-              onChange={(event) => setNewImportance(event.target.value as Importance)}
-            >
-              <option value="required">{t('job.req.optionRequired')}</option>
-              <option value="preferred">{t('job.req.optionPreferred')}</option>
-            </select>
-            <button type="submit" className="btn primary compact">
-              {t('job.req.add')}
-            </button>
+            <div className="add-row">
+              <label className="visually-hidden" htmlFor="req-new-importance">
+                {t('job.req.addImportance')}
+              </label>
+              <select
+                id="req-new-importance"
+                value={newImportance}
+                onChange={(event) => setNewImportance(event.target.value as Importance)}
+              >
+                <option value="required">{t('job.req.optionRequired')}</option>
+                <option value="preferred">{t('job.req.optionPreferred')}</option>
+              </select>
+              <button type="submit" className="btn primary compact">
+                {t('job.req.add')}
+              </button>
+            </div>
           </form>
           <p className="muted small">{t('job.excluded.add')}</p>
           {posting !== null && posting.dropped.length > 0 && (

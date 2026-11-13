@@ -412,6 +412,12 @@ textarea {
   padding: 12px 14px;
   resize: vertical;
 }
+/* A box with its own height: the text scrolls inside it, and nobody can
+   drag it shorter and leave a gap under it. */
+textarea.fixed {
+  resize: none;
+  overflow-y: auto;
+}
 
 .notice {
   margin: 0;
@@ -611,28 +617,33 @@ tr.picked {
 }
 .add {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  background: var(--bg);
-  border-radius: 28px;
-  padding: 5px 5px 5px 18px;
+  flex-direction: column;
+  gap: 10px;
 }
+/* The same field as the other text boxes: the new requirement is typed on
+   its own line, and the importance and the button sit under it. A pill
+   that held all three wrapped onto two lines in the narrow column and
+   looked as if it did not fit. */
 .add input {
-  flex: 1 1 140px;
+  width: 100%;
   min-width: 0;
-  border: 0;
-  background: transparent;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
   font: inherit;
   font-size: 14px;
   color: var(--text);
 }
-/* The focus ring goes round the whole rounded field, not the bare input
-   inside it (a square box inside a pill looks broken). */
-.add input:focus-visible {
-  outline: none;
+.add-row {
+  display: flex;
+  gap: 8px;
 }
-.add:has(input:focus-visible) {
-  outline: 3px solid var(--focus);
+.add-row select {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 select {
   font: inherit;
@@ -643,10 +654,6 @@ select {
   border-radius: 999px;
   padding: 8px 12px;
   min-height: 40px;
-}
-.add select {
-  border: 0;
-  background: var(--surface);
 }
 .btn.compact {
   min-height: 40px;
@@ -1347,4 +1354,25 @@ span.cal-dayname { cursor: default; text-decoration: none; }
   /* A scroll that reaches the end stays in the text; it does not carry on
      to the page behind. */
   overscroll-behavior: contain;
+}
+
+/* The job screen: the two cards are always one height. The right card
+   takes the height its content needs, up to a ceiling; past it the list of
+   requirements scrolls inside the card, under the status and above the form
+   to add one, so a long list does not stretch the page. The left card is
+   stretched to the same height and its text box takes the extra room.
+   Narrow screens stack the cards and let each take the height it needs. */
+@media (min-width: 900px) {
+  .split.job-split {
+    align-items: stretch;
+  }
+  .job-card > textarea.fixed {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .job-card > .req-list {
+    max-height: 22rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
 }
