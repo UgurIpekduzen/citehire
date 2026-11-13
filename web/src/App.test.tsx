@@ -97,7 +97,7 @@ describe('the language switch', () => {
     const user = userEvent.setup()
     renderWithProviders(<App />, { lang: 'en' })
     await user.click(screen.getByRole('button', { name: 'Load the sample pool' }))
-    await screen.findByText('5 CVs added.')
+    await screen.findByText('6 CVs added.')
     // Sizes carry a thousands separator in English and a dot in Turkish.
     await user.click(screen.getByRole('button', { name: 'TR' }))
     expect(document.body.textContent).toMatch(/\d+ karakter/)

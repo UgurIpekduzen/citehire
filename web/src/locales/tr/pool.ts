@@ -10,7 +10,7 @@ export const pool = {
   'pool.add.submit': 'Havuza ekleyin',
   'pool.add.files': 'Dosya seçin (.txt)',
   'pool.add.sample': 'Örnek havuzu yükleyin',
-  'pool.add.sampleNote': 'Sentetik, uydurma kişilerden oluşan 5 CV.',
+  'pool.add.sampleNote': 'Sentetik, uydurma kişilerden oluşan 6 CV (sonuncusu uzun: kaydırmayı ve yakınlaştırmayı denemek için).',
   'pool.add.busy': 'Ekleniyor…',
   'pool.add.done': '{count} CV eklendi.',
   'pool.add.updated': '{count} CV güncellendi.',

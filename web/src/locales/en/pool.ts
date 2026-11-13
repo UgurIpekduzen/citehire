@@ -12,7 +12,7 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.add.submit': 'Add to the pool',
   'pool.add.files': 'Choose files (.txt)',
   'pool.add.sample': 'Load the sample pool',
-  'pool.add.sampleNote': '5 CVs of synthetic, made-up people.',
+  'pool.add.sampleNote': '6 CVs of synthetic, made-up people (the last one is long, to try the scroll and the zoom).',
   'pool.add.busy': 'Adding…',
   'pool.add.done': '{count} CVs added.',
   'pool.add.updated': '{count} CVs updated.',

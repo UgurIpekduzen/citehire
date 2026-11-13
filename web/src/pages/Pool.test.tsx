@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { MAX_TEXT_CHARS } from '../api/client'
+import { SAMPLE_CVS } from '../sample/sampleCvs'
 import { FakeApi, renderWithProviders } from '../test/render'
 import { Pool } from './Pool'
 
@@ -74,25 +75,25 @@ describe('the CV pool screen', () => {
     expect(screen.getAllByText('••••••••')).toHaveLength(3)
   })
 
-  it('loads the sample pool of five made-up CVs', async () => {
+  it('loads the sample pool of six made-up CVs', async () => {
     const { api, user } = setup()
     await user.click(screen.getByRole('button', { name: 'Load the sample pool' }))
-    expect(await screen.findByText('5 CVs added.')).toBeInTheDocument()
-    expect(api.uploads).toHaveLength(5)
-    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(5)
+    expect(await screen.findByText('6 CVs added.')).toBeInTheDocument()
+    expect(api.uploads).toHaveLength(6)
+    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(6)
   })
 
   it('does not add the sample pool twice', async () => {
     const { user } = setup()
     const load = screen.getByRole('button', { name: 'Load the sample pool' })
     await user.click(load)
-    await screen.findByText('5 CVs added.')
+    await screen.findByText('6 CVs added.')
     await user.click(load)
     expect(
-      await screen.findByText('5 CVs were already in the pool and were not added again.'),
+      await screen.findByText('6 CVs were already in the pool and were not added again.'),
     ).toBeInTheDocument()
     expect(screen.queryByText(/CVs added/)).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(5)
+    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(6)
   })
 
   it('tells new, updated and known CVs apart in one report', async () => {
@@ -131,7 +132,7 @@ describe('the CV pool screen', () => {
     const { api, user } = setup()
     api.failFrom = 3
     await user.click(screen.getByRole('button', { name: 'Load the sample pool' }))
-    expect(await screen.findByText('2 CVs added, 3 could not be added.')).toBeInTheDocument()
+    expect(await screen.findByText('2 CVs added, 4 could not be added.')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(2)
   })
 
@@ -277,7 +278,7 @@ describe('the CV pool screen', () => {
   it('does not open the window by itself when CVs are added', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Load the sample pool' }))
-    await screen.findByText('5 CVs added.')
+    await screen.findByText('6 CVs added.')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -290,4 +291,11 @@ describe('the CV pool screen', () => {
     expect(text.textContent).toContain('Line one of the text\nline two of the text')
   })
 
+  it('ends the sample pool with a long CV to try the scroll and the zoom', () => {
+    const lengths = SAMPLE_CVS.map((cv) => cv.length)
+    const last = lengths[lengths.length - 1]
+    expect(last).toBeGreaterThan(1500)
+    expect(last).toBe(Math.max(...lengths))
+    expect(last).toBeLessThanOrEqual(MAX_TEXT_CHARS)
+  })
 })

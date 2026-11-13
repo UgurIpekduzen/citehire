@@ -172,7 +172,8 @@ def pool(page: Page) -> None:
     page.wait_for_timeout(2000)
     pause(page)
     # The output window: what the agent reads of one CV, zoomed in and back.
-    page.get_by_role("button", name="adayının çıktısını incele").first.click()
+    # The last sample CV is the long one: its text scrolls and the zoom shows.
+    page.get_by_role("button", name="adayının çıktısını incele").last.click()
     page.get_by_role("dialog").wait_for()
     pause(page)
     page.get_by_role("button", name="Yakınlaştırın").click()

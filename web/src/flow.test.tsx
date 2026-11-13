@@ -53,9 +53,9 @@ async function journey(lang: Lang) {
   expect(await screen.findByRole('heading', { level: 1, name: t('pool.title') })).toBeInTheDocument()
   expect(thumb()).toBe('0')
   await user.click(screen.getByRole('button', { name: t('pool.add.sample') }))
-  expect(await screen.findByText(t('pool.add.done', { count: 5 }))).toBeInTheDocument()
+  expect(await screen.findByText(t('pool.add.done', { count: 6 }))).toBeInTheDocument()
   const pool = await api.listCvs()
-  expect(pool).toHaveLength(5)
+  expect(pool).toHaveLength(6)
   const best = pool[0].pseudonym
   api.ranking = pool.map((cv, index) => ({
     rank: index + 1,
