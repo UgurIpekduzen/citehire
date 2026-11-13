@@ -205,7 +205,7 @@ function RequestCard({
           </button>
         )}
         <Link
-          className="strong"
+          className="btn ghost"
           to={`/candidate/${encodeURIComponent(approval.pseudonym)}`}
           aria-label={t('approvals.card.open', { pseudonym: approval.pseudonym })}
         >
