@@ -11,7 +11,7 @@ title: KVKK (Turkey)
 # gender, age, marital status, family and disability come from the Labour
 # Law (art. 5) and Law 6701 (art. 3 and 6). Political opinion, trade union
 # and sexual orientation are left out on purpose (see categories.yaml).
-# Military service has no article behind it: the owner kept it on
+# Military service has no article behind it: it was kept on
 # 2026-11-12 because a Turkish employer may ask for it, so a flagged
 # requirement is shown, not hidden.
 protected_categories:

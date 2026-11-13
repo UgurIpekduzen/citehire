@@ -34,8 +34,8 @@ from src.approval.schedule import Schedule
 from src.approval.service import ACTIONS, ApprovalError, ApprovalService
 from src.identity.detect import EMAIL_PATTERN, IdentityRecord
 
-# The only addresses an invitation is sent to: plain ASCII (the owner's
-# decision of 2026-11-12, CITE-215). A letter with an accent before the @
+# The only addresses an invitation is sent to: plain ASCII (decided
+# 2026-11-12, CITE-215). A letter with an accent before the @
 # needs the SMTPUTF8 extension on both ends; how many providers take it is
 # not measured, and the mail catcher shows such an address garbled. The
 # identity scan keeps its wider pattern on purpose: an accented address must

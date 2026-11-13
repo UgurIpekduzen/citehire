@@ -101,7 +101,7 @@ def test_the_two_turkish_postings_and_the_clean_english_ones_stay_clean() -> (
 
 
 def test_military_service_is_flagged_and_shown_not_hidden() -> None:
-    # The owner's decision of 2026-11-12: the category stays. A requirement
+    # Decided 2026-11-12: the category stays. A requirement
     # such as "completed military service" is a legitimate ask in Turkey, so
     # it comes back with its category and is shown to the person, which is
     # what the extraction does with every flagged requirement.

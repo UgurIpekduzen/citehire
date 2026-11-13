@@ -37,8 +37,8 @@ Measured on 2026-11-11 after the golden set grew from 9 to 20 ranking
 examples (pools of 12 to 14 candidates for the 11 new ones; the 9 old ones
 keep pools of 6 to 8). Same ranking weights as above (partial credit 0.5,
 BM25 share 0): they were not changed. The dev side is read freely; the
-held-out side was read with `--final` a second time, with the owner's
-approval, because the set changed (the first read, for the table above,
+held-out side was read with `--final` a second time, with approval,
+because the set changed (the first read, for the table above,
 covered the 4 old held-out examples only). After this read no decision
 may use the held-out result.
 
@@ -419,7 +419,7 @@ not a promise for real CVs (see the module docs for what is not covered).
 ## Proposed targets (for the planning document)
 
 The document leaves the targets open until the baseline is measured.
-Proposals, to be confirmed by the owner:
+Proposals, to be confirmed:
 
 | Metric | Baseline (BM25 only) | Proposed target |
 |---|---|---|
@@ -451,7 +451,7 @@ Reading of the deviation, with its limits:
 
 - The pace so far is **not** a forecast. It comes from tasks that were
   experiments, schemas and measurements written with the assistant working
-  continuously; the owner's own working hours are not in the figure.
+  continuously; the working hours of the person who directed the work are not in the figure.
 - What is still ahead differs in kind: OCR on real PDFs (memory limit of the
   machine, 7.7 GiB), the React interface (40 h planned) and the red team
   depend on slow external steps, not on writing code.

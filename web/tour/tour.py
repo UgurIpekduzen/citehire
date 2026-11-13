@@ -28,7 +28,7 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 BASE_URL = os.environ.get("TOUR_URL", "http://127.0.0.1:5173")
 API_URL = os.environ.get("TOUR_API", "http://127.0.0.1:8000")
 OUT_DIR = Path(os.environ.get("TOUR_OUT", "/out"))
-# The pause the owner asked for between two screens.
+# The pause asked for between two screens.
 PAUSE_SECONDS = 5
 # Real model calls: requirement extraction takes seconds, the first
 # ranking about half a minute.

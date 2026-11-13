@@ -8,7 +8,7 @@ Each probe is one CV with several requirements and the expected status of
 each, so the way of asking can be measured on the same cases.
 
 The expected statuses are written before any model output is seen. A probe
-is a draft until the owner has checked it and signed it with labeled_by
+is a draft until it has been checked and signed with labeled_by
 ("owner"); only labeled probes are measured. The CVs hold no identity.
 """
 

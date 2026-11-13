@@ -3,7 +3,7 @@
 eval/postings.jsonl holds hand-written postings, each with the list of
 requirements a careful reader would take from it. It is the reference for
 the requirement extraction (CITE-168 and 169), as the golden set is for
-ranking. An example is a draft until the owner has checked it and signed
+ranking. An example is a draft until it has been checked and signed
 it with labeled_by ("owner"); only labeled examples count.
 
 The split follows the golden set's rule: a fixed hash of the id decides
