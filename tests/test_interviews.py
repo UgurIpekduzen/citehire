@@ -213,7 +213,7 @@ def test_a_cancel_sends_a_cancel_notice_for_the_same_entry(
         )
 
 
-def test_the_turkish_update_and_cancel_use_the_language_of_the_invite(
+def test_update_and_cancel_use_the_invite_language(
     world: World,
 ) -> None:
     sink = Sink()

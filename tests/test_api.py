@@ -187,7 +187,7 @@ def test_the_ranking_is_sorted_and_carries_the_quotes(client) -> None:
     assert candidates[-1]["coverage"] == 0.0
 
 
-def test_asking_for_the_ranking_twice_does_not_ask_the_model_twice(
+def test_a_second_ranking_does_not_ask_the_model_again(
     client, judge: ScriptedJudge
 ) -> None:
     posting = client.post("/postings", json={"text": POSTING}).json()

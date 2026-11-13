@@ -30,9 +30,7 @@ def test_precision_counts_grade_two_and_up_over_k() -> None:
     assert metrics.precision_at_k([3, 3], k=5) == pytest.approx(0.4)
 
 
-def test_precision_in_a_pool_of_six_with_three_relevant_takes_two_values() -> (
-    None
-):
+def test_precision_in_a_pool_of_six_with_three_relevant() -> None:
     # Only the candidate left out of the top five matters, so the planning
     # document's claim (0.4 and 0.6) can be checked directly.
     pool = [3, 3, 2, 1, 1, 0]
@@ -48,9 +46,7 @@ def test_order_by_score_is_descending_and_stable_on_ties() -> None:
     assert metrics.order_by_score([1.0, 1.0, 0.0]) == [0, 1, 2]
 
 
-def test_summary_gives_a_range_for_few_values_and_an_interval_for_many() -> (
-    None
-):
+def test_summary_gives_a_range_or_an_interval() -> None:
     few = metrics.summarize([0.2, 0.4, 0.6])
     assert few.kind == "range" and (few.low, few.high) == (0.2, 0.6)
     many = metrics.summarize([0.5] * 5 + [0.7] * 5 + [0.6] * 5)

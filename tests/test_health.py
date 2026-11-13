@@ -154,7 +154,7 @@ def test_a_model_server_that_does_not_answer_is_a_down_core(services) -> None:
     assert [c["ok"] for c in report["startup"][:3]] == [None, None, None]
 
 
-def test_a_model_that_is_not_pulled_is_down_and_the_ocr_model_is_judged_apart(
+def test_an_unpulled_model_is_down_ocr_model_judged_apart(
     services,
 ) -> None:
     report = health.collect(services, probes(state(pulled=False)))
@@ -250,7 +250,7 @@ def slow_ollama() -> OllamaState:
     return state()
 
 
-def test_the_probes_run_together_so_one_slow_service_costs_one_wait(
+def test_the_probes_run_together(
     services,
 ) -> None:
     slow_probes = Probes(slow_ollama, slow, slow)
@@ -281,7 +281,7 @@ def page():
     server.shutdown()
 
 
-def test_a_page_that_answers_is_timed_and_one_that_does_not_is_none(
+def test_an_answering_page_is_timed_a_silent_one_is_none(
     page: int,
 ) -> None:
     assert health.probe_http(f"http://127.0.0.1:{page}/healthz") > 0
@@ -335,7 +335,7 @@ def test_the_mail_probes_match_the_ports_of_maildev() -> None:
 # --- Through the API ------------------------------------------------------
 
 
-def test_the_health_endpoint_needs_no_key_and_answers_with_the_report(
+def test_the_health_endpoint_needs_no_key(
     tmp_path: Path,
 ) -> None:
     store = intake.Store(tmp_path / "id.db", KEY)

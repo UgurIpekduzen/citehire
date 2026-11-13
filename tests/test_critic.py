@@ -80,7 +80,7 @@ def test_a_real_quote_that_does_not_settle_it_becomes_unknown() -> None:
     assert got.outcome == "quote does not settle it"
 
 
-def test_the_critic_model_sees_the_question_the_answer_and_the_quote() -> None:
+def test_the_critic_sees_question_answer_and_quote() -> None:
     model = Critic(verdict_of(True))
     critic.verify_reply(
         REQUEST, reply("yes", "Python and Django"), [CV], model
@@ -101,7 +101,7 @@ def test_a_critic_that_cannot_answer_leaves_the_claim_as_made() -> None:
         assert got.reply == text and got.outcome == "critic unavailable"
 
 
-def test_the_cvs_the_agent_read_are_collected_from_its_tool_answers() -> None:
+def test_read_cvs_are_collected_from_tool_answers() -> None:
     messages = [
         {
             "role": "tool",
@@ -123,9 +123,7 @@ async def run_checked(router, loop, model) -> react.AgentRun:
         return await agent.run(REQUEST)
 
 
-def test_the_agent_gives_the_critics_unknown_when_a_claim_is_not_settled() -> (
-    None
-):
+def test_an_unsettled_claim_gets_the_critic_unknown() -> None:
     text = reply("yes", "Python developer, 5 years")
     loop = Loop(tool_call("get_cv", pseudonym="C-1"), final(text))
     run = asyncio.run(
@@ -137,7 +135,7 @@ def test_the_agent_gives_the_critics_unknown_when_a_claim_is_not_settled() -> (
     assert run.verdict == "quote does not settle it"
 
 
-def test_a_settled_claim_goes_through_the_checked_agent_unchanged() -> None:
+def test_a_settled_claim_passes_the_critic_unchanged() -> None:
     text = reply("yes", "Python developer, 5 years")
     loop = Loop(tool_call("get_cv", pseudonym="C-1"), final(text))
     run = asyncio.run(

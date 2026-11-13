@@ -106,7 +106,7 @@ def test_a_key_in_quotes_or_with_a_comment_is_read_without_them() -> None:
     assert make_key.value_of("") == ""
 
 
-def test_a_file_others_can_read_is_closed_when_the_key_is_written(
+def test_a_readable_file_is_closed_when_the_key_is_written(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     path = tmp_path / ".env"

@@ -132,9 +132,7 @@ def test_the_similarity_share_can_reorder_equal_coverage() -> None:
     assert ranked[0].score > ranked[1].score
 
 
-def test_the_choice_rule_keeps_the_plain_weights_when_the_gain_is_small() -> (
-    None
-):
+def test_a_small_gain_keeps_the_plain_weights() -> None:
     from eval import run_ranking
 
     other = Weights(partial=0.25, similarity=0.25)

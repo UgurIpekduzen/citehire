@@ -48,7 +48,7 @@ def test_every_published_port_is_bound_to_the_loopback() -> None:
             assert str(port).startswith("127.0.0.1:"), (name, port)
 
 
-def test_a_service_on_the_host_network_is_told_to_bind_the_loopback() -> None:
+def test_a_host_network_service_binds_the_loopback() -> None:
     # On the host network a service binds every interface unless told
     # otherwise, and WSL's mirrored networking puts those on the LAN.
     on_host = {
@@ -68,7 +68,7 @@ def test_phoenix_is_not_on_the_host_network() -> None:
     assert services()["phoenix"].get("network_mode") != "host"
 
 
-def test_the_web_container_is_a_profile_with_a_loopback_dev_server() -> None:
+def test_the_web_container_is_a_profile_on_the_loopback() -> None:
     # `task up` must not start it, and Vite on the host network binds every
     # interface unless the config says otherwise.
     web = services()["web"]

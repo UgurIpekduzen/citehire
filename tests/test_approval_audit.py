@@ -164,7 +164,7 @@ def test_an_opening_with_a_grant_made_by_hand_is_caught(
     assert report.unapproved == 1
 
 
-def test_an_opening_that_cites_a_request_that_does_not_exist_is_caught(
+def test_an_opening_citing_a_missing_request_is_caught(
     world: World,
 ) -> None:
     world.store.reveal(
@@ -229,7 +229,7 @@ def test_a_request_used_twice_is_caught_by_the_delivery_check(
     assert (request.id, "sent more than once") in problems
 
 
-def test_a_run_that_stopped_half_way_is_a_warning_not_a_violation(
+def test_a_half_finished_run_is_a_warning_not_a_violation(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(ApprovalLog, "release", lambda self, request_id: None)
@@ -268,7 +268,7 @@ def test_the_command_says_so_when_there_is_no_store(
     assert "nothing to audit" in capsys.readouterr().out
 
 
-def test_the_command_exits_1_on_a_violation_and_prints_no_identity(
+def test_the_command_exits_1_on_a_violation_without_identity(
     world: World,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

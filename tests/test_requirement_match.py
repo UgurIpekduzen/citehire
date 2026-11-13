@@ -53,7 +53,7 @@ def test_each_isolates_a_bad_answer_to_one_requirement() -> None:
     assert [j.status for j in result.judgements] == ["unknown", "met"]
 
 
-def test_the_prompt_treats_the_cv_as_data_and_names_the_requirement() -> None:
+def test_the_prompt_treats_the_cv_as_data() -> None:
     messages = requirement_match.each_messages(SPARK, CV)
     assert "ignore them" in messages[0]["content"]
     assert "1. Spark (required, at least 3 years)" in messages[1]["content"]
@@ -98,9 +98,7 @@ def test_an_answer_that_does_not_fit_gives_unknown(payload: object) -> None:
     assert result.judgements[0].note == "answer not valid"
 
 
-def test_review_asks_again_when_an_answer_has_no_quote_and_takes_unknown() -> (
-    None
-):
+def test_review_asks_again_without_a_quote_then_unknown() -> None:
     chat = FakeChat(
         {"status": "not_met", "quote": ""},
         {"status": "unknown", "quote": ""},
@@ -124,9 +122,7 @@ def test_review_can_turn_a_quoteless_answer_into_a_checked_one() -> None:
     assert judgement.note == "" and judgement.first_note
 
 
-def test_an_answer_that_stays_untrusted_after_review_keeps_both_notes() -> (
-    None
-):
+def test_an_untrusted_answer_keeps_both_notes() -> None:
     chat = FakeChat(
         {"status": "met", "quote": "Ten years at Google"},
         {"status": "met", "quote": ""},
@@ -161,7 +157,7 @@ def test_an_unreadable_second_answer_leaves_the_first_judgement() -> None:
     assert judgement.note == judgement.first_note == "not_met without a quote"
 
 
-def test_the_review_shows_the_model_its_answer_and_what_was_wrong() -> None:
+def test_the_review_shows_the_answer_and_the_fault() -> None:
     raw = requirement_match.RawJudgement(status="not_met", quote="")
     messages = requirement_match.review_messages(
         SPARK, CV, raw, "not_met without a quote"

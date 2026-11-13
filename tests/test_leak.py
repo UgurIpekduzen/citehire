@@ -303,7 +303,7 @@ def test_a_typed_approval_reason_is_refused_by_the_service(
         )
 
 
-def test_a_name_in_the_audit_is_caught_when_free_reasons_are_allowed(
+def test_a_name_in_the_audit_is_caught_with_free_reasons(
     few_cases: list[identity_cases.Case],
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

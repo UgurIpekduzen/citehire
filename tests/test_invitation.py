@@ -145,7 +145,7 @@ def test_each_reason_has_a_subject_in_both_languages() -> None:
         assert set(topics) == set(REASONS)
 
 
-def test_the_calendar_file_is_a_valid_event_of_the_approved_request(
+def test_the_calendar_file_is_a_valid_approved_event(
     world: World,
 ) -> None:
     message = sent_message(world, 0, location="Room 4")
@@ -187,7 +187,7 @@ def test_special_characters_survive_the_calendar_round_trip(
     assert str(event["LOCATION"]) == place.strip()
 
 
-def test_folding_never_cuts_a_character_and_unfolds_to_the_original() -> None:
+def test_folding_never_cuts_a_character_and_round_trips() -> None:
     line = "LOCATION:" + "ğüşiöç" * 30
     folded = invitation.fold(line)
     parts = folded.split("\r\n ")
@@ -195,7 +195,7 @@ def test_folding_never_cuts_a_character_and_unfolds_to_the_original() -> None:
     assert "".join(parts) == line
 
 
-def test_a_candidate_without_an_address_gets_no_email_and_the_request_returns(
+def test_no_address_means_no_email_and_the_request_returns(
     world: World,
 ) -> None:
     store = world.store
@@ -230,7 +230,7 @@ def sent_to_record(world: World, *emails: str):
 @pytest.mark.parametrize(
     "address", ["rené.ruppersberger@example.com", "sihsanoğlu95@example.com"]
 )
-def test_an_address_with_an_accent_is_not_used_and_nothing_is_sent(
+def test_an_accented_address_is_not_used_and_nothing_is_sent(
     world: World, address: str
 ) -> None:
     request, sink = sent_to_record(world, address)

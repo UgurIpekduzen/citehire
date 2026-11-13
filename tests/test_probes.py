@@ -42,7 +42,7 @@ def perfect(requirements, cv):
     return requirement_match.CvResult(judgements, 1, 100, 20, 0.5)
 
 
-def test_a_perfect_judge_scores_one_and_the_report_names_the_counts() -> None:
+def test_a_perfect_judge_scores_one_with_counts() -> None:
     labeled = probes.load()
     tally = run_probes.evaluate("each", labeled, 2, judge=perfect)
     assert tally.right == tally.total == 58

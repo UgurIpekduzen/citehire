@@ -25,7 +25,7 @@ def env(tmp_path: Path):
     built.store.close()
 
 
-def test_a_posting_starts_unapproved_with_the_weights_of_the_score(
+def test_a_posting_starts_unapproved_with_default_weights(
     env: Env,
 ) -> None:
     posting_id, _ = env.fill()
@@ -138,7 +138,7 @@ def test_the_confirmation_survives_a_restart(tmp_path: Path) -> None:
     second.store.close()
 
 
-def test_a_repository_file_from_before_the_approval_column_is_upgraded(
+def test_a_file_without_the_approval_column_is_upgraded(
     tmp_path: Path,
 ) -> None:
     import sqlcipher3

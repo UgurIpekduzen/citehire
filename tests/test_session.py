@@ -33,7 +33,7 @@ def test_the_tool_server_gets_no_secret_from_the_environment(
     assert env["PATH"] == os.environ["PATH"]
 
 
-def test_a_question_runs_through_a_real_tool_server_and_the_critic() -> None:
+def test_a_question_runs_through_server_and_critic() -> None:
     quote = "Python and SQL for five years"
     loop = Loop(
         tool_call("get_cv", pseudonym="C-1"), final(reply("yes", quote))
@@ -53,7 +53,7 @@ def test_a_question_runs_through_a_real_tool_server_and_the_critic() -> None:
     assert "five years" in json.dumps(loop.messages[-1])
 
 
-def test_a_claim_the_critic_does_not_accept_comes_back_as_unknown() -> None:
+def test_a_rejected_claim_comes_back_as_unknown() -> None:
     loop = Loop(
         tool_call("get_cv", pseudonym="C-1"),
         final(reply("yes", "Software engineer.")),

@@ -45,7 +45,7 @@ def ask(world: World, index: int, start: datetime, minutes: int = 45):
     )
 
 
-def test_the_same_time_is_refused_and_the_other_interview_is_named(
+def test_the_same_time_is_refused_and_the_other_named(
     world: World,
 ) -> None:
     first = ask(world, 0, T)
@@ -63,7 +63,7 @@ def test_a_partial_overlap_is_refused(world: World, shift: int) -> None:
         ask(world, 1, T + timedelta(minutes=shift))
 
 
-def test_a_meeting_may_start_when_the_other_ends_and_end_when_it_starts(
+def test_back_to_back_meetings_do_not_clash(
     world: World,
 ) -> None:
     ask(world, 0, T)
@@ -71,7 +71,7 @@ def test_a_meeting_may_start_when_the_other_ends_and_end_when_it_starts(
     assert ask(world, 0, T - timedelta(minutes=45)).status == "pending"
 
 
-def test_a_waiting_request_holds_its_time_and_a_rejected_one_frees_it(
+def test_a_waiting_request_holds_time_a_rejected_one_frees_it(
     world: World,
 ) -> None:
     waiting = ask(world, 0, T)
@@ -81,7 +81,7 @@ def test_a_waiting_request_holds_its_time_and_a_rejected_one_frees_it(
     assert ask(world, 1, T).status == "pending"
 
 
-def test_a_move_may_keep_part_of_its_own_time_but_not_take_another(
+def test_a_move_may_overlap_itself_not_another(
     world: World,
 ) -> None:
     sink = Sink()
@@ -139,7 +139,7 @@ def test_a_time_that_fits_is_suggested_as_it_is(world: World) -> None:
     assert suggest(world, T) == T
 
 
-def test_a_taken_time_goes_to_the_gap_after_it_when_that_is_as_near(
+def test_a_taken_time_may_go_to_the_gap_after_it(
     world: World,
 ) -> None:
     ask(world, 0, T)  # 10:00-10:45
@@ -181,7 +181,7 @@ def test_a_weekend_goes_to_monday(world: World) -> None:
     assert suggest(world, saturday) == datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
 
 
-def test_the_gaps_between_interviews_are_used_before_the_next_day(
+def test_gaps_between_interviews_are_used_first(
     world: World,
 ) -> None:
     ask(world, 0, T.replace(hour=13), 60)
@@ -247,7 +247,7 @@ def test_nothing_earlier_than_the_notice_is_suggested(world: World) -> None:
     assert got == datetime(2026, 12, 4, 10, 15, tzinfo=UTC)
 
 
-def test_the_notice_moves_a_wanted_time_that_is_too_early_not_a_late_one(
+def test_the_notice_moves_only_a_too_early_time(
     world: World,
 ) -> None:
     now = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)

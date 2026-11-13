@@ -57,9 +57,7 @@ def test_an_unknown_id_reaches_the_client_as_a_clear_error() -> None:
         asyncio.run(call("get_requirements", {"posting_id": "P-9"}))
 
 
-def test_every_tool_and_argument_is_described_and_has_an_output_shape() -> (
-    None
-):
+def test_every_tool_is_described_and_has_an_output_shape() -> None:
     for tool in asyncio.run(listed_tools()):
         text = tool.description or ""
         assert len(text) > 80, tool.name
@@ -126,7 +124,7 @@ async def call_after_kill(path: Path) -> str:
 
 
 @pytest.mark.skipif(not Path("/proc").exists(), reason="needs /proc")
-def test_a_killed_server_is_reported_to_the_client_not_waited_for(
+def test_a_killed_server_is_reported_not_waited_for(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "workspace-marker-9c1d.json"
@@ -136,7 +134,7 @@ def test_a_killed_server_is_reported_to_the_client_not_waited_for(
 
 
 @pytest.mark.skipif(not Path("/proc").exists(), reason="needs /proc")
-def test_the_real_server_runs_as_a_process_and_ends_with_the_client(
+def test_the_real_server_ends_with_the_client(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "workspace-marker-7f3a.json"

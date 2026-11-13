@@ -172,7 +172,7 @@ NEW = {
 }
 
 
-def test_hours_set_in_the_interface_replace_the_defaults_and_survive_a_restart(
+def test_interface_hours_replace_defaults_and_persist(
     tmp_path: Path,
 ) -> None:
     env = Env(tmp_path)
@@ -240,7 +240,7 @@ def test_a_badly_written_time_is_refused(tmp_path: Path, value: str) -> None:
     assert reply.status_code == 422
 
 
-def test_the_zone_set_in_the_interface_changes_the_clock_of_the_hours(
+def test_the_interface_zone_changes_the_hours_clock(
     tmp_path: Path,
 ) -> None:
     env = Env(tmp_path)
@@ -262,7 +262,7 @@ def test_the_zone_set_in_the_interface_changes_the_clock_of_the_hours(
     assert service.schedule.zone_name == "Europe/Istanbul"
 
 
-def test_an_empty_zone_means_the_machine_and_a_missing_one_changes_nothing(
+def test_an_empty_zone_means_the_machine_clock(
     tmp_path: Path,
 ) -> None:
     env = Env(tmp_path)
@@ -380,7 +380,7 @@ def test_special_days_are_kept_and_replaced_by_date(tmp_path: Path) -> None:
         store.close()
 
 
-def test_the_official_days_are_written_at_every_start_and_stay_locked(
+def test_official_days_are_rewritten_and_locked(
     tmp_path: Path,
 ) -> None:
     store = IdentityStore(tmp_path / "id.db", "k" * 40)

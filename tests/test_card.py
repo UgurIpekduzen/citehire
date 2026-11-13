@@ -16,7 +16,7 @@ def toolbox() -> Toolbox:
     return Toolbox(workspace, FakeExtractor(), FakeJudge())
 
 
-def test_the_card_shows_score_rank_and_a_status_for_each_requirement() -> None:
+def test_the_card_shows_score_rank_and_requirement_status() -> None:
     card = toolbox().candidate_card("P-1", "C-2")
     assert card["pseudonym"] == "C-2"
     assert card["rank"] == 1
@@ -86,7 +86,7 @@ def ask(agent: FakeAgent, pseudonym: str = "C-1") -> qa.Answer:
     )
 
 
-def test_a_claim_with_a_quote_from_the_cv_is_given_with_the_quote() -> None:
+def test_a_claim_with_a_cv_quote_is_given_with_it() -> None:
     agent = FakeAgent('{"answer": "yes", "evidence": "Python developer"}')
     got = ask(agent)
     assert (got.answer, got.evidence) == ("yes", "Python developer")
@@ -126,7 +126,7 @@ def test_a_failed_run_is_unknown_with_the_failure() -> None:
     assert "step limit" in got.reason
 
 
-def test_a_question_about_a_candidate_not_in_the_pool_is_an_error() -> None:
+def test_a_question_about_an_unknown_candidate_is_an_error() -> None:
     with pytest.raises(qa.UnknownCandidateError):
         ask(FakeAgent("{}"), pseudonym="C-9")
 

@@ -83,7 +83,7 @@ def test_an_invitation_that_is_not_sent_is_not_listed(tmp_path: Path) -> None:
     env.close()
 
 
-def test_a_reschedule_goes_through_a_decision_and_updates_the_entry(
+def test_a_reschedule_needs_a_decision_to_update_the_entry(
     tmp_path: Path,
 ) -> None:
     env = Env(tmp_path)
@@ -119,7 +119,7 @@ def test_a_reschedule_goes_through_a_decision_and_updates_the_entry(
     env.close()
 
 
-def test_a_cancel_goes_through_a_decision_and_closes_the_interview(
+def test_a_cancel_needs_a_decision_to_close_the_interview(
     tmp_path: Path,
 ) -> None:
     env = Env(tmp_path)
@@ -178,7 +178,7 @@ def test_a_bad_reschedule_is_refused(
     env.close()
 
 
-def test_only_one_change_waits_at_a_time_and_unknown_ones_are_404(
+def test_one_change_waits_at_a_time_unknown_is_404(
     tmp_path: Path,
 ) -> None:
     env = Env(tmp_path)

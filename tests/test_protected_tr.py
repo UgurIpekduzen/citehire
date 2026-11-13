@@ -90,9 +90,7 @@ def test_a_capital_i_is_read_the_turkish_way() -> None:
     assert "religion" in protected_categories("CHRISTIAN values")
 
 
-def test_the_two_turkish_postings_and_the_clean_english_ones_stay_clean() -> (
-    None
-):
+def test_turkish_and_clean_english_postings_stay_clean() -> None:
     from eval import postings
 
     for example in postings.load():

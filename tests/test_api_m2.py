@@ -161,7 +161,7 @@ def test_a_cv_that_changed_is_judged_again(tmp_path: Path) -> None:
 # --- Reading back ------------------------------------------------------
 
 
-def test_the_lists_and_the_detail_endpoints_read_back_what_was_kept(
+def test_list_and_detail_endpoints_read_back_kept_data(
     env: Env,
 ) -> None:
     posting_id, pseudonyms = env.fill()
@@ -202,7 +202,7 @@ def test_unknown_ids_are_404(env: Env) -> None:
 # --- The card ----------------------------------------------------------
 
 
-def test_the_card_agrees_with_the_ranking_and_every_claim_has_a_quote(
+def test_the_card_matches_the_ranking_and_quotes_every_claim(
     env: Env,
 ) -> None:
     posting_id, _ = env.fill()
@@ -231,7 +231,7 @@ def test_the_card_agrees_with_the_ranking_and_every_claim_has_a_quote(
 # --- Questions and agent runs -----------------------------------------
 
 
-def test_a_question_goes_to_the_agent_with_the_pool_and_comes_back(
+def test_a_question_reaches_the_agent_with_the_pool(
     env: Env,
 ) -> None:
     env.asker.evidence = "Python"
@@ -342,7 +342,7 @@ def test_the_approval_flow_end_to_end_through_the_api(tmp_path: Path) -> None:
     env.close()
 
 
-def test_the_preview_shows_the_invitation_without_opening_an_identity(
+def test_the_preview_opens_no_identity(
     tmp_path: Path,
 ) -> None:
     env = Env(tmp_path)
@@ -385,7 +385,7 @@ def test_the_preview_of_an_unknown_request_is_404(env: Env) -> None:
     )
 
 
-def test_a_request_tells_when_it_was_asked_decided_and_carried_out(
+def test_a_request_tells_its_asked_decided_and_done_times(
     tmp_path: Path,
 ) -> None:
     env = Env(tmp_path)
@@ -467,7 +467,7 @@ def test_a_rejected_request_cannot_be_sent(env: Env) -> None:
     assert twice.status_code == 409
 
 
-def test_a_candidate_without_an_address_is_a_422_and_nothing_is_sent(
+def test_no_address_is_a_422_and_nothing_is_sent(
     env: Env,
 ) -> None:
     _, pseudonyms = env.fill()  # plain texts: no address to send to
@@ -591,7 +591,7 @@ def test_a_foreign_host_name_is_refused(env: Env) -> None:
     assert reply.status_code == 400
 
 
-def test_the_interface_may_confirm_requirements_from_its_own_origin(
+def test_the_interface_origin_may_confirm_requirements(
     env: Env,
 ) -> None:
     preflight = env.client.options(
@@ -748,7 +748,7 @@ def test_the_leak_check_of_the_new_endpoints_catches_a_leak(
     assert leaked(cases, bodies)
 
 
-def test_the_default_app_opens_both_stores_with_the_passphrase_and_token(
+def test_the_default_app_opens_both_stores(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import config

@@ -32,9 +32,7 @@ def test_a_posting_with_only_unknown_words_gives_all_zeros() -> None:
     assert bm25.score("quantum chromodynamics", CVS) == [0.0, 0.0, 0.0]
 
 
-def test_equivalent_names_are_not_matched_which_is_the_baseline_limit() -> (
-    None
-):
+def test_equivalent_names_are_not_matched_by_the_baseline() -> None:
     # The gap the later steps are meant to close (Postgres, PostgreSQL).
     cvs = ["Designed Postgres schemas.", "Designed posters."]
     scores = bm25.score("PostgreSQL experience", cvs)

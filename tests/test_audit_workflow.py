@@ -31,7 +31,7 @@ def test_audit_runs_the_task_and_check_does_not() -> None:
     assert "- task: audit" not in quality_and_check
 
 
-def test_audit_also_runs_on_the_working_branch_when_the_lock_changes() -> None:
+def test_audit_runs_on_the_working_branch_when_lock_changes() -> None:
     # schedule and workflow_dispatch only work from the default branch, so
     # a push trigger covers the time before the file reaches main.
     text = workflow_text()
