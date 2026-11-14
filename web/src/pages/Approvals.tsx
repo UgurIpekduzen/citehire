@@ -8,6 +8,8 @@ import {
   type CvSummary,
   type Preview,
 } from '../api/client'
+import { OnlineChoice } from '../components/OnlineChoice'
+import { PlaceLine } from '../components/PlaceLine'
 import { SlotSuggestion } from '../components/SlotSuggestion'
 import { ScheduleHint } from '../components/ScheduleHint'
 import { TokenGate } from '../components/TokenGate'
@@ -154,11 +156,8 @@ function RequestCard({
             {' · '}
             {t('approvals.time.value', { from: clock.format(start), to: clock.format(end) })}
           </span>
-          {approval.location && (
-            <span className="box-text" translate="no">
-              {t('approvals.time.where', { place: approval.location })}
-            </span>
-          )}
+          {/* A cancel carries no place: the meeting is not taking place. */}
+          {approval.action !== 'cancel' && <PlaceLine place={approval.location} />}
           <span className="muted small">{t('approvals.new.minutes')}: {number(approval.minutes)}</span>
         </div>
       </div>
@@ -238,6 +237,7 @@ export function Approvals({ api: given }: { api?: Api }) {
     start: inDaysAtTen(DEFAULT_NOTICE_DAYS),
     minutes: 45,
     location: '',
+    online: true,
     language: lang as string,
   })
   // The start the server suggested by itself when the form opened (null
@@ -400,6 +400,7 @@ export function Approvals({ api: given }: { api?: Api }) {
         starts_at: new Date(form.start).toISOString(),
         minutes: Number(form.minutes),
         location: form.location.trim(),
+        online: form.online,
         language: form.language,
       })
       await reload()
@@ -559,6 +560,9 @@ export function Approvals({ api: given }: { api?: Api }) {
                       </select>
                     </label>
                   </div>
+                )}
+                {pool.length > 0 && (
+                  <OnlineChoice checked={form.online} onChange={(online) => setForm({ ...form, online })} />
                 )}
                 <div>
                   <button type="submit" className="btn primary" disabled={adding || pool.length === 0}>

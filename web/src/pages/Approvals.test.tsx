@@ -13,6 +13,7 @@ async function propose(api: FakeApi, pseudonym = 'C-1001', language = 'en') {
     starts_at: START,
     minutes: 45,
     location: 'Room 4',
+    online: false,
     language,
   })
 }
@@ -213,7 +214,7 @@ describe('a new proposal', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('Candidate')).toHaveValue('C-1000'),
     )
-    await user.type(screen.getByLabelText('Place or link'), 'Room 9')
+    await user.type(screen.getByLabelText('Place (optional)'), 'Room 9')
     await user.click(screen.getByRole('button', { name: 'Add the proposal to the queue' }))
     expect(await screen.findByText('The proposal for C-1000 is in the queue.')).toBeInTheDocument()
     expect(api.approvals).toHaveLength(1)
@@ -225,6 +226,41 @@ describe('a new proposal', () => {
       language: 'en',
     })
     expect(new Date(api.approvals[0].starts_at).getTime()).toBeGreaterThan(Date.now())
+  })
+
+  it('asks for an online meeting by default and sends no place', async () => {
+    const { api, user } = await setup(
+      async (a) => {
+        await a.uploadCv('CV text of one candidate')
+      },
+      { route: '/?candidate=C-1000' },
+    )
+    const online = await screen.findByRole('checkbox', {
+      name: 'Online interview: the address is made for you',
+    })
+    expect(online).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Add the proposal to the queue' }))
+    await screen.findByText('The proposal for C-1000 is in the queue.')
+    expect(api.approvals[0].location).toMatch(/^https:\/\/meet\.jit\.si\//)
+    // The queue shows the address as a link that opens in a new tab.
+    const link = await screen.findByRole('link', { name: /^https:\/\/meet\.jit\.si\// })
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+  })
+
+  it('sends no address when the online meeting is switched off', async () => {
+    const { api, user } = await setup(
+      async (a) => {
+        await a.uploadCv('CV text of one candidate')
+      },
+      { route: '/?candidate=C-1000' },
+    )
+    await user.click(
+      await screen.findByRole('checkbox', { name: 'Online interview: the address is made for you' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Add the proposal to the queue' }))
+    await screen.findByText('The proposal for C-1000 is in the queue.')
+    expect(api.approvals[0].location).toBe('')
   })
 
   it('says so when the pool is empty', async () => {

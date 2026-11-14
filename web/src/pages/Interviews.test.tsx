@@ -29,6 +29,7 @@ async function sentInvitation(api: FakeApi, pseudonym: string, startsAt: string,
     starts_at: startsAt,
     minutes: 45,
     location: 'Room 4',
+    online: false,
     language,
   })
   await api.decide(made.id, true, 'Reviewer')
@@ -77,6 +78,7 @@ describe('the calendar of interviews', () => {
         starts_at: TUESDAY,
         minutes: 45,
         location: '',
+        online: false,
         language: 'en',
       })
     })
@@ -478,6 +480,71 @@ describe('the time of an interview', () => {
   })
 })
 
+// An invitation with an online address (no place typed), sent.
+async function onlineInvitation(api: FakeApi, pseudonym: string, startsAt: string) {
+  const made = await api.requestApproval({
+    pseudonym,
+    reason: 'first interview',
+    starts_at: startsAt,
+    minutes: 45,
+    location: '',
+    online: true,
+    language: 'en',
+  })
+  await api.decide(made.id, true, 'Reviewer')
+  await api.sendInvitation(made.id)
+  return made
+}
+
+describe('the online meeting address', () => {
+  it('shows the address as a link and says who has to sign in', async () => {
+    const { user } = await setup((a) => onlineInvitation(a, 'C-1001', SOON))
+    const card = await pick(user, 'C-1001')
+    const link = within(card).getByRole('link', { name: /^https:\/\/meet\.jit\.si\// })
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(within(card).getByText(/signs in with a Google or GitHub account/)).toBeInTheDocument()
+  })
+
+  it('starts the move form without the old address and asks for a new one', async () => {
+    const { api, user } = await setup((a) => onlineInvitation(a, 'C-1001', SOON))
+    const card = await pick(user, 'C-1001')
+    const first = api.approvals[0].location
+    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    expect(within(card).getByLabelText('Place (optional)')).toHaveValue('')
+    expect(
+      within(card).getByRole('checkbox', { name: 'Online interview: the address is made for you' }),
+    ).toBeChecked()
+    await user.click(within(card).getByRole('button', { name: 'Add the change to the queue' }))
+    await screen.findByText('The new time for C-1001 is in the approval queue.')
+    const moved = api.approvals[1]
+    expect(moved.location).toMatch(/^https:\/\/meet\.jit\.si\//)
+    expect(moved.location).not.toBe(first)
+  })
+
+  it('keeps a typed place in the move form and sends no address', async () => {
+    const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    expect(within(card).getByLabelText('Place (optional)')).toHaveValue('Room 4')
+    await user.click(within(card).getByRole('button', { name: 'Add the change to the queue' }))
+    await screen.findByText('The new time for C-1001 is in the approval queue.')
+    expect(api.approvals[1].location).toBe('Room 4')
+  })
+
+  it('does not show the address of a cancelled interview', async () => {
+    const { user } = await setup(async (api) => {
+      const early = await onlineInvitation(api, 'C-1001', TUESDAY)
+      await sentInvitation(api, 'C-1002', WEDNESDAY)
+      const cancel = await api.requestCancel(early.id)
+      await api.decide(cancel.id, true, 'Reviewer')
+      await api.sendInvitation(cancel.id)
+    })
+    const card = await pick(user, 'C-1001')
+    expect(within(card).getByText('Cancelled')).toBeInTheDocument()
+    expect(within(card).queryByRole('link', { name: /meet\.jit\.si/ })).not.toBeInTheDocument()
+  })
+})
+
 describe('moving an interview', () => {
   it('adds a reschedule to the approval queue and marks the interview as waiting', async () => {
     const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
@@ -569,7 +636,7 @@ describe('the approval queue with changes', () => {
   it('names a reschedule and a cancel and says what the preview is', async () => {
     const api = new FakeApi()
     await sentInvitation(api, 'C-1001', SOON)
-    await api.requestReschedule(1, { starts_at: LATER, minutes: 30, location: 'B' })
+    await api.requestReschedule(1, { starts_at: LATER, minutes: 30, location: 'B', online: false })
     renderWithProviders(<Approvals api={api} />)
     // The sent invitation and the reschedule that waits are two cards.
     const cards = await screen.findAllByRole('article', { name: 'C-1001' })

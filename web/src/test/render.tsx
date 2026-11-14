@@ -258,7 +258,8 @@ export class FakeApi implements Api {
       note: null,
       starts_at: input.starts_at,
       minutes: input.minutes,
-      location: input.location,
+      // As the server does: a typed place wins, else an online address.
+      location: input.location || (input.online ? this.address() : ''),
       language: input.language,
       sent: false,
       parent_id: null,
@@ -365,6 +366,13 @@ export class FakeApi implements Api {
     return found.sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))
   }
 
+  // A new address each time, like the server's.
+  private rooms = 0
+  address(): string {
+    this.rooms += 1
+    return `https://meet.jit.si/room-${this.rooms}-abcdefghijklmnop`
+  }
+
   private async change(id: number, action: 'reschedule' | 'cancel', input?: RescheduleInput) {
     this.guard()
     const interview = (await this.listInterviews()).find((i) => i.id === id)
@@ -384,7 +392,8 @@ export class FakeApi implements Api {
       note: null,
       starts_at: input?.starts_at ?? interview.starts_at,
       minutes: input?.minutes ?? interview.minutes,
-      location: input?.location ?? interview.location,
+      location:
+        action === 'cancel' ? interview.location : input ? input.location || (input.online ? this.address() : '') : interview.location,
       language: interview.language,
       sent: false,
       parent_id: id,

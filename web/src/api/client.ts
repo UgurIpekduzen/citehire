@@ -162,6 +162,8 @@ export interface RescheduleInput {
   starts_at: string
   minutes: number
   location: string
+  // With no place typed, the server makes a new online meeting address.
+  online: boolean
 }
 
 export interface ApprovalInput {
@@ -170,6 +172,8 @@ export interface ApprovalInput {
   starts_at: string
   minutes: number
   location: string
+  // With no place typed, the server makes a new online meeting address.
+  online: boolean
   language: string
 }
 

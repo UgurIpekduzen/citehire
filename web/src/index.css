@@ -975,6 +975,11 @@ mark {
 .box-text {
   font-size: 15px;
 }
+/* An online address is one long word: it breaks anywhere rather than push
+   the box wider than the card. */
+.place-link a {
+  overflow-wrap: anywhere;
+}
 .letter {
   margin: 0;
   font-size: 14.5px;

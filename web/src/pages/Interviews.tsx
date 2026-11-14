@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { ApiError, type Api, type Interview, type Schedule, type ScheduleInput, type SpecialDay } from '../api/client'
+import {
+  ApiError,
+  type Api,
+  type Interview,
+  type RescheduleInput,
+  type Schedule,
+  type ScheduleInput,
+  type SpecialDay,
+} from '../api/client'
 import { useApi } from '../api/context'
 import { useSchedule } from '../api/useSchedule'
 import { useAuth } from '../auth/context'
+import { OnlineChoice } from '../components/OnlineChoice'
+import { PlaceLine } from '../components/PlaceLine'
 import { ScheduleEditor } from '../components/ScheduleEditor'
 import { SpecialDayCard, SpecialDays } from '../components/SpecialDays'
 import { SlotSuggestion } from '../components/SlotSuggestion'
@@ -12,6 +22,7 @@ import { TokenGate } from '../components/TokenGate'
 import { WeekCalendar } from '../components/WeekCalendar'
 import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
+import { isAddress } from '../lib/place'
 import { localInput, startOfWeek } from '../lib/week'
 import type { TextKey } from '../locales'
 
@@ -36,7 +47,7 @@ function InterviewCard({
   interview: Interview
   schedule: Schedule | null
   busy: boolean
-  onReschedule: (input: { starts_at: string; minutes: number; location: string }) => Promise<boolean>
+  onReschedule: (input: RescheduleInput) => Promise<boolean>
   onCancel: () => Promise<boolean>
 }) {
   const { t, lang, number } = useI18n()
@@ -47,7 +58,10 @@ function InterviewCard({
   const [form, setForm] = useState({
     start: localInput(interview.starts_at),
     minutes: interview.minutes,
-    location: interview.location,
+    // An online address is not typed text: the form starts empty and the
+    // move gets a new address (the old one is left out of the new e-mail).
+    location: isAddress(interview.location) ? '' : interview.location,
+    online: true,
   })
 
   const start = new Date(interview.starts_at)
@@ -72,6 +86,7 @@ function InterviewCard({
       starts_at: new Date(form.start).toISOString(),
       minutes: form.minutes,
       location: form.location,
+      online: form.online,
     })
     if (done) setPanel('none')
     else setRefused((n) => n + 1)
@@ -101,11 +116,8 @@ function InterviewCard({
           {t('approvals.time.value', { from: clock.format(start), to: clock.format(end) })}
         </span>
         <span className="box-text">{t('interviews.length', { minutes: number(interview.minutes) })}</span>
-        {interview.location && (
-          <span className="box-text" translate="no">
-            {t('approvals.time.where', { place: interview.location })}
-          </span>
-        )}
+        {/* A cancelled interview has no room to open any more. */}
+        {!cancelled && <PlaceLine place={interview.location} note />}
         {interview.changes > 0 && (
           <span className="muted small">{t('interviews.changes', { count: number(interview.changes) })}</span>
         )}
@@ -169,6 +181,7 @@ function InterviewCard({
               />
             </label>
           </div>
+          <OnlineChoice checked={form.online} onChange={(online) => setForm({ ...form, online })} />
           <div className="row">
             <button type="submit" className="btn primary" disabled={busy}>
               {busy ? t('approvals.new.busy') : t('interviews.form.submit')}
