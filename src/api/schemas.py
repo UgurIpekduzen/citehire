@@ -233,6 +233,8 @@ class ApprovalIn(BaseModel):
     starts_at: datetime
     minutes: int = 45
     location: str = Field(default="", max_length=200)
+    # With no place typed, the invitation gets a new online meeting address.
+    online: bool = True
     language: str = "en"
     requested_by: str = Field(default="interface", max_length=100)
 
@@ -243,6 +245,8 @@ class ChangeIn(BaseModel):
     starts_at: datetime
     minutes: int = 45
     location: str = Field(default="", max_length=200)
+    # With no place typed, the move gets a new online meeting address.
+    online: bool = True
     requested_by: str = Field(default="interface", max_length=100)
 
 

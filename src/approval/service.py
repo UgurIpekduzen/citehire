@@ -35,6 +35,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
+from src.approval import meeting
 from src.approval.log import ApprovalLog, Request
 from src.approval.schedule import Schedule, ScheduleStore, SpecialDay
 from src.identity import scan
@@ -89,6 +90,23 @@ def clean_text(label: str, value: str, required: bool = True) -> str:
         found = ", ".join(sorted(kinds))
         raise ApprovalError(f"{label} looks like it holds identity ({found})")
     return text
+
+
+def choose_place(location: str, online: bool, earlier: str = "") -> str:
+    """Return the place of a request: the typed text, else a new address.
+
+    A typed place wins (it may be a room in an office) and is scanned for
+    identity like a note. Without one, an online meeting gets a new
+    address, made for this request alone (see meeting.py). The address a
+    form sends back unchanged (`earlier`, the one of the interview being
+    moved) does not count as typed, or a move would keep the old address.
+    """
+    typed = location.strip()
+    if typed and typed == earlier.strip() and meeting.is_ours(typed):
+        typed = ""
+    if typed:
+        return clean_text("location", typed, required=False)
+    return meeting.new_address() if online else ""
 
 
 def grid_up(moment: datetime) -> datetime:
@@ -192,6 +210,7 @@ class ApprovalService:
         location: str = "",
         language: str = "en",
         now: datetime | None = None,
+        online: bool = False,
     ) -> Request:
         """Ask for approval of an invitation to a candidate.
 
@@ -203,10 +222,12 @@ class ApprovalService:
             starts_at: When the meeting starts; timezone-aware, in the
                 future. Stored in UTC.
             minutes: How long it lasts.
-            location: Where, or a meeting link; short free text that is
-                scanned for identity like a note.
+            location: Where; short free text that is scanned for identity
+                like a note. A typed place wins over `online`.
             language: The language of the e-mail, "en" or "tr".
             now: The current time; replaced in tests.
+            online: With no place typed, make a new online meeting address
+                for this invitation (CITE-220).
 
         Raises:
             ApprovalError: For an unknown action, reason, language or
@@ -234,7 +255,7 @@ class ApprovalService:
             reason,
             starts_at.astimezone(UTC).isoformat(),
             minutes,
-            clean_text("location", location, required=False),
+            choose_place(location, online),
             language,
         )
 
@@ -492,6 +513,7 @@ class ApprovalService:
         minutes: int | None = None,
         location: str | None = None,
         now: datetime | None = None,
+        online: bool = False,
     ) -> Request:
         """Ask for approval to move or to cancel a sent invitation.
 
@@ -507,8 +529,12 @@ class ApprovalService:
             starts_at: The new start (reschedule only); timezone-aware, in
                 the future.
             minutes: The new length (reschedule only).
-            location: The new place (reschedule only).
+            location: The new place (reschedule only); typed text wins
+                over `online`.
             now: The current time; replaced in tests.
+            online: With no place typed, make a new online meeting address
+                for the move; the earlier address is left out of the new
+                e-mail (reschedule only, CITE-220).
 
         Raises:
             ApprovalError: For an unknown action, an interview that does
@@ -543,7 +569,7 @@ class ApprovalService:
             new = (
                 starts_at.astimezone(UTC).isoformat(),
                 minutes,
-                clean_text("location", location, required=False),
+                choose_place(location, online, found.location),
             )
             if new == (found.starts_at, found.minutes, found.location):
                 raise ApprovalError("nothing would change")

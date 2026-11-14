@@ -809,6 +809,7 @@ def request_approval(
             body.minutes,
             body.location,
             body.language,
+            online=body.online,
         )
     except ApprovalError as error:
         raise approval_error(error) from error
@@ -855,6 +856,7 @@ def request_reschedule(
             body.starts_at,
             body.minutes,
             body.location,
+            online=body.online,
         )
     except ApprovalError as error:
         raise approval_error(error) from error

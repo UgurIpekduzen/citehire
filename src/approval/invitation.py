@@ -14,6 +14,10 @@ it, and nothing is sent unless `send_invitation` is called with the id of
 an approved request: the sending runs inside `ApprovalService.carry_out`,
 the only place the identity is opened.
 
+The place is the typed text or, for an online meeting, an address made for
+this one request (meeting.py): a move carries a new address and says the
+earlier one no longer counts, a cancel carries none.
+
 Development sends to MailDev, which delivers nothing (config.smtp_server).
 The calendar file is plain RFC 5545 text written here (a short, fixed
 shape), and the tests parse it with a real calendar library.
@@ -29,6 +33,7 @@ from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 
 import config
+from src.approval import meeting
 from src.approval.log import Request
 from src.approval.schedule import Schedule
 from src.approval.service import ACTIONS, ApprovalError, ApprovalService
@@ -126,6 +131,35 @@ BODY = {
     },
 }
 WHERE = {"en": "Where: {place}\n", "tr": "Yer: {place}\n"}
+# An online meeting address: a link, not a place. The line says it is for
+# this meeting only, and a move says the earlier address no longer counts
+# (every invitation and every move has an address of its own).
+ONLINE = {
+    "invitation": {
+        "en": (
+            "Online meeting: {place}\n"
+            "This address is for your meeting only; please do not share "
+            "it.\n"
+        ),
+        "tr": (
+            "Çevrimiçi görüşme: {place}\n"
+            "Bu adres yalnızca sizin görüşmeniz içindir; lütfen "
+            "paylaşmayın.\n"
+        ),
+    },
+    "reschedule": {
+        "en": (
+            "Online meeting: {place}\n"
+            "This is a new address: the earlier one does not work for this "
+            "meeting. Please do not share it.\n"
+        ),
+        "tr": (
+            "Çevrimiçi görüşme: {place}\n"
+            "Bu yeni bir adres: öncekisi bu görüşme için geçerli değil. "
+            "Lütfen paylaşmayın.\n"
+        ),
+    },
+}
 FILENAME = "invitation.ics"
 FOLD_AT = 75
 
@@ -227,8 +261,12 @@ def build_calendar(
         f'ATTENDEE;CN="{person(record)}";RSVP=TRUE:mailto:{address}',
         f"STATUS:{'CANCELLED' if cancelled else 'CONFIRMED'}",
     ]
-    if request.location:
+    # A cancelled meeting carries no place or address. A link goes into URL
+    # as well as LOCATION: calendar programs read the join link from there.
+    if request.location and not cancelled:
         lines.append(f"LOCATION:{escape(request.location)}")
+        if meeting.is_link(request.location):
+            lines.append(f"URL:{request.location.strip()}")
     lines += ["END:VEVENT", "END:VCALENDAR"]
     return "".join(fold(line) + "\r\n" for line in lines)
 
@@ -247,6 +285,20 @@ class Preview:
 NAME_MARK = {"en": " [candidate name]", "tr": " [aday adı]"}
 
 
+def where_text(request: Request) -> str:
+    """Write the place or the online address lines of a request, or "".
+
+    A cancel has none: the meeting is not taking place.
+    """
+    if not request.location or request.action == "cancel":
+        return ""
+    if meeting.is_link(request.location):
+        return ONLINE[request.action][request.language].format(
+            place=request.location.strip()
+        )
+    return WHERE[request.language].format(place=request.location)
+
+
 def render_body(
     request: Request, name: str, schedule: Schedule | None = None
 ) -> str:
@@ -263,11 +315,7 @@ def render_body(
         topic=topic_of(request),
         when=(schedule or Schedule.from_config()).when_text(start),
         minutes=request.minutes,
-        where=(
-            WHERE[request.language].format(place=request.location)
-            if request.location
-            else ""
-        ),
+        where=where_text(request),
     )
 
 

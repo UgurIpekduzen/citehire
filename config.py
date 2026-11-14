@@ -149,6 +149,17 @@ SMTP_HOST_VARIABLE = "SMTP_HOST"
 SMTP_PORT_VARIABLE = "SMTP_PORT"
 # The From address of an invitation; .local is not a real domain.
 INVITATION_SENDER = "recruiting@citehire.local"
+# The host of the online meeting addresses an invitation carries (CITE-220).
+# Jitsi Meet needs no account or key to open an address, and the application
+# never calls it: it only writes the address into the invitation. The public
+# service asks the person who opens a room to sign in (Google or GitHub; seen
+# on 2026-11-14), a guest joins without an account. A host of its own is a
+# change of this one value.
+MEETING_HOST = "https://meet.jit.si"
+# Random bytes in a room name: 16 bytes are 128 bits (22 characters), far
+# beyond anything that can be guessed, and the room is not a secret shared
+# on purpose, only an address nobody can derive from a candidate.
+MEETING_ROOM_BYTES = 16
 
 # --- Interview hours ----------------------------------------------------
 
