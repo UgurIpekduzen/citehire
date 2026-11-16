@@ -117,11 +117,16 @@ def choose_place(
     moved) does not count as typed, or a move would keep the old address.
     """
     typed = location.strip()
-    if typed and typed == earlier.strip() and meeting.is_ours(typed):
+    if typed and typed == earlier.strip() and meeting.on_server(typed):
         typed = ""
     if typed:
         return clean_text("location", typed, required=False)
-    return meeting.new_address(reason) if online else ""
+    if not online:
+        return ""
+    try:
+        return meeting.new_address(reason)
+    except meeting.MeetingOffError as error:
+        raise ApprovalError(str(error)) from error
 
 
 def grid_up(moment: datetime) -> datetime:
@@ -561,8 +566,9 @@ class ApprovalService:
         Raises:
             NotFoundError: If there is no sent invitation with this number.
             StateError: If the interview is cancelled, its place is not a
-                room on our own server (a typed place, the public address,
-                or the signed mode is off), or the meeting is already over.
+                room on our own server (a typed place, an older public
+                address, or the meeting server is not set), or the meeting
+                is already over.
         """
         found = self.interview(interview_id)
         if found.state == "cancelled":

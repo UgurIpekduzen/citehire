@@ -64,7 +64,7 @@ def test_a_signed_address_names_the_kind_and_has_random_letters() -> None:
     assert re.fullmatch(
         r"interview-[a-z]{12}", meeting.new_address().rpartition("/")[2]
     )
-    assert meeting.is_ours(address) and meeting.signed()
+    assert meeting.on_server(address) and meeting.signed()
 
 
 def test_two_signed_addresses_do_not_repeat() -> None:
@@ -226,7 +226,9 @@ def test_a_move_gets_a_new_room_and_a_new_token(world: World) -> None:
     )
     approve_and_send(world, moved, sink)
     body = sink.messages[0].get_body(("plain",)).get_content()
-    assert moved.location != first.location and meeting.is_ours(moved.location)
+    assert moved.location != first.location and meeting.on_server(
+        moved.location
+    )
     assert first.location not in body and first_token not in body
     assert parts(token_in(body))[1]["room"] == meeting.room_of(moved.location)
 

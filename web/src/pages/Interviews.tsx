@@ -53,6 +53,8 @@ function InterviewCard({
   onOpenRoom: () => Promise<void>
 }) {
   const { t, lang, number } = useI18n()
+  // Online meetings are on when our own meeting server is set (loading: yes).
+  const online = schedule?.online_meetings !== false
   // One panel is open at a time: the new-time form or the cancel question.
   const [panel, setPanel] = useState<'none' | 'time' | 'cancel'>('none')
   // Counts the refusals of the form, so it asks for a free time by itself.
@@ -88,7 +90,7 @@ function InterviewCard({
       starts_at: new Date(form.start).toISOString(),
       minutes: form.minutes,
       location: form.location,
-      online: form.online,
+      online: form.online && online,
     })
     if (done) setPanel('none')
     else setRefused((n) => n + 1)
@@ -190,7 +192,7 @@ function InterviewCard({
               />
             </label>
           </div>
-          <OnlineChoice checked={form.online} onChange={(online) => setForm({ ...form, online })} />
+          <OnlineChoice checked={form.online} onChange={(value) => setForm({ ...form, online: value })} available={online} />
           <div className="row">
             <button type="submit" className="btn primary" disabled={busy}>
               {busy ? t('approvals.new.busy') : t('interviews.form.submit')}

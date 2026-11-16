@@ -218,6 +218,8 @@ export function Approvals({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
   const [schedule] = useSchedule(api)
+  // Online meetings are on when our own meeting server is set (loading: yes).
+  const online = schedule?.online_meetings !== false
   const { t, lang, number } = useI18n()
   const { hasToken, forget } = useAuth()
   const [params] = useSearchParams()
@@ -400,7 +402,7 @@ export function Approvals({ api: given }: { api?: Api }) {
         starts_at: new Date(form.start).toISOString(),
         minutes: Number(form.minutes),
         location: form.location.trim(),
-        online: form.online,
+        online: form.online && online,
         language: form.language,
       })
       await reload()
@@ -562,7 +564,7 @@ export function Approvals({ api: given }: { api?: Api }) {
                   </div>
                 )}
                 {pool.length > 0 && (
-                  <OnlineChoice checked={form.online} onChange={(online) => setForm({ ...form, online })} />
+                  <OnlineChoice checked={form.online} onChange={(value) => setForm({ ...form, online: value })} available={online} />
                 )}
                 <div>
                   <button type="submit" className="btn primary" disabled={adding || pool.length === 0}>

@@ -123,6 +123,8 @@ export interface Schedule {
   min_notice_days: number
   // The country whose official holidays count (two letters, TR or DE).
   country: string
+  // Whether online meetings are on: our own meeting server is set.
+  online_meetings?: boolean
 }
 
 // A holiday (no interviews) or a short day (it ends at `ends_at`, HH:MM).

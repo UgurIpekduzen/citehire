@@ -149,18 +149,7 @@ SMTP_HOST_VARIABLE = "SMTP_HOST"
 SMTP_PORT_VARIABLE = "SMTP_PORT"
 # The From address of an invitation; .local is not a real domain.
 INVITATION_SENDER = "recruiting@citehire.local"
-# The host of the online meeting addresses an invitation carries.
-# Jitsi Meet needs no account or key to open an address, and the application
-# never calls it: it only writes the address into the invitation. The public
-# service asks the person who opens a room to sign in (Google or GitHub; seen
-# on 2026-11-14), a guest joins without an account. A host of its own is a
-# change of this one value.
-MEETING_HOST = "https://meet.jit.si"
-# Random bytes in a room name: 16 bytes are 128 bits (22 characters), far
-# beyond anything that can be guessed, and the room is not a secret shared
-# on purpose, only an address nobody can derive from a candidate.
-MEETING_ROOM_BYTES = 16
-# On our own server a room is named by its kind and twelve random letters
+# A room is named by its kind and twelve random letters
 # (first-interview-kqzvxmrtbnla). Letters only, because the page makes the
 # title of the tab from the room name by splitting it at every digit and
 # capital letter: a name of hex digits reads as noise there, one of letters
@@ -190,11 +179,14 @@ JITSI_SECRET_VARIABLES = (
 )
 # 32 characters of random hex are 128 bits; the signing key is longer.
 JITSI_SECRET_MIN_LENGTH = 32
-# Setting this to the address of that server (for example
-# https://127.0.0.1:8443) turns the signed links on: every interview then
-# gets a room on it and a token for each person. Left empty, invitations
-# carry a plain address on MEETING_HOST, as before. Explicit on purpose: a
-# key file that exists must not send candidates to a server that is not up.
+# The address of our own meeting server (for example https://127.0.0.1:8443):
+# every online interview gets a room on it and a token for each person.
+# Left empty, online meetings are off: no invitation carries a meeting
+# address (a place typed by hand still works), and a request for one is
+# refused. The public Jitsi service is not used (decided 2026-11-16: there
+# the first person to sign in becomes the moderator and nothing limits who
+# opens the address). Explicit on purpose: a key file that exists must not
+# send candidates to a server that is not up.
 MEETING_SERVER_VARIABLE = "CITEHIRE_MEETING_SERVER"
 # The server's XMPP domain: the `sub` of a token. The image default, and
 # the one the tokens of the measurement of 2026-11-14 were accepted with.

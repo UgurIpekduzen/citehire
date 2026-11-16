@@ -233,8 +233,9 @@ class ApprovalIn(BaseModel):
     starts_at: datetime
     minutes: int = 45
     location: str = Field(default="", max_length=200)
-    # With no place typed, the invitation gets a new online meeting address.
-    online: bool = True
+    # With no place typed, the invitation gets a new online meeting address;
+    # left out, it gets one when our own meeting server is set.
+    online: bool | None = None
     language: str = "en"
     requested_by: str = Field(default="interface", max_length=100)
 
@@ -245,8 +246,9 @@ class ChangeIn(BaseModel):
     starts_at: datetime
     minutes: int = 45
     location: str = Field(default="", max_length=200)
-    # With no place typed, the move gets a new online meeting address.
-    online: bool = True
+    # With no place typed, the move gets a new online meeting address; left
+    # out, it gets one when our own meeting server is set.
+    online: bool | None = None
     requested_by: str = Field(default="interface", max_length=100)
 
 
@@ -372,6 +374,8 @@ class ScheduleOut(BaseModel):
     min_notice_days: int
     # The country whose official holidays are written (two letters).
     country: str = "TR"
+    # Whether online meetings are on: our own meeting server is set.
+    online_meetings: bool = False
     offset: str
     offset_minutes: int
 

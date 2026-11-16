@@ -330,6 +330,11 @@ def interview_out(found: Interview) -> schemas.InterviewOut:
     )
 
 
+def wants_online(asked: bool | None) -> bool:
+    """Say whether a request is for an online meeting (left out: when on)."""
+    return meeting.signed() if asked is None else asked
+
+
 def schedule_out(plan: Schedule, country: str) -> schemas.ScheduleOut:
     """Describe the working hours and today's offset of their clock."""
     offset = plan.local(datetime.now(UTC)).utcoffset()
@@ -342,6 +347,7 @@ def schedule_out(plan: Schedule, country: str) -> schemas.ScheduleOut:
         work_days=list(plan.work_days),
         min_notice_days=config.MIN_NOTICE_DAYS,
         country=country,
+        online_meetings=meeting.signed(),
         special_days=[
             schemas.SpecialDayOut(
                 day=each.day.isoformat(),
@@ -827,7 +833,7 @@ def request_approval(
             body.minutes,
             body.location,
             body.language,
-            online=body.online,
+            online=wants_online(body.online),
         )
     except ApprovalError as error:
         raise approval_error(error) from error
@@ -946,7 +952,7 @@ def request_reschedule(
             body.starts_at,
             body.minutes,
             body.location,
-            online=body.online,
+            online=wants_online(body.online),
         )
     except ApprovalError as error:
         raise approval_error(error) from error

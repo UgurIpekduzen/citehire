@@ -5,15 +5,16 @@ typed place. It does not call the meeting service (the address is only
 written into the invitation and the calendar file) and it cannot tell
 whether a room is open, who joined it or when it ends.
 
-Two modes, by one setting (`config.meeting_server`):
-
-- plain (the default): an address on the public Jitsi Meet service. It has
-  no expiry, and whoever opens a room first and signs in is its moderator;
-- signed: a room on our own server (docker-compose.yaml, profile `jitsi`)
-  and a token for each person. The server lets in only a holder of a token
-  made here, for that room and inside its time window, and the token's
-  `moderator` claim decides who runs the room: the host's token says yes,
-  the candidate's says no (measured on 2026-11-14).
+One setting turns online meetings on (`config.meeting_server`): a room on
+our own server (docker-compose.yaml, profile `jitsi`) and a token for each
+person. The server lets in only a holder of a token made here, for that room
+and inside its time window, and the token's `moderator` claim decides who
+runs the room: the host's token says yes, the candidate's says no (measured
+on 2026-11-14). With the setting empty online meetings are off and no
+address is made: the public Jitsi service is not used (decided 2026-11-16:
+there the first person to sign in is the moderator and nothing limits who
+opens the address). An address of that service that an older invitation
+carries is shown as the link it is and is not touched.
 
 An address belongs to one request: an invitation and every move of it get
 their own, so two candidates never share a room and an earlier address is
@@ -89,32 +90,40 @@ LABELS = {
 }
 
 
+class MeetingOffError(ValueError):
+    """An online meeting was asked for and no meeting server is set."""
+
+
 def signed() -> bool:
-    """Return whether rooms are on our own server with tokens."""
+    """Return whether online meetings are on: our own server is set."""
     return config.meeting_server() is not None
 
 
 def new_address(reason: str = "") -> str:
-    """Return a new meeting address nobody can derive from a candidate.
+    """Return a new room on our own server, a name nobody can derive.
 
-    On our own server the name is the kind of meeting and random letters (see
+    The name is the kind of meeting and random letters (see
     config.MEETING_ROOM_LETTERS); lower case, because the server folds a room
     name to lower case and the room of a token has to be the room it opens.
-    The public address is one long random string: there the name is the only
-    thing that keeps people out.
 
     Args:
         reason: The kind of meeting, one of the service's reasons.
+
+    Raises:
+        MeetingOffError: If no meeting server is set: online meetings are
+            off then, and no address is made.
     """
     server = config.meeting_server()
-    if server:
-        letters = "".join(
-            secrets.choice(string.ascii_lowercase)
-            for _ in range(config.MEETING_ROOM_LETTERS)
+    if not server:
+        raise MeetingOffError(
+            "online meetings need our own meeting server "
+            f"({config.MEETING_SERVER_VARIABLE} is not set)"
         )
-        return f"{server}/{SLUGS.get(reason, 'interview')}-{letters}"
-    room = secrets.token_urlsafe(config.MEETING_ROOM_BYTES)
-    return f"{config.MEETING_HOST}/{room}"
+    letters = "".join(
+        secrets.choice(string.ascii_lowercase)
+        for _ in range(config.MEETING_ROOM_LETTERS)
+    )
+    return f"{server}/{SLUGS.get(reason, 'interview')}-{letters}"
 
 
 def is_link(text: str) -> bool:
@@ -122,19 +131,12 @@ def is_link(text: str) -> bool:
     return LINK_PATTERN.fullmatch(text.strip()) is not None
 
 
-def hosts() -> list[str]:
-    """List the hosts an address of ours may be on."""
-    server = config.meeting_server()
-    return [config.MEETING_HOST, *([server] if server else [])]
-
-
-def is_ours(text: str) -> bool:
-    """Return whether the text is an address on one of our hosts."""
-    return any(text.strip().startswith(f"{host}/") for host in hosts())
-
-
 def on_server(address: str) -> bool:
-    """Return whether the address is a room on our own server."""
+    """Return whether the address is a room on our own meeting server.
+
+    An address of the public service that an older invitation may carry is
+    not: it is shown as the link it is, and nothing is made from it.
+    """
     server = config.meeting_server()
     return server is not None and address.strip().startswith(f"{server}/")
 
@@ -270,7 +272,8 @@ def link_for(request: Meeting, moderator: bool) -> str:
     """Return the address of a request with the token of one person on it.
 
     An address that is not on our own server (a typed place, a link of
-    another service, the plain public address) is returned as it is.
+    another service, an address of the public service an older invitation
+    carries) is returned as it is.
     """
     address = request.location.strip()
     if not on_server(address):

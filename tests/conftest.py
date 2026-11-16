@@ -2,7 +2,10 @@
 
 The interview hours and the zone come from the environment (config.py); a
 test must not depend on the clock of the machine or on a value in .env, so
-each one starts in UTC with the default working day.
+each one starts in UTC with the default working day. The same goes for the
+meeting server and the outside address of the API: with them set in .env
+online meetings would be on in every test, so a test that needs them sets
+them itself.
 """
 
 import pytest
@@ -23,3 +26,10 @@ def fixed_interview_hours(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(config.TIMEZONE_VARIABLE, "UTC")
     for variable in VARIABLES:
         monkeypatch.delenv(variable, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def no_meeting_server(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Start with online meetings off and no outside address."""
+    monkeypatch.delenv(config.MEETING_SERVER_VARIABLE, raising=False)
+    monkeypatch.delenv(config.PUBLIC_URL_VARIABLE, raising=False)

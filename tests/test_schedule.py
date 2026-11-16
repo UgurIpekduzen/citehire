@@ -147,6 +147,7 @@ def test_the_api_gives_the_hours(tmp_path: Path) -> None:
         "offset": "UTC+00:00",
         "offset_minutes": 0,
         "country": "TR",
+        "online_meetings": False,
     }
 
 

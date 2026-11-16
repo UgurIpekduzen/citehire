@@ -369,6 +369,18 @@ describe('the suggested time of a new proposal', () => {
     expect(api.suggests[1]).toMatchObject({ min_days: 3 })
   })
 
+  it('turns the online box off and says why when no server is set', async () => {
+    const { user } = await setup(async (a) => {
+      await withPool(a)
+      a.schedule.online_meetings = false
+    })
+    const form = await openForm(user)
+    const box = within(form).getByRole('checkbox', { name: 'Online interview: the address is made for you' })
+    await waitFor(() => expect(box).toBeDisabled())
+    expect(box).not.toBeChecked()
+    expect(within(form).getByText(/Online interviews are off/)).toBeInTheDocument()
+  })
+
   it('asks only once for each opening of the form', async () => {
     const { api, user } = await setup(withPool)
     await openForm(user)

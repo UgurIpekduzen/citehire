@@ -5,7 +5,8 @@ import { isAddress } from '../lib/place'
 // that opens in a new tab. A room on our own server is not shown as a link:
 // its address opens nothing without a token, and each person has their own
 // link (the host's comes from the "open the room" button). `note` adds the
-// line that says who runs the room.
+// line that says who runs the room. A link that is not a room of ours is the
+// address of the public service an older invitation carries: it stays a link.
 export function PlaceLine({
   place,
   ownServer = false,
@@ -41,7 +42,6 @@ export function PlaceLine({
           {place}
         </a>
       </span>
-      {note && <span className="muted small">{t('approvals.online.note')}</span>}
     </>
   )
 }

@@ -567,12 +567,28 @@ async function onlineInvitation(api: FakeApi, pseudonym: string, startsAt: strin
 }
 
 describe('the online meeting address', () => {
-  it('shows the address as a link and says who has to sign in', async () => {
+  it('shows an address of the public service as a link', async () => {
     const { user } = await setup((a) => onlineInvitation(a, 'C-1001', SOON))
     const card = await pick(user, 'C-1001')
     const link = within(card).getByRole('link', { name: /^https:\/\/meet\.jit\.si\// })
     expect(link).toHaveAttribute('target', '_blank')
-    expect(within(card).getByText(/signs in with a Google or GitHub account/)).toBeInTheDocument()
+    expect(within(card).queryByText(/signs in with a Google or GitHub account/)).not.toBeInTheDocument()
+  })
+
+  it('turns the online box off and says why when no server is set', async () => {
+    const { api, user } = await setup(async (a) => {
+      a.schedule.online_meetings = false
+      await sentInvitation(a, 'C-1001', SOON)
+    })
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const box = within(card).getByRole('checkbox', { name: 'Online interview: the address is made for you' })
+    expect(box).toBeDisabled()
+    expect(box).not.toBeChecked()
+    expect(within(card).getByText(/Online interviews are off/)).toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: 'Add the change to the queue' }))
+    await screen.findByText('The new time for C-1001 is in the approval queue.')
+    expect(api.approvals[1].location).toBe('Room 4')
   })
 
   it('starts the move form without the old address and asks for a new one', async () => {
@@ -681,7 +697,7 @@ describe('the interview room on our own server', () => {
     const user = userEvent.setup()
     const card = await pick(user, 'C-1001')
     expect(within(card).queryByRole('button', { name: 'Open the interview room' })).not.toBeInTheDocument()
-    expect(within(card).getByText(/signs in with a Google or GitHub account/)).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: /^https:\/\/meet\.jit\.si\// })).toBeInTheDocument()
   })
 })
 
