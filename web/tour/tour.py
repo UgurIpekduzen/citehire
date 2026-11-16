@@ -5,7 +5,8 @@ pool, extracts and approves the requirements of a synthetic posting, opens
 a candidate card and asks a question, proposes and approves one invitation
 (it goes to MailDev only), moves that interview and cancels it, each change
 approved as well, and looks at the system screen. It pauses
-PAUSE_SECONDS on every screen so the video can be followed.
+PAUSE_SECONDS on every screen so the video can be followed, and scrolls a
+screen once, when the page changes (see `pause`).
 
 What it does not do: judge whether a screen looks right. It reports only
 steps that failed to run; a person watches the video for the rest.
@@ -21,6 +22,7 @@ import urllib.request
 from datetime import date, datetime, timedelta
 from datetime import time as clock
 from pathlib import Path
+from urllib.parse import urlparse
 
 from playwright.sync_api import Locator, Page, sync_playwright
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -49,7 +51,8 @@ SLOT: list[datetime] = []
 
 
 # The page is taller than the 720 pixel window, so a still picture hides its
-# lower part. The pause scrolls down, holds the bottom, and scrolls back up.
+# lower part. The first pause on a page scrolls down, holds the bottom, and
+# scrolls back up; the next pauses on the same page only hold it.
 # A short page takes two seconds each way and one second of rest, which add
 # up to the five seconds; a long page (the approval list grows with every
 # tour) is scrolled at a speed the eye can follow, up to eight seconds each
@@ -84,14 +87,24 @@ async ([least, most, speed, rest]) => {
 """
 
 
+# The path of the page the last pause was on: a pause scrolls only when the
+# page is another one (the video would go up and down all the time otherwise).
+LAST_PAGE: list[str] = []
+
+
 def pause(page: Page) -> None:
     """Hold the current screen so it can be seen in the video.
 
-    A page longer than the window is scrolled down and back up during the
-    pause, so the whole screen is shown. A large view that covers the page
-    (the enlarged question panel) is only held.
+    A page longer than the window is scrolled down and back up once, in the
+    first pause after the page changed (another screen or another card), so
+    the whole screen is shown; the pauses that follow on the same page only
+    hold it. A large view that covers the page (the enlarged question panel)
+    is only held.
     """
-    if page.locator(".backdrop").count() == 0:
+    here = urlparse(page.url).path
+    changed = not LAST_PAGE or LAST_PAGE[-1] != here
+    LAST_PAGE[:] = [here]
+    if changed and page.locator(".backdrop").count() == 0:
         far = page.evaluate(
             SCROLL_JS,
             [
