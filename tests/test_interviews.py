@@ -342,3 +342,56 @@ def test_a_store_made_before_changes_existed_gains_the_column(
     (row,) = log.all()
     assert row.parent_id is None and row.pseudonym == "C-1"
     store.close()
+
+
+def summary_of(message, method: str = "REQUEST") -> str:
+    (event,) = calendar_of(message, method)[0].walk("VEVENT")
+    return str(event["SUMMARY"])
+
+
+def test_the_event_title_is_the_same_in_all_three_mails(
+    world: World,
+) -> None:
+    sink = Sink()
+    number = sent_invitation(world, sink)
+    moved = change(
+        world,
+        number,
+        "reschedule",
+        starts_at=LATER,
+        minutes=30,
+        location="Room 5",
+    )
+    approve_and_send(world, moved, sink)
+    approve_and_send(world, change(world, number, "cancel"), sink)
+    invite, move, cancel = sink.messages
+    titles = [
+        summary_of(invite),
+        summary_of(move),
+        summary_of(cancel, "CANCEL"),
+    ]
+    assert titles == ["First interview"] * 3
+
+
+def test_the_mail_subject_stays_the_subject(world: World) -> None:
+    sink = Sink()
+    sent_invitation(world, sink)
+    assert sink.messages[0]["Subject"] == "Invitation to a first interview"
+
+
+def test_the_title_holds_no_name_of_the_candidate(world: World) -> None:
+    sink = Sink()
+    sent_invitation(world, sink)
+    name = world.cases[0].first
+    assert name not in summary_of(sink.messages[0])
+
+
+def test_a_turkish_title_keeps_the_dotted_capital(world: World) -> None:
+    sink = Sink()
+    sent_invitation(world, sink, language="tr")
+    assert summary_of(sink.messages[0]) == "İlk görüşme"
+    other = Sink()
+    sent_invitation(
+        world, other, 1, language="tr", reason="technical interview"
+    )
+    assert summary_of(other.messages[0]) == "Teknik görüşme"

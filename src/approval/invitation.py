@@ -210,6 +210,23 @@ def topic_of(request: Request) -> str:
     return TOPICS[request.language][request.reason]
 
 
+def title_of(request: Request) -> str:
+    """Return the title of the calendar event: the name of the meeting.
+
+    The same for an invitation, a move and a cancel of one meeting (they
+    share one event): the calendar program shows a move or a cancel by the
+    event's method and status, not by its title. Capitalised with the
+    Turkish "i" kept dotted ("İlk görüşme"). It holds no name.
+    """
+    topic = topic_of(request)
+    first = topic[0]
+    if request.language == "tr" and first == "i":
+        first = "İ"
+    else:
+        first = first.upper()
+    return first + topic[1:]
+
+
 def subject_of(request: Request) -> str:
     """Return the subject of the e-mail of a request, in its language."""
     return SUBJECT[request.action][request.language].format(
@@ -257,7 +274,7 @@ def build_calendar(
         f"DTSTAMP:{stamp(now or datetime.now(UTC))}",
         f"DTSTART:{stamp(start)}",
         f"DTEND:{stamp(end)}",
-        f"SUMMARY:{escape(subject_of(request))}",
+        f"SUMMARY:{escape(title_of(request))}",
         f"ORGANIZER:mailto:{sender}",
         f'ATTENDEE;CN="{person(record)}";RSVP=TRUE:mailto:{address}',
         f"STATUS:{'CANCELLED' if cancelled else 'CONFIRMED'}",

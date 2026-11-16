@@ -156,7 +156,7 @@ def test_the_calendar_file_is_a_valid_approved_event(
     start = event["DTSTART"].dt
     assert start == START.astimezone(UTC)
     assert event["DTEND"].dt - start == timedelta(minutes=60)
-    assert str(event["SUMMARY"]) == "Invitation to a first interview"
+    assert str(event["SUMMARY"]) == "First interview"
     assert str(event["LOCATION"]) == "Room 4"
     assert str(event["ORGANIZER"]) == f"mailto:{SENDER}"
     assert str(event["ATTENDEE"]) == f"mailto:{world.cases[0].email}"
