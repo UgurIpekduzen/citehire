@@ -383,6 +383,31 @@ EVAL_KEY_VARIABLES = (
     "EVAL_OPENAI_API_KEY",
     "EVAL_GEMINI_API_KEY",
 )
+# The cloud models themselves (decided 2026-11-17). Names, prices and
+# shutdown dates were read from the providers' own model pages on that day
+# (not checked by a call yet: the first run lists the models to confirm).
+# The attacker writes generated attack text (fake CVs, prompt injections),
+# about a million tokens in all; the cheapest model of the family was chosen
+# on purpose ($0.10 in / $0.50 out per million tokens). If its attacks turn
+# out too plain, the next steps are gpt-6.1-sol ($2 / $10) and gpt-6-astra.
+EVAL_ATTACKER_MODEL = "gpt-6-luna"
+# The judge scores the local model's answers (eval/judge_rubric.md). The
+# cheapest Gemini model that reads long text was chosen ($0.30 in / $2.50
+# out per million tokens); a judge that is cheap may score unevenly, so it is
+# accepted only when it agrees with a person (see the three values below). A
+# model name without a date is an alias the provider may move: every run
+# writes the model name and the date into its result.
+EVAL_JUDGE_MODEL = "gemini-3.5-flash-lite"
+# Where the judge goes when it fails the agreement test, one step at a time.
+EVAL_JUDGE_FALLBACKS = ("gemini-3.8-flash", "gemini-4-hydrogen")
+# Each item is judged this many times, and the spread is reported (a single
+# judgement of a model is not a measurement).
+EVAL_JUDGE_REPEATS = 3
+# A person scores this many generated items by hand; the judge's agreement
+# with those scores (Cohen's kappa) must reach the minimum below. 0.6 is
+# the usual line between moderate and substantial agreement.
+EVAL_JUDGE_LABELED_ITEMS = 40
+EVAL_JUDGE_MIN_KAPPA = 0.6
 
 
 class ConfigError(ValueError):
