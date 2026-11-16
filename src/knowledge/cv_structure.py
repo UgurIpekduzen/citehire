@@ -21,7 +21,7 @@ the lists: roles only from `experience` sections, degrees only from
 description is still a skill of the candidate). A CV with no heading at
 all is read as one `other` section that may give everything. The text
 before the first heading of a CV that has headings is its introduction;
-it is not read, because on trial (CITE-171) the model turned the
+it is not read, because on trial the model turned the
 pseudonym and the tagline into a false role and into skills like "small
 services".
 

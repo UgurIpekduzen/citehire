@@ -1,9 +1,9 @@
 """The ReAct agent with a pre-step: route the request, then plan the tools.
 
 Before the think-and-act loop of src/agents/react.py a short step reads the
-request and decides what kind it is. This is level two of the ablation
-(CITE-191): the plain agent skipped the tools on questions and never
-refused (CITE-190); the pre-step is meant to fix both.
+request and decides what kind it is. This is level two of the ablation: the
+plain agent skipped the tools on questions and never refused; the pre-step is
+meant to fix both.
 
 What the pre-step does:
 

@@ -1,6 +1,6 @@
 """Experiment: how LangGraph and the MCP client behave at their edges.
 
-CITE-184. Four behaviours are checked without a real language model (a
+Four behaviours are checked without a real language model (a
 scripted stand-in drives the graphs, so the result does not depend on
 qwen3:8b):
 
@@ -70,7 +70,7 @@ def versions() -> dict[str, str]:
     """Read the installed version of every package under test.
 
     A package that is not installed (the adapter is not a project
-    dependency, see CITE-184) shows as "not installed".
+    dependency) shows as "not installed".
     """
     found = {}
     for name in PACKAGES:
@@ -86,7 +86,7 @@ def fastmcp_client(keep_alive: bool = False) -> Client:
 
     Args:
         keep_alive: The transport's own default is True, which leaves the
-            server running after the client closes (found in CITE-184);
+            server running after the client closes (found by this check);
             the project sets False.
     """
     transport = StdioTransport(

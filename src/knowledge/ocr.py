@@ -25,7 +25,7 @@ logged here and never put into an error message.
 
 Memory: the OCR model and qwen3:8b do not fit the machine together
 (see config.OCR_MODEL), so Ollama swaps them and a swap costs about 15 s
-(measured in CITE-170). `read_many` therefore reads a whole batch of
+(measured). `read_many` therefore reads a whole batch of
 files with the OCR model loaded once and then unloads it, so the caller
 pays the swap once per batch and not once per CV.
 
@@ -50,7 +50,7 @@ import config
 # a scan: a scanned page often has no layer, or a few stray characters.
 # A page of real CV text has hundreds.
 MIN_TEXT_LAYER_CHARS = 40
-# Pages are drawn at this scale (1.0 is 72 dpi). Chosen in CITE-170 by
+# Pages are drawn at this scale (1.0 is 72 dpi). Chosen by
 # trial; see the comment at the call in `render_pdf`.
 PAGE_SCALE = 2.0
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"

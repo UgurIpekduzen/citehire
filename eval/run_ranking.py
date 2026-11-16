@@ -57,7 +57,7 @@ class Extractions:
 
     The extraction is not repeatable call to call (Ollama reuses cached
     prompt prefixes, so the numbers shift when other prompts come between;
-    seen in CITE-178: one posting gave 2 requirements in 7 calls of 8 and
+    seen in a trial: one posting gave 2 requirements in 7 calls of 8 and
     5 in the other). Every setting of the grid must be scored on the same
     list, or the grid would compare extractions, not weights.
     """

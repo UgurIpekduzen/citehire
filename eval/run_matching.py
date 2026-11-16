@@ -2,13 +2,13 @@
 
 The model judges every requirement of a posting against every CV of a
 pool (one call per requirement; the other way, one call per CV, was
-measured in CITE-177 and dropped). The run uses the dev ranking examples
+measured and dropped). The run uses the dev ranking examples
 of the golden set, with BM25 and a random ranker for reference, and
 reports:
 
 - how well each ranks (nDCG@5, main; P@5 for information), through a plain
   score: weight 2 for a required requirement and 1 for a preferred one,
-  met 1, partial 0.5, anything else 0 (CITE-178 replaces this with the
+  met 1, partial 0.5, anything else 0 (a later step replaces this with the
   real aggregation);
 - time and calls per CV;
 - how often an answer could not be used: a requirement the model skipped,

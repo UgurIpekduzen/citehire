@@ -372,7 +372,7 @@ def test_the_invitation_and_the_calendar_file_reach_maildev(
     for name in ("SMTP_HOST", "SMTP_PORT"):
         monkeypatch.delenv(name, raising=False)
     # A candidate of its own, with an address no other run has: MailDev's
-    # inbox is shared by every test run on the machine (CITE-211: two runs
+    # inbox is shared by every test run on the machine (two runs
     # at once, with the same address in both, failed 14 times in 20 because
     # each found the other's mail and deleted it).
     # Only a plain ASCII address: about one case in eight has an accent in

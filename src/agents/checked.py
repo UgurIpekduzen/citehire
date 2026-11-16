@@ -1,6 +1,6 @@
 """The planned agent with a critic after the loop.
 
-Level three of the ablation (CITE-192): the pre-step and the loop of
+Level three of the ablation: the pre-step and the loop of
 src/agents/planned.py, then the critic of src/agents/critic.py reads the
 final reply and removes a claim that has no real, sufficient quote.
 

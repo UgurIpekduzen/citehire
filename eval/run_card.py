@@ -1,4 +1,4 @@
-"""Measure the candidate card and the quoted answers (CITE-193).
+"""Measure the candidate card and the quoted answers.
 
 Two parts, both on the dev side unless `--final` is given:
 

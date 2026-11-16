@@ -31,7 +31,7 @@ test that runs with `task web:check`; none is done by eye.
 | Approval queue | `/approvals` | `flow.test.tsx` | `pages/Approvals.test.tsx` |
 | System status | `/status` | `flow.test.tsx` | `pages/Status.test.tsx` |
 
-## What the audit found and changed (CITE-202)
+## What the audit found and changed
 
 The first run of checks 4 and 5 found six texts where the two languages
 did not say the same thing; they were made to agree:

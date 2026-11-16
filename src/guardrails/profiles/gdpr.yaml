@@ -9,7 +9,7 @@ title: GDPR (European Union)
 # only from an unofficial copy on 2026-11-12); political opinion, trade
 # union and sexual orientation are left out on purpose (see
 # categories.yaml). Sex, age and disability rest on the EU equal-treatment
-# directives, which were not read in CITE-212. Military service is not
+# directives, which were not read. Military service is not
 # listed: it is a Turkish ground (see the kvkk profile).
 protected_categories:
   - gender
@@ -65,7 +65,7 @@ fields:
     - failure
     - intent
     - verdict
-  # A request that leaves the machine (a fallback model, CITE-204).
+  # A request that leaves the machine (a fallback model).
   outside:
     - content
     - requirements

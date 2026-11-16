@@ -1,4 +1,4 @@
-"""Online meeting addresses (CITE-220): one for each invitation and move."""
+"""Online meeting addresses: one for each invitation and move."""
 
 from datetime import timedelta
 from pathlib import Path

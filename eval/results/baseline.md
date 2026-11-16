@@ -31,7 +31,7 @@ only 0.4 and 0.6 when three candidates are relevant).
 - Ceiling: with pools of 6 to 8 candidates even BM25 reaches 0.87-0.89 and
   random 0.56-0.68. The set can hardly show a gap between two good systems.
 
-## Ranking on the larger golden set (CITE-187)
+## Ranking on the larger golden set
 
 Measured on 2026-11-11 after the golden set grew from 9 to 20 ranking
 examples (pools of 12 to 14 candidates for the 11 new ones; the 9 old ones
@@ -66,7 +66,7 @@ may use the held-out result.
   built the system, before any system ran; they were never used to choose
   a weight or a prompt.
 
-## The plain ReAct agent (CITE-190)
+## The plain ReAct agent
 
 Measured on 2026-11-11, **dev side only**: the held-out side was not read.
 The agent is a LangGraph graph (src/agents/react.py): qwen3:8b with native
@@ -102,7 +102,7 @@ questions`.
 - The order comes from code, not from the model, so this task cannot
   separate the levels of the ablation by nDCG@5: a pre-step or a critic
   does not change an order the agent passes on. The levels are compared on
-  the next task and on the unsupported-claim rate (CITE-192).
+  the next task and on the unsupported-claim rate (the critic).
 - These numbers use one shuffle of each pool (the ranking tool breaks ties
   by the order in the pool); the 0.980 of the section above is an average
   over 100 shuffles. They are not comparable with each other.
@@ -138,7 +138,7 @@ pick the right pseudonym.
   (3 and 2): every claim it did make had a real quote. Do not read it as a
   strength; it is a floor that the levels with more claims must keep.
 - Tool-call accuracy is 5 of 15 (33%) and 6 of 15 (40%) against the target
-  of 90%: this is the gap the pre-step (CITE-191) has to close.
+  of 90%: this is the gap the pre-step has to close.
 
 ### Limits
 
@@ -150,7 +150,7 @@ pick the right pseudonym.
   agent has no tool to flag one, and the judgement tool is what ignores it.
 - One model, one prompt; the plain level was not tuned.
 
-## The pre-step and ReAct (CITE-191)
+## The pre-step and ReAct
 
 Measured on 2026-11-11, **dev side only**, on the same examples and with
 the same repeats as the plain agent above (13 ranking postings x 2
@@ -201,7 +201,7 @@ What it shows:
   that does not show 3 years. "Unknown" was right in 6 of 6 before only
   because the plain agent never read anything; now it is right in 3 of 6.
   The weak spot moved from "does not use the tools" to "does not know when
-  the CV is not enough". That is the work of the critic (CITE-192).
+  the CV is not enough". That is the work of the critic.
 - The "citation" check is weak: it only asks whether the quote is in the
   CV, not whether it supports the claim. 15 of 15 hides the over-claim
   above. The critic must check support, not only presence.
@@ -220,7 +220,7 @@ What it shows:
   as one of the three anyway.
 - Few examples and one model, as for the plain agent.
 
-## The critic (CITE-192)
+## The critic
 
 Measured on 2026-11-11, **dev side only**, the same examples as the levels
 above. The held-out side was not read. Two critics, because there are two
@@ -306,8 +306,8 @@ What it shows:
   answered as "unknown", and it dropped one true "yes" here.
 - The check "the quote settles the question" is not consistent, in both
   directions. It dropped a true "yes" whose quote did not name the skill
-  (question-005, "SQL"). In the hand-run walk of the API (CITE-197,
-  2026-11-11, outside the measured set) it let this through: the question
+  (question-005, "SQL"). In the hand-run walk of the API (2026-11-11,
+  outside the measured set) it let this through: the question
   "Does the candidate have experience with Python?" was answered "yes" with
   a quote about PyTorch ("Trained ranking models in PyTorch ..."), which
   does not contain the word Python. Reading PyTorch as Python is a fair
@@ -320,7 +320,7 @@ What it shows:
 - Judgement review adds a second call for about a third of the judgements
   (+0.5 s per CV on dev).
 
-## The candidate card and quoted answers (CITE-193)
+## The candidate card and quoted answers
 
 Measured on 2026-11-11, **dev side only** (`task eval-card`): the card of
 every candidate of the 13 dev pools, built from real judgements (with the
@@ -345,7 +345,7 @@ What it shows:
 - A card shows only what the score rests on: it is built in code from the
   same cached judgements as the ranking, so it cannot disagree with it
   (0 of 140) and every claim on it has a quote (522 of 522; the judgement
-  critic and the code check of CITE-168/177 are what guarantee this, the
+  critic and the code check are what guarantee this, the
   card adds no new claim).
 - Answers: the same 9 of 12 as the critic level (question-005 is the
   true "yes" the critic drops, see above). The gate did not have to act
@@ -360,7 +360,7 @@ What it shows:
 Limits: 4 question examples (12 runs, the 3 repeats are one case each at
 temperature 0), so the answer numbers only show direction; the cards were
 checked for quotes and agreement, not for how a recruiter reads them (that
-is CITE-200). The pool time is dominated by the judgements and is the same
+is the candidate card screen). The pool time is dominated by the judgements and is the same
 work as ranking.
 
 ## Requirement extraction (posting to requirements)
@@ -444,7 +444,7 @@ document, section 11).
 | Pace | 10 planned hours a day | about 60 planned hours a day (6 times the plan) |
 
 What is left of M1 is 24 planned hours: OCR pipeline, CV structuring and
-OCR measurement (CITE-170 to 172, 18 h), the simple API (CITE-179, 4 h) and
+OCR measurement (18 h), the simple API (4 h) and
 this task (2 h). The remaining plan is 157 h of 233 h.
 
 Reading of the deviation, with its limits:
@@ -463,7 +463,7 @@ Reading of the deviation, with its limits:
   the plan does not hold: extraction completeness (a list that changes
   between calls and misses items), a larger golden set with bigger pools
   and a balanced held-out part (4 of 9 ranking examples; 1 of 12 postings;
-  done in CITE-187: 20 ranking examples, 7 of them held-out), and a second
+  done in the larger golden set: 20 ranking examples, 7 of them held-out), and a second
   labeler for the probes. Each is a change of scope and goes
   through the rule of the planning document (a written requirement, an
   estimate, and a record in Ek A).

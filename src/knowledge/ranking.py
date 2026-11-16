@@ -16,7 +16,7 @@ A candidate's score has two parts:
 score = (1 - similarity weight) * coverage + similarity weight * similarity.
 
 The weights are data (`Weights`), chosen on the dev side of the golden set
-(see eval/run_ranking.py and CITE-178); DEFAULT_WEIGHTS holds the chosen
+(see eval/run_ranking.py); DEFAULT_WEIGHTS holds the chosen
 ones and the measurement behind them. Ties are broken by the order the
 candidates were given, so a caller that wants no bias passes them in a
 neutral order.
@@ -59,7 +59,7 @@ class Weights:
         return getattr(self, status)
 
 
-# The weights chosen on the dev side of the golden set (CITE-178, 2026-11-11,
+# The weights chosen on the dev side of the golden set (2026-11-11,
 # eval/run_ranking.py; 5 postings, 34 CVs). A partial credit of 0.25 and of
 # 0.5 gave the same nDCG@5 (0.974); mixing in BM25 similarity made it worse
 # (0.954 at a share of 0.25, 0.932 at 0.5; BM25 alone 0.866). So the plain

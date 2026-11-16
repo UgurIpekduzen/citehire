@@ -1,6 +1,6 @@
 """Call the real MCP server with the real model on one golden pool.
 
-Written in CITE-189. It writes one dev ranking example of the golden set
+It writes one dev ranking example of the golden set
 into a workspace file, starts `python -m src.mcp_server` as a process
 over stdio, calls each tool through a client and prints the time of every
 call. The ranking that comes back through the server is scored against the

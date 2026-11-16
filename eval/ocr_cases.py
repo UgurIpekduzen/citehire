@@ -11,7 +11,7 @@ that make reading harder in a controlled way:
 - columns: two columns, so the reading order differs from the line order;
 - scan: clean, then rotated a little, blurred and noisy, like a scan.
 
-The first pilot (CITE-172) scored 1.000 on those four, so they cannot
+The first pilot scored 1.000 on those four, so they cannot
 tell a good reader from a better one. Three harder conditions look for
 where reading starts to fail:
 

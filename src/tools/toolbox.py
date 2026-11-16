@@ -129,7 +129,7 @@ class Toolbox:
         """Make the card of one candidate: score, rank and the quotes.
 
         Not offered to the agent as a tool: the card is what the interface
-        shows a person (CITE-197, 200), built in code from the same cached
+        shows a person, built in code from the same cached
         judgements as the ranking. Every status other than "unknown" comes
         with a quote that is in the CV; the card never holds more than the
         ranking already used.

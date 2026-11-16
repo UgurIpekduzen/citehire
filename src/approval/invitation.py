@@ -40,7 +40,7 @@ from src.approval.service import ACTIONS, ApprovalError, ApprovalService
 from src.identity.detect import EMAIL_PATTERN, IdentityRecord
 
 # The only addresses an invitation is sent to: plain ASCII (decided
-# 2026-11-12, CITE-215). A letter with an accent before the @
+# 2026-11-12). A letter with an accent before the @
 # needs the SMTPUTF8 extension on both ends; how many providers take it is
 # not measured, and the mail catcher shows such an address garbled. The
 # identity scan keeps its wider pattern on purpose: an accented address must
@@ -264,9 +264,11 @@ def build_calendar(
     # A cancelled meeting carries no place or address. A link goes into URL
     # as well as LOCATION: calendar programs read the join link from there.
     if request.location and not cancelled:
-        lines.append(f"LOCATION:{escape(request.location)}")
-        if meeting.is_link(request.location):
-            lines.append(f"URL:{request.location.strip()}")
+        # On our own server the candidate's link carries a token.
+        place = meeting.link_for(request, moderator=False)
+        lines.append(f"LOCATION:{escape(place)}")
+        if meeting.is_link(place):
+            lines.append(f"URL:{place}")
     lines += ["END:VEVENT", "END:VCALENDAR"]
     return "".join(fold(line) + "\r\n" for line in lines)
 
@@ -285,22 +287,31 @@ class Preview:
 NAME_MARK = {"en": " [candidate name]", "tr": " [aday adı]"}
 
 
-def where_text(request: Request) -> str:
+def where_text(request: Request, joined: bool = False) -> str:
     """Write the place or the online address lines of a request, or "".
 
-    A cancel has none: the meeting is not taking place.
+    A cancel has none: the meeting is not taking place. `joined` puts the
+    candidate's token on an address of our own server: the e-mail carries
+    it, the preview for the person who approves does not (a token is a
+    credential and is not shown where it is not needed).
     """
     if not request.location or request.action == "cancel":
         return ""
     if meeting.is_link(request.location):
-        return ONLINE[request.action][request.language].format(
-            place=request.location.strip()
+        place = (
+            meeting.link_for(request, moderator=False)
+            if joined
+            else request.location.strip()
         )
+        return ONLINE[request.action][request.language].format(place=place)
     return WHERE[request.language].format(place=request.location)
 
 
 def render_body(
-    request: Request, name: str, schedule: Schedule | None = None
+    request: Request,
+    name: str,
+    schedule: Schedule | None = None,
+    joined: bool = False,
 ) -> str:
     """Write the text of the invitation; `name` is " Ayşe" or a mark.
 
@@ -315,7 +326,7 @@ def render_body(
         topic=topic_of(request),
         when=(schedule or Schedule.from_config()).when_text(start),
         minutes=request.minutes,
-        where=where_text(request),
+        where=where_text(request, joined),
     )
 
 
@@ -359,7 +370,9 @@ def build_message(
     message["From"] = sender
     message["To"] = f'"{person(record)}" <{address}>'
     message["Subject"] = subject_of(request)
-    message.set_content(render_body(request, f" {first[0]}" if first else ""))
+    message.set_content(
+        render_body(request, f" {first[0]}" if first else "", joined=True)
+    )
     message.add_attachment(
         build_calendar(request, record, address, sender, now, sequence).encode(
             "utf-8"

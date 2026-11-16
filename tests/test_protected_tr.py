@@ -2,7 +2,7 @@
 
 The Turkish examples were written by hand while the patterns were written,
 so they show what the patterns cover and what they do not; they are not a
-measure of how many real phrases are found (CITE-212 says so too).
+measure of how many real phrases are found (the category file says so too).
 """
 
 from pathlib import Path
@@ -139,7 +139,7 @@ def test_a_category_without_a_source_does_not_load(
 
 
 def test_the_categories_left_out_stay_out() -> None:
-    # CITE-214: a comparison of postings and CVs has no use for them.
+    # A comparison of postings and CVs has no use for them.
     left_out = {"political_opinion", "trade_union", "sexual_orientation"}
     assert left_out.isdisjoint(profile.catalog())
     for name in profile.available():

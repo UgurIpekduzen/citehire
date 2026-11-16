@@ -279,6 +279,9 @@ class ApprovalOut(BaseModel):
     minutes: int
     location: str
     language: str
+    # True when the place is a room on our own meeting server: its address
+    # opens nothing without a token (the host's comes from host-link).
+    own_server: bool = False
     sent: bool
     # For a reschedule or a cancel: the number of the interview it changes.
     parent_id: int | None = None
@@ -366,6 +369,15 @@ class ScheduleOut(BaseModel):
     offset_minutes: int
 
 
+class HostLinkOut(BaseModel):
+    """The link the host opens an interview's room with (a credential)."""
+
+    url: str
+    # When the room opens and closes for a token (UTC, ISO 8601).
+    opens_at: str
+    closes_at: str
+
+
 class InterviewOut(BaseModel):
     """A sent invitation as it stands after the changes made to it."""
 
@@ -377,6 +389,8 @@ class InterviewOut(BaseModel):
     starts_at: str
     minutes: int
     location: str
+    # True when the place is a room on our own meeting server.
+    own_server: bool = False
     # "scheduled" or "cancelled".
     state: str
     # How many changes were carried out.

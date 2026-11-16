@@ -355,7 +355,7 @@ def test_the_agent_side_check_catches_an_import(tmp_path: Path) -> None:
 
 
 def test_only_the_api_and_approval_import_the_approval_service() -> None:
-    # The approval service is reached from the API (CITE-197), with the
+    # The approval service is reached from the API, with the
     # approver's token checked there, and from nowhere else.
     for path in (ROOT / "src").rglob("*.py"):
         relative = path.relative_to(ROOT / "src")

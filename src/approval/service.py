@@ -18,7 +18,7 @@ import this package or the store (a test checks it), a rejected, pending
 or already used request opens nothing, and an opening is never made
 without a `RevealGrant` that names an approver. The service does not
 decide *who* a person is: whoever calls `decide` is taken as the approver
-named; authenticating that person is the API's job (CITE-197).
+named; authenticating that person is the API's job.
 
 The reason of a request is chosen from a fixed list, not typed: it is
 written into the audit table, which must hold no identity value, and the
@@ -92,7 +92,9 @@ def clean_text(label: str, value: str, required: bool = True) -> str:
     return text
 
 
-def choose_place(location: str, online: bool, earlier: str = "") -> str:
+def choose_place(
+    location: str, online: bool, earlier: str = "", reason: str = ""
+) -> str:
     """Return the place of a request: the typed text, else a new address.
 
     A typed place wins (it may be a room in an office) and is scanned for
@@ -106,7 +108,7 @@ def choose_place(location: str, online: bool, earlier: str = "") -> str:
         typed = ""
     if typed:
         return clean_text("location", typed, required=False)
-    return meeting.new_address() if online else ""
+    return meeting.new_address(reason) if online else ""
 
 
 def grid_up(moment: datetime) -> datetime:
@@ -152,6 +154,15 @@ class Interview:
     sent_at: float
     # A change that waits for a decision or for sending, if there is one.
     open_change: Request | None
+
+
+@dataclass(frozen=True)
+class HostLink:
+    """The link the host opens an interview's room with, and when it works."""
+
+    url: str
+    opens_at: datetime
+    closes_at: datetime
 
 
 class ApprovalService:
@@ -227,7 +238,7 @@ class ApprovalService:
             language: The language of the e-mail, "en" or "tr".
             now: The current time; replaced in tests.
             online: With no place typed, make a new online meeting address
-                for this invitation (CITE-220).
+                for this invitation.
 
         Raises:
             ApprovalError: For an unknown action, reason, language or
@@ -255,7 +266,7 @@ class ApprovalService:
             reason,
             starts_at.astimezone(UTC).isoformat(),
             minutes,
-            choose_place(location, online),
+            choose_place(location, online, reason=reason),
             language,
         )
 
@@ -504,6 +515,36 @@ class ApprovalService:
             if each.id < request.id and each.completed_at is not None
         )
 
+    def host_link(
+        self, interview_id: int, now: datetime | None = None
+    ) -> HostLink:
+        """Make the link that opens the room of an interview as its host.
+
+        The token in it makes the person a moderator (the candidate's does
+        not) and is made again at every call, never stored. Opening the room
+        opens no identity: the token holds none.
+
+        Raises:
+            NotFoundError: If there is no sent invitation with this number.
+            StateError: If the interview is cancelled, its place is not a
+                room on our own server (a typed place, the public address,
+                or the signed mode is off), or the meeting is already over.
+        """
+        found = self.interview(interview_id)
+        if found.state == "cancelled":
+            raise StateError(f"interview {interview_id} is cancelled")
+        if not meeting.on_server(found.location):
+            raise StateError(
+                f"interview {interview_id} has no room on our own meeting "
+                "server"
+            )
+        opens, closes = meeting.window(found)
+        if (now or datetime.now(UTC)) > closes:
+            raise StateError(
+                f"interview {interview_id} is over: its link no longer works"
+            )
+        return HostLink(meeting.link_for(found, moderator=True), opens, closes)
+
     def request_change(
         self,
         interview_id: int,
@@ -534,7 +575,7 @@ class ApprovalService:
             now: The current time; replaced in tests.
             online: With no place typed, make a new online meeting address
                 for the move; the earlier address is left out of the new
-                e-mail (reschedule only, CITE-220).
+                e-mail (reschedule only).
 
         Raises:
             ApprovalError: For an unknown action, an interview that does
@@ -569,7 +610,7 @@ class ApprovalService:
             new = (
                 starts_at.astimezone(UTC).isoformat(),
                 minutes,
-                choose_place(location, online, found.location),
+                choose_place(location, online, found.location, found.reason),
             )
             if new == (found.starts_at, found.minutes, found.location):
                 raise ApprovalError("nothing would change")

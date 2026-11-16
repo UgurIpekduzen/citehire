@@ -12,13 +12,13 @@ them must make the check report a leak. Only then does a clean result
 mean something.
 
 Coverage today: the intake (separation and store), the BM25 ranker, the
-candidate card and the quoted answers (CITE-193, with a judge and an agent
+candidate card and the quoted answers (with a judge and an agent
 that quote the CV as the real ones do), the approval trail (requests,
-decisions and audit rows, CITE-194), and a run that logs and traces.
+decisions and audit rows), and a run that logs and traces.
 The language model itself is replaced here, so what is covered is what the
-code does with content that went through the intake. The API does not
-exist yet (CITE-197); when it does, its outputs are added to `observed`
-and the same cases and mutants apply.
+code does with content that went through the intake. The replies of the
+API are not part of this run; if they were, their outputs would be added to
+`observed` and the same cases and mutants would apply.
 """
 
 import asyncio

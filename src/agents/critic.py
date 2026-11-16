@@ -8,8 +8,8 @@ keeps the claim only if both hold:
    agent has read (a quote the agent made up, or no quote, fails here);
 2. with the model, that the quote settles the question. A quote can be
    real and still not enough: "Python and Django at several companies"
-   does not show "at least 3 years of Python" (found in CITE-191, where
-   the planned agent answered yes to exactly that).
+   does not show "at least 3 years of Python" (found when the
+   planned agent answered yes to exactly that).
 
 A claim that fails is turned into "unknown" with no evidence. A reply that
 makes no claim ("unknown" or "refuse") is left alone. The model is shown

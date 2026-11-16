@@ -159,8 +159,8 @@ class Repository:
     def add_missing_columns(self) -> None:
         """Bring a file made by an earlier version up to the schema.
 
-        The first version of the posting table had no "approved" column
-        (CITE-197); a repository file from then gets it, with every posting
+        The first version of the posting table had no "approved" column;
+        a repository file from then gets it, with every posting
         not yet approved.
         """
         columns = {

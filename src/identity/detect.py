@@ -4,7 +4,7 @@ A CV comes in as one text. This module returns two things: the content,
 where every identity value is replaced by a placeholder, and the identity
 record, which holds the removed values. Only the content may go on to the
 language model, the scoring step and the logs (CLAUDE.md, working rule 6);
-the record goes to the encrypted store (CITE-174).
+the record goes to the encrypted store.
 
 What is found:
 
@@ -18,7 +18,7 @@ What is found:
 What is not found, and the caller must not rely on this module for it:
 street addresses, other people's names (a reference, a manager), a name
 that is not at the top, dates of birth. The leak test with known values
-(CITE-175) is the safety net; this module is the first filter, not the
+is the safety net; this module is the first filter, not the
 only one.
 
 Rule-based on purpose: it needs no model and no GPU, behaves the same

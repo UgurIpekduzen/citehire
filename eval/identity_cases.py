@@ -5,7 +5,7 @@ CV. The identity values are fully generated: names from Faker's locales,
 e-mail addresses on the reserved domain example.com, phone numbers in
 several national formats, and made-up profile links. They are the
 canaries: after identity separation none of them may remain in the
-content. The same cases serve the leak test (CITE-175).
+content. The same cases serve the leak test.
 
 The sentences of the body are fixed on purpose: they let a test check that
 separation takes out identity and nothing else (years, skills and role

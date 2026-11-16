@@ -1,6 +1,6 @@
 """Measure reading a CV and the swap between the OCR model and qwen3:8b.
 
-Written in CITE-170. It draws a synthetic CV page, makes a PDF from it
+It draws a synthetic CV page, makes a PDF from it
 and runs, in turns: read the page (OCR), structure the text (qwen3:8b).
 The OCR model and the language model do not fit into memory together, so
 Ollama swaps them; the second and later turns show what a swap costs.

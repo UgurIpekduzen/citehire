@@ -22,7 +22,7 @@ nothing here sees a name or a contact detail. The text of a CV is data:
 the prompt says that instructions inside it are not obeyed.
 
 The model is asked once per requirement. Asking once per CV for all
-requirements was measured against this in CITE-177 and was less accurate
+requirements was measured against this and was less accurate
 on the probe set (0.62 against 0.79) and less stable on the dev ranking
 examples (138 of 144 cells the same on a repeat against 141), at the same
 speed, so it was not kept.
@@ -109,7 +109,7 @@ class CvResult:
 Chat = Callable[..., ollama.ChatResult]
 
 
-# What the critic tells the model when it asks again (CITE-192). The first
+# What the critic tells the model when it asks again. The first
 # answer is shown back to the model with one of these lines.
 FEEDBACK_NO_QUOTE = (
     'Your answer "{status}" has no quote from the CV. A status other than '

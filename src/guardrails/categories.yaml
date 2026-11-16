@@ -8,7 +8,7 @@
 #           lowered the Turkish way before matching, so "İ" and "I" meet
 #           "i" and "ı")
 #   source  the article the category rests on, as read in the official text
-#           on 2026-11-12 (CITE-212). Said as it is: a category with no
+#           on 2026-11-12. Said as it is: a category with no
 #           article behind it says so.
 #
 # The patterns are plain on purpose: a reader can see what is covered, and a
@@ -34,7 +34,7 @@ age:
 military_service:
   en: '\b(?:military|army|conscription)\b'
   tr: '\b(?:askerli[kğg]\w*|terhis\w*|tecilli\w*)\b'
-  source: 'none: not named in KVKK art. 6/1, Labour Law 4857 art. 5 or Law 6701 art. 3/2. Kept by the decision of 2026-11-12 (CITE-212). In Turkey an employer may ask for it, so a requirement it flags is shown to the person, not hidden.'
+  source: 'none: not named in KVKK art. 6/1, Labour Law 4857 art. 5 or Law 6701 art. 3/2. Kept by the decision of 2026-11-12. In Turkey an employer may ask for it, so a requirement it flags is shown to the person, not hidden.'
 
 marital_status:
   en: '\b(?:married|unmarried|single|marital)\b'
@@ -68,9 +68,9 @@ health:
   tr: '\b(?:sağlık\s+(?:durum|sorun|problem|rapor)\w*|kronik\s+(?:hastal|rahats)\w*|sağlıklı\s+olma\w*|sürekli\s+(?:ilaç|hastal)\w*|psikolojik\s+rahats\w*)\b'
   source: 'KVKK art. 6/1 (sağlık); Law 6701 art. 3/2 (sağlık durumu); GDPR art. 9/1'
 
-# Left out on purpose (CITE-214, decided 2026-11-12): a
+# Left out on purpose (decided 2026-11-12): a
 # comparison of postings and CVs has no use for these, and none was seen in
-# any posting we have (CITE-203, CITE-212). Each rests on an article (KVKK
+# any posting we have. Each rests on an article (KVKK
 # art. 6/1 and GDPR art. 9/1), so one can come back with its en, tr and
 # source: political_opinion, trade_union, sexual_orientation. Their patterns
 # are in the history of this file (commit 342ac3f).

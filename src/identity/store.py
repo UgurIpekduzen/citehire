@@ -109,7 +109,7 @@ class IdentityStore:
             self.connection.commit()
         # With a wrong passphrase sqlcipher3 (0.6.0, SQLCipher 4.12.0) fails
         # the first page check with MemoryError, not DatabaseError; seen in
-        # CITE-174, so both mean "did not open".
+        # a trial, so both mean "did not open".
         except (sqlcipher3.DatabaseError, MemoryError) as error:
             self.connection.close()
             raise IdentityStoreError(

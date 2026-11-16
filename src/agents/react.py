@@ -4,9 +4,9 @@ The loop is the usual one: the model reads the conversation and either
 asks for tools or gives its final answer; the tools run through an MCP
 client and their answers go back into the conversation; and so on.
 
-"Plain" is the point of this level (CITE-190): no pre-step, no critic, no
+"Plain" is the point of this level: no pre-step, no critic, no
 hint about which tool to use first. It is the first row of the ablation,
-to be beaten by the pre-step (CITE-191) and the critic (CITE-192).
+to be beaten by the pre-step and the critic.
 
 Rules that keep the agent bounded (planning document, "sinirli ozerklik"):
 

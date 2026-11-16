@@ -70,7 +70,7 @@ from src import tracing
 from src.agents import qa, session
 from src.api import health, schemas
 from src.api.repository import Repository, StoredPosting, hash_of
-from src.approval import audit, holidays, invitation
+from src.approval import audit, holidays, invitation, meeting
 from src.approval.log import Request as ApprovalRequest
 from src.approval.schedule import (
     Schedule,
@@ -302,6 +302,7 @@ def approval_out(request: ApprovalRequest) -> schemas.ApprovalOut:
         minutes=request.minutes,
         location=request.location,
         language=request.language,
+        own_server=meeting.on_server(request.location),
         sent=request.completed_at is not None,
         parent_id=request.parent_id,
     )
@@ -317,6 +318,7 @@ def interview_out(found: Interview) -> schemas.InterviewOut:
         starts_at=found.starts_at,
         minutes=found.minutes,
         location=found.location,
+        own_server=meeting.on_server(found.location),
         state=found.state,
         changes=found.changes,
         sent_at=iso(found.sent_at) or "",
@@ -839,6 +841,31 @@ def list_interviews(services: ServicesDep) -> list[schemas.InterviewOut]:
     return [interview_out(i) for i in services.approvals.interviews()]
 
 
+@router.get(
+    "/approvals/interviews/{interview_id}/host-link",
+    response_model=schemas.HostLinkOut,
+    dependencies=[Approver],
+)
+def read_host_link(
+    interview_id: int, response: Response, services: ServicesDep
+) -> schemas.HostLinkOut:
+    """Give the host the link of an interview's room, with a moderator token.
+
+    The link is a credential: it is made when asked for, kept out of every
+    list, and not cached.
+    """
+    try:
+        made = services.approvals.host_link(interview_id)
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    response.headers["Cache-Control"] = "no-store"
+    return schemas.HostLinkOut(
+        url=made.url,
+        opens_at=made.opens_at.isoformat(),
+        closes_at=made.closes_at.isoformat(),
+    )
+
+
 @router.post(
     "/approvals/interviews/{interview_id}/reschedule",
     response_model=schemas.ApprovalOut,
@@ -1030,7 +1057,7 @@ def create_app(
         identities: The open identity store.
         extractor: Extracts the requirements of a posting.
         judge: Judges requirements against a CV; the model with the
-            judgement critic when not given (CITE-192: it removes the
+            judgement critic when not given (it removes the
             answers without a quote at a cost of about half a second a CV).
         repository: Where postings, CVs and judgements are kept.
         token: The API token of the approval endpoints; None turns them off.

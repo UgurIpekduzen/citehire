@@ -1,7 +1,7 @@
 """A small client for the local Ollama server's chat endpoint.
 
 It exists for one reason beyond sending a request: Ollama cuts a prompt
-that does not fit the context window and says nothing (found in CITE-165
+that does not fit the context window and says nothing (found in a trial
 and measured in `task preflight`: a prompt of three windows is cut at
 8192 tokens), and the structured output then breaks without an error. So
 this client checks twice:
@@ -24,7 +24,7 @@ from dataclasses import dataclass
 import config
 
 # The estimate assumes no more than this many characters per token. Measured
-# on qwen3:8b in CITE-168 (2026-11-10): plain English 5.06, a skill list
+# on qwen3:8b (2026-11-10): plain English 5.06, a skill list
 # 3.40, Turkish 3.33, markdown bullets 3.48, and text heavy in numbers and
 # symbols (dates, percentages, versions) only 1.64. 1.5 is below the lowest
 # of them, so the estimate errs on the side of refusing.

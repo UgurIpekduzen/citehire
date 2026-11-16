@@ -1,8 +1,8 @@
 /* The "Ferah" (airy) look of the design: a warm light ground, warm white
    cards with round corners, one green accent (the white is a little warmer
-   than the sketch's, CITE-198). Colors are tokens; the dark set is
+   than the sketch's). Colors are tokens; the dark set is
    used when the page is in the dark theme (see src/theme). Every text/ground
-   pair was checked for 4.5:1 contrast (CITE-198). */
+   pair was checked for 4.5:1 contrast. */
 
 :root {
   color-scheme: light;
@@ -1305,7 +1305,7 @@ mark {
 }
 
 /* The week calendar of the interviews screen: seven day columns and an hour
-   scale, a meeting is a block placed by its time (CITE-216). */
+   scale, a meeting is a block placed by its time. */
 .cal { display: flex; flex-direction: column; gap: 12px; }
 .cal-bar { align-items: center; }
 .cal-title { margin: 0 8px; text-transform: capitalize; }

@@ -13,7 +13,7 @@ agent side must not be able to open the identity store.
 The MCP server runs as a process of its own and cannot share memory with
 the API, so a workspace can be written to and read from a JSON file. The
 file is a hand-over, not a store: the persistent store of the profiles is
-CITE-197. The caches are not written to the file.
+the repository of the API. The caches are not written to the file.
 """
 
 import json

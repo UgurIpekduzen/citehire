@@ -80,7 +80,7 @@ are narrow but the sample is small. Most of the time is the structuring
 - No accuracy on real scans: that needs a hand-transcribed sample, which
   is personal data and has to be made locally.
 - One machine, one model build. The swap time was about 15 s in an
-  earlier measurement (17.4 s per read after qwen, CITE-170) and about 5 s
+  earlier measurement (17.4 s per read after qwen) and about 5 s
   in a later one (7.7 s per read), before and after a BIOS update and a
   kernel update; the cause was not separated. The batch result above was
   measured after both.

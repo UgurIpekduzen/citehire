@@ -17,7 +17,7 @@ Two more rules are applied in code and not left to the model:
   (src/knowledge/ollama.py).
 
 What is not done here: matching "Postgres" to "PostgreSQL" or deciding how
-much a requirement weighs. That belongs to scoring (CITE-177).
+much a requirement weighs. That belongs to scoring.
 """
 
 import json

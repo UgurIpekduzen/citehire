@@ -339,7 +339,9 @@ def test_the_api_refuses_a_meeting_on_another_interviews_time(
         r"\(C-\w+ \d\d:\d\d-\d\d:\d\d\)",
         clash.json()["detail"],
     )
-    later = workday(6)
+    # Another hour, not another day: when today is a Monday, 5 and 6 days
+    # ahead are both moved to the same Monday, and a second day would clash.
+    later = workday(6, hour=14)
     assert (
         invite(env, pseudonyms[1], starts_at=later.isoformat()).status_code
         == 200

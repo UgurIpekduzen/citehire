@@ -7,7 +7,7 @@ reads only the workspace it is given and never opens the identity store
 
 Run as a separate process over stdio by `python -m src.mcp_server`; the
 client must start it with keep_alive off, or the process stays after the
-client closes (found in CITE-184).
+client closes (found by a check of the client).
 """
 
 from fastmcp import FastMCP
