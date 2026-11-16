@@ -208,6 +208,19 @@ describe('changing the working hours', () => {
     expect(screen.queryByRole('form', { name: 'Working hours' })).not.toBeInTheDocument()
   })
 
+  it('starts with the country of the server and saves a new one', async () => {
+    const { api, user } = await setup()
+    const form = await openEditor(user)
+    const country = within(form).getByLabelText('Country')
+    expect(country).toHaveValue('TR')
+    await user.clear(country)
+    await user.type(country, 'de')
+    expect(country).toHaveValue('DE')
+    await user.click(within(form).getByRole('button', { name: 'Save the hours' }))
+    expect(await screen.findByText('The working hours were saved.')).toBeInTheDocument()
+    expect(api.schedule.country).toBe('DE')
+  })
+
   it('shows the zone in the header and saves a new one', async () => {
     const { api, user } = await setup()
     expect(await screen.findByText(/^Local time \(UTC/)).toBeInTheDocument()

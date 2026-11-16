@@ -9,6 +9,7 @@ dependencies = [
     "faker>=40.52.0",
     "fastapi>=0.162.4",
     "fastmcp>=4.1.7",
+    "holidays>=0.108",
     "httpx>=0.28.1",
     "kagglehub>=1.0.3",
     "langgraph>=1.2.20",

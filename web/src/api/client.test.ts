@@ -90,6 +90,7 @@ describe('the API key of the approval endpoints', () => {
       lunch_end: '13:00',
       timezone: '',
       work_days: [1, 2, 3, 4, 5],
+      country: 'TR',
     }
     const day = { day: '2026-12-24', name: 'A', kind: 'holiday' as const, ends_at: null, official: false }
     const calls = [

@@ -1,36 +1,39 @@
-"""The starting list of Turkish public holidays and half days.
+"""The official holidays and half days of a country, by year.
 
-Written to the store at every start of the API (`ScheduleStore.sync_official`)
-as official days: nobody changes or removes them in the interface (decided
-2026-11-12), while a person adds days of their own (a bridge day, a company
-holiday) beside them. It holds 2026 and 2027 only: the
-dates of the religious holidays change every year and are not computed here,
-so a later year is added to this file.
+Written to the store at every start of the API
+(`ScheduleStore.sync_official`) as official days: nobody changes or removes
+them in the interface (decided 2026-11-12), while a person adds days of
+their own (a bridge day, a company holiday) beside them.
 
-Sources, read on 2026-11-12:
-- Law 2429 (Ulusal Bayram ve Genel Tatiller Hakkında Kanun) art. 1 and 2, as
-  amended: 29 October, 23 April, 19 May, 30 August, 1 January, 1 May and
-  15 July (art. 2/C, Law 6752) are holidays; the Republic Day holiday starts
-  at 13:00 on 28 October; Ramazan Bayramı is 3.5 days and Kurban Bayramı 4.5
-  days, both counted from 13:00 on the day before (the arife). Read from the
-  Word copy on mevzuat.gov.tr, whose characters were garbled; the
-  wording was rebuilt by hand, the numbers and hours were not in doubt.
-- The dates of the religious holidays: 2026 from Diyanet's own sermon
-  notices (20 March and 27 May 2026) and from news pages that quote the
-  Diyanet calendar; 2027 only from news pages that quote it (Ramazan
-  Bayramı 9-11 March, Kurban Bayramı 16-19 May). Diyanet's own calendar
-  page could not be read, so the 2027 dates are not checked against the
-  source itself.
-- Not covered: a government decision to join a holiday to a weekend (a
-  nine-day break). None was found for 2026 or 2027; one is added by hand
-  as a day of the person's own.
+Every date and name comes from the `holidays` package (offline, its
+version pinned in the lock file): it is the one source, so a later year
+needs no list written by hand and no other source is read here. The
+package's own tables of the religious holidays say they follow Diyanet; we
+did not read Diyanet's page ourselves (it did not answer on 2026-11-16), so
+a date is as right as the package. The package is updated once a year.
+
+What the package does not give, and this file adds for Turkey only:
+- The half days: the eve (arife) of the first day of a religious holiday
+  and 28 October, the day before Cumhuriyet Bayramı, end at 13:00 (Law
+  2429, art. 1 and 2, as amended).
+- A government decision to join a holiday to a weekend (a nine-day break):
+  it is not a rule, so it is added by hand as a day of the person's own.
+Other countries get their holidays and no half days.
 """
 
 from datetime import date, time
 
+import holidays as package
+
 from src.approval.schedule import SpecialDay
 
 HALF_DAY_ENDS = time(13, 0)
+# The names the package gives the religious holidays; the eve of the first
+# day is a half day, and so is the eve of Cumhuriyet Bayramı.
+RELIGIOUS = ("Ramazan Bayramı", "Kurban Bayramı")
+EVE_OF = "Cumhuriyet Bayramı"
+# The years written at a start: this one and the two after it.
+YEARS_AHEAD = 2
 
 
 def holiday(day: date, name: str) -> SpecialDay:
@@ -43,42 +46,82 @@ def half(day: date, name: str) -> SpecialDay:
     return SpecialDay(day, name, "short", HALF_DAY_ENDS, official=True)
 
 
-def fixed(year: int) -> list[SpecialDay]:
-    """The holidays that fall on the same date every year."""
-    return [
-        holiday(date(year, 1, 1), "Yılbaşı"),
-        holiday(date(year, 4, 23), "Ulusal Egemenlik ve Çocuk Bayramı"),
-        holiday(date(year, 5, 1), "Emek ve Dayanışma Günü"),
-        holiday(date(year, 5, 19), "Atatürk'ü Anma, Gençlik ve Spor Bayramı"),
-        holiday(date(year, 7, 15), "Demokrasi ve Milli Birlik Günü"),
-        holiday(date(year, 8, 30), "Zafer Bayramı"),
-        half(date(year, 10, 28), "Cumhuriyet Bayramı arifesi"),
-        holiday(date(year, 10, 29), "Cumhuriyet Bayramı"),
-    ]
+def countries() -> frozenset[str]:
+    """Return the two-letter codes of the countries the package knows."""
+    return frozenset(
+        code for code in package.list_supported_countries() if len(code) == 2
+    )
 
 
-def religious(
-    arife: date, days: int, name: str, taken: set[date]
-) -> list[SpecialDay]:
-    """The eve (a half day) and the days of a religious holiday.
+def is_country(code: str) -> bool:
+    """Say whether a code is a country with a list of holidays."""
+    return code in countries()
 
-    A day that is already a holiday (19 May 2027 is the last day of Kurban
-    Bayramı) is skipped here; the fixed list names it.
+
+def numbered(day: date, name: str, first: dict[tuple[int, str], date]) -> str:
+    """Name a day of a religious holiday by its number ("... 2. gün").
+
+    The package gives the same name to every day. A day that is also
+    another holiday (19 May 2027 ends Kurban Bayramı) keeps the name of the
+    other holiday: its number would hide it.
     """
-    out = [half(arife, f"{name} arifesi")]
-    for number in range(1, days + 1):
-        day = date.fromordinal(arife.toordinal() + number)
-        if day not in taken:
-            out.append(holiday(day, f"{name} {number}. gün"))
-    return out
+    other = [part for part in name.split("; ") if part not in RELIGIOUS]
+    if other:
+        return "; ".join(other)
+    if name not in RELIGIOUS:
+        return name
+    number = (day - first[(day.year, name)]).days + 1
+    return f"{name} {number}. gün"
 
 
-def turkey() -> tuple[SpecialDay, ...]:
-    """Return the holidays and half days of 2026 and 2027, earliest first."""
-    days = fixed(2026) + fixed(2027)
-    taken = {d.day for d in days}
-    days += religious(date(2026, 3, 19), 3, "Ramazan Bayramı", taken)
-    days += religious(date(2026, 5, 26), 4, "Kurban Bayramı", taken)
-    days += religious(date(2027, 3, 8), 3, "Ramazan Bayramı", taken)
-    days += religious(date(2027, 5, 15), 4, "Kurban Bayramı", taken)
+def turkey(years: tuple[int, ...]) -> tuple[SpecialDay, ...]:
+    """Return the holidays and half days of Turkey for the years given.
+
+    The holidays are the package's. A half day is added the day before
+    Cumhuriyet Bayramı and before the first day of each religious holiday
+    (the eve), unless that day is a holiday itself.
+    """
+    given: dict[date, str] = {}
+    for year in years:
+        given.update(package.country_holidays("TR", years=year))
+    first = {
+        (year, each): min(
+            d for d, name in given.items() if each in name and d.year == year
+        )
+        for year in years
+        for each in RELIGIOUS
+    }
+    days = [
+        holiday(day, numbered(day, name, first)) for day, name in given.items()
+    ]
+    eves = set(first.values())
+    eves |= {d for d, name in given.items() if EVE_OF in name}
+    for start in eves:
+        eve = date.fromordinal(start.toordinal() - 1)
+        if eve not in given:
+            days.append(half(eve, f"{given[start]} arifesi"))
     return tuple(sorted(days, key=lambda d: d.day))
+
+
+def other(country: str, years: tuple[int, ...]) -> tuple[SpecialDay, ...]:
+    """Return the holidays of another country (no half days)."""
+    days: dict[date, str] = {}
+    for year in years:
+        days.update(package.country_holidays(country, years=year))
+    return tuple(holiday(day, days[day]) for day in sorted(days))
+
+
+def official(country: str, years: tuple[int, ...]) -> tuple[SpecialDay, ...]:
+    """Return the official days of a country for the years given.
+
+    Raises:
+        ValueError: If the code is not a country the package knows.
+    """
+    if not is_country(country):
+        raise ValueError(f"{country!r} is not a country with holidays")
+    return turkey(years) if country == "TR" else other(country, years)
+
+
+def years_from(today: date) -> tuple[int, ...]:
+    """Return the years to write: the year of `today` and the next ones."""
+    return tuple(range(today.year, today.year + YEARS_AHEAD + 1))

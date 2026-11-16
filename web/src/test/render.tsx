@@ -285,6 +285,7 @@ export class FakeApi implements Api {
     work_days: [1, 2, 3, 4, 5],
     special_days: [],
     min_notice_days: 3,
+    country: 'TR',
     offset: offsetText(-new Date().getTimezoneOffset()),
     offset_minutes: -new Date().getTimezoneOffset(),
   }

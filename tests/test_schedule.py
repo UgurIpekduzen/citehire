@@ -129,6 +129,9 @@ def test_the_service_refuses_a_time_outside_the_hours(
     assert fx.service.pending() == []
 
 
+YEARS = (2026, 2027)
+
+
 def test_the_api_gives_the_hours(tmp_path: Path) -> None:
     env = Env(tmp_path)
     got = env.client.get("/schedule").json()
@@ -143,6 +146,7 @@ def test_the_api_gives_the_hours(tmp_path: Path) -> None:
         "min_notice_days": 3,
         "offset": "UTC+00:00",
         "offset_minutes": 0,
+        "country": "TR",
     }
 
 
@@ -386,12 +390,12 @@ def test_official_days_are_rewritten_and_locked(
     store = IdentityStore(tmp_path / "id.db", "k" * 40)
     try:
         service = ApprovalService(store)
-        service.hours.sync_official(holidays.turkey())
+        service.hours.sync_official(holidays.official("TR", YEARS))
         days = service.schedule.special_days
-        assert len(days) == len(holidays.turkey())
+        assert len(days) == len(holidays.official("TR", YEARS))
         assert all(d.official for d in days)
         # A second start writes the same list and changes nothing.
-        service.hours.sync_official(holidays.turkey())
+        service.hours.sync_official(holidays.official("TR", YEARS))
         assert service.schedule.special_days == days
         # No way to change or remove one, by the service or the store.
         with pytest.raises(ScheduleError, match="official holiday"):
@@ -411,10 +415,12 @@ def test_a_day_of_the_persons_own_stays_beside_the_official_ones(
     store = IdentityStore(tmp_path / "id.db", "k" * 40)
     try:
         service = ApprovalService(store)
-        service.hours.sync_official(holidays.turkey())
+        service.hours.sync_official(holidays.official("TR", YEARS))
         own = SpecialDay(date(2026, 12, 24), "Köprü", "holiday")
         service.set_special_day(own)
-        service.hours.sync_official(holidays.turkey())  # the next start
+        service.hours.sync_official(
+            holidays.official("TR", YEARS)
+        )  # the next start
         found = {d.day: d for d in service.schedule.special_days}
         assert found[own.day].official is False
         assert service.remove_special_day(own.day) is not None
@@ -430,7 +436,7 @@ def test_a_day_on_a_date_made_official_later_gives_way(tmp_path: Path) -> None:
         service.set_special_day(
             SpecialDay(date(2026, 10, 29), "Eski", "holiday")
         )
-        service.hours.sync_official(holidays.turkey())
+        service.hours.sync_official(holidays.official("TR", YEARS))
         day = service.schedule.special(date(2026, 10, 29))
         assert (day.name, day.official) == ("Cumhuriyet Bayramı", True)
     finally:
@@ -455,14 +461,14 @@ def test_a_table_made_before_the_official_mark_is_upgraded(
         service = ApprovalService(store)
         # The old row is there and not official until the list is written.
         assert service.schedule.special_days[0].official is False
-        service.hours.sync_official(holidays.turkey())
+        service.hours.sync_official(holidays.official("TR", YEARS))
         assert service.schedule.special(date(2026, 10, 29)).official is True
     finally:
         store.close()
 
 
 def test_the_starting_list_has_the_dates_the_sources_give() -> None:
-    days = {d.day: d for d in holidays.turkey()}
+    days = {d.day: d for d in holidays.official("TR", YEARS)}
     # Law 2429: the holiday of 29 October starts at 13:00 on the 28th.
     assert days[date(2026, 10, 28)].kind == "short"
     assert days[date(2026, 10, 28)].ends_at == time(13)
@@ -482,7 +488,7 @@ def test_the_starting_list_has_the_dates_the_sources_give() -> None:
     assert date(2027, 3, 11) in days and date(2027, 3, 12) not in days
     assert date(2027, 5, 19) in days and date(2027, 5, 20) not in days
     # Every date of the list is once, and each holiday has no end time.
-    assert len(days) == len(holidays.turkey())
+    assert len(days) == len(holidays.official("TR", YEARS))
     assert all(d.ends_at is None for d in days.values() if d.kind == "holiday")
 
 
@@ -559,7 +565,9 @@ def test_the_api_does_not_change_or_remove_an_official_day(
     tmp_path: Path,
 ) -> None:
     env = Env(tmp_path)
-    env.app.state.services.approvals.hours.sync_official(holidays.turkey())
+    env.app.state.services.approvals.hours.sync_official(
+        holidays.official("TR", YEARS)
+    )
     listed = env.client.get("/schedule").json()["special_days"]
     assert listed and all(d["official"] for d in listed)
     locked = "an official holiday cannot be changed"
@@ -573,3 +581,108 @@ def test_the_api_does_not_change_or_remove_an_official_day(
     assert (gone.status_code, gone.json()["detail"]) == (422, locked)
     after = env.client.get("/schedule").json()["special_days"]
     assert after == listed
+
+
+def test_the_list_of_turkey_is_the_one_written_by_hand_before() -> None:
+    days = holidays.official("TR", YEARS)
+    assert len(days) == 33
+    assert {
+        (d.day.isoformat(), d.kind)
+        for d in days
+        if d.day.month == 3 or d.day.isoformat() in ("2027-05-19",)
+    } == {
+        ("2026-03-19", "short"),
+        ("2026-03-20", "holiday"),
+        ("2026-03-21", "holiday"),
+        ("2026-03-22", "holiday"),
+        ("2027-03-08", "short"),
+        ("2027-03-09", "holiday"),
+        ("2027-03-10", "holiday"),
+        ("2027-03-11", "holiday"),
+        ("2027-05-19", "holiday"),
+    }
+
+
+def test_a_later_year_needs_no_list_written_by_hand() -> None:
+    days = {d.day: d for d in holidays.official("TR", (2030,))}
+    assert days[date(2030, 10, 29)].kind == "holiday"
+    # Ramazan Bayramı 2030 starts on 4 February: its eve is a half day.
+    assert days[date(2030, 2, 3)].kind == "short"
+    assert days[date(2030, 2, 4)].kind == "holiday"
+
+
+def test_another_country_gets_its_holidays_and_no_half_days() -> None:
+    days = holidays.official("DE", YEARS)
+    assert date(2026, 12, 25) in {d.day for d in days}
+    assert {d.kind for d in days} == {"holiday"}
+    assert date(2026, 10, 29) not in {d.day for d in days}
+
+
+def test_a_code_that_is_no_country_is_refused() -> None:
+    with pytest.raises(ValueError, match="not a country"):
+        holidays.official("XX", YEARS)
+
+
+def test_the_years_written_are_this_one_and_the_two_after() -> None:
+    assert holidays.years_from(date(2026, 11, 16)) == (2026, 2027, 2028)
+
+
+def test_a_country_change_swaps_the_official_days(tmp_path: Path) -> None:
+    store = IdentityStore(tmp_path / "id.db", "k" * 40)
+    try:
+        service = ApprovalService(store)
+        today = date(2026, 6, 1)
+        service.sync_holidays(today)
+        own = SpecialDay(date(2026, 12, 24), "Köprü", "holiday")
+        service.set_special_day(own)
+        assert service.schedule.special(date(2026, 10, 29)) is not None
+        service.set_country("DE", today)
+        found = {d.day: d for d in service.schedule.special_days}
+        assert service.country == "DE"
+        assert date(2026, 10, 29) not in found
+        assert found[date(2026, 12, 25)].official is True
+        assert found[own.day].official is False
+        with pytest.raises(ScheduleError, match="not known"):
+            service.set_country("XX", today)
+        assert service.country == "DE"
+    finally:
+        store.close()
+
+
+def test_the_api_changes_the_country_and_keeps_the_hours(
+    tmp_path: Path,
+) -> None:
+    env = Env(tmp_path)
+    body = {
+        "work_start": "09:00",
+        "work_end": "18:00",
+        "lunch_start": "12:00",
+        "lunch_end": "13:00",
+    }
+    reply = env.client.put(
+        "/schedule", json=body | {"country": "DE"}, headers=AUTH
+    )
+    assert reply.status_code == 200
+    assert reply.json()["country"] == "DE"
+    assert env.client.get("/schedule").json()["country"] == "DE"
+    assert env.client.get("/schedule").json()["special_days"]
+    bad = env.client.put(
+        "/schedule", json=body | {"country": "XX"}, headers=AUTH
+    )
+    assert bad.status_code == 422
+    assert env.client.get("/schedule").json()["country"] == "DE"
+
+
+def test_the_days_of_a_religious_holiday_are_numbered() -> None:
+    names = {d.day: d.name for d in holidays.official("TR", YEARS)}
+    assert names[date(2026, 3, 20)] == "Ramazan Bayramı 1. gün"
+    assert names[date(2026, 3, 22)] == "Ramazan Bayramı 3. gün"
+    assert names[date(2026, 5, 30)] == "Kurban Bayramı 4. gün"
+    assert names[date(2026, 3, 19)] == "Ramazan Bayramı arifesi"
+
+
+def test_a_day_of_two_holidays_keeps_the_other_name() -> None:
+    names = {d.day: d.name for d in holidays.official("TR", YEARS)}
+    assert names[date(2027, 5, 18)] == "Kurban Bayramı 3. gün"
+    assert names[date(2027, 5, 19)].startswith("Atatürk'ü Anma")
+    assert "Kurban" not in names[date(2027, 5, 19)]

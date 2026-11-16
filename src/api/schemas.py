@@ -329,6 +329,9 @@ class ScheduleIn(BaseModel):
     work_days: list[Annotated[int, Field(ge=1, le=7)]] | None = Field(
         default=None, max_length=7
     )
+    # A country code such as TR whose official holidays count; left out,
+    # the country stays as it is.
+    country: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
 
 
 class SuggestIn(BaseModel):
@@ -365,6 +368,8 @@ class ScheduleOut(BaseModel):
     special_days: list[SpecialDayOut]
     # How many days ahead a new interview is suggested at the least.
     min_notice_days: int
+    # The country whose official holidays are written (two letters).
+    country: str = "TR"
     offset: str
     offset_minutes: int
 

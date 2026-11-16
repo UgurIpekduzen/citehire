@@ -22,6 +22,8 @@ export const interviews = {
   'interviews.hours.zone': 'Local time: {zone} ({offset})',
   'interviews.hours.zoneMachine': 'Local time ({offset})',
   'interviews.hours.timezone': 'Time zone',
+  'interviews.hours.country': 'Country',
+  'interviews.hours.countryNote': 'A two-letter country code (TR, DE): the official holidays follow it. You can still add days of your own.',
   'interviews.hours.timezoneNote': 'A zone name such as Europe/Istanbul. Empty: the clock of the machine the server runs on.',
   'interviews.hours.edit': 'Change',
   'interviews.hours.start': 'Day starts',

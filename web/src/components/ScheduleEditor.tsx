@@ -123,6 +123,21 @@ export function ScheduleEditor({
               ))}
             </datalist>
           </label>
+          <label className="field">
+            <span className="field-label">{t('interviews.hours.country')}</span>
+            <input
+              className="text-input"
+              type="text"
+              maxLength={2}
+              pattern="[A-Za-z]{2}"
+              value={form.country}
+              autoComplete="off"
+              spellCheck={false}
+              translate="no"
+              required
+              onChange={(event) => setForm({ ...form, country: event.target.value.trim().toUpperCase() })}
+            />
+          </label>
           <fieldset className="stack">
             <legend className="field-label">{t('interviews.hours.days')}</legend>
             <div className="row">
@@ -146,7 +161,7 @@ export function ScheduleEditor({
             </div>
           </fieldset>
           <p className="muted small">
-            {t('interviews.hours.timezoneNote')} {t('interviews.hours.note')}
+            {t('interviews.hours.timezoneNote')} {t('interviews.hours.countryNote')} {t('interviews.hours.note')}
           </p>
           <div className="row">
             <button type="submit" className="btn primary" disabled={busy}>

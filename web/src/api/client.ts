@@ -121,6 +121,8 @@ export interface Schedule {
   offset_minutes: number
   // How many days ahead a new interview is suggested at the least.
   min_notice_days: number
+  // The country whose official holidays count (two letters, TR or DE).
+  country: string
 }
 
 // A holiday (no interviews) or a short day (it ends at `ends_at`, HH:MM).
@@ -135,7 +137,7 @@ export interface SpecialDay {
 
 export type ScheduleInput = Pick<
   Schedule,
-  'work_start' | 'work_end' | 'lunch_start' | 'lunch_end' | 'timezone' | 'work_days'
+  'work_start' | 'work_end' | 'lunch_start' | 'lunch_end' | 'timezone' | 'work_days' | 'country'
 >
 
 export interface SuggestInput {

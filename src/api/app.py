@@ -70,7 +70,7 @@ from src import tracing
 from src.agents import qa, session
 from src.api import health, schemas
 from src.api.repository import Repository, StoredPosting, hash_of
-from src.approval import audit, holidays, invitation, meeting
+from src.approval import audit, invitation, meeting
 from src.approval.log import Request as ApprovalRequest
 from src.approval.schedule import (
     Schedule,
@@ -328,7 +328,7 @@ def interview_out(found: Interview) -> schemas.InterviewOut:
     )
 
 
-def schedule_out(plan: Schedule) -> schemas.ScheduleOut:
+def schedule_out(plan: Schedule, country: str) -> schemas.ScheduleOut:
     """Describe the working hours and today's offset of their clock."""
     offset = plan.local(datetime.now(UTC)).utcoffset()
     return schemas.ScheduleOut(
@@ -339,6 +339,7 @@ def schedule_out(plan: Schedule) -> schemas.ScheduleOut:
         timezone=plan.zone_name,
         work_days=list(plan.work_days),
         min_notice_days=config.MIN_NOTICE_DAYS,
+        country=country,
         special_days=[
             schemas.SpecialDayOut(
                 day=each.day.isoformat(),
@@ -361,7 +362,9 @@ def read_schedule(services: ServicesDep) -> schemas.ScheduleOut:
     Open to read: it holds no candidate data, and the screens use it to
     draw the calendar and to say what a refused time breaks.
     """
-    return schedule_out(services.approvals.schedule)
+    return schedule_out(
+        services.approvals.schedule, services.approvals.country
+    )
 
 
 @router.put(
@@ -402,7 +405,14 @@ def change_schedule(
         )
     except ScheduleError as error:
         raise HTTPException(422, str(error)) from None
-    return schedule_out(services.approvals.set_schedule(plan))
+    saved = services.approvals.set_schedule(plan)
+    if body.country is not None:
+        try:
+            services.approvals.set_country(body.country)
+        except ScheduleError as error:
+            raise HTTPException(422, str(error)) from None
+        saved = services.approvals.schedule
+    return schedule_out(saved, services.approvals.country)
 
 
 @router.post(
@@ -464,7 +474,10 @@ def put_special_day(
     except ScheduleError as error:
         raise HTTPException(422, str(error)) from None
     try:
-        return schedule_out(services.approvals.set_special_day(day))
+        return schedule_out(
+            services.approvals.set_special_day(day),
+            services.approvals.country,
+        )
     except ScheduleError as error:
         raise HTTPException(422, str(error)) from None
 
@@ -487,7 +500,7 @@ def delete_special_day(
         raise HTTPException(422, str(error)) from None
     if plan is None:
         raise HTTPException(404, "no special day on this date")
-    return schedule_out(plan)
+    return schedule_out(plan, services.approvals.country)
 
 
 @router.get("/health", response_model=schemas.HealthOut)
@@ -1108,7 +1121,7 @@ def create_default_app() -> FastAPI:
         identities, repository=repository, token=config.api_token()
     )
     app.state.services.owned = [identities, repository]
-    # The official Turkish holidays and half days are written at every start
-    # and are locked; the days a person adds stay beside them.
-    app.state.services.approvals.hours.sync_official(holidays.turkey())
+    # The official days of the chosen country are written at every start and
+    # are locked; the days a person adds stay beside them.
+    app.state.services.approvals.sync_holidays()
     return app

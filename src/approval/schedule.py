@@ -22,6 +22,8 @@ from src.identity.store import IdentityStore
 
 # ISO weekdays, Monday is 1 and Sunday is 7: the usual office week.
 DEFAULT_WORK_DAYS = (1, 2, 3, 4, 5)
+# The country whose holidays count until one is chosen.
+DEFAULT_COUNTRY = "TR"
 KINDS = ("holiday", "short")
 MAX_NAME = 60
 
@@ -366,6 +368,14 @@ class ScheduleStore:
             self.store.connection.commit()
             return cursor.rowcount > 0
 
+    def country(self) -> str:
+        """Return the country whose holidays count (TR until one is set)."""
+        return self.settings().get("country", DEFAULT_COUNTRY)
+
+    def set_country(self, code: str) -> None:
+        """Keep the country whose holidays count."""
+        self._put([("country", code)])
+
     def sync_official(self, days: tuple[SpecialDay, ...]) -> None:
         """Write the official days, at every start of the API.
 
@@ -374,8 +384,19 @@ class ScheduleStore:
         official gives way). A day a person added on another date stays.
         Writing the list at every start means a year added to the list in
         a later version arrives by itself, and the interface cannot leave
-        an official day changed.
+        an official day changed. An official day that is not in the list
+        any more (the country was changed, or a year went by) is removed.
         """
+        keep = {day.day.isoformat() for day in days}
+        with self.store.lock:
+            for (stored,) in self.store.connection.execute(
+                "SELECT day FROM special_day WHERE official = 1"
+            ).fetchall():
+                if stored not in keep:
+                    self.store.connection.execute(
+                        "DELETE FROM special_day WHERE day = ?", (stored,)
+                    )
+            self.store.connection.commit()
         for day in days:
             self._write_day(
                 SpecialDay(day.day, day.name, day.kind, day.ends_at, True)

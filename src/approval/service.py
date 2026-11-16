@@ -35,9 +35,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
-from src.approval import meeting
+from src.approval import holidays, meeting
 from src.approval.log import ApprovalLog, Request
-from src.approval.schedule import Schedule, ScheduleStore, SpecialDay
+from src.approval.schedule import (
+    Schedule,
+    ScheduleError,
+    ScheduleStore,
+    SpecialDay,
+)
 from src.identity import scan
 from src.identity.detect import IdentityRecord
 from src.identity.store import IdentityStore, RevealGrant
@@ -190,6 +195,27 @@ class ApprovalService:
         """
         self.hours.save(schedule)
         return self.schedule
+
+    @property
+    def country(self) -> str:
+        """The country whose official holidays count."""
+        return self.hours.country()
+
+    def set_country(self, code: str, today: date | None = None) -> None:
+        """Choose the country whose holidays count and write its days.
+
+        Raises:
+            ScheduleError: If the code is not a country with holidays.
+        """
+        if not holidays.is_country(code):
+            raise ScheduleError("the country is not known")
+        self.hours.set_country(code)
+        self.sync_holidays(today)
+
+    def sync_holidays(self, today: date | None = None) -> None:
+        """Write the official days of the chosen country (every start)."""
+        years = holidays.years_from(today or date.today())
+        self.hours.sync_official(holidays.official(self.country, years))
 
     def set_special_day(self, day: SpecialDay) -> Schedule:
         """Add a holiday or a short day (or replace the one of that date).

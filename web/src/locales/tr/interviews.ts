@@ -22,6 +22,8 @@ export const interviews = {
   'interviews.hours.zone': 'Yerel saat: {zone} ({offset})',
   'interviews.hours.zoneMachine': 'Yerel saat ({offset})',
   'interviews.hours.timezone': 'Saat dilimi',
+  'interviews.hours.country': 'Ülke',
+  'interviews.hours.countryNote': 'İki harfli ülke kodu (TR, DE gibi): resmî tatiller buna göre gelir. Kendi günlerinizi eklemeye devam edebilirsiniz.',
   'interviews.hours.timezoneNote': 'Europe/Istanbul gibi bir saat dilimi adı. Boş bırakılırsa sunucunun çalıştığı makinenin saati kullanılır.',
   'interviews.hours.edit': 'Değiştirin',
   'interviews.hours.start': 'Mesai başlangıcı',
