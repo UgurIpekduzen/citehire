@@ -2,7 +2,7 @@
 # here is meant to be reachable from the network. Phoenix stays on a
 # published port: it opens its OpenTelemetry port (gRPC) on every interface
 # whatever its host setting says, which on the host network would put it on
-# the LAN (measured in CITE-208).
+# the LAN (measured).
 name: citehire
 
 services:
@@ -72,7 +72,7 @@ services:
     # On the host network, not published through Docker: WSL's mirrored
     # networking passes the ports of programs that run in WSL to the
     # Windows side, but not the ones docker-proxy publishes, so the web page
-    # (1080) did not open in a Windows browser (measured in CITE-208). A
+    # (1080) did not open in a Windows browser (measured). A
     # container on the host network binds wherever it is told, and with no
     # address it takes every interface, so both addresses are set to the
     # loopback; a test checks it.
@@ -100,6 +100,113 @@ services:
       npm_config_cache: /tmp/.npm
     command: ["npm", "run", "dev"]
 
+  # --- Jitsi Meet of our own ---------------------------------------------
+  # Four containers (web, prosody, jicofo, jvb), not started by `task up`:
+  # use `task jitsi-up`. The API makes a signed token for each interview and
+  # the server lets in only a holder of one (ENABLE_GUESTS 0); the token's
+  # `moderator` claim decides who may run the room.
+  #
+  # The settings below were measured on 2026-11-14 (a person with a token
+  # became moderator whatever the claim said until the third was set):
+  # - token_affiliation reads the claim (XMPP_MUC_MODULES);
+  # - the first person in is not made owner (ENABLE_AUTO_OWNER 0);
+  # - jicofo does not make every authenticated person moderator
+  #   (JICOFO_ENABLE_AUTH 0): with it on, a candidate with a token that
+  #   says "participant" was still moderator.
+  # The secrets (JWT secret and the passwords between the containers) are in
+  # .env.jitsi, made by `task jitsi-keys`, which is git-ignored.
+  jitsi-web:
+    image: ghcr.io/jitsi/web:stable-11248-3
+    profiles: [jitsi]
+    restart: unless-stopped
+    ports:
+      # HTTPS only. The page is on the loopback until the hosting is decided:
+      # a candidate cannot reach it from another machine.
+      - "127.0.0.1:8443:8443"
+    env_file: .env.jitsi
+    environment:
+      <<: &jitsi_common
+        TZ: UTC
+        # The address the page tells the browser to use for the connection
+        # (the browser connects with wss to this host).
+        PUBLIC_URL: https://127.0.0.1:8443
+        ENABLE_AUTH: "1"
+        AUTH_TYPE: jwt
+        # A person without a token is refused even when the host is inside.
+        ENABLE_GUESTS: "0"
+      DISABLE_HTTPS: "0"
+      ENABLE_HTTP_REDIRECT: "0"
+    volumes:
+      - jitsi-web:/config
+    networks:
+      - jitsi
+
+  jitsi-prosody:
+    image: ghcr.io/jitsi/prosody:stable-11248-3
+    profiles: [jitsi]
+    restart: unless-stopped
+    env_file: .env.jitsi
+    environment:
+      <<: *jitsi_common
+      JWT_APP_ID: citehire
+      JWT_ACCEPTED_ISSUERS: citehire
+      JWT_ACCEPTED_AUDIENCES: jitsi
+      XMPP_MUC_MODULES: token_affiliation
+    volumes:
+      - jitsi-prosody-config:/config
+      - jitsi-prosody-data:/var/lib/prosody
+    networks:
+      jitsi:
+        aliases:
+          - xmpp.meet.jitsi
+
+  jitsi-jicofo:
+    image: ghcr.io/jitsi/jicofo:stable-11248-3
+    profiles: [jitsi]
+    restart: unless-stopped
+    env_file: .env.jitsi
+    environment:
+      <<: *jitsi_common
+      ENABLE_AUTO_OWNER: "0"
+      ENABLE_MODERATOR_CHECKS: "1"
+      JICOFO_ENABLE_AUTH: "0"
+    volumes:
+      - jitsi-jicofo-config:/config
+    depends_on:
+      - jitsi-prosody
+    networks:
+      - jitsi
+
+  jitsi-jvb:
+    image: ghcr.io/jitsi/jvb:stable-11248-3
+    profiles: [jitsi]
+    restart: unless-stopped
+    ports:
+      # Media over UDP. Bound to the loopback and advertised as the
+      # loopback: right for a test on this machine only.
+      - "127.0.0.1:10000:10000/udp"
+    env_file: .env.jitsi
+    environment:
+      TZ: UTC
+      JVB_ADVERTISE_IPS: 127.0.0.1
+    volumes:
+      - jitsi-jvb-config:/config
+    depends_on:
+      - jitsi-prosody
+    networks:
+      - jitsi
+
 volumes:
   ollama:
   phoenix:
+  jitsi-web:
+  jitsi-prosody-config:
+  jitsi-prosody-data:
+  jitsi-jicofo-config:
+  jitsi-jvb-config:
+
+networks:
+  # The containers talk by name; the prosody container answers to
+  # xmpp.meet.jitsi, the name the others look for.
+  jitsi:
+    name: citehire-jitsi

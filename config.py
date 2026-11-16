@@ -149,7 +149,7 @@ SMTP_HOST_VARIABLE = "SMTP_HOST"
 SMTP_PORT_VARIABLE = "SMTP_PORT"
 # The From address of an invitation; .local is not a real domain.
 INVITATION_SENDER = "recruiting@citehire.local"
-# The host of the online meeting addresses an invitation carries (CITE-220).
+# The host of the online meeting addresses an invitation carries.
 # Jitsi Meet needs no account or key to open an address, and the application
 # never calls it: it only writes the address into the invitation. The public
 # service asks the person who opens a room to sign in (Google or GitHub; seen
@@ -160,6 +160,94 @@ MEETING_HOST = "https://meet.jit.si"
 # beyond anything that can be guessed, and the room is not a secret shared
 # on purpose, only an address nobody can derive from a candidate.
 MEETING_ROOM_BYTES = 16
+# On our own server a room is named by its kind and twelve random letters
+# (first-interview-kqzvxmrtbnla). Letters only, because the page makes the
+# title of the tab from the room name by splitting it at every digit and
+# capital letter: a name of hex digits reads as noise there, one of letters
+# as a word. Twelve letters are about 56 bits: enough that two interviews do
+# not share a room by chance. Nobody gets in with the name alone, the token
+# decides, so the name needs to be unique, not secret.
+MEETING_ROOM_LETTERS = 12
+# The Jitsi Meet server of our own: the version of the four images
+# in docker-compose.yaml (profile `jitsi`); a test keeps both places equal.
+# Pinned because the settings that make a token decide the moderator
+# (docker-compose.yaml) were measured on this release on 2026-11-14.
+JITSI_VERSION = "stable-11248-3"
+# Who a meeting token says it is from and for. The server accepts only these
+# (JWT_ACCEPTED_ISSUERS and JWT_ACCEPTED_AUDIENCES), so a token made for
+# another application is refused; a test keeps the server settings equal.
+MEETING_JWT_ISSUER = "citehire"
+MEETING_JWT_AUDIENCE = "jitsi"
+# The secrets of that server, in the file `.env.jitsi` (git-ignored; made by
+# `task jitsi-keys`): the key a token is signed with and the two passwords
+# the containers use among themselves. Kept out of `.env` so the API does not
+# carry the two passwords it has no use for.
+JITSI_ENV_FILE = ".env.jitsi"
+JITSI_SECRET_VARIABLES = (
+    "JWT_APP_SECRET",
+    "JICOFO_AUTH_PASSWORD",
+    "JVB_AUTH_PASSWORD",
+)
+# 32 characters of random hex are 128 bits; the signing key is longer.
+JITSI_SECRET_MIN_LENGTH = 32
+# Setting this to the address of that server (for example
+# https://127.0.0.1:8443) turns the signed links on: every interview then
+# gets a room on it and a token for each person. Left empty, invitations
+# carry a plain address on MEETING_HOST, as before. Explicit on purpose: a
+# key file that exists must not send candidates to a server that is not up.
+MEETING_SERVER_VARIABLE = "CITEHIRE_MEETING_SERVER"
+# The server's XMPP domain: the `sub` of a token. The image default, and
+# the one the tokens of the measurement of 2026-11-14 were accepted with.
+MEETING_JWT_SUBJECT = "meet.jitsi"
+# A token opens the room a quarter of an hour before the meeting (the host
+# opens it, the candidate may wait inside as a participant) and closes half
+# an hour after it ends, so a meeting that runs over is not cut off.
+MEETING_EARLY_MINUTES = 15
+MEETING_LATE_MINUTES = 30
+
+
+def meeting_server() -> str | None:
+    """Return the address of our own meeting server, or None when not set.
+
+    Raises:
+        ConfigError: If it is set but is not an https address.
+    """
+    value = os.environ.get(MEETING_SERVER_VARIABLE, "").strip().rstrip("/")
+    if not value:
+        return None
+    if not value.startswith("https://") or " " in value:
+        raise ConfigError(
+            f"{MEETING_SERVER_VARIABLE} must be an https address"
+        )
+    return value
+
+
+def meeting_jwt_secret() -> str:
+    """Return the key meeting tokens are signed with.
+
+    It is read from the environment, else from `.env.jitsi` (made by
+    `task jitsi-keys`); the file is not loaded into the environment, so the
+    two container passwords stay out of the API's process.
+
+    Raises:
+        ConfigError: If there is none or it is too short. The message names
+            the variable and never prints its value.
+    """
+    name = JITSI_SECRET_VARIABLES[0]
+    value = os.environ.get(name, "").strip()
+    path = Path(__file__).resolve().parent / JITSI_ENV_FILE
+    if not value and path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            key, _, raw = line.partition("=")
+            if key.strip() == name:
+                value = raw.strip().strip("\"'")
+    if len(value) < JITSI_SECRET_MIN_LENGTH:
+        raise ConfigError(
+            f"{name} must be set with at least {JITSI_SECRET_MIN_LENGTH} "
+            f"characters (task jitsi-keys makes it)"
+        )
+    return value
+
 
 # --- Interview hours ----------------------------------------------------
 

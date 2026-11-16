@@ -97,6 +97,43 @@ tasks:
         DEV_API_TOKEN="$API_TOKEN" docker compose --profile web run --rm --no-deps -e DEV_API_TOKEN web \
           sh -c "[ -d node_modules ] || env -u DEV_API_TOKEN npm install; npm run dev"
 
+  jitsi-keys:
+    desc: Make the secrets of the Jitsi server (token signing key and two passwords) in .env.jitsi when there are none; never replaces or prints an existing one
+    cmds:
+      - uv run python -m src.identity.make_key --jitsi {{.CLI_ARGS}}
+
+  jitsi-up:
+    desc: Start the Jitsi Meet server of our own (four containers, profile jitsi) on https://127.0.0.1:8443; needs .env.jitsi (task jitsi-keys); a test machine only, see docker-compose.yaml
+    cmds:
+      - |
+        [ -f .env.jitsi ] || { echo "no .env.jitsi: run task jitsi-keys first"; exit 1; }
+        docker compose --profile jitsi up -d
+
+  jitsi-cert:
+    desc: Make a certificate of our own for the Jitsi server (a local authority limited to 127.0.0.1 and a certificate it signs) in .jitsi-cert/ and give it to the server; a browser then shows no warning once it trusts ca.crt (trust it once by hand, see CLAUDE.md), or use mkcert instead and run task jitsi-cert-install
+    cmds:
+      - uv run python -m src.jitsi_cert
+      - task: jitsi-cert-install
+
+  jitsi-cert-install:
+    desc: Give the certificate in .jitsi-cert/ (server.crt and server.key, made by task jitsi-cert or by mkcert) to the Jitsi server and restart its page
+    cmds:
+      - |
+        [ -f .env.jitsi ] || { echo "no .env.jitsi: run task jitsi-keys first"; exit 1; }
+        [ -f .jitsi-cert/server.crt ] && [ -f .jitsi-cert/server.key ] || { echo "no .jitsi-cert/server.crt and server.key: run task jitsi-cert, or put the mkcert files there"; exit 1; }
+      # The volume is made by compose, so it carries compose's labels.
+      - docker compose --profile jitsi create jitsi-web
+      - |
+        docker run --rm -v citehire_jitsi-web:/config -v "$PWD/.jitsi-cert:/cert:ro" alpine sh -c \
+          'mkdir -p /config/keys && cp /cert/server.crt /config/keys/cert.crt && cp /cert/server.key /config/keys/cert.key && chown -R 1000:1000 /config/keys && chmod 600 /config/keys/cert.key'
+      - |
+        if [ -n "$(docker compose --profile jitsi ps -q jitsi-web)" ]; then docker compose --profile jitsi restart jitsi-web; fi
+
+  jitsi-down:
+    desc: Stop the Jitsi Meet containers (the data volumes are kept)
+    cmds:
+      - docker compose --profile jitsi stop jitsi-web jitsi-prosody jitsi-jicofo jitsi-jvb
+
   web:tour:
     desc: Walk through the six screens in a real browser (Playwright in Docker) and record a video to data/tour/; needs `task api` and `task web` running, the model up and API_TOKEN in .env; takes a few minutes
     cmds:

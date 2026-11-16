@@ -220,3 +220,50 @@ def test_a_token_in_the_env_is_accepted_by_the_config_check(
         config.api_token()
     monkeypatch.delenv("API_TOKEN")
     assert config.api_token() is None
+
+
+def jitsi_values(path: Path) -> dict[str, str]:
+    found = {}
+    for name in config.JITSI_SECRET_VARIABLES:
+        line = make_key.effective_line(path.read_text().splitlines(), name)
+        assert line is not None, name
+        found[name] = line[1]
+    return found
+
+
+def test_the_jitsi_secrets_are_made_and_never_printed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / ".env.jitsi"
+    code = make_key.main(["--jitsi", "--env-jitsi", str(path)])
+    shown = capsys.readouterr().out
+    values = jitsi_values(path)
+    assert code == 0 and stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert len(set(values.values())) == 3
+    for name, value in values.items():
+        assert re.fullmatch(r"[0-9a-f]{64}", value), name
+        assert value not in shown and name in shown
+
+
+def test_a_set_jitsi_secret_is_kept_and_the_rest_are_added(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / ".env.jitsi"
+    path.write_text("JWT_APP_SECRET=" + "a" * 40 + "\n")
+    assert make_key.main(["--jitsi", "--env-jitsi", str(path)]) == 0
+    values = jitsi_values(path)
+    assert values["JWT_APP_SECRET"] == "a" * 40
+    assert len(values["JVB_AUTH_PASSWORD"]) == 64
+    before = path.read_text()
+    assert make_key.main(["--jitsi", "--env-jitsi", str(path)]) == 0
+    assert path.read_text() == before
+
+
+def test_a_short_jitsi_secret_is_reported_and_not_replaced(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / ".env.jitsi"
+    path.write_text("JVB_AUTH_PASSWORD=short\n")
+    assert make_key.main(["--jitsi", "--env-jitsi", str(path)]) == 1
+    assert "shorter than the 32" in capsys.readouterr().out
+    assert jitsi_values(path)["JVB_AUTH_PASSWORD"] == "short"

@@ -420,6 +420,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "cryptography" },
     { name = "icalendar" },
     { name = "pip-audit" },
     { name = "pytest" },
@@ -450,6 +451,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "cryptography", specifier = ">=50.0.2" },
     { name = "icalendar", specifier = ">=7.3.0" },
     { name = "pip-audit", specifier = ">=2.10.1" },
     { name = "pytest", specifier = ">=8.3" },

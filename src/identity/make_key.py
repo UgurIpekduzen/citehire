@@ -15,6 +15,10 @@ never shortened and never printed. What this does:
 - the value is 64 hex characters from `secrets.token_hex(32)`; it goes
   to the file and nowhere else: only its length is reported.
 
+`task jitsi-keys` does the same for the three secrets of the Jitsi server
+(`.env.jitsi`, see config.JITSI_SECRET_VARIABLES): each one that is set is
+kept, each one that is missing is made; only lengths are printed.
+
 It does not move or back up a key, and it cannot tell a key you meant to
 keep from one you pasted by mistake. Keep a copy of `.env` somewhere safe.
 """
@@ -167,6 +171,21 @@ def describe(
     return text
 
 
+def make_jitsi_secrets(path: Path) -> int:
+    """Make the three secrets of the Jitsi server in its own env file.
+
+    The same rules as for the identity key: one that is set is never
+    replaced or printed (only its length is), a missing file is created for
+    the owner only. Exit 1 when one that is set is shorter than needed.
+    """
+    short = False
+    for name in config.JITSI_SECRET_VARIABLES:
+        outcome = ensure_key(path, name, config.JITSI_SECRET_MIN_LENGTH)
+        print(describe(outcome, path, name, config.JITSI_SECRET_MIN_LENGTH))
+        short = short or outcome.too_short
+    return 1 if short else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Make the key in `.env` (or the file given) and report the length."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -176,7 +195,17 @@ def main(argv: list[str] | None = None) -> int:
         choices=[config.IDENTITY_KEY_VARIABLE, config.API_TOKEN_VARIABLE],
         default=config.IDENTITY_KEY_VARIABLE,
     )
+    parser.add_argument("--env-jitsi", type=Path, default=None)
+    parser.add_argument(
+        "--jitsi",
+        action="store_true",
+        help="make the secrets of the Jitsi server in .env.jitsi",
+    )
     args = parser.parse_args(argv)
+    if args.jitsi:
+        return make_jitsi_secrets(
+            args.env_jitsi or ROOT / config.JITSI_ENV_FILE
+        )
     minimum = (
         config.API_TOKEN_MIN_LENGTH
         if args.name == config.API_TOKEN_VARIABLE

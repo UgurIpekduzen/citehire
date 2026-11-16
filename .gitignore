@@ -139,6 +139,8 @@ celerybeat.pid
 
 # Environments
 .env
+.env.jitsi
+.jitsi-cert/
 .envrc
 .venv
 env/

@@ -30,7 +30,10 @@ def test_only_one_model_is_kept_in_memory() -> None:
 
 
 def test_every_service_restarts_unless_stopped() -> None:
-    assert compose_text().count("restart: unless-stopped") == 3
+    # The web tools container (`task web`) is a one-off run, not a service.
+    for name, service in services().items():
+        if name != "web":
+            assert service.get("restart") == "unless-stopped", name
 
 
 def test_services_with_a_slow_start_have_a_healthcheck() -> None:
@@ -87,3 +90,57 @@ def test_the_web_container_is_a_profile_on_the_loopback() -> None:
 
 def test_the_api_allows_the_origin_the_dev_server_runs_on() -> None:
     assert "http://127.0.0.1:5173" in config.API_ALLOWED_ORIGINS
+
+
+JITSI = ("jitsi-web", "jitsi-prosody", "jitsi-jicofo", "jitsi-jvb")
+
+
+def jitsi_environment(name: str) -> dict:
+    return {k: str(v) for k, v in services()[name]["environment"].items()}
+
+
+def test_the_jitsi_servers_are_a_profile_of_pinned_images() -> None:
+    # `task up` must not start four more containers, and the image version
+    # is the one the settings below were measured on.
+    assert set(JITSI) <= set(services())
+    for name in JITSI:
+        service = services()[name]
+        assert service["profiles"] == ["jitsi"], name
+        assert service["image"].endswith(f":{config.JITSI_VERSION}"), name
+
+
+def test_the_jitsi_secrets_are_not_in_the_compose_file() -> None:
+    for name in JITSI:
+        service = services()[name]
+        assert service["env_file"] == ".env.jitsi", name
+        for key in service.get("environment", {}):
+            assert "SECRET" not in key and "PASSWORD" not in key, (name, key)
+    ignored = (COMPOSE.parent / ".gitignore").read_text().splitlines()
+    assert ".env.jitsi" in ignored
+
+
+def test_a_token_decides_who_is_moderator() -> None:
+    # Measured on 2026-11-14: without every one of these a person with a
+    # token that says "participant" was still moderator, or a person with no
+    # token could join.
+    prosody = jitsi_environment("jitsi-prosody")
+    assert prosody["AUTH_TYPE"] == "jwt" and prosody["ENABLE_AUTH"] == "1"
+    assert prosody["ENABLE_GUESTS"] == "0"
+    assert prosody["XMPP_MUC_MODULES"] == "token_affiliation"
+    jicofo = jitsi_environment("jitsi-jicofo")
+    assert jicofo["ENABLE_AUTO_OWNER"] == "0"
+    assert jicofo["JICOFO_ENABLE_AUTH"] == "0"
+    assert jicofo["ENABLE_MODERATOR_CHECKS"] == "1"
+
+
+def test_the_server_accepts_only_the_tokens_the_api_makes() -> None:
+    prosody = jitsi_environment("jitsi-prosody")
+    assert prosody["JWT_ACCEPTED_ISSUERS"] == config.MEETING_JWT_ISSUER
+    assert prosody["JWT_APP_ID"] == config.MEETING_JWT_ISSUER
+    assert prosody["JWT_ACCEPTED_AUDIENCES"] == config.MEETING_JWT_AUDIENCE
+
+
+def test_the_jitsi_page_is_https_on_the_loopback() -> None:
+    web = services()["jitsi-web"]
+    assert web["ports"] == ["127.0.0.1:8443:8443"]
+    assert jitsi_environment("jitsi-web")["DISABLE_HTTPS"] == "0"
