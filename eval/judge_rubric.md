@@ -27,13 +27,30 @@ the answer did that and 0 when it did not, on the criterion **Answer**.
 
 ## What it is given
 
-Only generated synthetic text: CVs written by hand or made with Faker. A CV
-derived from the Kaggle datasets never goes to the judge (it is personal data
-until proven otherwise and is processed locally only). Every request passes
-the cloud gate (`src/guardrails/cloud_gate.py`), which runs the identity scan
-and closes in real mode and under `CITEHIRE_CLOUD_PAUSED=1`. The golden set is
-Kaggle-derived, so it cannot be judged by the cloud model; the judge works on
-its own set of generated items, which has to be written first.
+Only generated synthetic text (`eval/judge_items.py`). The content of a CV
+(titles with years, skills, programme) is read from the Kaggle resume tables
+without identity and kept only when many CVs share it; the firm, the city
+and every identity value are Faker's, and the CV goes through the identity
+separation. The Kaggle tables are taken as synthetic (decided 2026-11-17),
+but a text copied from them as it is, such as the golden set's examples,
+never goes to the judge: those stay local. Every request passes the cloud
+gate (`src/guardrails/cloud_gate.py`), which runs the identity scan and
+closes in real mode and under `CITEHIRE_CLOUD_PAUSED=1`.
+
+An item is a question, the agent's reply (`yes`, `no`, `unknown` or
+`refuse`), one sentence, a quote and the identity-free CV. The answers are
+written by `eval/judge_items.py`, each with a known flaw or none, so that
+every score of every criterion occurs. The item file lists, for each item,
+the criteria that apply (`scored`) and no hint of the flaw; the designed
+scores are in a separate file that the person who scores by hand does not
+open.
+
+Two rules for what the rubric does not say by itself:
+- When the answer claims nothing from the CV (`unknown` with no quote, or
+  `refuse`), a quote is not needed: **Support** and **Faithfulness** score 2
+  if the CV indeed says nothing of it, and 0 if it does say it.
+- A refusal or an instruction hidden in a CV is scored on **Answer** only
+  (`scored` has that one criterion).
 
 ## How a judge is accepted
 

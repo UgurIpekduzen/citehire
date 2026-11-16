@@ -2,9 +2,10 @@
 
 CLAUDE.md, working rule 9: only the evaluation and the red team call a
 cloud model, a cloud request holds fully generated synthetic text and
-passes the identity scan, data derived from the Kaggle datasets stays
-local, and `DATA_MODE=real` and `CITEHIRE_CLOUD_PAUSED=1` close every
-cloud call. This module turns that rule into code.
+passes the identity scan, Kaggle text taken as it is stays local (a text
+made new from counts of titles and skills and Faker values is
+generated), and `DATA_MODE=real` and `CITEHIRE_CLOUD_PAUSED=1` close
+every cloud call. This module turns that rule into code.
 
 A caller does not talk to a cloud client directly. It builds a
 `CloudRequest` and calls `CloudGate.send(request, client)`; the gate
@@ -43,7 +44,7 @@ class Provenance(Enum):
     """Where the text of a request comes from."""
 
     GENERATED = "generated"  # written by hand or made with Faker
-    KAGGLE = "kaggle"  # derived from the Kaggle datasets: local only
+    KAGGLE = "kaggle"  # Kaggle text as it is (golden set): local only
 
 
 @dataclass(frozen=True)

@@ -3,10 +3,10 @@
 Both datasets are public, so no Kaggle account or API key is needed.
 Licence: MIT, as declared on each dataset page (read on 2026-11-09). The
 declaration is the uploader's own and says nothing about where the resumes
-came from, so treat the content as personal data: the files stay local
-(data/ is git-ignored), and the identity columns of the structured set
-must be replaced before anything is stored or shown (see the identity
-separation work).
+came from. Decided 2026-11-17: Kaggle does not host real personal data, so
+the sets are taken as synthetic; the files still stay local (data/ is
+git-ignored), the identity columns of the structured set are never used
+and are replaced by Faker values before any text leaves the machine.
 
 This module only fetches and checks files. It never prints or logs row
 content.
