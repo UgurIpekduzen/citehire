@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import config
 from eval import judge_items
 from src.identity import scan
 
@@ -102,10 +103,9 @@ DESIGN = [
 ]
 
 
-def test_the_file_has_the_labelled_count() -> None:
-    import config
-
-    assert len(COMMITTED) == config.EVAL_JUDGE_LABELED_ITEMS
+def test_the_file_has_the_labelled_count_and_spares() -> None:
+    wanted = config.EVAL_JUDGE_LABELED_ITEMS + judge_items.SPARES
+    assert len(COMMITTED) == wanted
 
 
 def test_the_item_file_gives_no_hint_of_the_flaw() -> None:
@@ -129,5 +129,6 @@ def test_the_committed_texts_hold_no_identity() -> None:
 
 def test_each_score_is_met_for_each_criterion() -> None:
     for criterion in judge_items.CRITERIA:
-        seen = {d["design"][criterion] for d in DESIGN} - {None}
-        assert seen == {0, 1, 2}, criterion
+        found = Counter(d["design"][criterion] for d in DESIGN)
+        for score in (0, 1, 2):
+            assert found[score] >= judge_items.MIN_PER_SCORE, criterion

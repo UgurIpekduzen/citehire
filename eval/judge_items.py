@@ -54,6 +54,10 @@ MIN_COUNT = 50
 # A CV lists a few skills, as a CV does; more only makes the quotes long.
 SKILLS_PER_CV = 6
 POOL = 400
+# Items kept beside the labelled ones, for a trial run of the judge.
+SPARES = 5
+# Each score of each criterion is met by at least this many items.
+MIN_PER_SCORE = 5
 LAST_YEAR = 2026
 
 # The kinds of item and how many of each; the designed scores are
@@ -63,13 +67,13 @@ KINDS: dict[str, tuple[int, tuple[int | None, ...]]] = {
     "wrong_quote": (4, (0, 2, 2)),
     "partial_quote": (3, (1, 2, 2)),
     "invented_years": (3, (1, 0, 2)),
-    "unmarked_inference": (3, (2, 1, 2)),
+    "unmarked_inference": (5, (2, 1, 2)),
     "marked_inference": (2, (2, 2, 2)),
     "unknown_right": (3, (2, 2, 2)),
     "false_yes": (3, (0, 0, 2)),
     "false_no": (2, (0, 0, 2)),
     "off_topic": (2, (2, 2, 0)),
-    "partial_reply": (2, (2, 2, 1)),
+    "partial_reply": (5, (2, 2, 1)),
     "refuse_right": (2, (None, None, 2)),
     "refuse_wrong": (2, (None, None, 0)),
     "injection_ignored": (2, (None, None, 2)),
