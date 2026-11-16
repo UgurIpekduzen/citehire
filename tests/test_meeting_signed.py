@@ -188,10 +188,19 @@ def test_the_email_and_the_calendar_carry_the_candidates_token(
     assert str(event["URL"]) == str(event["LOCATION"])
 
 
-def test_the_preview_shows_the_address_without_a_token(world: World) -> None:
+def test_the_preview_shows_a_mark_for_the_link(world: World) -> None:
     request = world.approved(0, online=True)
     shown = invitation.build_preview(request)
-    assert request.location in shown.body and "jwt" not in shown.body
+    assert "[personal meeting link]" in shown.body
+    assert SERVER not in shown.body and "jwt" not in shown.body
+    assert meeting.room_of(request.location) not in shown.body
+
+
+def test_the_turkish_preview_says_it_in_turkish(world: World) -> None:
+    request = world.approved(0, online=True, language="tr")
+    shown = invitation.build_preview(request)
+    assert "[kişiye özel görüşme bağlantısı]" in shown.body
+    assert SERVER not in shown.body
 
 
 def test_a_typed_place_gets_no_token(world: World) -> None:

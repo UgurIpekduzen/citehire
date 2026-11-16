@@ -288,22 +288,32 @@ class Preview:
 NAME_MARK = {"en": " [candidate name]", "tr": " [aday adı]"}
 
 
+# What the preview shows where the candidate's link will be: the address of
+# a room on our own server is not shown to the person who approves (a mark,
+# like the candidate's name); the e-mail carries the link itself.
+LINK_MARK = {
+    "en": "[personal meeting link]",
+    "tr": "[kişiye özel görüşme bağlantısı]",
+}
+
+
 def where_text(request: Request, joined: bool = False) -> str:
     """Write the place or the online address lines of a request, or "".
 
     A cancel has none: the meeting is not taking place. `joined` puts the
     candidate's token on an address of our own server: the e-mail carries
-    it, the preview for the person who approves does not (a token is a
-    credential and is not shown where it is not needed).
+    it, the preview for the person who approves shows a mark instead of the
+    address (the address is the way into the room and is not needed there).
     """
     if not request.location or request.action == "cancel":
         return ""
     if meeting.is_link(request.location):
-        place = (
-            meeting.link_for(request, moderator=False)
-            if joined
-            else request.location.strip()
-        )
+        if joined:
+            place = meeting.link_for(request, moderator=False)
+        elif meeting.on_server(request.location):
+            place = LINK_MARK[request.language]
+        else:
+            place = request.location.strip()
         return ONLINE[request.action][request.language].format(place=place)
     return WHERE[request.language].format(place=request.location)
 
