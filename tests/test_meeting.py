@@ -242,3 +242,9 @@ def test_the_api_move_gets_a_new_address(tmp_path: Path) -> None:
         moved = reschedule(env, number, location="").json()
         assert moved["location"].startswith(config.MEETING_HOST + "/")
     env.close()
+
+
+def test_a_public_address_has_no_html_part(world: World) -> None:
+    sink = Sink()
+    sent_invitation(world, sink, online=True)
+    assert sink.messages[0].get_body(("html",)) is None

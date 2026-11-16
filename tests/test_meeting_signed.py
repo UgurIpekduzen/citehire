@@ -415,3 +415,97 @@ def test_a_reason_without_a_title_gives_no_title(world: World) -> None:
     request = world.approved(0, online=True)
     unknown = replace(request, reason="a reason nobody listed")
     assert meeting.subject_part(unknown) == ""
+
+
+def html_of(message) -> str:
+    return message.get_body(("html",)).get_content()
+
+
+def test_the_email_has_a_text_part_and_an_html_part(world: World) -> None:
+    sink = Sink()
+    sent_invitation(world, sink, online=True)
+    (message,) = sink.messages
+    assert message.get_body(("plain",)) is not None
+    assert message.get_body(("html",)) is not None
+    # The calendar file stays an attachment of the same message.
+    kinds = [part.get_content_type() for part in message.iter_attachments()]
+    assert kinds == ["text/calendar"]
+
+
+def test_the_html_part_has_the_link_behind_a_phrase(world: World) -> None:
+    sink = Sink()
+    sent_invitation(world, sink, online=True)
+    (message,) = sink.messages
+    link = (
+        message.get_body(("plain",))
+        .get_content()
+        .split("Online meeting: ")[1]
+        .split()[0]
+    )
+    page = html_of(message)
+    assert f'href="{link}"' in page.replace("&amp;", "&")
+    assert ">Join the interview</a>" in page
+    # The address is written once, as the target, not as visible text.
+    assert page.count(SERVER) == 1
+
+
+def test_the_plain_part_keeps_the_written_link(world: World) -> None:
+    sink = Sink()
+    sent_invitation(world, sink, online=True)
+    text = sink.messages[0].get_body(("plain",)).get_content()
+    assert f"{SERVER}/" in text and "?jwt=" in text
+
+
+def test_the_html_part_fetches_nothing_from_outside(world: World) -> None:
+    sink = Sink()
+    sent_invitation(world, sink, online=True)
+    page = html_of(sink.messages[0]).lower()
+    for tag in ("<img", "<link", "<script", "<iframe", "src=", "url("):
+        assert tag not in page
+
+
+def test_the_html_part_escapes_the_text() -> None:
+    page = invitation.html_body("<b>x</b> & https://h/r", "https://h/r", "en")
+    assert "<b>" not in page and "&lt;b&gt;" in page and "&amp;" in page
+
+
+def test_a_turkish_invitation_says_the_phrase_in_turkish(
+    world: World,
+) -> None:
+    sink = Sink()
+    sent_invitation(world, sink, online=True, language="tr")
+    assert ">Görüşmeye katılın</a>" in html_of(sink.messages[0])
+
+
+def test_a_move_has_an_html_part_with_the_new_link(world: World) -> None:
+    sink = Sink()
+    number = sent_invitation(world, sink, online=True)
+    (first,) = world.service.interviews()
+    sink.messages.clear()
+    moved = change(
+        world,
+        number,
+        "reschedule",
+        starts_at=LATER,
+        minutes=30,
+        location="",
+        online=True,
+    )
+    approve_and_send(world, moved, sink)
+    page = html_of(sink.messages[0])
+    assert meeting.room_of(moved.location) in page
+    assert meeting.room_of(first.location) not in page
+
+
+def test_a_cancel_has_no_html_part(world: World) -> None:
+    sink = Sink()
+    number = sent_invitation(world, sink, online=True)
+    sink.messages.clear()
+    approve_and_send(world, change(world, number, "cancel"), sink)
+    assert sink.messages[0].get_body(("html",)) is None
+
+
+def test_a_typed_place_has_no_html_part(world: World) -> None:
+    sink = Sink()
+    sent_invitation(world, sink, location="Room 4")
+    assert sink.messages[0].get_body(("html",)) is None

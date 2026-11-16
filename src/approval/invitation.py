@@ -25,6 +25,7 @@ shape), and the tests parse it with a real calendar library.
 What it does not do: retry on its own, track replies, or pick a time.
 """
 
+import html
 import re
 import smtplib
 from collections.abc import Callable
@@ -339,6 +340,27 @@ def build_preview(request: Request) -> Preview:
     )
 
 
+# The words a link to our own meeting room is written behind in the HTML
+# part of the e-mail: the plain text part keeps the address written out.
+JOIN = {"en": "Join the interview", "tr": "Görüşmeye katılın"}
+
+
+def html_body(text: str, link: str, language: str) -> str:
+    """Make the HTML part of an e-mail: the text, the link behind a phrase.
+
+    Everything is escaped, and nothing is fetched from outside (no image,
+    no style sheet): it is the text of the plain part with one link.
+    """
+    label = html.escape(JOIN[language])
+    before, _, after = text.partition(link)
+    anchor = f'<a href="{html.escape(link, quote=True)}">{label}</a>'
+    return (
+        '<html><body><div style="white-space: pre-wrap">'
+        f"{html.escape(before)}{anchor}{html.escape(after)}"
+        "</div></body></html>"
+    )
+
+
 def build_message(
     request: Request,
     record: IdentityRecord,
@@ -370,9 +392,13 @@ def build_message(
     message["From"] = sender
     message["To"] = f'"{person(record)}" <{address}>'
     message["Subject"] = subject_of(request)
-    message.set_content(
-        render_body(request, f" {first[0]}" if first else "", joined=True)
-    )
+    text = render_body(request, f" {first[0]}" if first else "", joined=True)
+    message.set_content(text)
+    if request.action != "cancel" and meeting.on_server(request.location):
+        link = meeting.link_for(request, moderator=False)
+        message.add_alternative(
+            html_body(text, link, request.language), subtype="html"
+        )
     message.add_attachment(
         build_calendar(request, record, address, sender, now, sequence).encode(
             "utf-8"
