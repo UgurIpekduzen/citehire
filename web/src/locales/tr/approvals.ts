@@ -51,6 +51,7 @@ export const approvals = {
   'approvals.time.value': '{from}–{to}',
   'approvals.time.where': 'Yer: {place}',
   'approvals.time.online': 'Çevrimiçi görüşme',
+  'approvals.time.ownServer': 'Çevrimiçi görüşme · kendi sunucumuzda, her kişiye ayrı bağlantı',
   'approvals.online.note': 'Odayı açan kişi Google ya da GitHub hesabıyla giriş yapar; aday hesapsız katılabilir.',
   'approvals.preview.title': 'Davet önizlemesi',
   'approvals.preview.subject': 'Konu: {subject}',

@@ -7,6 +7,7 @@ import {
   type Api,
   type Approval,
   type ApprovalInput,
+  type HostLink,
   type Interview,
   type RescheduleInput,
   type Schedule,
@@ -247,6 +248,8 @@ export class FakeApi implements Api {
 
   async requestApproval(input: ApprovalInput): Promise<Approval> {
     this.guard()
+    // As the server does: a typed place wins, else an online address.
+    const location = input.location || (input.online ? this.address() : '')
     const made: Approval = {
       id: this.approvals.length + 1,
       pseudonym: input.pseudonym,
@@ -259,8 +262,9 @@ export class FakeApi implements Api {
       starts_at: input.starts_at,
       minutes: input.minutes,
       // As the server does: a typed place wins, else an online address.
-      location: input.location || (input.online ? this.address() : ''),
+      location,
       language: input.language,
+      own_server: this.isOwn(location),
       sent: false,
       parent_id: null,
       requested_at: new Date(2026, 10, 12, 14, 2).toISOString(),
@@ -357,6 +361,7 @@ export class FakeApi implements Api {
           starts_at: current.starts_at,
           minutes: current.minutes,
           location: current.location,
+          own_server: this.isOwn(current.location),
           state,
           changes,
           sent_at: first.completed_at ?? '',
@@ -366,11 +371,35 @@ export class FakeApi implements Api {
     return found.sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))
   }
 
-  // A new address each time, like the server's.
+  // A new address each time, like the server's. With `server` set, the rooms
+  // are on our own meeting server (an address that opens nothing without a
+  // token), as in the signed mode of the real server.
+  server: string | null = null
   private rooms = 0
   address(): string {
     this.rooms += 1
-    return `https://meet.jit.si/room-${this.rooms}-abcdefghijklmnop`
+    return `${this.server ?? 'https://meet.jit.si'}/room-${this.rooms}-abcdefghijklmnop`
+  }
+  isOwn(location: string): boolean {
+    return this.server !== null && location.startsWith(`${this.server}/`)
+  }
+
+  // The host's link: the room of the interview and a token, open from a
+  // quarter of an hour before the start (`hostOpensAt` replaces that).
+  hostLinkCalls: number[] = []
+  hostOpensAt: string | null = null
+  async hostLink(id: number): Promise<HostLink> {
+    this.guard()
+    this.hostLinkCalls.push(id)
+    const interview = (await this.listInterviews()).find((i) => i.id === id)
+    if (interview === undefined) throw new ApiError(404, `no interview ${id}`)
+    if (interview.state === 'cancelled') throw new ApiError(409, `interview ${id} is cancelled`)
+    const start = Date.parse(interview.starts_at)
+    return {
+      url: `${interview.location}?jwt=fake-host-token`,
+      opens_at: this.hostOpensAt ?? new Date(start - 15 * 60_000).toISOString(),
+      closes_at: new Date(start + (interview.minutes + 30) * 60_000).toISOString(),
+    }
   }
 
   private async change(id: number, action: 'reschedule' | 'cancel', input?: RescheduleInput) {
@@ -381,6 +410,12 @@ export class FakeApi implements Api {
     if (interview.open_change !== null) {
       throw new ApiError(409, `interview ${id} already has a change waiting`)
     }
+    const location =
+      action === 'cancel'
+        ? interview.location
+        : input
+          ? input.location || (input.online ? this.address() : '')
+          : interview.location
     const made: Approval = {
       id: this.approvals.length + 1,
       pseudonym: interview.pseudonym,
@@ -392,9 +427,9 @@ export class FakeApi implements Api {
       note: null,
       starts_at: input?.starts_at ?? interview.starts_at,
       minutes: input?.minutes ?? interview.minutes,
-      location:
-        action === 'cancel' ? interview.location : input ? input.location || (input.online ? this.address() : '') : interview.location,
+      location,
       language: interview.language,
+      own_server: this.isOwn(location),
       sent: false,
       parent_id: id,
       requested_at: new Date(2026, 10, 12, 14, 3).toISOString(),

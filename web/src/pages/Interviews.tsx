@@ -42,6 +42,7 @@ function InterviewCard({
   busy,
   onReschedule,
   onCancel,
+  onOpenRoom,
 }: {
   api: Api
   interview: Interview
@@ -49,6 +50,7 @@ function InterviewCard({
   busy: boolean
   onReschedule: (input: RescheduleInput) => Promise<boolean>
   onCancel: () => Promise<boolean>
+  onOpenRoom: () => Promise<void>
 }) {
   const { t, lang, number } = useI18n()
   // One panel is open at a time: the new-time form or the cancel question.
@@ -117,7 +119,14 @@ function InterviewCard({
         </span>
         <span className="box-text">{t('interviews.length', { minutes: number(interview.minutes) })}</span>
         {/* A cancelled interview has no room to open any more. */}
-        {!cancelled && <PlaceLine place={interview.location} note />}
+        {!cancelled && <PlaceLine place={interview.location} ownServer={interview.own_server} note />}
+        {!cancelled && interview.own_server && (
+          <div>
+            <button type="button" className="btn primary compact" disabled={busy} onClick={() => void onOpenRoom()}>
+              {busy ? t('interviews.room.opening') : t('interviews.room.open')}
+            </button>
+          </div>
+        )}
         {interview.changes > 0 && (
           <span className="muted small">{t('interviews.changes', { count: number(interview.changes) })}</span>
         )}
@@ -229,7 +238,7 @@ function InterviewCard({
 export function Interviews({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const { hasToken, forget } = useAuth()
   const [interviews, setInterviews] = useState<Interview[] | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
@@ -294,6 +303,40 @@ export function Interviews({ api: given }: { api?: Api }) {
       current = false
     }
   }, [api, hasToken, failed])
+
+  // Opens the room of an interview as its host, in a new tab. The tab is
+  // opened first, in the click itself: a browser lets a click open a tab but
+  // not a callback that comes after a wait. The link holds a token, so it is
+  // used once and not kept anywhere.
+  async function openRoom(interview: Interview) {
+    setBusyId(interview.id)
+    setNotice(null)
+    const tab = window.open('about:blank', '_blank')
+    if (tab) tab.opener = null
+    try {
+      const link = await api.hostLink(interview.id)
+      const opens = new Date(link.opens_at)
+      if (Date.now() < opens.getTime()) {
+        tab?.close()
+        const when = new Intl.DateTimeFormat(lang, {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          hour: '2-digit',
+          minute: '2-digit',
+        }).format(opens)
+        setNotice({ kind: 'error', text: t('interviews.room.early', { time: when }) })
+        return
+      }
+      if (tab) tab.location.href = link.url
+      else setNotice({ kind: 'error', text: t('interviews.room.blocked') })
+    } catch (error) {
+      tab?.close()
+      failed(error)
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   async function change(
     interview: Interview,
@@ -405,6 +448,7 @@ export function Interviews({ api: given }: { api?: Api }) {
                     change(selected, () => api.requestReschedule(selected.id, input), 'interviews.done.reschedule')
                   }
                   onCancel={() => change(selected, () => api.requestCancel(selected.id), 'interviews.done.cancel')}
+                  onOpenRoom={() => openRoom(selected)}
                 />
               ) : (
                 <p className="muted">{t('interviews.cal.pick')}</p>

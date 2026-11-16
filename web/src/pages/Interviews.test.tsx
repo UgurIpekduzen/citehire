@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { FakeApi, renderWithProviders } from '../test/render'
 import { Approvals } from './Approvals'
 import { addDays, startOfWeek } from '../lib/week'
@@ -542,6 +542,76 @@ describe('the online meeting address', () => {
     const card = await pick(user, 'C-1001')
     expect(within(card).getByText('Cancelled')).toBeInTheDocument()
     expect(within(card).queryByRole('link', { name: /meet\.jit\.si/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('the interview room on our own server', () => {
+  // A fake server whose rooms are on our own meeting server.
+  async function ownServerSetup(startsAt: string, opensAt?: string) {
+    const api = new FakeApi()
+    api.server = 'https://meet.example.test:8443'
+    if (opensAt) api.hostOpensAt = opensAt
+    await onlineInvitation(api, 'C-1001', startsAt)
+    await sentInvitation(api, 'C-1002', WEDNESDAY)
+    const tab = { opener: 'x', close: () => undefined, location: { href: '' } }
+    const spy = vi.spyOn(window, 'open').mockImplementation(() => tab as unknown as Window)
+    renderWithProviders(<Interviews api={api} />)
+    return { api, tab, spy, user: userEvent.setup() }
+  }
+
+  it('shows no address and no sign-in note, but a button', async () => {
+    const { user, spy } = await ownServerSetup(TUESDAY)
+    const card = await pick(user, 'C-1001')
+    expect(within(card).getByText(/on our own server, a separate link/)).toBeInTheDocument()
+    expect(within(card).getByText(/You become the moderator/)).toBeInTheDocument()
+    expect(within(card).queryByRole('link', { name: /meet\.example/ })).not.toBeInTheDocument()
+    expect(within(card).queryByText(/Google or GitHub/)).not.toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Open the interview room' })).toBeInTheDocument()
+    spy.mockRestore()
+  })
+
+  it('opens the room in a new tab with the host link, kept nowhere', async () => {
+    const { api, user, tab, spy } = await ownServerSetup(TUESDAY, new Date(Date.now() - 60_000).toISOString())
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Open the interview room' }))
+    await waitFor(() => expect(tab.location.href).toMatch(/^https:\/\/meet\.example\.test:8443\/room-1-.*\?jwt=fake-host-token$/))
+    expect(spy).toHaveBeenCalledWith('about:blank', '_blank')
+    expect(tab.opener).toBeNull()
+    expect(api.hostLinkCalls).toEqual([1])
+    // The token is not written anywhere on the page.
+    expect(document.body.textContent).not.toContain('fake-host-token')
+    spy.mockRestore()
+  })
+
+  it('says when the room opens and opens no tab before that', async () => {
+    const opens = new Date(Date.now() + 3_600_000).toISOString()
+    const { user, tab, spy } = await ownServerSetup(TUESDAY, opens)
+    const closed = vi.spyOn(tab, 'close')
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Open the interview room' }))
+    expect(await screen.findByText(/The room is not open yet\. It opens:/)).toBeInTheDocument()
+    expect(tab.location.href).toBe('')
+    expect(closed).toHaveBeenCalled()
+    spy.mockRestore()
+  })
+
+  it('says so when the browser blocks the new tab', async () => {
+    const { user, spy } = await ownServerSetup(TUESDAY, new Date(Date.now() - 60_000).toISOString())
+    spy.mockImplementation(() => null)
+    const card = await pick(user, 'C-1001')
+    await user.click(within(card).getByRole('button', { name: 'Open the interview room' }))
+    expect(await screen.findByText(/The browser blocked the new tab/)).toBeInTheDocument()
+    spy.mockRestore()
+  })
+
+  it('has no button on a cancelled interview or a public address', async () => {
+    const api = new FakeApi()
+    await onlineInvitation(api, 'C-1001', TUESDAY)
+    renderWithProviders(<Interviews api={api} />)
+    const user = userEvent.setup()
+    const card = await pick(user, 'C-1001')
+    expect(within(card).queryByRole('button', { name: 'Open the interview room' })).not.toBeInTheDocument()
+    expect(within(card).getByText(/signs in with a Google or GitHub account/)).toBeInTheDocument()
   })
 })
 

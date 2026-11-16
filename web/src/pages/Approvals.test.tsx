@@ -263,6 +263,24 @@ describe('a new proposal', () => {
     expect(api.approvals[0].location).toBe('')
   })
 
+  it('shows a room on our own server as text, not as a link', async () => {
+    const api = new FakeApi()
+    api.server = 'https://meet.example.test:8443'
+    await api.uploadCv('CV text of one candidate')
+    await api.requestApproval({
+      pseudonym: 'C-1000',
+      reason: 'first interview',
+      starts_at: START,
+      minutes: 45,
+      location: '',
+      online: true,
+      language: 'en',
+    })
+    renderWithProviders(<Approvals api={api} />)
+    expect(await screen.findByText(/on our own server, a separate link/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /meet\.example/ })).not.toBeInTheDocument()
+  })
+
   it('says so when the pool is empty', async () => {
     await setup(undefined, { route: '/?candidate=C-1' })
     expect(await screen.findByText('There are no candidates in the pool: add CVs first.')).toBeInTheDocument()

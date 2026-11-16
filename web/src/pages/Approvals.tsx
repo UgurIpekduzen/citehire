@@ -157,7 +157,7 @@ function RequestCard({
             {t('approvals.time.value', { from: clock.format(start), to: clock.format(end) })}
           </span>
           {/* A cancel carries no place: the meeting is not taking place. */}
-          {approval.action !== 'cancel' && <PlaceLine place={approval.location} />}
+          {approval.action !== 'cancel' && <PlaceLine place={approval.location} ownServer={approval.own_server} />}
           <span className="muted small">{t('approvals.new.minutes')}: {number(approval.minutes)}</span>
         </div>
       </div>

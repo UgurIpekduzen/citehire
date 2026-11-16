@@ -92,6 +92,9 @@ export interface Approval {
   minutes: number
   location: string
   language: string
+  // The place is a room on our own meeting server: its address opens
+  // nothing without a token (the host's comes from hostLink).
+  own_server: boolean
   sent: boolean
   // For a reschedule or a cancel: the number of the interview it changes.
   parent_id: number | null
@@ -152,10 +155,21 @@ export interface Interview {
   starts_at: string
   minutes: number
   location: string
+  // The place is a room on our own meeting server.
+  own_server: boolean
   state: 'scheduled' | 'cancelled'
   changes: number
   sent_at: string
   open_change: Approval | null
+}
+
+// The link the host opens an interview's room with. It holds a token (a
+// credential): it is asked for when needed and never kept or shown. The room
+// opens and closes for a token at these times (UTC, ISO 8601).
+export interface HostLink {
+  url: string
+  opens_at: string
+  closes_at: string
 }
 
 export interface RescheduleInput {
@@ -398,6 +412,7 @@ export const api = {
   putSpecialDay: (input: SpecialDay) => request<Schedule>('/schedule/days', json('PUT', input)),
   deleteSpecialDay: (day: string) => request<Schedule>(`/schedule/days/${day}`, { method: 'DELETE' }),
   listInterviews: () => request<Interview[]>('/approvals/interviews'),
+  hostLink: (id: number) => request<HostLink>(`/approvals/interviews/${id}/host-link`),
   requestReschedule: (id: number, input: RescheduleInput) =>
     request<Approval>(`/approvals/interviews/${id}/reschedule`, json('POST', input)),
   requestCancel: (id: number) =>

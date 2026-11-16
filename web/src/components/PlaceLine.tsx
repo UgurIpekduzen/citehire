@@ -2,11 +2,29 @@ import { useI18n } from '../i18n/context'
 import { isAddress } from '../lib/place'
 
 // Where a meeting is: a typed place as text, an online address as a link
-// that opens in a new tab. `note` adds the line that says who has to sign
-// in to open the room (shown where the meeting is still on).
-export function PlaceLine({ place, note = false }: { place: string; note?: boolean }) {
+// that opens in a new tab. A room on our own server is not shown as a link:
+// its address opens nothing without a token, and each person has their own
+// link (the host's comes from the "open the room" button). `note` adds the
+// line that says who runs the room.
+export function PlaceLine({
+  place,
+  ownServer = false,
+  note = false,
+}: {
+  place: string
+  ownServer?: boolean
+  note?: boolean
+}) {
   const { t } = useI18n()
   if (place === '') return null
+  if (ownServer) {
+    return (
+      <>
+        <span className="box-text">{t('approvals.time.ownServer')}</span>
+        {note && <span className="muted small">{t('interviews.room.note')}</span>}
+      </>
+    )
+  }
   if (!isAddress(place)) {
     return (
       <span className="box-text" translate="no">
