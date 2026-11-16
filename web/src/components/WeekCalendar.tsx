@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Interview, Schedule, SpecialDay } from '../api/client'
 import { useI18n } from '../i18n/context'
-import { addDays, CAL_PAD, dayKey, HOUR_PX, hourRange, layoutDay, minutesOf, sameDay, startOfWeek, type Span } from '../lib/week'
+import { addDays, CAL_PAD, dayKey, HOUR_PX, hourRange, layoutDay, minutesOf, sameDay, specialName, startOfWeek, type Span } from '../lib/week'
 import type { TextKey } from '../locales'
 
 function stateOf(interview: Interview): 'cancelled' | 'waiting' | 'scheduled' {
@@ -150,10 +150,10 @@ export function WeekCalendar({
                     type="button"
                     className={`cal-dayname small ${special.kind}`}
                     translate="no"
-                    title={special.name}
+                    title={specialName(special, lang)}
                     onClick={() => onDay(special)}
                   >
-                    {special.name}
+                    {specialName(special, lang)}
                   </button>
                 ) : (
                   <span className="cal-dayname small"> </span>

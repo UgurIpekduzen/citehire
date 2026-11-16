@@ -313,6 +313,8 @@ class SpecialDayOut(BaseModel):
     ends_at: str | None
     # An official day is locked: it cannot be changed or removed.
     official: bool
+    # The English name of an official day; "" when there is none.
+    name_en: str = ""
 
 
 class ScheduleIn(BaseModel):

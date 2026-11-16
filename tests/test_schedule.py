@@ -511,6 +511,7 @@ def test_the_api_adds_and_removes_special_days(tmp_path: Path) -> None:
             "kind": "short",
             "ends_at": "13:00",
             "official": False,
+            "name_en": "",
         }
     ]
     assert env.client.get("/schedule").json()["special_days"]
@@ -686,3 +687,58 @@ def test_a_day_of_two_holidays_keeps_the_other_name() -> None:
     assert names[date(2027, 5, 18)] == "Kurban Bayramı 3. gün"
     assert names[date(2027, 5, 19)].startswith("Atatürk'ü Anma")
     assert "Kurban" not in names[date(2027, 5, 19)]
+
+
+def test_a_turkish_day_has_a_turkish_and_an_english_name() -> None:
+    days = {d.day: d for d in holidays.official("TR", YEARS)}
+    assert days[date(2027, 3, 9)].name_en == "Eid al-Fitr day 1"
+    assert days[date(2027, 3, 8)].name_en == "Eid al-Fitr eve"
+    assert days[date(2026, 10, 29)].name_en == "Republic Day"
+    assert days[date(2026, 10, 28)].name_en == "Republic Day eve"
+    # The day that ends Kurban Bayramı and is 19 May keeps one name.
+    assert days[date(2027, 5, 19)].name_en.startswith("Commemoration")
+    assert "Eid" not in days[date(2027, 5, 19)].name_en
+
+
+def test_another_country_has_its_own_and_an_english_name() -> None:
+    days = {d.day: d for d in holidays.official("DE", YEARS)}
+    assert days[date(2026, 1, 1)].name == "Neujahr"
+    assert days[date(2026, 1, 1)].name_en == "New Year's Day"
+
+
+def test_the_store_keeps_both_names_and_upgrades_an_old_table(
+    tmp_path: Path,
+) -> None:
+    store = IdentityStore(tmp_path / "id.db", "k" * 40)
+    try:
+        with store.lock:
+            store.connection.execute(
+                "CREATE TABLE special_day (day TEXT PRIMARY KEY, name TEXT, "
+                "kind TEXT, ends_at TEXT, official INTEGER NOT NULL "
+                "DEFAULT 0)"
+            )
+            store.connection.execute(
+                "INSERT INTO special_day VALUES "
+                "('2026-10-29', 'Cumhuriyet Bayramı', 'holiday', NULL, 1)"
+            )
+            store.connection.commit()
+        service = ApprovalService(store)
+        # The old row has no English name until the list is written.
+        assert service.schedule.special_days[0].name_en == ""
+        service.hours.sync_official(holidays.official("TR", YEARS))
+        day = service.schedule.special(date(2026, 10, 29))
+        assert (day.name, day.name_en) == (
+            "Cumhuriyet Bayramı",
+            "Republic Day",
+        )
+    finally:
+        store.close()
+
+
+def test_the_api_gives_the_english_name(tmp_path: Path) -> None:
+    env = Env(tmp_path)
+    env.app.state.services.approvals.sync_holidays(date(2026, 6, 1))
+    listed = env.client.get("/schedule").json()["special_days"]
+    days = {d["day"]: d for d in listed}
+    assert days["2026-10-29"]["name_en"] == "Republic Day"
+    assert days["2026-10-29"]["name"] == "Cumhuriyet Bayramı"

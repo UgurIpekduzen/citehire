@@ -346,6 +346,63 @@ describe('holidays, short days and working days', () => {
     expect(screen.queryByRole('article', { name: 'Resmi Gün' })).not.toBeInTheDocument()
   })
 
+  it('names an official day in the language of the screen', async () => {
+    const official = (name_en: string) => ({
+      day: key(NEXT_TUESDAY),
+      name: 'Cumhuriyet Bayramı',
+      name_en,
+      kind: 'holiday' as const,
+      ends_at: null,
+      official: true,
+    })
+    const prepare = (name_en: string) => async (a: FakeApi) => {
+      await sentInvitation(a, 'C-1001', TUESDAY)
+      a.schedule = { ...a.schedule, special_days: [official(name_en)] }
+    }
+    const english = await setup(prepare('Republic Day'))
+    expect(await screen.findByRole('button', { name: 'Republic Day' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cumhuriyet Bayramı' })).not.toBeInTheDocument()
+    await english.user.click(screen.getByRole('button', { name: 'Republic Day' }))
+    expect(await screen.findByRole('article', { name: 'Republic Day' })).toBeInTheDocument()
+  })
+
+  it('shows the stored name when there is no English one', async () => {
+    const { user } = await setup(async (a) => {
+      await sentInvitation(a, 'C-1001', TUESDAY)
+      a.schedule = {
+        ...a.schedule,
+        special_days: [
+          { day: key(NEXT_TUESDAY), name: 'Neujahr', name_en: '', kind: 'holiday', ends_at: null, official: true },
+        ],
+      }
+    })
+    await user.click(await screen.findByRole('button', { name: 'Neujahr' }))
+    expect(await screen.findByRole('article', { name: 'Neujahr' })).toBeInTheDocument()
+  })
+
+  it('shows the Turkish name when the screen is Turkish', async () => {
+    await setup(
+      async (a) => {
+        await sentInvitation(a, 'C-1001', TUESDAY, 'tr')
+        a.schedule = {
+          ...a.schedule,
+          special_days: [
+            {
+              day: key(NEXT_TUESDAY),
+              name: 'Cumhuriyet Bayramı',
+              name_en: 'Republic Day',
+              kind: 'holiday',
+              ends_at: null,
+              official: true,
+            },
+          ],
+        }
+      },
+      { lang: 'tr' },
+    )
+    expect(await screen.findByRole('button', { name: 'Cumhuriyet Bayramı' })).toBeInTheDocument()
+  })
+
   it('hides the end time of a holiday and asks for it on a short day', async () => {
     const { user } = await setup()
     const card = await screen.findByRole('region', { name: 'Holidays and short days' })

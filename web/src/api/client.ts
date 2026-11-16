@@ -133,6 +133,8 @@ export interface SpecialDay {
   ends_at: string | null
   // An official day is locked: it cannot be changed or removed.
   official: boolean
+  // The English name of an official day; empty when there is none.
+  name_en?: string
 }
 
 export type ScheduleInput = Pick<

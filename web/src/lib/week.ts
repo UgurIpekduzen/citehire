@@ -1,6 +1,8 @@
 // Week arithmetic and event layout for the interviews calendar. Plain
 // functions, so the placement of a meeting is tested without a browser.
 
+import type { SpecialDay } from '../api/client'
+
 export const HOUR_PX = 48
 // Space above the first hour line, so its label (centred on the line, like
 // every other) has room under the day headers instead of touching them.
@@ -120,4 +122,11 @@ export function localInput(iso: string): string {
   const day = new Date(iso)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${dayKey(day)}T${pad(day.getHours())}:${pad(day.getMinutes())}`
+}
+
+// The name of a special day in the language of the screen: an official day
+// has an English name when the package gave one; every other case shows the
+// name as it was stored (the one a person typed, or the country's own).
+export function specialName(day: SpecialDay, lang: string): string {
+  return lang === 'en' && day.name_en ? day.name_en : day.name
 }

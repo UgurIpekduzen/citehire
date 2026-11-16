@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { SpecialDay } from '../api/client'
 import { useI18n } from '../i18n/context'
+import { specialName } from '../lib/week'
 
 // What the form holds: a day of the person's own (never official).
 type NewDay = Omit<SpecialDay, 'official'>
@@ -114,10 +115,10 @@ export function SpecialDayCard({
   const date = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
-    <article className="card stack" aria-label={day.name}>
+    <article className="card stack" aria-label={specialName(day, lang)}>
       <div className="row">
         <span className="strong" translate="no">
-          {day.name}
+          {specialName(day, lang)}
         </span>
         <span className={day.kind === 'holiday' ? 'chip bad' : 'chip warn'}>
           {day.kind === 'holiday'
@@ -138,7 +139,7 @@ export function SpecialDayCard({
             type="button"
             className="btn ghost compact"
             disabled={busy}
-            aria-label={t('interviews.days.remove', { name: day.name })}
+            aria-label={t('interviews.days.remove', { name: specialName(day, lang) })}
             onClick={() => void onDelete(day.day).then((done) => done && onClose())}
           >
             {t('interviews.days.removeShort')}

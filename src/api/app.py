@@ -347,6 +347,7 @@ def schedule_out(plan: Schedule, country: str) -> schemas.ScheduleOut:
                 kind=each.kind,
                 ends_at=clock_text(each.ends_at) if each.ends_at else None,
                 official=each.official,
+                name_en=each.name_en,
             )
             for each in plan.special_days
         ],

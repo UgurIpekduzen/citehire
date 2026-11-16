@@ -62,6 +62,9 @@ class SpecialDay:
     # calendar): it is locked, nobody changes or removes it in the
     # interface. The days a person adds are not official.
     official: bool = False
+    # The English name of an official day ("" when there is none: the
+    # screens then show `name`). A day a person adds has one name only.
+    name_en: str = ""
 
     def __post_init__(self) -> None:
         """Refuse a day that says nothing or says it twice."""
@@ -212,7 +215,8 @@ class ScheduleStore:
             store.connection.execute(
                 "CREATE TABLE IF NOT EXISTS special_day (day TEXT PRIMARY "
                 "KEY, name TEXT, kind TEXT, ends_at TEXT, "
-                "official INTEGER NOT NULL DEFAULT 0)"
+                "official INTEGER NOT NULL DEFAULT 0, "
+                "name_en TEXT NOT NULL DEFAULT '')"
             )
             # A table made before the official mark existed has no column.
             columns = {
@@ -225,6 +229,11 @@ class ScheduleStore:
                 store.connection.execute(
                     "ALTER TABLE special_day ADD COLUMN official "
                     "INTEGER NOT NULL DEFAULT 0"
+                )
+            if "name_en" not in columns:
+                store.connection.execute(
+                    "ALTER TABLE special_day ADD COLUMN name_en "
+                    "TEXT NOT NULL DEFAULT ''"
                 )
             store.connection.commit()
 
@@ -241,8 +250,8 @@ class ScheduleStore:
         """Return the special days, earliest first."""
         with self.store.lock:
             rows = self.store.connection.execute(
-                "SELECT day, name, kind, ends_at, official FROM special_day "
-                "ORDER BY day"
+                "SELECT day, name, kind, ends_at, official, name_en "
+                "FROM special_day ORDER BY day"
             ).fetchall()
         return tuple(
             SpecialDay(
@@ -251,8 +260,9 @@ class ScheduleStore:
                 kind,
                 time.fromisoformat(ends) if ends else None,
                 bool(official),
+                name_en,
             )
-            for day, name, kind, ends, official in rows
+            for day, name, kind, ends, official, name_en in rows
         )
 
     def load(self) -> Schedule:
@@ -331,15 +341,18 @@ class ScheduleStore:
         with self.store.lock:
             self.store.connection.execute(
                 "INSERT INTO special_day (day, name, kind, ends_at, "
-                "official) VALUES (?, ?, ?, ?, ?) ON CONFLICT(day) DO "
-                "UPDATE SET name = excluded.name, kind = excluded.kind, "
-                "ends_at = excluded.ends_at, official = excluded.official",
+                "official, name_en) VALUES (?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(day) DO UPDATE SET name = excluded.name, "
+                "kind = excluded.kind, "
+                "ends_at = excluded.ends_at, official = excluded.official, "
+                "name_en = excluded.name_en",
                 (
                     day.day.isoformat(),
                     day.name.strip(),
                     day.kind,
                     clock_text(day.ends_at) if day.ends_at else None,
                     int(day.official),
+                    day.name_en.strip(),
                 ),
             )
             self.store.connection.commit()
@@ -399,5 +412,12 @@ class ScheduleStore:
             self.store.connection.commit()
         for day in days:
             self._write_day(
-                SpecialDay(day.day, day.name, day.kind, day.ends_at, True)
+                SpecialDay(
+                    day.day,
+                    day.name,
+                    day.kind,
+                    day.ends_at,
+                    True,
+                    day.name_en,
+                )
             )
