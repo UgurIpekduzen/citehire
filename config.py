@@ -408,6 +408,12 @@ EVAL_JUDGE_REPEATS = 3
 # the usual line between moderate and substantial agreement.
 EVAL_JUDGE_LABELED_ITEMS = 40
 EVAL_JUDGE_MIN_KAPPA = 0.6
+# The judge stops by itself when a run has used this many tokens (read and
+# written, thinking included) in all. It is a second guard behind the spend
+# cap set at the provider, not a replacement for it. 45 items x 3 repeats
+# at about 1,500 tokens each is about 200,000; the value leaves room for a
+# step up the model list and a few trial calls.
+EVAL_JUDGE_MAX_TOKENS = 1_500_000
 
 
 class ConfigError(ValueError):

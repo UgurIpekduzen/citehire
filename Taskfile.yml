@@ -64,6 +64,11 @@ tasks:
     cmds:
       - uv run python -m eval.run_probes {{.CLI_ARGS}}
 
+  eval-judge:
+    desc: "Cloud judge on generated items (needs DATA_MODE=demo and EVAL_GEMINI_API_KEY): pass -- --models to list models, -- --trial J001 to judge one item, -- --labels FILE to measure agreement with a person"
+    cmds:
+      - uv run python -m eval.judge {{.CLI_ARGS}}
+
   eval-ocr:
     desc: Measure CV reading (OCR accuracy on synthetic pages, time on real CVs; needs `task up` and the GPU, pass `-- --part accuracy|real|swap`)
     cmds:
