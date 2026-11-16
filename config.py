@@ -206,6 +206,34 @@ MEETING_EARLY_MINUTES = 15
 MEETING_LATE_MINUTES = 30
 
 
+# The address the API is reached at from outside, for the short link a
+# candidate gets (it gives `<address>/j/<code>`); left out, the long link
+# with the token is written instead. A reverse proxy must pass only the
+# `/j/` path from outside and send the Host of the loopback to the API
+# (the API refuses other Host names, see API_ALLOWED_HOSTS).
+PUBLIC_URL_VARIABLE = "CITEHIRE_PUBLIC_URL"
+# The length of the signature in a short code: 12 letters of base32 are 60
+# bits, so a code cannot be guessed (about 10^18 tries for one interview).
+SHORT_SIGNATURE_LENGTH = 12
+
+
+def public_url() -> str | None:
+    """Return the outside address of the API, or None when it is not set.
+
+    Raises:
+        ConfigError: If it is set but is not an http or https address. The
+            message names the variable and never prints its value.
+    """
+    value = os.environ.get(PUBLIC_URL_VARIABLE, "").strip().rstrip("/")
+    if not value:
+        return None
+    if not value.startswith(("https://", "http://")):
+        raise ConfigError(
+            f"{PUBLIC_URL_VARIABLE} must be an http or https address"
+        )
+    return value
+
+
 def meeting_server() -> str | None:
     """Return the address of our own meeting server, or None when not set.
 

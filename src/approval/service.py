@@ -83,6 +83,14 @@ class StateError(ApprovalError):
     """The request is in a state that does not allow this step."""
 
 
+class LinkNotYetError(StateError):
+    """The room of a short link is not open yet."""
+
+
+class LinkGoneError(StateError):
+    """A short link does not work any more (replaced, cancelled or over)."""
+
+
 def clean_text(label: str, value: str, required: bool = True) -> str:
     """Return a free-text field trimmed, or raise if it is not allowed."""
     text = value.strip()
@@ -570,6 +578,47 @@ class ApprovalService:
                 f"interview {interview_id} is over: its link no longer works"
             )
         return HostLink(meeting.link_for(found, moderator=True), opens, closes)
+
+    def join_link(self, code: str, now: datetime | None = None) -> str:
+        """Give the long link a candidate's short code opens.
+
+        The code is that of an invitation or of a move. It opens only while
+        that request is the latest one carried out for its interview: a
+        move replaces the link of the invitation (the earlier room is not
+        for this meeting any more), and a cancel ends them all. The long
+        link is made when the code is opened and never stored.
+
+        Raises:
+            NotFoundError: If the code is wrong or its request was not sent.
+            LinkNotYetError: Before the room opens (15 minutes before).
+            LinkGoneError: If the link was replaced, the interview is
+                cancelled, the meeting is over, or its place is not a room
+                on our own meeting server.
+        """
+        number = meeting.request_of(code)
+        request = self.log.get(number) if number is not None else None
+        if request is None or request.completed_at is None:
+            raise NotFoundError("no such link")
+        root = request.parent_id or request.id
+        sent = [
+            each
+            for each in self.log.chain(root)
+            if each.completed_at is not None
+        ]
+        if sent[-1].id != request.id:
+            raise LinkGoneError("this link was replaced by a newer one")
+        found = self.interview(root)
+        if found.state == "cancelled":
+            raise LinkGoneError("the interview is cancelled")
+        if not meeting.on_server(found.location):
+            raise LinkGoneError("the interview has no room on our server")
+        opens, closes = meeting.window(found)
+        moment = now or datetime.now(UTC)
+        if moment < opens:
+            raise LinkNotYetError("the room is not open yet")
+        if moment > closes:
+            raise LinkGoneError("the interview is over")
+        return meeting.link_for(found, moderator=False)
 
     def request_change(
         self,

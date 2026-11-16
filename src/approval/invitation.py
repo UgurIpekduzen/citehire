@@ -282,8 +282,9 @@ def build_calendar(
     # A cancelled meeting carries no place or address. A link goes into URL
     # as well as LOCATION: calendar programs read the join link from there.
     if request.location and not cancelled:
-        # On our own server the candidate's link carries a token.
-        place = meeting.link_for(request, moderator=False)
+        # On our own server the candidate's link carries a token, or is a
+        # short link that adds it when it is opened.
+        place = meeting.candidate_link(request, request.id)
         lines.append(f"LOCATION:{escape(place)}")
         if meeting.is_link(place):
             lines.append(f"URL:{place}")
@@ -326,7 +327,7 @@ def where_text(request: Request, joined: bool = False) -> str:
         return ""
     if meeting.is_link(request.location):
         if joined:
-            place = meeting.link_for(request, moderator=False)
+            place = meeting.candidate_link(request, request.id)
         elif meeting.on_server(request.location):
             place = LINK_MARK[request.language]
         else:
@@ -422,7 +423,7 @@ def build_message(
     text = render_body(request, f" {first[0]}" if first else "", joined=True)
     message.set_content(text)
     if request.action != "cancel" and meeting.on_server(request.location):
-        link = meeting.link_for(request, moderator=False)
+        link = meeting.candidate_link(request, request.id)
         message.add_alternative(
             html_body(text, link, request.language), subtype="html"
         )

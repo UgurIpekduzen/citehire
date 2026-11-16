@@ -149,6 +149,76 @@ def window(meeting: Meeting) -> tuple[datetime, datetime]:
     return opens, closes
 
 
+def short_signature(text: str) -> str:
+    """Sign a piece of a short code with the meeting key (12 base32 letters).
+
+    The key is the one the tokens are signed with; the text is prefixed so a
+    token signature can never be taken for a code signature.
+    """
+    digest = hmac.new(
+        config.meeting_jwt_secret().encode(),
+        f"short-link:{text}".encode(),
+        hashlib.sha256,
+    ).digest()
+    letters = base64.b32encode(digest).decode("ascii").lower()
+    return letters[: config.SHORT_SIGNATURE_LENGTH]
+
+
+def short_code(request_id: int) -> str:
+    """Return the short code of a request: its number and a signature.
+
+    The request is an invitation or a move: each has its own room, so each
+    has its own code. The code holds no name, no address and no token, and
+    the signature makes it impossible to guess another.
+    """
+    number = base36(request_id)
+    return number + short_signature(number)
+
+
+def request_of(code: str) -> int | None:
+    """Return the request number of a short code, or None if it is wrong."""
+    length = config.SHORT_SIGNATURE_LENGTH
+    number, signature = code[:-length], code[-length:]
+    if not number or not re.fullmatch(r"[0-9a-z]+", number):
+        return None
+    if not hmac.compare_digest(signature, short_signature(number)):
+        return None
+    return int(number, 36)
+
+
+def base36(number: int) -> str:
+    """Write a non-negative whole number in base 36 (digits and letters)."""
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    out = ""
+    while True:
+        number, rest = divmod(number, 36)
+        out = digits[rest] + out
+        if number == 0:
+            return out
+
+
+def short_link(request_id: int) -> str | None:
+    """Return the short link of a request, or None when there is none.
+
+    There is none unless the signed mode is on and the outside address of
+    the API is set: the long link with the token is written then.
+    """
+    base = config.public_url()
+    if base is None or not signed():
+        return None
+    return f"{base}/j/{short_code(request_id)}"
+
+
+def candidate_link(request: Meeting, request_id: int) -> str:
+    """Return the link written for the candidate: short when it can be.
+
+    A short link opens the request's room only while the request is the
+    interview's latest one (see `ApprovalService.join_link`).
+    """
+    short = short_link(request_id) if on_server(request.location) else None
+    return short or link_for(request, moderator=False)
+
+
 def room_of(address: str) -> str:
     """Return the room name at the end of an address."""
     return address.strip().rpartition("/")[2]

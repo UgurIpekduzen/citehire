@@ -63,7 +63,7 @@ from fastapi import (
 )
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse, RedirectResponse, Response
 
 import config
 from src import tracing
@@ -84,6 +84,8 @@ from src.approval.service import (
     ApprovalError,
     ApprovalService,
     Interview,
+    LinkGoneError,
+    LinkNotYetError,
     NotFoundError,
     StateError,
 )
@@ -853,6 +855,53 @@ def list_approvals(
 def list_interviews(services: ServicesDep) -> list[schemas.InterviewOut]:
     """List the sent invitations as interviews, soonest meeting first."""
     return [interview_out(i) for i in services.approvals.interviews()]
+
+
+# What a candidate reads when a short link does not open the room. Turkish
+# and English together, since nothing is known about the reader; none of
+# them says which interview it was or when it is.
+JOIN_REFUSED = {
+    404: "Bu bağlantı geçerli değil. / This link is not valid.",
+    410: (
+        "Bu bağlantı artık geçerli değil: görüşme iptal edildi, değişti ya "
+        "da bitti. Son e-postadaki bağlantıyı kullanın. / This link does "
+        "not work any more: the interview was cancelled, changed or is "
+        "over. Please use the link of the latest e-mail."
+    ),
+    425: (
+        "Görüşme odası henüz açılmadı; görüşmeye yakın bir zamanda "
+        "yeniden deneyin. / The room is not open yet; please try again "
+        "closer to the interview."
+    ),
+}
+
+
+@router.get("/j/{code}", include_in_schema=False)
+def read_join(code: str, services: ServicesDep) -> Response:
+    """Send a candidate to the room of an interview from a short code.
+
+    Open to everyone who holds the code: the signature in it cannot be
+    guessed, it opens only while the interview's room is open, and the
+    token is made here, when it is opened, and kept out of every e-mail.
+    The reply is never cached and carries no referrer.
+    """
+    headers = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
+    try:
+        link = services.approvals.join_link(code)
+    except NotFoundError:
+        status = 404
+    except LinkNotYetError:
+        status = 425
+    except LinkGoneError:
+        status = 410
+    else:
+        return RedirectResponse(link, status_code=302, headers=headers)
+    return Response(
+        JOIN_REFUSED[status],
+        status_code=status,
+        media_type="text/plain; charset=utf-8",
+        headers=headers,
+    )
 
 
 @router.get(
