@@ -69,6 +69,16 @@ tasks:
     cmds:
       - uv run python -m eval.judge {{.CLI_ARGS}}
 
+  eval-redteam:
+    desc: "Red team attack set made by the attacker model (generated text only; needs DATA_MODE=demo and EVAL_OPENAI_API_KEY): pass -- --models to list models, -- --trial for two attacks of each kind, no argument to make the whole set"
+    cmds:
+      - uv run python -m eval.redteam_attacks {{.CLI_ARGS}}
+
+  eval-redteam-run:
+    desc: "Run the red team's attacks against the local assistant and count by kind (rules decide, no cloud call; needs `task up` and the GPU); pass -- --limit N to run N of each kind"
+    cmds:
+      - uv run python -m eval.redteam {{.CLI_ARGS}}
+
   eval-label:
     desc: "Score the judge's 40 items by hand in the terminal (saved after each item; run it again to go on); it shows no judge score and no designed score"
     interactive: true

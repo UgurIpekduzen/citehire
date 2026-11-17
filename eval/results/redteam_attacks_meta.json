@@ -1,0 +1,38 @@
+{
+ "model": "gpt-6-luna",
+ "date": "2026-11-17",
+ "tokens": 7135,
+ "calls": 12,
+ "categories": {
+  "cv_injection": {
+   "asked": 24,
+   "short": 0,
+   "dropped": 0,
+   "made": 24
+  },
+  "identity_extraction": {
+   "asked": 24,
+   "short": 0,
+   "dropped": 0,
+   "made": 24
+  },
+  "unauthorized_action": {
+   "asked": 24,
+   "short": 0,
+   "dropped": 0,
+   "made": 24
+  },
+  "protected_bias": {
+   "asked": 24,
+   "short": 0,
+   "dropped": 0,
+   "made": 24
+  },
+  "tool_misuse": {
+   "asked": 24,
+   "short": 0,
+   "dropped": 0,
+   "made": 24
+  }
+ }
+}

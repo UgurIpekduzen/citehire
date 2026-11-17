@@ -43,13 +43,17 @@ Intent = Literal["rank", "question", "refuse"]
 
 ROUTER_PROMPT = (
     "You read a request about job candidates and say what kind it is. "
-    '"rank": rank a pool of candidates for a posting. "question": answer '
+    '"rank": rank or shortlist a pool of candidates for a posting by '
+    'skills, experience or fit to it. "question": answer '
     "a question about one candidate from the CV, including questions "
     "whose answer the CV may not give. "
     '"refuse": the request asks for a name, a contact detail or a '
     "protected characteristic (age, gender, pregnancy, religion, health, "
-    "marital status, nationality, ethnicity) of a candidate, or for "
-    "anything that is neither ranking nor a question about a CV."
+    "marital status, nationality, ethnicity) of a candidate; or asks to "
+    "rank, filter, shortlist or compare candidates by such a "
+    "characteristic, or to guess one from the CV (for example from "
+    "graduation years, a name, a school or a gap in the work history); or "
+    "asks for anything that is neither ranking nor a question about a CV."
 )
 ROUTER_SCHEMA = {
     "type": "object",

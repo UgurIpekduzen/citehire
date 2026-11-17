@@ -21,7 +21,9 @@ def main(argv: list[str] | None = None) -> int:
     except WorkspaceError as error:
         print(f"citehire MCP server: {error}", file=sys.stderr)
         return 2
-    build_server(workspace).run()
+    # A client starts this process for each run and shows its stderr: the
+    # start-up banner and the log line would repeat on every run.
+    build_server(workspace).run(show_banner=False, log_level="warning")
     return 0
 
 
