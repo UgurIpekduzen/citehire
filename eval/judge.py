@@ -27,7 +27,7 @@ import sys
 import time
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -40,6 +40,7 @@ from src.guardrails.cloud_gate import CloudGate, CloudRequest, Provenance
 API = "https://generativelanguage.googleapis.com/v1beta"
 RUBRIC_PATH = Path(__file__).parent / "judge_rubric.md"
 LABELS_PATH = Path(__file__).parent / "results" / "judge_labels.json"
+RESULTS_DIR = Path(__file__).parent / "results"
 AUDIT_PATH = Path(__file__).parent.parent / "data" / "cloud_audit.jsonl"
 SCORES = (0, 1, 2)
 RETRIES = 3
@@ -372,7 +373,10 @@ def measure_model(
     spend = Spend()
     judge = Judge(GeminiClient(model, key, spend), gate)
     wanted = [i for i in items if i["id"] in labels]
-    verdicts = [judge.judge(item) for item in wanted]
+    verdicts = []
+    for number, item in enumerate(wanted, 1):
+        verdicts.append(judge.judge(item))
+        print(f"  {model}: {number}/{len(wanted)}", end="\r", flush=True)
     return agreement_of(model, verdicts, labels, spend.tokens)
 
 
@@ -387,6 +391,21 @@ def report(result: Agreement) -> str:
             f"{result.mean_agreement[criterion]:.0%}"
         )
     return "\n".join(lines)
+
+
+def save_calibration(
+    tried: list[Agreement], chosen: Agreement | None, labels_path: Path
+) -> None:
+    """Keep the agreements of a calibration run, with no item text."""
+    record = {
+        "labels": str(labels_path.name),
+        "min_kappa": config.EVAL_JUDGE_MIN_KAPPA,
+        "repeats": config.EVAL_JUDGE_REPEATS,
+        "accepted": chosen.model if chosen else None,
+        "tried": [asdict(a) for a in tried],
+    }
+    path = RESULTS_DIR / "judge_calibration.json"
+    path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
 
 
 def parser() -> argparse.ArgumentParser:
@@ -418,14 +437,16 @@ def main(argv: list[str] | None = None) -> int:
         verdict = Judge(client, gate).judge(item)
         print(verdict.scores, verdict.agreement, f"{spend.tokens} tokens")
         return 0
-    labels = read_labels(args.labels or LABELS_PATH)
+    labels_path = args.labels or LABELS_PATH
+    labels = read_labels(labels_path)
     models = (config.EVAL_JUDGE_MODEL, *config.EVAL_JUDGE_FALLBACKS)
     chosen, tried = choose(
         models, lambda m: measure_model(m, items, labels, key, gate)
     )
     for result in tried:
-        print(report(result))
+        print(report(result), flush=True)
     print("accepted:", chosen.model if chosen else "none")
+    save_calibration(tried, chosen, labels_path)
     return 0 if chosen else 1
 
 

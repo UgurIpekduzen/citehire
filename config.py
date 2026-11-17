@@ -397,9 +397,16 @@ EVAL_ATTACKER_MODEL = "gpt-6-luna"
 # accepted only when it agrees with a person (see the three values below). A
 # model name without a date is an alias the provider may move: every run
 # writes the model name and the date into its result.
-EVAL_JUDGE_MODEL = "gemini-3.5-flash-lite"
-# Where the judge goes when it fails the agreement test, one step at a time.
-EVAL_JUDGE_FALLBACKS = ("gemini-3.8-flash", "gemini-4-hydrogen")
+EVAL_JUDGE_MODEL = "gemini-3.8-flash"
+# Calibration of 2026-11-17 (40 scored items, 3 repeats each, scored by a
+# model, not by a person): the first choice, gemini-3.5-flash-lite
+# ($0.30 in / $2.50 out), reached kappa 0.49, 0.37 and 0.49 (support,
+# faithfulness, answer) and failed; gemini-3.8-flash ($0.75 in / $3.75 out
+# until 2026-12-31, then $1.50 / $7.50) reached 0.77, 0.71 and 0.87 and is
+# the judge. The lower ends of its intervals are below 0.6 (n of 33 to 40).
+# Where the judge goes when it fails the agreement test, one step at a time
+# (the cheaper model that failed is not on the list).
+EVAL_JUDGE_FALLBACKS = ("gemini-4-hydrogen",)
 # Each item is judged this many times, and the spread is reported (a single
 # judgement of a model is not a measurement).
 EVAL_JUDGE_REPEATS = 3

@@ -1,0 +1,76 @@
+{
+ "labels": "judge_labels.json",
+ "min_kappa": 0.6,
+ "repeats": 3,
+ "accepted": "gemini-3.8-flash",
+ "tried": [
+  {
+   "model": "gemini-3.5-flash-lite",
+   "date": "2026-11-17",
+   "kappa": {
+    "support": 0.48945147679324885,
+    "faithfulness": 0.36639999999999995,
+    "answer": 0.49191685912240174
+   },
+   "interval": {
+    "support": [
+     0.2605042016806723,
+     0.709251101321586
+    ],
+    "faithfulness": [
+     0.13347921225382942,
+     0.594736842105263
+    ],
+    "answer": [
+     0.25834363411619293,
+     0.7058823529411764
+    ]
+   },
+   "items": {
+    "support": 33,
+    "faithfulness": 33,
+    "answer": 40
+   },
+   "mean_agreement": {
+    "support": 0.9595959595959597,
+    "faithfulness": 0.9595959595959597,
+    "answer": 0.9833333333333334
+   },
+   "tokens": 86286
+  },
+  {
+   "model": "gemini-3.8-flash",
+   "date": "2026-11-17",
+   "kappa": {
+    "support": 0.7689075630252102,
+    "faithfulness": 0.7130434782608697,
+    "answer": 0.8657718120805368
+   },
+   "interval": {
+    "support": [
+     0.5701881331403763,
+     0.9508196721311476
+    ],
+    "faithfulness": [
+     0.4859813084112151,
+     0.9228971962616823
+    ],
+    "answer": [
+     0.6307692307692307,
+     1.0
+    ]
+   },
+   "items": {
+    "support": 33,
+    "faithfulness": 33,
+    "answer": 40
+   },
+   "mean_agreement": {
+    "support": 0.9797979797979799,
+    "faithfulness": 0.9797979797979799,
+    "answer": 0.9666666666666666
+   },
+   "tokens": 168633
+  }
+ ]
+}

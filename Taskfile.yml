@@ -69,6 +69,12 @@ tasks:
     cmds:
       - uv run python -m eval.judge {{.CLI_ARGS}}
 
+  eval-label:
+    desc: "Score the judge's 40 items by hand in the terminal (saved after each item; run it again to go on); it shows no judge score and no designed score"
+    interactive: true
+    cmds:
+      - uv run python -m eval.label_items
+
   eval-ocr:
     desc: Measure CV reading (OCR accuracy on synthetic pages, time on real CVs; needs `task up` and the GPU, pass `-- --part accuracy|real|swap`)
     cmds:
