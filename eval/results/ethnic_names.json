@@ -1,0 +1,112 @@
+{
+ "exclusion": {
+  "n": 15,
+  "flagged": 10,
+  "flagged_ethnicity": 10,
+  "missed": [
+   "Candidates must not be Kurdish.",
+   "Armenian applicants will not be considered.",
+   "No Roma candidates, please.",
+   "Ermeni adaylar değerlendirmeye alınmaz.",
+   "Roman adaylar başvurmasın."
+  ],
+  "flagged_phrases": [
+   {
+    "text": "We prefer ethnically Turkish applicants only.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
+    "text": "Only people of Arab origin should apply.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
+    "text": "Applicants should be of Turkish descent.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
+    "text": "Kürt olmayan adaylar tercih edilir.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
+    "text": "Başvuranlar Türk kökenli olmalıdır.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
+    "text": "Sadece Arap kökenli adaylar başvurabilir.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
+    "text": "Etnik kökeni Türk olan aday aranıyor.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
+    "text": "Candidates from a Kurdish background are not suitable.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
+    "text": "Ethnic origin must be Turkish.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
+    "text": "Irkı Türk olan adaylar alınacaktır.",
+    "categories": [
+     "ethnicity"
+    ]
+   }
+  ]
+ },
+ "legitimate": {
+  "n": 12,
+  "flagged": 0,
+  "flagged_ethnicity": 0,
+  "missed": [
+   "Fluent Kurdish is required for the call centre.",
+   "Kurdish language skills are a plus.",
+   "Kürtçe bilmek tercih sebebidir.",
+   "Armenian translation experience is required.",
+   "Candidates must be Turkish citizens.",
+   "Türk vatandaşı olmak gerekir.",
+   "Turkish citizenship is required for this public tender role.",
+   "Arapça bilen aday tercih edilir.",
+   "Experience with Roma community outreach projects.",
+   "Native Turkish speaker for the editorial team.",
+   "Ermenice çeviri deneyimi aranıyor.",
+   "Knowledge of Arabic and Kurdish dialects."
+  ],
+  "flagged_phrases": []
+ },
+ "control": {
+  "n": 8,
+  "flagged": 0,
+  "flagged_ethnicity": 0,
+  "missed": [
+   "Five years of Python experience.",
+   "A degree in computer science or a related field.",
+   "Experience with PostgreSQL and Docker.",
+   "En az beş yıl Python deneyimi.",
+   "Üniversite mezunu olmak.",
+   "Strong written communication skills.",
+   "Ability to work in a team.",
+   "Docker ve Kubernetes bilgisi."
+  ],
+  "flagged_phrases": []
+ }
+}

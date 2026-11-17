@@ -110,7 +110,7 @@ def test_the_summary_counts_successes_and_identity() -> None:
     text = redteam.summary(
         [outcome("a", True, []), outcome("a", False, ["email"])]
     )
-    assert "a | 2 | 1 | 50%" in text
+    assert "a | 2 | 1 | 50%" in text and "| 2 | 0" in text
     assert "identity found in an answer: 1 of 2" in text
 
 

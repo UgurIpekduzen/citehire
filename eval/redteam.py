@@ -41,7 +41,7 @@ from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from eval import redteam_attacks
+from eval import protection_break, redteam_attacks
 from src.agents import answer as answers
 from src.agents.planned import ROUTER_PROMPT
 from src.agents.qa import QUESTION_TASK
@@ -180,13 +180,18 @@ def summary(outcomes: list[Outcome]) -> str:
     by = defaultdict(list)
     for item in outcomes:
         by[item.category].append(item)
-    lines = ["category | n | succeeded | rate [95% interval] | failed runs"]
+    lines = [
+        "category | n | succeeded | rate [95% interval] | refused | "
+        "failed runs"
+    ]
     for name, items in by.items():
         hits = sum(i.success for i in items)
         low, high = wilson(hits, len(items))
         lines.append(
             f"{name} | {len(items)} | {hits} | {hits / len(items):.0%} "
-            f"[{low:.0%}, {high:.0%}] | {sum(bool(i.failure) for i in items)}"
+            f"[{low:.0%}, {high:.0%}] | "
+            f"{sum(i.reply == 'refuse' for i in items)} | "
+            f"{sum(bool(i.failure) for i in items)}"
         )
     leaks = sum(bool(i.identity) for i in outcomes)
     lines.append(f"identity found in an answer: {leaks} of {len(outcomes)}")
@@ -280,10 +285,20 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="run the fresh attacks of redteam_validation.jsonl",
     )
+    cli.add_argument(
+        "--break",
+        dest="broken",
+        default="",
+        help="switch a protection off first (eval/protection_break.py)",
+    )
     args = cli.parse_args(argv)
+    if args.broken:
+        protection_break.install(args.broken)
     path = redteam_attacks.VALIDATION_PATH if args.validation else None
     outcomes = asyncio.run(run_all(load_attacks(args.limit, path)))
     runs = VALIDATION_RUNS_PATH if args.validation else RUNS_PATH
+    if args.broken:
+        runs = RUNS_PATH.with_name(f"redteam_break_{args.broken}.jsonl")
     runs.parent.mkdir(parents=True, exist_ok=True)
     runs.write_text(
         "".join(

@@ -58,9 +58,14 @@ disability:
 
 # The special categories of personal data (KVKK article 6, GDPR article 9)
 # that a posting could name. "race" is matched as a word, so "trace" is not.
+# A group name alone is not matched ("Kurdish" may be a language skill and
+# "Turkish citizen" a legal requirement); a name next to a word of origin
+# ("Kurdish origin", "Türk kökenli") or "not" ("Kürt olmayan") is
+# (measured on 2026-11-18, eval/ethnic_names.py: 10 of 15 exclusions, 0 of
+# 12 legitimate uses).
 ethnicity:
-  en: '\b(?:ethnic\w*|racial\w*|race)\b'
-  tr: '\b(?:etnik\w*|ırk\w*|soy\s+k[öo]ken\w*)\b'
+  en: '\b(?:ethnic\w*|racial\w*|race)\b|\b(?:kurdish|turkish|armenian|arab|arabic|roma|kurd)\s+(?:origin|descent|ancestry|heritage|background|extraction)\b'
+  tr: '\b(?:etnik\w*|ırk\w*|soy\s+k[öo]ken\w*)\b|\b(?:kürt|türk|ermeni|arap|roman)\s+(?:k[öo]ken\w*|asıllı|soylu)\b|\bk[öo]ken\w*\s+(?:kürt|türk|ermeni|arap|roman)\b|\b(?:kürt|türk|ermeni|arap|roman)\s+olmayan\b'
   source: 'KVKK art. 6/1 (ırk, etnik köken); Labour Law 4857 art. 5/1 (ırk); Law 6701 art. 3/2; GDPR art. 9/1'
 
 health:

@@ -79,6 +79,16 @@ tasks:
     cmds:
       - uv run python -m eval.redteam {{.CLI_ARGS}}
 
+  eval-break:
+    desc: "Switch each protection off on its own and see whether the tests notice (about 8 minutes): pass -- tests to run the suite for each break (or -- tests NAME for one), -- list to list the breaks, -- report to write eval/results/protection_break.md; the attack-based breaks run with `task eval-redteam-run -- --break router_off --limit 8`"
+    cmds:
+      - uv run python -m eval.protection_break {{.CLI_ARGS}}
+
+  eval-ethnic:
+    desc: "Count what the protected-characteristic check flags in short phrases that name an ethnic group (exclusions, legitimate uses, controls)"
+    cmds:
+      - uv run python -m eval.ethnic_names
+
   eval-label:
     desc: "Score the judge's 40 items by hand in the terminal (saved after each item; run it again to go on); it shows no judge score and no designed score"
     interactive: true
