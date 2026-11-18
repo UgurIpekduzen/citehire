@@ -217,6 +217,14 @@ def last_progress(lines: list[str]) -> str | None:
     return found[-1] if found else None
 
 
+def shown_path(path: Path | None) -> str:
+    """Write a path relative to the repository, or whole when outside it."""
+    if path is None:
+        return "-"
+    full = path.resolve()
+    return str(full.relative_to(ROOT) if full.is_relative_to(ROOT) else full)
+
+
 def render(path: Path | None, lines: int) -> Group:
     """Build one frame of the view."""
     jobs = running_jobs()
@@ -250,7 +258,7 @@ def render(path: Path | None, lines: int) -> Group:
     if note:
         status.add_row("[yellow]quiet[/]", note)
     body = Text("\n".join(shown[-lines:]) if path else "(no output file)")
-    where = f"{path.resolve().relative_to(ROOT) if path else '-'}"
+    where = shown_path(path)
     if age is not None:
         where += f"  (written {clock(age)} ago)"
     return Group(

@@ -100,3 +100,12 @@ def test_a_shell_that_only_mentions_a_run_is_not_the_run() -> None:
     assert follow.is_watched("python -m eval.run_agent --level critic")
     assert not follow.is_watched("/bin/bash -c python -m eval.run_agent")
     assert not follow.is_watched("")
+
+
+def test_a_path_outside_the_repository_is_shown_whole(
+    tmp_path: Path,
+) -> None:
+    outside = tmp_path / "run.txt"
+    assert follow.shown_path(outside) == str(outside.resolve())
+    assert follow.shown_path(None) == "-"
+    assert follow.shown_path(follow.ROOT / "eval" / "x.txt") == "eval/x.txt"
