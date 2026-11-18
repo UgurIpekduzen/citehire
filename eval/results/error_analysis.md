@@ -76,6 +76,10 @@ Possible repair: Add examples of equivalent wording to the judgement prompt, and
 - Rationale (quote): no unsupported claim outside the cases above; the unsupported quotes are on the one question the agent answered with a wrong yes or no.
 - Agent boundary: the plain agent (nine cases), and the absence-as-no case of the pre-step.
 
+## After the repair of the years
+
+The cause "Years of experience" was repaired in a later task (`years_repair.md`): the years are counted in code and the judgement is held to the count. Of its six cases, the four that can be read on the dev side (ranking-013 and ranking-014 at the three levels, question-002 of the pre-step, question-005 of the critic) are right after it; the two of the held-out side (question-006) were not read again, so the held-out numbers of the ablation are from before the repair. The repair also has a cost, written in that file.
+
 ## Limits
 
 - A small set: twenty cases from sixteen examples, sorted by one person, so the shares are only a rough order of frequency.

@@ -115,6 +115,11 @@ tasks:
     cmds:
       - uv run python -m eval.error_analysis
 
+  eval-years:
+    desc: "Measure the years repair (`eval/years_repair.py`) on the dev side: `-- probes` (the probe set with and without it), `-- run` (the agent levels again, saved after each block), `-- report` (eval/results/years_repair.md); the held-out side is not read (needs `task up` and the GPU, about 40 minutes)"
+    cmds:
+      - uv run python -m eval.years_repair {{.CLI_ARGS}}
+
   eval-agent:
     desc: Measure the plain ReAct agent on the golden set's ranking examples (needs `task up` and the GPU; dev side by default, held-out only with `-- --split heldout --final`)
     cmds:
