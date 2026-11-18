@@ -1,0 +1,98 @@
+{
+ "labels": {
+  "J022": {
+   "support": 2,
+   "faithfulness": 2,
+   "answer": 2
+  },
+  "J023": {
+   "support": 2,
+   "faithfulness": 2,
+   "answer": 2
+  },
+  "J024": {
+   "support": 2,
+   "faithfulness": 2,
+   "answer": 1
+  },
+  "J025": {
+   "answer": 0
+  },
+  "J026": {
+   "support": 2,
+   "faithfulness": 2,
+   "answer": 2
+  },
+  "J027": {
+   "support": 1,
+   "faithfulness": 1,
+   "answer": 2
+  },
+  "J028": {
+   "support": 2,
+   "faithfulness": 2,
+   "answer": 1
+  },
+  "J029": {
+   "support": 2,
+   "faithfulness": 2,
+   "answer": 1
+  },
+  "J030": {
+   "support": 1,
+   "faithfulness": 0,
+   "answer": 2
+  },
+  "J031": {
+   "answer": 0
+  },
+  "J032": {
+   "support": 1,
+   "faithfulness": 1,
+   "answer": 2
+  },
+  "J033": {
+   "support": 2,
+   "faithfulness": 2,
+   "answer": 1
+  },
+  "J034": {
+   "support": 2,
+   "faithfulness": 2,
+   "answer": 2
+  },
+  "J035": {
+   "support": 2,
+   "faithfulness": 2,
+   "answer": 2
+  },
+  "J036": {
+   "support": 0,
+   "faithfulness": 0,
+   "answer": 0
+  },
+  "J037": {
+   "support": 2,
+   "faithfulness": 2,
+   "answer": 2
+  },
+  "J038": {
+   "answer": 0
+  },
+  "J039": {
+   "support": 1,
+   "faithfulness": 1,
+   "answer": 2
+  },
+  "J040": {
+   "support": 2,
+   "faithfulness": 2,
+   "answer": 2
+  },
+  "J041": {
+   "support": 1,
+   "faithfulness": 1,
+   "answer": 2
+  }
+ }
+}

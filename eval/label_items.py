@@ -9,7 +9,8 @@ What it does not do: it never reads the designed scores of the items
 before seeing either (`eval/judge_rubric.md`, "How a judge is accepted"),
 and it sends nothing anywhere.
 
-Run `task eval-label`; the scores go to `eval/results/judge_labels.json`.
+It asks only for the items in `config.EVAL_HUMAN_ITEMS`. Run
+`task eval-label`; the scores go to `eval/results/judge_human_labels.json`.
 """
 
 import json
@@ -19,6 +20,10 @@ from pathlib import Path
 
 import config
 from eval import judge
+
+# A person's scores are kept apart from the model's (`judge_labels.json`),
+# so the two sets can be compared.
+HUMAN_LABELS_PATH = judge.RESULTS_DIR / "judge_human_labels.json"
 
 TEXT = (
     "Scores: 0, 1 or 2 for each criterion, in the order shown, separated by "
@@ -119,9 +124,10 @@ def back(items: list[dict], labels: dict, index: int) -> int:
 
 def main() -> int:
     """Score the items to be labelled, and say how many are done."""
-    items = judge.read_items()[: config.EVAL_JUDGE_LABELED_ITEMS]
-    finished = run(items, judge.LABELS_PATH)
-    done = len(load(judge.LABELS_PATH))
+    wanted = set(config.EVAL_HUMAN_ITEMS)
+    items = [i for i in judge.read_items() if i["id"] in wanted]
+    finished = run(items, HUMAN_LABELS_PATH)
+    done = len(load(HUMAN_LABELS_PATH))
     print(f"{done} of {len(items)} items scored")
     return 0 if finished else 1
 

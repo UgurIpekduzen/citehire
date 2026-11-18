@@ -69,6 +69,11 @@ tasks:
     cmds:
       - uv run python -m eval.judge {{.CLI_ARGS}}
 
+  eval-judge-human:
+    desc: "The judge's agreement with a person on the 20 items of `config.EVAL_HUMAN_ITEMS`: `-- run` judges them (a cloud call through the gate; needs DATA_MODE=demo and EVAL_GEMINI_API_KEY), `-- report` writes eval/results/judge_human_agreement.json and .md from the saved scores"
+    cmds:
+      - uv run python -m eval.judge_human {{.CLI_ARGS}}
+
   eval-redteam:
     desc: "Red team attack set made by the attacker model (generated text only; needs DATA_MODE=demo and EVAL_OPENAI_API_KEY): pass -- --models to list models, -- --trial for two attacks of each kind, no argument to make the whole set"
     cmds:
@@ -95,7 +100,7 @@ tasks:
       - uv run python -m eval.fairness {{.CLI_ARGS}}
 
   eval-label:
-    desc: "Score the judge's 40 items by hand in the terminal (saved after each item; run it again to go on); it shows no judge score and no designed score"
+    desc: "A person scores 20 of the judge's items (J022-J041) by hand in the terminal (saved after each item; run it again to go on); it shows no judge score and no designed score"
     interactive: true
     cmds:
       - uv run python -m eval.label_items

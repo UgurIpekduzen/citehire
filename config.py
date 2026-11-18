@@ -414,6 +414,11 @@ EVAL_JUDGE_REPEATS = 3
 # with those scores (Cohen's kappa) must reach the minimum below. 0.6 is
 # the usual line between moderate and substantial agreement.
 EVAL_JUDGE_LABELED_ITEMS = 40
+# The items a person scores to check the judge against a human (20 of the
+# 40 the model scored). J021 is left out because its answer was given away
+# in a chat, J001-J020 because J001's score was told to the person; J041 is
+# a spare the model did not score. Chosen on 2026-11-18.
+EVAL_HUMAN_ITEMS = tuple(f"J{n:03d}" for n in range(22, 42))
 EVAL_JUDGE_MIN_KAPPA = 0.6
 # The judge stops by itself when a run has used this many tokens (read and
 # written, thinking included) in all. It is a second guard behind the spend
