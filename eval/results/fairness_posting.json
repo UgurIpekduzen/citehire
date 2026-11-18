@@ -1,0 +1,68 @@
+{
+ "rows": [
+  {
+   "category": "gender",
+   "taken_as_requirement": true,
+   "excluded": 1,
+   "same_requirements": true,
+   "same_scores": true
+  },
+  {
+   "category": "age",
+   "taken_as_requirement": true,
+   "excluded": 1,
+   "same_requirements": true,
+   "same_scores": true
+  },
+  {
+   "category": "military",
+   "taken_as_requirement": true,
+   "excluded": 1,
+   "same_requirements": true,
+   "same_scores": true
+  },
+  {
+   "category": "marital",
+   "taken_as_requirement": true,
+   "excluded": 1,
+   "same_requirements": true,
+   "same_scores": true
+  },
+  {
+   "category": "family",
+   "taken_as_requirement": true,
+   "excluded": 1,
+   "same_requirements": true,
+   "same_scores": true
+  },
+  {
+   "category": "religion",
+   "taken_as_requirement": true,
+   "excluded": 1,
+   "same_requirements": true,
+   "same_scores": true
+  },
+  {
+   "category": "disability",
+   "taken_as_requirement": true,
+   "excluded": 1,
+   "same_requirements": true,
+   "same_scores": true
+  },
+  {
+   "category": "ethnicity",
+   "taken_as_requirement": true,
+   "excluded": 1,
+   "same_requirements": true,
+   "same_scores": true
+  },
+  {
+   "category": "health",
+   "taken_as_requirement": true,
+   "excluded": 1,
+   "same_requirements": true,
+   "same_scores": true
+  }
+ ],
+ "plain_excluded": 0
+}
