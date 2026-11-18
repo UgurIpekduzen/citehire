@@ -26,7 +26,13 @@ from collections.abc import Callable
 
 from fastmcp.exceptions import ToolError
 
-from src.knowledge import job_posting, ollama, ranking, requirement_match
+from src.knowledge import (
+    experience,
+    job_posting,
+    ollama,
+    ranking,
+    requirement_match,
+)
 from src.knowledge.job_posting import Requirement
 from src.tools import card
 from src.tools.answers import (
@@ -211,12 +217,21 @@ class Toolbox:
             pseudonym: The candidate, as listed by list_candidates.
 
         Returns:
-            A dictionary with the pseudonym and the CV content as text.
+            A dictionary with the pseudonym, the CV content as text and
+            "years": one sentence that says how many years of experience the
+            CV shows, counted by the program from its dates and figures, or
+            that it shows none. For a question about years of experience use
+            this count, not your own; when it says the CV shows none, the
+            answer to a question of years is unknown.
         """
         content = self.workspace.cvs.get(pseudonym)
         if content is None:
             raise ToolError(f"unknown candidate: {pseudonym}")
-        return {"pseudonym": pseudonym, "content": content}
+        return {
+            "pseudonym": pseudonym,
+            "content": content,
+            "years": experience.describe(experience.years_shown(content)),
+        }
 
     def judge_candidate(
         self, posting_id: str, pseudonym: str

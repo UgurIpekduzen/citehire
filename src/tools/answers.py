@@ -28,10 +28,11 @@ class RequirementsAnswer(TypedDict):
 
 
 class CvAnswer(TypedDict):
-    """The content of one CV."""
+    """The content of one CV and the years it shows."""
 
     pseudonym: str
     content: str
+    years: str
 
 
 class JudgementItem(TypedDict):

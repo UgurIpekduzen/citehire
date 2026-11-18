@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from src.agents import answer as answers
-from src.knowledge import ollama
+from src.knowledge import experience, ollama
 
 SUPPORT_PROMPT = (
     "You check whether an answer about a job candidate is supported by a "
@@ -37,8 +37,10 @@ SUPPORT_PROMPT = (
     "the question, shows that the answer is correct. A quote that is "
     "related but does not settle the question does not support it: for "
     "example a skill that is named while the question asks for a number "
-    "of years the quote does not give. Reply with a JSON object "
-    '{"supported": true} or {"supported": false}.'
+    "of years the quote does not give. When a line says what the program "
+    "counted from the CV, the quote may rest on that count: dates that "
+    "the count turns into enough years support a yes. Reply with a JSON "
+    'object {"supported": true} or {"supported": false}.'
 )
 SUPPORT_SCHEMA = {
     "type": "object",
@@ -47,6 +49,7 @@ SUPPORT_SCHEMA = {
 }
 UNKNOWN_REPLY = json.dumps({"answer": "unknown", "evidence": ""})
 QUESTION_LINE = re.compile(r"Question:\s*(.+)")
+YEARS_WORD = re.compile(r"\byears?\b|\byıl", re.IGNORECASE)
 
 Check = Callable[[list[dict], dict], ollama.ChatResult]
 
@@ -76,6 +79,23 @@ def question_of(request: str) -> str:
     return match.group(1).strip() if match else request.strip()
 
 
+def years_line(
+    question: str, reply: answers.Reply, read_cvs: list[str]
+) -> str:
+    """Write the program's count of years for the CV a quote is from.
+
+    A quote of dates cannot show a number of years by itself, so the critic
+    is also told what the program counted from the CV the quote is in.
+    """
+    if not YEARS_WORD.search(question):
+        return ""
+    for cv in read_cvs:
+        if answers.quote_in(reply.evidence, cv):
+            counted = experience.describe(experience.years_shown(cv))
+            return f"\n{counted}"
+    return ""
+
+
 def verify_reply(
     request: str,
     text: str | None,
@@ -95,14 +115,16 @@ def verify_reply(
         return Verdict(text or "", "kept")
     if not any(answers.quote_in(reply.evidence, cv) for cv in read_cvs):
         return Verdict(UNKNOWN_REPLY, "quote not found in a CV that was read")
+    question = question_of(request)
+    counted = years_line(question, reply, read_cvs)
     messages = [
         {"role": "system", "content": SUPPORT_PROMPT},
         {
             "role": "user",
             "content": (
-                f"Question: {question_of(request)}\n"
+                f"Question: {question}\n"
                 f"Answer: {reply.answer}\n"
-                f"Quote: {reply.evidence}"
+                f"Quote: {reply.evidence}{counted}"
             ),
         },
     ]

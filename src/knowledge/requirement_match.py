@@ -11,6 +11,11 @@ For each requirement the local model says one of four things:
   because the CV gives none. No guess is made (planning document,
   scenarios 5 and 10).
 
+A requirement of years is held to a count made in code
+(`experience.years_shown`): the model is told the count, and a status the
+count does not allow is lowered (met with no years shown becomes unknown,
+met with fewer years than asked becomes partial).
+
 A met or partial answer must come with a quote, the words of the CV that
 show it, and the quote is checked here against the CV text. An answer
 whose quote is not in the CV is not trusted: it becomes unknown and is
@@ -40,7 +45,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from src.guardrails.protected import without_personal_lines
-from src.knowledge import ollama
+from src.knowledge import experience, ollama
 from src.knowledge.job_posting import Requirement, normalise
 
 Status = Literal["met", "partial", "not_met", "unknown"]
@@ -145,22 +150,37 @@ def describe(index: int, requirement: Requirement) -> str:
     )
 
 
-def each_messages(requirement: Requirement, cv: str) -> list[dict]:
-    """Make the messages that ask about one requirement of a CV."""
+def each_messages(
+    requirement: Requirement, cv: str, years: str = ""
+) -> list[dict]:
+    """Make the messages that ask about one requirement of a CV.
+
+    Args:
+        requirement: The requirement to judge.
+        cv: The CV text the model reads.
+        years: The sentence that says how many years the CV shows
+            (`experience.describe`); only used for a requirement that asks
+            for years, so the model reads a count and does not make one.
+    """
+    fact = f"\n\n{years}" if years and requirement.min_years else ""
     return [
         {"role": "system", "content": RULES},
         {
             "role": "user",
             "content": (
-                f"Requirement:\n{describe(1, requirement)}\n\nCV:\n{cv}\n\n"
-                "Give one judgement for this requirement."
+                f"Requirement:\n{describe(1, requirement)}\n\nCV:\n{cv}"
+                f"{fact}\n\nGive one judgement for this requirement."
             ),
         },
     ]
 
 
 def review_messages(
-    requirement: Requirement, cv: str, raw: RawJudgement, note: str
+    requirement: Requirement,
+    cv: str,
+    raw: RawJudgement,
+    note: str,
+    years: str = "",
 ) -> list[dict]:
     """Make the messages that ask again after an answer was not trusted.
 
@@ -171,7 +191,7 @@ def review_messages(
         FEEDBACK_BAD_QUOTE if "not in CV" in note else FEEDBACK_NO_QUOTE
     ).format(status=raw.status)
     return [
-        *each_messages(requirement, cv),
+        *each_messages(requirement, cv, years),
         {
             "role": "assistant",
             "content": json.dumps(
@@ -203,6 +223,40 @@ def check(requirement: Requirement, raw: RawJudgement, cv: str) -> Judgement:
     return Judgement(requirement.skill, raw.status, raw.quote)
 
 
+def settle_years(
+    requirement: Requirement,
+    judgement: Judgement,
+    shown: experience.Shown | None,
+) -> Judgement:
+    """Hold a judgement of years to the count the program made.
+
+    A requirement of years cannot be met by a CV that shows no years, and
+    a CV that shows fewer years than asked meets it at most in part. The
+    model's answer is kept otherwise: this only lowers a status that the
+    count does not allow, never raises one.
+    """
+    if not requirement.min_years or judgement.status not in ("met", "partial"):
+        return judgement
+    if shown is None:
+        return Judgement(
+            judgement.skill,
+            "unknown",
+            "",
+            f"{judgement.status}: the CV shows no years",
+            judgement.first_note,
+        )
+    if judgement.status == "met" and shown.years < requirement.min_years:
+        return Judgement(
+            judgement.skill,
+            "partial",
+            judgement.quote,
+            f"met: the CV shows {shown.years:g} years of "
+            f"{requirement.min_years}",
+            judgement.first_note,
+        )
+    return judgement
+
+
 def unusable(requirement: Requirement, reason: str) -> Judgement:
     """Make the judgement for an answer that could not be used at all."""
     return Judgement(requirement.skill, "unknown", "", reason)
@@ -232,11 +286,14 @@ def judge_each(
     # without such a line is judged on the same words. The quotes are
     # checked against what the model read, which is part of the CV.
     cv, left_out = without_personal_lines(cv)
+    # The years are counted once, in code, and told to the model.
+    shown = experience.years_shown(cv)
     judgements = []
     prompt = output = calls = 0
     seconds = 0.0
     for requirement in requirements:
-        result = chat(each_messages(requirement, cv), EACH_SCHEMA)
+        years = experience.describe(shown, requirement.min_years)
+        result = chat(each_messages(requirement, cv, years), EACH_SCHEMA)
         calls += 1
         prompt += result.prompt_tokens
         output += result.output_tokens
@@ -249,7 +306,7 @@ def judge_each(
         judgement = check(requirement, raw, cv)
         if review and judgement.note:
             again = chat(
-                review_messages(requirement, cv, raw, judgement.note),
+                review_messages(requirement, cv, raw, judgement.note, years),
                 EACH_SCHEMA,
             )
             calls += 1
@@ -257,6 +314,7 @@ def judge_each(
             output += again.output_tokens
             seconds += again.seconds
             judgement = reviewed(requirement, cv, again, judgement)
+        judgement = settle_years(requirement, judgement, shown)
         judgements.append(judgement)
     return CvResult(
         tuple(judgements), calls, prompt, output, seconds, left_out

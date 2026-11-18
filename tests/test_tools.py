@@ -119,10 +119,13 @@ def test_an_unknown_id_is_a_clear_tool_error() -> None:
 
 
 def test_a_cv_is_read_by_its_pseudonym() -> None:
-    assert box()[0].get_cv("C-2") == {
-        "pseudonym": "C-2",
-        "content": CVS["C-2"],
-    }
+    got = box()[0].get_cv("C-2")
+    assert got["pseudonym"] == "C-2" and got["content"] == CVS["C-2"]
+
+
+def test_a_cv_comes_with_the_years_it_shows() -> None:
+    got = box()[0].get_cv("C-2")
+    assert "Counted by the program from the CV: 4 years" in got["years"]
 
 
 def test_a_candidate_is_judged_with_quotes_and_asked_once() -> None:
