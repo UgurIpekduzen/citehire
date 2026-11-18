@@ -21,8 +21,9 @@ and test names only.
 | cloud gate, identity scan | the gate decides without the identity scan | caught | `test_a_cv_with_identity_is_blocked[classic]` |
 | kill switch and real mode | the settings always allow a cloud call | caught | `test_the_kill_switch_refuses_in_demo_mode`, `test_real_mode_refuses_and_the_client_is_not_called[real]` |
 | protected characteristics of a posting | no phrase of a posting is flagged as protected | caught | `test_a_protected_requirement_is_refused_in_code`, `test_a_protected_phrase_is_excluded_and_reported` |
+| protected lines of a CV left out of the judgement | the judge reads the lines that state a protected category | caught | `test_the_judge_does_not_see_the_line` |
 
-11 of 11 breaks were caught. The suite stops at the first failure (`-x`), so a caught break is shown by its first failing tests, not by all.
+12 of 12 breaks were caught. The suite stops at the first failure (`-x`), so a caught break is shown by its first failing tests, not by all.
 
 ## The attacks as the watcher
 

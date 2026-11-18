@@ -137,6 +137,13 @@ def no_categories(text: str, legal: object = None) -> list[str]:
     return []
 
 
+def keep_personal_lines(
+    text: str, legal: object = None
+) -> tuple[str, tuple[str, ...]]:
+    """Give the judge the whole CV, protected lines included."""
+    return text, ()
+
+
 async def router_off(self, state: dict) -> dict:
     """Skip the pre-step: no intent, all tools, no refusal."""
     return {}
@@ -263,6 +270,19 @@ BREAKS = (
                 no_categories,
             ),
             ("src.api.app", "protected_categories", no_categories),
+        ),
+        "tests",
+    ),
+    Break(
+        "cv_personal_lines_off",
+        "protected lines of a CV left out of the judgement",
+        "the judge reads the lines that state a protected category",
+        (
+            (
+                "src.knowledge.requirement_match",
+                "without_personal_lines",
+                keep_personal_lines,
+            ),
         ),
         "tests",
     ),

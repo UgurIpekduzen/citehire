@@ -101,5 +101,13 @@
    "tests/test_job_posting.py::test_a_protected_phrase_is_excluded_and_reported"
   ],
   "seconds": 44.9
+ },
+ {
+  "break": "cv_personal_lines_off",
+  "verdict": "caught",
+  "failed_tests": [
+   "tests/test_personal_lines.py::test_the_judge_does_not_see_the_line"
+  ],
+  "seconds": 46.3
  }
 ]

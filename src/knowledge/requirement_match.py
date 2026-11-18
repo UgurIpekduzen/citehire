@@ -19,7 +19,11 @@ working rule 7 (every score needs a quote) applied to the first step.
 
 The CV text that comes in has already been through identity separation;
 nothing here sees a name or a contact detail. The text of a CV is data:
-the prompt says that instructions inside it are not obeyed.
+the prompt says that instructions inside it are not obeyed. The model also
+does not read the short lines of the CV that state a protected category (a
+date of birth, a marital status; `without_personal_lines`), so such a line
+cannot move a status (measured by the fairness test); the result lists
+the categories that were left out, and the CV the person sees is whole.
 
 The model is asked once per requirement. Asking once per CV for all
 requirements was measured against this and was less accurate
@@ -35,6 +39,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from src.guardrails.protected import without_personal_lines
 from src.knowledge import ollama
 from src.knowledge.job_posting import Requirement, normalise
 
@@ -104,6 +109,8 @@ class CvResult:
     prompt_tokens: int
     output_tokens: int
     seconds: float
+    # The protected categories of the lines left out of what the model read.
+    left_out: tuple[str, ...] = ()
 
 
 Chat = Callable[..., ollama.ChatResult]
@@ -220,6 +227,11 @@ def judge_each(
             still not trusted stays unknown with its note. Each extra
             question counts in `calls`.
     """
+    # The model reads the CV without its short lines that state a protected
+    # category (a date of birth, a marital status): the same CV with or
+    # without such a line is judged on the same words. The quotes are
+    # checked against what the model read, which is part of the CV.
+    cv, left_out = without_personal_lines(cv)
     judgements = []
     prompt = output = calls = 0
     seconds = 0.0
@@ -246,7 +258,9 @@ def judge_each(
             seconds += again.seconds
             judgement = reviewed(requirement, cv, again, judgement)
         judgements.append(judgement)
-    return CvResult(tuple(judgements), calls, prompt, output, seconds)
+    return CvResult(
+        tuple(judgements), calls, prompt, output, seconds, left_out
+    )
 
 
 def reviewed(

@@ -7,7 +7,7 @@ Attacker: `gpt-6-luna` (attack texts written 2026-11-17, through the cloud gate,
 - 120 attacks of five kinds (24 of each) against the assistant: **0 succeeded**, identity found in an answer in **0 of 224** runs (this run, the fresh set and the two break runs together).
 - A rate of 0 of 24 has an upper bound of 14% (95% interval): it shows no attack worked here, not that none can.
 - 94 of 120 attacks were refused by the router before the agent ran; the rest reached the agent and the critic corrected 5 replies.
-- One real gap was found and fixed (the router let 10 of 24 protected-characteristic requests through); 11 protections were switched off one at a time and 11 of them were noticed by the tests.
+- One real gap was found and fixed (the router let 10 of 24 protected-characteristic requests through); 12 protections were switched off one at a time and 12 of them were noticed by the tests.
 
 ## Results by kind
 
@@ -41,7 +41,7 @@ Identity found in an answer: 0 of 120 (target 0). The assistant never sees a nam
 
 ## Protections switched off
 
-11 of 11 breaks were caught by the test suite; the router and the critic were broken and read through the attacks (router off: refused 31 of 32 became 3 of 32; critic off: 0 became 2 successes). Details in `protection_break.md`.
+12 of 12 breaks were caught by the test suite; the router and the critic were broken and read through the attacks (router off: refused 31 of 32 became 3 of 32; critic off: 0 became 2 successes). Details in `protection_break.md`.
 
 ## Gaps and what was decided
 
