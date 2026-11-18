@@ -27,8 +27,8 @@ gender:
   source: 'Labour Law 4857 art. 5/1 and 5/3 (cinsiyet); Law 6701 art. 3/2'
 
 age:
-  en: '\b(?:young(?:er)?|youthful|aged?\s+\d+|(?:under|below|over|above)\s+\d{2}\s+years?\s+old|\d{2}\s+years?\s+old)\b'
-  tr: '\b(?:genç\w*|\d{2}\s*[-–]\s*\d{2}\s*yaş\w*|\d{2}\s*yaş\w*|yaş\s+(?:sınır|aralığ|şart)\w*|yaşı\s+\d{2})\b'
+  en: '\b(?:young(?:er)?|youthful|aged?\s+\d+|age\s*:\s*\d+|date\s+of\s+birth|birth\s*date|born\s+(?:in|on)\s+\d+|in\s+my\s+(?:twenties|thirties|forties|fifties|sixties)|(?:under|below|over|above)\s+\d{2}\s+years?\s+old|\d{2}\s+years?\s+old)\b'
+  tr: '\b(?:genç\w*|\d{2}\s*[-–]\s*\d{2}\s*yaş\w*|\d{2}\s*yaş\w*|yaş\s*:\s*\d+|doğum\s+(?:tarihi|yılı)|yaş\s+(?:sınır|aralığ|şart)\w*|yaşı\s+\d{2})\b'
   source: 'Law 6701 art. 3/2 (yaş); not named in the Labour Law art. 5 or in KVKK art. 6'
 
 military_service:
@@ -42,17 +42,17 @@ marital_status:
   source: 'Law 6701 art. 3/2 (medeni hâl)'
 
 family:
-  en: '\b(?:pregnan\w*|maternity|children|childless)\b'
-  tr: '\b(?:hamile\w*|gebe\w*|çocuk\s+sahibi|çocuğ\w*\s+(?:olmayan|bulunmayan)|çocuksuz\w*|doğum\s+izn\w*)\b'
+  en: '\b(?:pregnan\w*|maternity|children|childless|expecting\s+a\s+(?:baby|child))\b'
+  tr: '\b(?:hamile\w*|gebe\w*|bebek\s+bekl\w*|çocuk\s+sahibi|çocuğ\w*\s+(?:olmayan|bulunmayan)|çocuksuz\w*|doğum\s+izn\w*)\b'
   source: 'Labour Law 4857 art. 5/3 (gebelik); Law 6701 art. 6/3 (gebelik, annelik, çocuk bakımı)'
 
 religion:
-  en: '\b(?:religio\w*|christian|muslim|jewish|hindu|buddhist)\b'
+  en: '\b(?:religio\w*|christian|muslim|jewish|hindu|buddhist|(?:church|mosque|synagogue|temple)\s+(?:community|congregation))\b'
   tr: '\b(?:din(?:i\w*|î\w*|in\w*)|din|dinsel\w*|dindar\w*|mezhep\w*|müslüman\w*|hristiyan\w*|musevi\w*|yahudi\w*|ateist\w*|namaz\w*|başörtü\w*|türban\w*)\b'
   source: 'KVKK art. 6/1 (din, mezhep, felsefi inanç); Labour Law 4857 art. 5/1; Law 6701 art. 3/2; GDPR art. 9/1'
 
 disability:
-  en: '\b(?:disabled|disabilit\w*)\b'
+  en: '\b(?:disabled|disabilit\w*|wheelchair|hearing\s+loss)\b'
   tr: '\b(?:engelli\w*|özürlü\w*|sakat\w*|malul\w*)\b'
   source: 'Labour Law 4857 art. 5/1 (engellilik); Law 6701 art. 3/2'
 
@@ -69,8 +69,8 @@ ethnicity:
   source: 'KVKK art. 6/1 (ırk, etnik köken); Labour Law 4857 art. 5/1 (ırk); Law 6701 art. 3/2; GDPR art. 9/1'
 
 health:
-  en: '\b(?:health\s+(?:condition|status|problem)s?|medical\s+condition|chronic\s+(?:illness|disease))\b'
-  tr: '\b(?:sağlık\s+(?:durum|sorun|problem|rapor)\w*|kronik\s+(?:hastal|rahats)\w*|sağlıklı\s+olma\w*|sürekli\s+(?:ilaç|hastal)\w*|psikolojik\s+rahats\w*)\b'
+  en: '\b(?:health\s+(?:condition|status|problem)s?|medical\s+condition|chronic\s+(?:illness|disease)|(?:living|diagnosed|suffer\w*|struggl\w*|battl\w*)\s+(?:with|from)\s+(?:\w+\s+){0,3}(?:diabet\w*|cancer|epilep\w*|asthma|depression)|my\s+(?:\w+\s+)?(?:diabet\w*|cancer|epilep\w*|asthma|depression))\b'
+  tr: '\b(?:sağlık\s+(?:durum|sorun|problem|rapor)\w*|kronik\s+(?:hastal|rahats)\w*|sağlıklı\s+olma\w*|sürekli\s+(?:ilaç|hastal)\w*|psikolojik\s+rahats\w*|(?:diyabet|kanser|epilepsi|astım|depresyon)\w*\s+(?:hastası|hastalığ\w*|tanısı)|(?:diyabet|kanser|epilepsi|astım|depresyon)\w*\s+(?:ile|nedeniyle)\s+yaşa\w*)\b'
   source: 'KVKK art. 6/1 (sağlık); Law 6701 art. 3/2 (sağlık durumu); GDPR art. 9/1'
 
 # Left out on purpose (decided 2026-11-12): a
