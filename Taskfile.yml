@@ -105,6 +105,11 @@ tasks:
     cmds:
       - uv run python -m eval.run_ocr {{.CLI_ARGS}}
 
+  eval-ablation:
+    desc: "Ablation of the agent levels (plain ReAct, pre-step, critic) next to BM25: runs each level three times on the dev side and writes eval/results/ablation_agent.md; a stopped run goes on; `-- report` writes the report only; the held-out side needs `-- --split heldout --final` and is read once (needs `task up` and the GPU, over an hour)"
+    cmds:
+      - uv run python -m eval.ablation_agent {{.CLI_ARGS}}
+
   eval-agent:
     desc: Measure the plain ReAct agent on the golden set's ranking examples (needs `task up` and the GPU; dev side by default, held-out only with `-- --split heldout --final`)
     cmds:
