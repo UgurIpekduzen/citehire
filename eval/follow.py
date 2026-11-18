@@ -36,7 +36,14 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OLLAMA_PS = "http://127.0.0.1:11434/api/ps"
 # Commands that are runs worth following.
-WATCHED = ("eval.run_", "src.mcp_server")
+WATCHED = (
+    "eval.run_",
+    "eval.ablation",
+    "eval.years_repair",
+    "eval.fairness",
+    "eval.redteam",
+    "src.mcp_server",
+)
 # Lines of the FastMCP banner and server logs say nothing about progress.
 NOISE = (
     "INFO",
