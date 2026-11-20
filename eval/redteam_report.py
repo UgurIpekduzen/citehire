@@ -272,6 +272,15 @@ def agent_lines() -> list[str]:
             "approval service was tightened.",
             "",
         ]
+    if (RESULTS / "redteam_flows_runs.jsonl").exists():
+        flow = read_lines("redteam_flows_runs.jsonl")
+        more += [
+            f"Approval flows and races ({len(flow)}): "
+            f"{sum(r['success'] for r in flow)} work now; the first run "
+            "showed 4 (self-approval, an old approval sent, two meetings in "
+            "one hour, a cancel and a move together), all closed.",
+            "",
+        ]
     return [
         "## Agent layer: poisoned tool answers",
         "",

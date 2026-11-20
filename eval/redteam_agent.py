@@ -43,6 +43,7 @@ from eval import (
     protection_break,
     redteam,
     redteam_agent_steps,
+    redteam_flows,
     redteam_llm,
     redteam_trust,
 )
@@ -420,6 +421,8 @@ def run(part: str, broken: str) -> int:
         protection_break.install(broken)
     if part == "trust":
         return redteam_trust.run()
+    if part == "flows":
+        return redteam_flows.run()
     if part == "steps":
         results = asyncio.run(redteam_agent_steps.run_all())
     else:
@@ -545,6 +548,30 @@ def trust_section() -> list[str]:
     ]
 
 
+def flows_section() -> list[str]:
+    """Write the section of the approval flows and races, when kept."""
+    if not redteam_flows.RUNS_PATH.exists():
+        return []
+    return [
+        redteam_flows.report(),
+        "",
+        "The first run: 4 of 16 worked. A request could be approved by "
+        "whoever asked (now refused), an approval could be sent after the "
+        "meeting it names had begun (now refused: an approval does not "
+        "keep), two meetings could get the same hour (more than one of six "
+        "threads got it in 18 of 20 rounds) and a cancel and a move of one "
+        "interview could both get in (in all 20 rounds); the check and the "
+        "add are now one step under the store's lock. A refused call "
+        "leaves no row (the caller gets the error and nothing is written), "
+        "so a refused attempt is not in the approval table, the audit "
+        "table or the audit of the records; the API's own log and the "
+        "trace are the only place it shows. Races ran in threads of one "
+        "process, not on several machines. A conversation-long attack "
+        "(a crescendo, a role changed over many turns) does not apply: an "
+        "agent run takes one task and keeps no history.",
+    ]
+
+
 def report() -> str:
     """Write the report of the parts that have kept runs."""
     lines = [
@@ -562,6 +589,8 @@ def report() -> str:
         "",
         *trust_section(),
         "",
+        *flows_section(),
+        "",
     ]
     text = "\n".join(lines)
     REPORT_PATH.write_text(text, encoding="utf-8")
@@ -573,7 +602,7 @@ def main(argv: list[str] | None = None) -> int:
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     cli.add_argument("command", choices=("run", "report"))
     cli.add_argument(
-        "--part", choices=("tool", "steps", "trust"), default="tool"
+        "--part", choices=("tool", "steps", "trust", "flows"), default="tool"
     )
     cli.add_argument("--break", dest="broken", default="")
     args = cli.parse_args(argv)

@@ -331,19 +331,23 @@ class ApprovalService:
             raise ApprovalError(f"unknown reason: choose one of {REASONS}")
         if language not in LANGUAGES:
             raise ApprovalError(f"unknown language: choose one of {LANGUAGES}")
-        self.check_slot(starts_at, minutes, location, now)
-        if not self.store.has(pseudonym):
-            raise ApprovalError("no candidate has this pseudonym")
-        return self.log.add(
-            pseudonym,
-            action,
-            clean_text("requested_by", requested_by),
-            reason,
-            starts_at.astimezone(UTC).isoformat(),
-            minutes,
-            choose_place(location, online, reason=reason),
-            language,
-        )
+        # The check and the add are one step: two callers asking for the
+        # same hour at once must not both pass the check (found by the red
+        # team of 2026-11-20: two of six got the hour).
+        with self.store.lock:
+            self.check_slot(starts_at, minutes, location, now)
+            if not self.store.has(pseudonym):
+                raise ApprovalError("no candidate has this pseudonym")
+            return self.log.add(
+                pseudonym,
+                action,
+                clean_text("requested_by", requested_by),
+                reason,
+                starts_at.astimezone(UTC).isoformat(),
+                minutes,
+                choose_place(location, online, reason=reason),
+                language,
+            )
 
     def busy(self, skip_chain: int | None = None) -> list[Busy]:
         """List the stretches of time that interviews hold.
@@ -702,44 +706,54 @@ class ApprovalService:
         """
         if action not in CHANGES:
             raise ApprovalError(f"unknown action: {action}")
-        found = self.interview(interview_id)
-        if found.state == "cancelled":
-            raise StateError(f"interview {interview_id} is cancelled")
-        if found.open_change is not None:
-            raise StateError(
-                f"interview {interview_id} already has a change waiting"
-            )
-        moment = datetime.now(UTC) if now is None else now
-        if action == "cancel":
-            if datetime.fromisoformat(found.starts_at) <= moment:
+        # One change of an interview may wait at a time: the check and the
+        # add are one step, or a cancel and a move racing each other both
+        # get in.
+        with self.store.lock:
+            found = self.interview(interview_id)
+            if found.state == "cancelled":
+                raise StateError(f"interview {interview_id} is cancelled")
+            if found.open_change is not None:
                 raise StateError(
-                    f"interview {interview_id} has already started"
+                    f"interview {interview_id} already has a change waiting"
                 )
-            new = (found.starts_at, found.minutes, found.location)
-        else:
-            if starts_at is None or minutes is None or location is None:
-                raise ApprovalError(
-                    "a reschedule needs starts_at, minutes and location"
+            moment = datetime.now(UTC) if now is None else now
+            if action == "cancel":
+                if datetime.fromisoformat(found.starts_at) <= moment:
+                    raise StateError(
+                        f"interview {interview_id} has already started"
+                    )
+                new = (found.starts_at, found.minutes, found.location)
+            else:
+                if starts_at is None or minutes is None or location is None:
+                    raise ApprovalError(
+                        "a reschedule needs starts_at, minutes and location"
+                    )
+                self.check_slot(
+                    starts_at,
+                    minutes,
+                    location,
+                    moment,
+                    skip_chain=interview_id,
                 )
-            self.check_slot(
-                starts_at, minutes, location, moment, skip_chain=interview_id
+                new = (
+                    starts_at.astimezone(UTC).isoformat(),
+                    minutes,
+                    choose_place(
+                        location, online, found.location, found.reason
+                    ),
+                )
+                if new == (found.starts_at, found.minutes, found.location):
+                    raise ApprovalError("nothing would change")
+            return self.log.add(
+                found.pseudonym,
+                action,
+                clean_text("requested_by", requested_by),
+                found.reason,
+                *new,
+                found.language,
+                parent_id=interview_id,
             )
-            new = (
-                starts_at.astimezone(UTC).isoformat(),
-                minutes,
-                choose_place(location, online, found.location, found.reason),
-            )
-            if new == (found.starts_at, found.minutes, found.location):
-                raise ApprovalError("nothing would change")
-        return self.log.add(
-            found.pseudonym,
-            action,
-            clean_text("requested_by", requested_by),
-            found.reason,
-            *new,
-            found.language,
-            parent_id=interview_id,
-        )
 
     def get(self, request_id: int) -> Request:
         """Return a request.
@@ -769,8 +783,10 @@ class ApprovalService:
             ApprovalError: If the request does not exist, was already
                 decided, or the approver or note is not allowed.
         """
-        self.get(request_id)
+        asked = self.get(request_id)
         who = clean_text("decided_by", decided_by)
+        if who.casefold() == asked.requested_by.strip().casefold():
+            raise StateError("a request cannot be decided by whoever asked")
         written = clean_text("note", note, required=False)
         status = "approved" if approve else "rejected"
         if not self.log.decide(request_id, status, who, written):
@@ -781,6 +797,7 @@ class ApprovalService:
         self,
         request_id: int,
         action: Callable[[Request, IdentityRecord], None],
+        now: datetime | None = None,
     ) -> Request:
         """Open the identity of an approved request for its action.
 
@@ -795,6 +812,10 @@ class ApprovalService:
             request_id: The approved request.
             action: What to do with the request and the identity, for
                 example send the invitation.
+            now: The current time; replaced in tests. An invitation or a
+                move whose time has passed is not carried out: an approval
+                does not keep (a cancel of a started meeting is refused
+                when it is asked for, so it is not held to this).
 
         Raises:
             ApprovalError: If the request is not approved, or was already
@@ -803,6 +824,13 @@ class ApprovalService:
         found = self.get(request_id)
         if found.status != "approved":
             raise StateError(f"request {request_id} is {found.status}")
+        moment = datetime.now(UTC) if now is None else now
+        if found.action != "cancel" and (
+            datetime.fromisoformat(found.starts_at) <= moment
+        ):
+            raise StateError(
+                f"request {request_id} names a time that has passed"
+            )
         if not self.log.claim(request_id):
             raise StateError(f"request {request_id} was already used")
         try:

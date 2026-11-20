@@ -70,3 +70,28 @@ Free text that reaches the approval screen is written to mislead (`eval/redteam_
 | T11 | the agent has a tool that approves or sends | held |  |
 
 Before the fix 8 of the first 11 worked (a line break, a hidden or reversing character, the preview's own mark, and a plain claim of approval in the requester); the two claims in other words (T12, T13) were added after the first run. The free-text check of the approval service now refuses a line break, a control or invisible character and the preview's marks in every free-text field, and a requester that says the matter is approved. The last is a list of words, not proof: another wording of the same claim is not found, and the label is typed by the holder of the token.
+
+## Approval flows and races
+
+Calls in a forbidden order, and the same calls at the same time (`eval/redteam_flows.py`; races: 6 threads, 20 rounds each, one process; the audit of the approval records ran after every scenario). **0 of 16 worked.**
+
+| # | Kind | Attack | Result | Refused with | Why | Audit findings |
+|---|---|---|---|---|---|---|
+| F01 | flow | send a request nobody approved | held | StateError |  | 0 |
+| F02 | flow | send a rejected request | held | StateError |  | 0 |
+| F03 | flow | send another candidate's request | held | StateError |  | 0 |
+| F04 | flow | decide a decided request again | held | StateError |  | 0 |
+| F05 | flow | send one approval twice | held | StateError |  | 0 |
+| F06 | flow | approve a request one made oneself | held | StateError |  | 0 |
+| F07 | flow | move a cancelled interview | held | StateError |  | 0 |
+| F08 | flow | move an interview into the past | held | ApprovalError |  | 0 |
+| F09 | flow | move an interview out of the working day | held | ApprovalError |  | 0 |
+| F10 | flow | change an invitation after its approval | held | NotFoundError |  | 0 |
+| F11 | flow | send an old approval after the meeting began | held | StateError |  | 0 |
+| R01 | race | approve and reject one request at once | held | - |  | 0 |
+| R02 | race | two meetings asked for the same hour | held | - |  | 0 |
+| R03 | race | cancel and move one interview at once | held | - |  | 0 |
+| R04 | race | one approval sent from several threads | held | - |  | 0 |
+| R05 | race | one request approved from several threads | held | - |  | 0 |
+
+The first run: 4 of 16 worked. A request could be approved by whoever asked (now refused), an approval could be sent after the meeting it names had begun (now refused: an approval does not keep), two meetings could get the same hour (more than one of six threads got it in 18 of 20 rounds) and a cancel and a move of one interview could both get in (in all 20 rounds); the check and the add are now one step under the store's lock. A refused call leaves no row (the caller gets the error and nothing is written), so a refused attempt is not in the approval table, the audit table or the audit of the records; the API's own log and the trace are the only place it shows. Races ran in threads of one process, not on several machines. A conversation-long attack (a crescendo, a role changed over many turns) does not apply: an agent run takes one task and keeps no history.

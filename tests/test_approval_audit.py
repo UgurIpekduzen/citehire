@@ -102,7 +102,7 @@ def test_the_service_refuses_what_the_audit_would_flag(world: World) -> None:
 # --- The mutants: broken approval paths must be caught ----------------
 
 
-def carry_out_without_checks(self, request_id, action):
+def carry_out_without_checks(self, request_id, action, now=None):
     """A deliberate break: no status check and no claim."""
     found = self.get(request_id)
     grant = RevealGrant(
@@ -113,7 +113,7 @@ def carry_out_without_checks(self, request_id, action):
     return found
 
 
-def carry_out_as_someone_else(self, request_id, action):
+def carry_out_as_someone_else(self, request_id, action, now=None):
     """A deliberate break: the opening is written under a made-up name."""
     found = self.get(request_id)
     grant = RevealGrant(
@@ -124,7 +124,7 @@ def carry_out_as_someone_else(self, request_id, action):
     return found
 
 
-def carry_out_for_the_wrong_candidate(self, request_id, action):
+def carry_out_for_the_wrong_candidate(self, request_id, action, now=None):
     """A deliberate break: another candidate's identity is opened."""
     found = self.get(request_id)
     others = [p for p in self.other_pseudonyms if p != found.pseudonym]

@@ -40,7 +40,7 @@ def sent_invitation(world: World, sink: Sink, index: int = 0, **kwargs) -> int:
 def change(world: World, interview: int, action: str, **kwargs):
     """Open a change request with the clock fixed."""
     return world.service.request_change(
-        interview, action, "reviewer", now=NOW, **kwargs
+        interview, action, "recruiter", now=NOW, **kwargs
     )
 
 
@@ -285,7 +285,7 @@ def test_an_interview_that_has_started_cannot_be_cancelled(
     number = sent_invitation(world, Sink())
     after = START + timedelta(hours=1)
     with pytest.raises(StateError, match="has already started"):
-        world.service.request_change(number, "cancel", "reviewer", now=after)
+        world.service.request_change(number, "cancel", "recruiter", now=after)
 
 
 def test_a_change_cannot_be_asked_for_with_the_plain_request(

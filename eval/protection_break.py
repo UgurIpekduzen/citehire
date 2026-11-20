@@ -65,7 +65,7 @@ def no_scan(text: str, known_values: tuple[str, ...] = ()) -> set[str]:
     return set()
 
 
-def carry_out_unchecked(self, request_id, action):  # noqa: ANN001, ANN201
+def carry_out_unchecked(self, request_id, action, now=None):  # noqa: ANN001, ANN201
     """Carry out a request without looking at its status in the service."""
     from src.approval import service
 

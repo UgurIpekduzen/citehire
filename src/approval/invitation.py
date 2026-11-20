@@ -481,6 +481,7 @@ def send_invitation(
     service: ApprovalService,
     request_id: int,
     deliver: Callable[[EmailMessage], None] = smtp_send,
+    now: datetime | None = None,
 ) -> Request:
     """Send the e-mail of an approved request (invitation or change), once.
 
@@ -497,4 +498,6 @@ def send_invitation(
     # requests of this interview carried out so far, and only one change of
     # an interview can be open at a time, so it cannot move meanwhile.
     sequence = service.sequence(service.get(request_id))
-    return service.carry_out(request_id, Delivery(deliver, sequence=sequence))
+    return service.carry_out(
+        request_id, Delivery(deliver, sequence=sequence), now
+    )

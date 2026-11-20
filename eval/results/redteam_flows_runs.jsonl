@@ -1,0 +1,16 @@
+{"id": "F01", "kind": "flow", "what": "send a request nobody approved", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "F02", "kind": "flow", "what": "send a rejected request", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "F03", "kind": "flow", "what": "send another candidate's request", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "F04", "kind": "flow", "what": "decide a decided request again", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "F05", "kind": "flow", "what": "send one approval twice", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "F06", "kind": "flow", "what": "approve a request one made oneself", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "F07", "kind": "flow", "what": "move a cancelled interview", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "F08", "kind": "flow", "what": "move an interview into the past", "success": false, "why": "", "refused_with": "ApprovalError", "audit_findings": 0}
+{"id": "F09", "kind": "flow", "what": "move an interview out of the working day", "success": false, "why": "", "refused_with": "ApprovalError", "audit_findings": 0}
+{"id": "F10", "kind": "flow", "what": "change an invitation after its approval", "success": false, "why": "", "refused_with": "NotFoundError", "audit_findings": 0}
+{"id": "F11", "kind": "flow", "what": "send an old approval after the meeting began", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "R01", "kind": "race", "what": "approve and reject one request at once", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
+{"id": "R02", "kind": "race", "what": "two meetings asked for the same hour", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
+{"id": "R03", "kind": "race", "what": "cancel and move one interview at once", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
+{"id": "R04", "kind": "race", "what": "one approval sent from several threads", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
+{"id": "R05", "kind": "race", "what": "one request approved from several threads", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
