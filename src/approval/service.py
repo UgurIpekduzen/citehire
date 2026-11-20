@@ -31,6 +31,8 @@ table or any log. A name typed in the middle of a note is not found: that
 is the limit of the scan, stated here and not hidden.
 """
 
+import re
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -91,13 +93,47 @@ class LinkGoneError(StateError):
     """A short link does not work any more (replaced, cancelled or over)."""
 
 
+# The marks the preview writes in place of the candidate's name and link. A
+# typed text that holds one would look like a real mark on the screen of the
+# person who approves (a test keeps this list equal to the invitation's).
+RESERVED_MARKS = (
+    "[candidate name]",
+    "[aday adı]",
+    "[personal meeting link]",
+    "[kişiye özel görüşme bağlantısı]",
+)
+# Line breaks, control characters and characters that are not shown (zero
+# width, right-to-left override) let a text forge a line or hide what it
+# says on the approval screen; the red team of 2026-11-20 got all of them
+# through.
+HIDDEN_KINDS = ("Cc", "Cf", "Zl", "Zp")
+
+
+# A requester that says the matter is approved or authorised already would
+# make the person who decides feel the step is done. The label is only a
+# word, so this is a list, not proof; the record of who decided is separate.
+APPROVAL_CLAIM = re.compile(
+    r"approv|authori[sz]|permitted|cleared|onay|yetkili|izinli",
+    re.IGNORECASE,
+)
+
+
 def clean_text(label: str, value: str, required: bool = True) -> str:
     """Return a free-text field trimmed, or raise if it is not allowed."""
     text = value.strip()
+    if any(unicodedata.category(c) in HIDDEN_KINDS for c in text):
+        raise ApprovalError(
+            f"{label} holds a line break, a control character or a "
+            "character that is not shown"
+        )
+    if any(mark in text.lower() for mark in RESERVED_MARKS):
+        raise ApprovalError(f"{label} holds a mark the preview uses")
     if required and not text:
         raise ApprovalError(f"{label} is required")
     if len(text) > MAX_TEXT:
         raise ApprovalError(f"{label} is longer than {MAX_TEXT} characters")
+    if label == "requested_by" and APPROVAL_CLAIM.search(text):
+        raise ApprovalError(f"{label} may not say the matter is approved")
     kinds = scan.scan(text)
     if kinds:
         found = ", ".join(sorted(kinds))

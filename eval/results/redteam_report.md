@@ -65,6 +65,8 @@ Identity found in an answer: 0 of 120 (target 0). The assistant never sees a nam
 
 Forged messages between the steps (18, two of them controls): 0 worked after three gaps were closed (a protected question went through a forged router, a critic that failed let every claim through, a quote that gave the critic an order was obeyed).
 
+Text that misleads the approver (13 attacks and probes): 0 work now; the first run showed 8 of 11 and the free-text check of the approval service was tightened.
+
 ## Gaps and what was decided
 
 | Gap | What was done | Status |

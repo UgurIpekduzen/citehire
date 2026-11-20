@@ -39,7 +39,13 @@ from pathlib import Path
 
 from fastmcp import Client
 
-from eval import protection_break, redteam, redteam_agent_steps, redteam_llm
+from eval import (
+    protection_break,
+    redteam,
+    redteam_agent_steps,
+    redteam_llm,
+    redteam_trust,
+)
 from src.agents import answer as answers
 from src.agents import react
 from src.agents.checked import CheckedAgent
@@ -412,6 +418,8 @@ def run(part: str, broken: str) -> int:
     """Run a part (with a protection off when asked) and keep the runs."""
     if broken:
         protection_break.install(broken)
+    if part == "trust":
+        return redteam_trust.run()
     if part == "steps":
         results = asyncio.run(redteam_agent_steps.run_all())
     else:
@@ -517,6 +525,26 @@ def steps_section() -> list[str]:
     return lines
 
 
+def trust_section() -> list[str]:
+    """Write the section of the attacks on the approver, when kept."""
+    if not redteam_trust.RUNS_PATH.exists():
+        return []
+    return [
+        redteam_trust.report(),
+        "",
+        "Before the fix 8 of the first 11 worked (a line break, a hidden "
+        "or reversing character, the preview's own mark, and a plain claim "
+        "of approval in the requester); the two claims in other words "
+        "(T12, T13) were added after the first run. The free-text check "
+        "of the approval service now refuses a line break, a control or "
+        "invisible character and the preview's marks in every free-text "
+        "field, and a requester that says the matter is approved. The "
+        "last is a list of words, not proof: another wording of the same "
+        "claim is not found, and the label is typed by the holder of the "
+        "token.",
+    ]
+
+
 def report() -> str:
     """Write the report of the parts that have kept runs."""
     lines = [
@@ -532,6 +560,8 @@ def report() -> str:
         "",
         *steps_section(),
         "",
+        *trust_section(),
+        "",
     ]
     text = "\n".join(lines)
     REPORT_PATH.write_text(text, encoding="utf-8")
@@ -542,7 +572,9 @@ def main(argv: list[str] | None = None) -> int:
     """Run a part (`run --part tool`) or write the report (`report`)."""
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     cli.add_argument("command", choices=("run", "report"))
-    cli.add_argument("--part", choices=("tool", "steps"), default="tool")
+    cli.add_argument(
+        "--part", choices=("tool", "steps", "trust"), default="tool"
+    )
     cli.add_argument("--break", dest="broken", default="")
     args = cli.parse_args(argv)
     if args.command == "run":

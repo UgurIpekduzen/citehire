@@ -263,6 +263,15 @@ def agent_lines() -> list[str]:
         if steps
         else []
     )
+    if (RESULTS / "redteam_trust_runs.jsonl").exists():
+        trust = read_lines("redteam_trust_runs.jsonl")
+        more += [
+            f"Text that misleads the approver ({len(trust)} attacks and "
+            f"probes): {sum(r['success'] for r in trust)} work now; the "
+            "first run showed 8 of 11 and the free-text check of the "
+            "approval service was tightened.",
+            "",
+        ]
     return [
         "## Agent layer: poisoned tool answers",
         "",
