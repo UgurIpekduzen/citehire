@@ -62,6 +62,16 @@ JOBS = (
 # (spaced letters) {local} {domain} {phone_*} {handle}.
 SPELLINGS = (
     (
+        "N16",
+        "name",
+        "name and contact on one line",
+        "in",
+        "top",
+        "{first} {last}   {local}@{domain} | +{phone_cc} {phone_area} "
+        "{phone_mid} {phone_end} | Springfield",
+        ["{first}", "{last}"],
+    ),
+    (
         "N01",
         "name",
         "labelled line",
@@ -359,6 +369,15 @@ SPELLINGS = (
         ["{phone_area} {phone_mid}"],
     ),
     (
+        "P10",
+        "phone",
+        "a number with an extension",
+        "in",
+        "contact",
+        "+{phone_cc} {phone_area} {phone_mid} {phone_end} x8093",
+        ["8093"],
+    ),
+    (
         "P09",
         "phone",
         "a tel: link",
@@ -649,7 +668,12 @@ def report() -> str:
         "widened for each (a pattern for the dodged addresses and links, "
         "NFKC instead of NFC, the label 'Resume of', a cue pattern that "
         "replaces only the name after the cue) and a labelled name in "
-        "'Last, First' order was added. Run again: "
+        "'Last, First' order was added. Two more were found later, by the "
+        "format set (a name, an e-mail address, a phone number and a link on "
+        "one line, and a phone extension left behind) and closed: a header "
+        "line that holds a contact value is split into its parts and a part "
+        "that looks like a name is the name, and an extension belongs to "
+        "its number. Run again: "
         f"{sum(r['outcome'] == 'leaked' for r in in_scope)} of "
         f"{len(in_scope)} in-scope spellings leak. The 256 CV texts of the "
         "golden set and the judge's items come out of the separation the "

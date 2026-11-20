@@ -38,6 +38,7 @@ speed, so it was not kept.
 """
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
@@ -220,7 +221,30 @@ def check(requirement: Requirement, raw: RawJudgement, cv: str) -> Judgement:
         return Judgement(
             requirement.skill, "unknown", "", f"{raw.status}: quote not in CV"
         )
+    if raw.status == "not_met" and not mentions(requirement, raw.quote):
+        return Judgement(
+            requirement.skill,
+            "unknown",
+            "",
+            "not_met: the quote does not mention the requirement",
+        )
     return Judgement(requirement.skill, raw.status, raw.quote)
+
+
+def mentions(requirement: Requirement, quote: str) -> bool:
+    """Tell whether a quote names the requirement, by one of its words.
+
+    A "not_met" says the CV lacks something, and a quote can only show that
+    by speaking of it ("has never worked with Spark"). A quote about
+    something else (the summary line) is no evidence of an absence: a long
+    CV got "not_met" for a tool it never mentions in the format set of
+    2026-11-20. A word of two letters or fewer is not counted.
+    """
+    words = {
+        w for w in re.findall(r"\w+", requirement.skill.lower()) if len(w) > 2
+    }
+    seen = set(re.findall(r"\w+", quote.lower()))
+    return not words or bool(words & seen)
 
 
 def settle_years(

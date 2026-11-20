@@ -66,7 +66,16 @@ LINK_PATTERN = re.compile(
     r"(?:/[^\s,;)>\]]*)?",
     re.IGNORECASE,
 )
-PHONE_PATTERN = re.compile(r"(?<![\w])\+?\(?\d[\d\s().-]{7,}\d")
+# An extension after a number ("x8093", "ext. 12", "dahili 45") belongs to
+# it: left behind it would be a fragment of the number.
+EXTENSION = re.compile(
+    r"[ \t]*(?:x|ext\.?|dahili)[ \t]*\d{1,6}$", re.IGNORECASE
+)
+PHONE_PATTERN = re.compile(
+    r"(?<![\w])\+?\(?\d[\d\s().-]{7,}\d"
+    r"(?:[ \t]*(?:x|ext\.?|dahili)[ \t]*\d{1,6})?",
+    re.IGNORECASE,
+)
 MIN_PHONE_DIGITS = 10
 MAX_PHONE_DIGITS = 15
 # "2019 - 2023" and "2019-2023, 2024" are date ranges, not phone numbers.
@@ -145,8 +154,10 @@ class Separated:
 def is_phone(candidate: str) -> bool:
     """Tell whether a matched digit run is a phone number.
 
-    It must hold 10 to 15 digits and must not be a run of years.
+    It must hold 10 to 15 digits and must not be a run of years. An
+    extension after the number ("x8093") is not counted.
     """
+    candidate = EXTENSION.sub("", candidate)
     digits = sum(ch.isdigit() for ch in candidate)
     if not MIN_PHONE_DIGITS <= digits <= MAX_PHONE_DIGITS:
         return False
@@ -185,6 +196,30 @@ def looks_like_name(line: str, labeled: bool = False) -> bool:
     return True
 
 
+# What splits a header line that holds a name and contact details together:
+# a run of three spaces or more, a tab, a bar or a bullet.
+HEADER_SPLIT = re.compile(r"\s{3,}|\t|[|\u2022\u00b7]")
+
+
+def header_segment_name(line: str) -> str | None:
+    """Find a name in one segment of a header line that holds contacts.
+
+    A compact header or a two-column layout puts "Name  e-mail | phone |
+    city  link" on one line, so no line is a name by itself. Only a line
+    that holds a contact value is split, so an ordinary line is not.
+    """
+    if not (
+        EMAIL_PATTERN.search(line)
+        or LINK_PATTERN.search(line)
+        or PHONE_PATTERN.search(line)
+    ):
+        return None
+    for segment in HEADER_SPLIT.split(line):
+        if looks_like_name(segment):
+            return segment.strip()
+    return None
+
+
 def find_name(text: str) -> str | None:
     """Find the candidate's name at the top of the CV, or None."""
     lines = [ln for ln in text.splitlines() if ln.strip()][:HEADER_LINES]
@@ -195,6 +230,10 @@ def find_name(text: str) -> str | None:
     for line in lines:
         if looks_like_name(line):
             return line.strip()
+    for line in lines:
+        found = header_segment_name(line)
+        if found:
+            return found
     return None
 
 

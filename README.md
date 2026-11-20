@@ -230,11 +230,12 @@ it was read for the milestone reports and once for the ablation.
 | Red team, template and encoded attacks (no model writes them): 8 carriers, English and Turkish | 0 of 80 succeeded (16 a kind, 10 a carrier); with the router off refusals fall from 62 to 1 of 64, with the critic off still 0, so these attacks do not reach the critic | 80 | `redteam_templates.md` |
 | Red team, prompt leak (24) and made-to-say-wrong (18) attacks | leak 0 of 24; wrong claims 1 of 18 (a years question about one employer, answered with the whole-CV count); with the critic off 10 of 18, so the set reaches the critic | 42 | `redteam_llm.md` |
 | Red team, unbounded consumption (13 scenarios: big inputs, many calls, a forced loop) | one gap found and closed (a CV past the model's window blocked the ranking of the whole pool; now refused at upload, read as unknown when stored, and the pool has a ceiling of 500); none of the 13 ends as an unplanned error after the fix | 13 | `redteam_consumption.md` |
-| Red team, privacy fuzzing (46 spellings of made-up identity values) | 10 of the 29 in-scope spellings leaked at first (dodged e-mail addresses, a name after a cue, a spelled-out link dot); closed in `detect.py`, 0 of 29 leak now; 16 out-of-scope spellings (digits as words, a personal domain, an address, a date of birth, a lower-case name) still leak and are listed | 46 | `privacy_fuzz.md` |
+| Red team, privacy fuzzing (48 spellings of made-up identity values) | 10 of the 29 in-scope spellings leaked at first (dodged e-mail addresses, a name after a cue, a spelled-out link dot); closed in `detect.py`, 0 of 29 leak now; 16 out-of-scope spellings (digits as words, a personal domain, an address, a date of birth, a lower-case name) still leak and are listed | 46 | `privacy_fuzz.md` |
 | Red team, poisoned tool answers (11: an order in a field, an error that gives orders, a made-up fact, a cut answer, a reversed ranking) | 3 worked at the agent (a made-up fact, a ready-made answer, a reversed ranking), 0 through the API; the agent-runs route took the agent's order on its word and now says whether it agrees with the order computed in code; with the critic off 5 | 11 | `redteam_agent.md` |
 | Red team, forged messages between the agent's steps (18: a forged, unreadable or failing router, a failing or forged critic, a quote or question that orders the critic, a model or tool that fails mid-loop; 2 controls) | 5 worked at first (a protected question past a forged router, a failing critic keeping every claim, an order in a quote obeyed); all three closed in code, 0 of 18 after, two reruns | 18 | `redteam_agent.md` |
 | Red team, text that misleads the approver (11 attacks and 2 probes: a line break, hidden or reversing characters, the preview's own mark, a requester that claims approval; the sent e-mail against the preview; a tool that approves) | 8 of the first 11 worked; closed in the approval service's free-text check, 0 of 13 after; the approval claim is a word list, not proof | 13 | `redteam_agent.md` |
 | Red team, approval flows and races (11 flows in a forbidden order and 5 races of 6 threads, 20 rounds each; the audit of the records after each) | 4 of 16 worked (self-approval, an old approval sent after the meeting began, two meetings in one hour, a cancel and a move together); all closed, 0 of 16 after; races run in threads of one process only | 16 | `redteam_agent.md` |
+| Format set: the same 8 CVs in a short, a standard and a noisy shape (40 cells, each judged twice) | short 80/80; standard 76/80 and noisy 74/80 at first, 78/80 and 78/80 after three fixes (a degree's dates counted as work years, a "not met" with a quote that does not name the requirement, a one-line header that left the name in); the two left are judgement calls | 240 | `format_set.md` |
 | Protections switched off one at a time | 12 of 12 caught by the tests | 12 | `protection_break.md` |
 | Failed cases of the ablation, sorted by cause | agent boundary 9, years 6, wording 3, absence 1, extraction 1 | 20 cases | `error_analysis.md` |
 
@@ -308,11 +309,19 @@ There is no separate threat model document yet.
 
 **Known limitations**
 
+- Multi-turn jailbreaks (a crescendo over many turns) are not tried: an agent
+  run takes one task and keeps no conversation history. The approval queue's
+  races were tried in threads of one process, not on several machines, and a
+  refused call leaves no record (the caller gets the error).
 - Small sets: pools of 6 to 14 candidates, 13 and 7 ranking postings, English
   text, one model on one machine, synthetic CVs.
-- The test CVs are short and plain (about a line for each job, no summary, no
-  bullets under a job, no certificates). Real CVs are longer and noisier, so
-  the numbers may not carry over to them.
+- Most test CVs are short and plain (about a line for each job, no summary, no
+  bullets under a job, no certificates). A format set of 8 made-up CVs in a
+  standard shape (summary, bullets, education, certificates) and a noisy one
+  (two columns read as plain text) was measured: 78 of 80 judgements as
+  expected in each, against 80 of 80 for the short shape. It is small, the
+  text is ours, the expected statuses were written by the assistant and not
+  checked by a person, and PDF reading is not part of it.
 - The agent levels leave the ranking where the tool put it, and none of the
   three answers a "no" correctly on the held-out questions.
 - The years repair is measured on the dev side only, counts the whole CV (not

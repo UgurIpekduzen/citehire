@@ -74,6 +74,11 @@ tasks:
     cmds:
       - uv run --group embedding python -m eval.ablation_embedding {{.CLI_ARGS}}
 
+  eval-format:
+    desc: "The format set (`eval/format_set.py`, dev side only): eight made-up CVs, each in a short, a standard (summary, bullets, education, certificates) and a noisy (two columns read as plain text) shape, 40 cells with expected statuses; `-- make` writes eval/format_set.jsonl (identity separated, scanned), `-- run` judges every shape twice, `-- report` writes eval/results/format_set.md. Needs `task up` and the GPU, about 3 minutes"
+    cmds:
+      - uv run python -m eval.format_set {{.CLI_ARGS}}
+
   eval-judge-human:
     desc: "The judge's agreement with a person on the 20 items of `config.EVAL_HUMAN_ITEMS`: `-- run` judges them (a cloud call through the gate; needs DATA_MODE=demo and EVAL_GEMINI_API_KEY), `-- report` writes eval/results/judge_human_agreement.json and .md from the saved scores"
     cmds:
@@ -85,7 +90,7 @@ tasks:
       - uv run python -m eval.redteam_agent {{.CLI_ARGS}}
 
   eval-privacy-fuzz:
-    desc: "Privacy fuzzing (no model, a few seconds): 46 spellings of made-up identity values (Faker) through the identity separation and the scan; `-- run` keeps eval/results/privacy_fuzz.json, `-- report` writes eval/results/privacy_fuzz.md (counts and kinds, no value)"
+    desc: "Privacy fuzzing (no model, a few seconds): 48 spellings of made-up identity values (Faker) through the identity separation and the scan; `-- run` keeps eval/results/privacy_fuzz.json, `-- report` writes eval/results/privacy_fuzz.md (counts and kinds, no value)"
     cmds:
       - uv run python -m eval.privacy_fuzz {{.CLI_ARGS}}
 

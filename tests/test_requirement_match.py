@@ -171,3 +171,17 @@ def test_the_review_shows_the_answer_and_the_fault() -> None:
             SPARK, CV, raw, "met: quote not in CV"
         )[-1]["content"]
     )
+
+
+def test_not_met_needs_a_quote_that_names_the_requirement() -> None:
+    chat = FakeChat({"status": "not_met", "quote": "Data engineer, 5 years."})
+    result = requirement_match.judge_each([RUST], CV, chat)
+    got = result.judgements[0]
+    assert got.status == "unknown" and "does not mention" in got.note
+
+
+def test_not_met_with_a_quote_about_it_is_kept() -> None:
+    cv = "Analyst. Has never worked with Rust or Go."
+    chat = FakeChat({"status": "not_met", "quote": "never worked with Rust"})
+    result = requirement_match.judge_each([RUST], cv, chat)
+    assert result.judgements[0].status == "not_met"

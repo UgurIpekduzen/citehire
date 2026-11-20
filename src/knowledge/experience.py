@@ -12,12 +12,14 @@ Two things in a CV show years:
 - a figure the CV states ("Data analyst, 4 years", "5 yıl").
 
 The result is the larger of the two, so a stated figure and the dates that
-explain it are not added twice. What it does not do: it counts the years
-of the whole CV, not the years of one skill (a CV of ten years that used
-Go in one of them shows ten); it counts whole years from the year
-numbers and ignores months; and a CV with no date and no figure shows
-nothing, which is not the same as no experience. `today` fixes what
-"present" means so a result does not change with the day it is read.
+explain it are not added twice. A date span in a column that holds a
+study word (a degree, a university) is not counted. What it does not do:
+it counts the years of the whole CV, not the years of one skill (a CV
+of ten years that used Go in one of them shows ten); it counts whole
+years from the year numbers and ignores months; and a CV with no date
+and no figure shows nothing, which is not the same as no experience.
+`today` fixes what "present" means so a result does not change with the
+day it is read.
 """
 
 import re
@@ -38,6 +40,42 @@ STATED = re.compile(
 )
 # A span longer than this is a typing slip, not a career.
 LONGEST_SPAN = 50
+# The years of a degree are not years of experience: a column that holds one
+# of these words is a study, not a job. A job at a university library
+# ("Intern, University Library, 2019 - 2020") is left out too, which is the
+# price of the rule (the format set of 2026-11-20 counted a master's degree
+# as years of work).
+STUDY_WORDS = re.compile(
+    r"\b(?:bsc|msc|b\.sc|m\.sc|phd|mba|bachelor|master|degree|diploma"
+    r"|university|college|school|lisans|y\u00fcksek lisans|doktora"
+    r"|\u00fcniversite\w*|okul\w*)\b",
+    re.IGNORECASE,
+)
+STUDY_CAPS = re.compile(r"\b(?:BA|MA|BS|MS|BEng|MEng)\b")
+# A layout that reads as plain text puts two columns on one line, a run of
+# spaces or a tab apart.
+COLUMN_GAP = re.compile(r"\s{3,}|\t")
+
+
+def is_study(text: str, start: int) -> bool:
+    """Tell whether the date span that starts at `start` is a study.
+
+    The column of the line that holds the span is read, not the whole
+    line, so a job beside a degree in a two-column layout still counts.
+    """
+    begin = text.rfind("\n", 0, start) + 1
+    end = text.find("\n", start)
+    line = text[begin : len(text) if end == -1 else end]
+    position = start - begin
+    offset = 0
+    for column in COLUMN_GAP.split(line):
+        found = line.find(column, offset)
+        offset = found + len(column)
+        if found <= position < offset:
+            return bool(
+                STUDY_WORDS.search(column) or STUDY_CAPS.search(column)
+            )
+    return False
 
 
 @dataclass(frozen=True)
@@ -55,6 +93,8 @@ def spans_in(text: str, today: date) -> list[tuple[int, int]]:
         start = int(match.group(1))
         word = match.group(2)
         end = int(word) if word.isdigit() else today.year
+        if is_study(text, match.start()):
+            continue
         if start <= end and end - start <= LONGEST_SPAN:
             found.append((start, end))
     return found

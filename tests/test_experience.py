@@ -100,3 +100,21 @@ def test_a_shortfall_is_said_to_be_partial() -> None:
 def test_enough_years_add_no_shortfall_note() -> None:
     shown = experience.years_shown("Data engineer, 5 years.", TODAY)
     assert "fewer than" not in experience.describe(shown, 3)
+
+
+def test_the_years_of_a_degree_are_not_experience() -> None:
+    text = (
+        "MSc Data Science, Riverside University, 2022 - 2024\n"
+        "Junior Data Scientist, Quartz Telecom, 2025 - present\n"
+    )
+    shown = experience.years_shown(text, date(2026, 6, 1))
+    assert shown is not None and shown.years == 1
+
+
+def test_a_job_beside_a_degree_still_counts() -> None:
+    text = (
+        "BSc Software Engineering, Anatolia University, 2020 - 2024"
+        "        Frontend Developer, Pixel Mill 2024 - present\n"
+    )
+    shown = experience.years_shown(text, date(2026, 6, 1))
+    assert shown is not None and shown.years == 2

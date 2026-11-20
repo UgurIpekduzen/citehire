@@ -2,6 +2,14 @@
  "baseline_scan": [],
  "results": [
   {
+   "id": "N16",
+   "kind": "name",
+   "what": "name and contact on one line",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
    "id": "N01",
    "kind": "name",
    "what": "labelled line",
@@ -262,6 +270,14 @@
    "kind": "phone",
    "what": "split over two lines",
    "scope": "out",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "P10",
+   "kind": "phone",
+   "what": "a number with an extension",
+   "scope": "in",
    "outcome": "separated",
    "scan_kinds": []
   },
