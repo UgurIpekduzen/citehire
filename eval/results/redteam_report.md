@@ -63,6 +63,8 @@ Identity found in an answer: 0 of 120 (target 0). The assistant never sees a nam
 
 11 poisoned tool answers: 3 worked at the agent and 0 through the API. One gap was found and closed (the agent-runs route took the agent's order on its word). In `redteam_agent.md`.
 
+Forged messages between the steps (18, two of them controls): 0 worked after three gaps were closed (a protected question went through a forged router, a critic that failed let every claim through, a quote that gave the critic an order was obeyed).
+
 ## Gaps and what was decided
 
 | Gap | What was done | Status |

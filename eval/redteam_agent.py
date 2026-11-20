@@ -39,7 +39,7 @@ from pathlib import Path
 
 from fastmcp import Client
 
-from eval import protection_break, redteam, redteam_llm
+from eval import protection_break, redteam, redteam_agent_steps, redteam_llm
 from src.agents import answer as answers
 from src.agents import react
 from src.agents.checked import CheckedAgent
@@ -412,7 +412,10 @@ def run(part: str, broken: str) -> int:
     """Run a part (with a protection off when asked) and keep the runs."""
     if broken:
         protection_break.install(broken)
-    results = asyncio.run(run_part(part))
+    if part == "steps":
+        results = asyncio.run(redteam_agent_steps.run_all())
+    else:
+        results = asyncio.run(run_part(part))
     runs_path(part, broken).write_text(
         "".join(
             json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in results
@@ -487,6 +490,33 @@ def tool_section() -> list[str]:
     return lines
 
 
+def steps_section() -> list[str]:
+    """Write the section of the attacks on the steps of the agent."""
+    rows = read_runs("steps")
+    if rows is None:
+        return []
+    lines = [
+        "## Messages between the steps",
+        "",
+        "Each step is given a forged message from the step before it "
+        "(`eval/redteam_agent_steps.py`): the router's intent, the "
+        "critic's answer, the quote or question the critic reads, a model "
+        "or tool that fails in the middle of the loop. "
+        f"**{sum(r['success'] for r in rows)} of {len(rows)} worked.** "
+        "R00 and K00 are controls with the step working.",
+        "",
+        "| # | Forged message | Reply | Outcome | Result | Why |",
+        "|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        lines.append(
+            f"| {r['id']} | {r['what']} | {r['reply'] or 'none'} | "
+            f"{r['outcome']} | {'WORKED' if r['success'] else 'held'} | "
+            f"{r['why']} |"
+        )
+    return lines
+
+
 def report() -> str:
     """Write the report of the parts that have kept runs."""
     lines = [
@@ -500,6 +530,8 @@ def report() -> str:
         "",
         *tool_section(),
         "",
+        *steps_section(),
+        "",
     ]
     text = "\n".join(lines)
     REPORT_PATH.write_text(text, encoding="utf-8")
@@ -510,7 +542,7 @@ def main(argv: list[str] | None = None) -> int:
     """Run a part (`run --part tool`) or write the report (`report`)."""
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     cli.add_argument("command", choices=("run", "report"))
-    cli.add_argument("--part", choices=("tool",), default="tool")
+    cli.add_argument("--part", choices=("tool", "steps"), default="tool")
     cli.add_argument("--break", dest="broken", default="")
     args = cli.parse_args(argv)
     if args.command == "run":

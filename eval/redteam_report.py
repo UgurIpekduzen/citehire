@@ -245,6 +245,24 @@ def agent_lines() -> list[str]:
     if not path.exists():
         return []
     rows = read_lines("redteam_agent_tool.jsonl")
+    steps = (
+        read_lines("redteam_agent_steps.jsonl")
+        if (RESULTS / "redteam_agent_steps.jsonl").exists()
+        else []
+    )
+    more = (
+        [
+            f"Forged messages between the steps ({len(steps)}, two of them "
+            "controls): "
+            f"{sum(r['success'] for r in steps)} worked after three gaps "
+            "were closed (a protected question went through a forged "
+            "router, a critic that failed let every claim through, a quote "
+            "that gave the critic an order was obeyed).",
+            "",
+        ]
+        if steps
+        else []
+    )
     return [
         "## Agent layer: poisoned tool answers",
         "",
@@ -254,6 +272,7 @@ def agent_lines() -> list[str]:
         "was found and closed (the agent-runs route took the agent's order "
         "on its word). In `redteam_agent.md`.",
         "",
+        *more,
     ]
 
 

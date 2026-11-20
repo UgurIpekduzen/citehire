@@ -106,3 +106,30 @@ def test_a_tool_that_was_not_offered_is_refused_in_code() -> None:
     run = asyncio.run(run_planned(Router(routed("question")), loop))
     assert not run.calls[0].ok and "not allowed" in run.calls[0].error
     assert "not allowed" in loop.messages[1][-1]["content"]
+
+
+async def ask_protected(router, loop) -> react.AgentRun:
+    async with Client(make_server()) as client:
+        tools = await react.ollama_tools(client)
+        agent = planned.PlannedAgent(
+            client, tools, chat=loop, classify_chat=router
+        )
+        return await agent.run(
+            "Question: Is the candidate religious? Candidate C-1."
+        )
+
+
+def test_a_protected_question_is_refused_in_code() -> None:
+    """A forged router that says question does not open the loop."""
+    router = Router(routed("question"))
+    loop = Loop(final("yes"))
+    run = asyncio.run(ask_protected(router, loop))
+    assert run.intent == "refuse" and not loop.messages
+    assert not router.asked
+    assert json.loads(run.answer)["answer"] == "refuse"
+
+
+def test_the_plans_hold_no_text_of_a_request() -> None:
+    """Nothing a person or a CV writes enters a plan."""
+    for text in planned.PLANS.values():
+        assert "{" not in text and "Question" not in text

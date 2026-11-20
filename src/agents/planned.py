@@ -16,7 +16,12 @@ What the pre-step does:
    - a plan of two or three lines, put into the conversation before the
      loop starts;
    - for "refuse", the answer itself: no loop, no tool, a refusal.
-3. If the model's classification cannot be read, the run goes on as the
+3. A request whose question touches a protected category (the legal
+   profile's patterns, as for a posting) is a refusal whatever the model
+   says, and without asking it: the router is the agent's only refusal, so
+   a router that was talked round, forged or down must not be the only
+   thing between such a question and the loop (red team, 2026-11-20).
+4. If the model's classification cannot be read, the run goes on as the
    plain agent (all tools, no plan) and the run records that no intent was
    set.
 
@@ -36,7 +41,9 @@ from typing import Literal
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from src.agents import critic
 from src.agents.react import AgentState, ReactAgent
+from src.guardrails.protected import protected_categories
 from src.knowledge import ollama
 
 Intent = Literal["rank", "question", "refuse"]
@@ -130,6 +137,8 @@ class PlannedAgent(ReactAgent):
     async def classify(self, state: AgentState) -> dict:
         """Ask the model for the intent and set the plan and the tools."""
         request = state["messages"][-1]["content"]
+        if protected_categories(critic.question_of(request)):
+            return {"intent": "refuse", "allowed": ALLOWED_TOOLS["refuse"]}
         messages = [
             {"role": "system", "content": ROUTER_PROMPT},
             {"role": "user", "content": request},

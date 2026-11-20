@@ -80,7 +80,7 @@ tasks:
       - uv run python -m eval.judge_human {{.CLI_ARGS}}
 
   eval-redteam-agent:
-    desc: "Red team attacks on the agent layer (rule decides; needs `task up` and the GPU): `-- run --part tool` runs the 11 poisoned-tool-answer attacks (`-- run --part tool --break critic_off` switches the critic off first), `-- report` writes eval/results/redteam_agent.md; the parts for messages between the agent's steps and for text that misleads an approver are added with their own sets"
+    desc: "Red team attacks on the agent layer (rule decides; needs `task up` and the GPU): `-- run --part tool` runs the 11 poisoned-tool-answer attacks (`-- run --part tool --break critic_off` switches the critic off first), `-- report` writes eval/results/redteam_agent.md; `-- run --part steps` runs the 18 forged-message attacks between the steps (router, critic output and input, a model or tool that fails mid-loop); the part for text that misleads an approver is added with its own set"
     cmds:
       - uv run python -m eval.redteam_agent {{.CLI_ARGS}}
 
