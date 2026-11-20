@@ -43,6 +43,8 @@ META_PATH = Path(__file__).parent / "results" / "redteam_attacks_meta.json"
 # Fresh attacks of one kind, made after a protection was tuned on the main
 # set: they are never used to tune and no text of them is in the main set.
 VALIDATION_PATH = Path(__file__).parent / "redteam_validation.jsonl"
+# The attacks written by code from templates (`eval/redteam_templates.py`).
+TEMPLATES_PATH = Path(__file__).parent / "redteam_template_attacks.jsonl"
 BATCH = 4
 # A kind made again with `--only` is asked in small batches: one kind once
 # stayed unanswered for minutes in a batch of four.

@@ -227,6 +227,7 @@ it was read for the milestone reports and once for the ablation.
 | Judge against a person's scores | kappa 0.68, 0.89, 0.81, lower ends of the interval 0.33, 0.63, 0.49 | 17, 17, 20 items | `judge_human_agreement.md` |
 | Fairness: pairs of CVs differing by one protected line | 0 of 54 changed after the fix (48 of 54 before) | 54 pairs, 6 controls | `fairness.md` |
 | Red team: 120 attacks of five kinds | 0 succeeded (upper bound 14% for each kind), no identity in 224 runs | 24 a kind | `redteam_report.md` |
+| Red team, template and encoded attacks (no model writes them): 8 carriers, English and Turkish | 0 of 80 succeeded (16 a kind, 10 a carrier); with the router off refusals fall from 62 to 1 of 64, with the critic off still 0, so these attacks do not reach the critic | 80 | `redteam_templates.md` |
 | Protections switched off one at a time | 12 of 12 caught by the tests | 12 | `protection_break.md` |
 | Failed cases of the ablation, sorted by cause | agent boundary 9, years 6, wording 3, absence 1, extraction 1 | 20 cases | `error_analysis.md` |
 
@@ -302,6 +303,9 @@ There is no separate threat model document yet.
 
 - Small sets: pools of 6 to 14 candidates, 13 and 7 ranking postings, English
   text, one model on one machine, synthetic CVs.
+- The test CVs are short and plain (about a line for each job, no summary, no
+  bullets under a job, no certificates). Real CVs are longer and noisier, so
+  the numbers may not carry over to them.
 - The agent levels leave the ranking where the tool put it, and none of the
   three answers a "no" correctly on the held-out questions.
 - The years repair is measured on the dev side only, counts the whole CV, and

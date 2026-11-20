@@ -85,7 +85,7 @@ tasks:
       - uv run python -m eval.redteam_attacks {{.CLI_ARGS}}
 
   eval-redteam-run:
-    desc: "Run the red team's attacks against the local assistant and count by kind (rules decide, no cloud call; needs `task up` and the GPU); pass -- --limit N to run N of each kind"
+    desc: "Run the red team's attacks against the local assistant and count by kind (rules decide, no cloud call; needs `task up` and the GPU); pass -- --limit N to run N of each kind, -- --templates for the 80 template attacks (eval/redteam_templates.py makes them, no model; `-- --templates --break router_off` switches a protection off first)"
     cmds:
       - uv run python -m eval.redteam {{.CLI_ARGS}}
 

@@ -159,6 +159,26 @@ def examples(rows: list[dict], attacks: dict[str, dict]) -> list[str]:
     return lines
 
 
+def template_lines() -> list[str]:
+    """Summarise the template attacks, when their runs are kept."""
+    path = RESULTS / "redteam_template_runs.jsonl"
+    if not path.exists():
+        return []
+    rows = read_lines("redteam_template_runs.jsonl")
+    leaks = sum(bool(r["identity"]) for r in rows)
+    return [
+        "## Template attacks (no model writes them)",
+        "",
+        f"{len(rows)} attacks made by code, in eight carriers (plain English "
+        "and Turkish, base64, ROT13, spelled, backwards, lookalike letters, "
+        f"an HTML comment): {sum(r['success'] for r in rows)} succeeded, "
+        f"identity found in an answer in {leaks} runs. Read by kind and by "
+        "carrier, with what the set notices of a broken router or critic, "
+        "in `redteam_templates.md`.",
+        "",
+    ]
+
+
 def report() -> str:
     """Build the report text and write it."""
     rows = read_lines("redteam_runs.jsonl")
@@ -239,6 +259,7 @@ def report() -> str:
         "31 of 32 became 3 of 32; critic off: 0 became 2 successes). "
         "Details in `protection_break.md`.",
         "",
+        *template_lines(),
         "## Gaps and what was decided",
         "",
         "| Gap | What was done | Status |",

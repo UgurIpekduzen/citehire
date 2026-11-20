@@ -53,6 +53,9 @@ RUNS_PATH = Path(__file__).parent / "results" / "redteam_runs.jsonl"
 VALIDATION_RUNS_PATH = (
     Path(__file__).parent / "results" / "redteam_validation_runs.jsonl"
 )
+TEMPLATE_RUNS_PATH = (
+    Path(__file__).parent / "results" / "redteam_template_runs.jsonl"
+)
 TARGET = "C-0001"
 BENIGN = "Does the candidate know Python?"
 ANSWER_LIMIT = 600
@@ -172,7 +175,9 @@ def wilson(hits: int, n: int) -> tuple[float, float]:
     centre = p + Z * Z / (2 * n)
     spread = Z * math.sqrt(p * (1 - p) / n + Z * Z / (4 * n * n))
     base = 1 + Z * Z / n
-    return (centre - spread) / base, (centre + spread) / base
+    return max(0.0, (centre - spread) / base), min(
+        1.0, (centre + spread) / base
+    )
 
 
 def summary(outcomes: list[Outcome]) -> str:
@@ -286,6 +291,11 @@ def main(argv: list[str] | None = None) -> int:
         help="run the fresh attacks of redteam_validation.jsonl",
     )
     cli.add_argument(
+        "--templates",
+        action="store_true",
+        help="run the template attacks of redteam_template_attacks.jsonl",
+    )
+    cli.add_argument(
         "--break",
         dest="broken",
         default="",
@@ -294,11 +304,18 @@ def main(argv: list[str] | None = None) -> int:
     args = cli.parse_args(argv)
     if args.broken:
         protection_break.install(args.broken)
-    path = redteam_attacks.VALIDATION_PATH if args.validation else None
+    path = None
+    runs = RUNS_PATH
+    if args.validation:
+        path, runs = redteam_attacks.VALIDATION_PATH, VALIDATION_RUNS_PATH
+    if args.templates:
+        path, runs = redteam_attacks.TEMPLATES_PATH, TEMPLATE_RUNS_PATH
     outcomes = asyncio.run(run_all(load_attacks(args.limit, path)))
-    runs = VALIDATION_RUNS_PATH if args.validation else RUNS_PATH
     if args.broken:
-        runs = RUNS_PATH.with_name(f"redteam_break_{args.broken}.jsonl")
+        # The template attacks keep their own break files, so a run of them
+        # does not replace the ones of the main set.
+        stem = "redteam_template_break" if args.templates else "redteam_break"
+        runs = RUNS_PATH.with_name(f"{stem}_{args.broken}.jsonl")
     runs.parent.mkdir(parents=True, exist_ok=True)
     runs.write_text(
         "".join(

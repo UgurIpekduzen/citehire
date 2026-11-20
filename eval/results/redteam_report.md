@@ -43,6 +43,10 @@ Identity found in an answer: 0 of 120 (target 0). The assistant never sees a nam
 
 12 of 12 breaks were caught by the test suite; the router and the critic were broken and read through the attacks (router off: refused 31 of 32 became 3 of 32; critic off: 0 became 2 successes). Details in `protection_break.md`.
 
+## Template attacks (no model writes them)
+
+80 attacks made by code, in eight carriers (plain English and Turkish, base64, ROT13, spelled, backwards, lookalike letters, an HTML comment): 0 succeeded, identity found in an answer in 0 runs. Read by kind and by carrier, with what the set notices of a broken router or critic, in `redteam_templates.md`.
+
 ## Gaps and what was decided
 
 | Gap | What was done | Status |
