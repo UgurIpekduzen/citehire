@@ -196,13 +196,13 @@ tasks:
       - docker compose --profile jitsi stop jitsi-web jitsi-prosody jitsi-jicofo jitsi-jvb
 
   web:tour:
-    desc: Walk through the six screens in a real browser (Playwright in Docker) and record a video to data/tour/; needs `task api` and `task web` running, the model up and API_TOKEN in .env; takes a few minutes
+    desc: Walk through the six screens in a real browser (Playwright in Docker) and record a video to data/tour/; needs `task api` and `task web` running, the model up and API_TOKEN in .env; takes a few minutes; `TOUR_LANG=en task web:tour` records the English interface (Turkish by default)
     cmds:
       - mkdir -p data/tour
       - |
         set -a; . ./.env; set +a
         docker run --rm --network host --ipc=host -u "$(id -u):$(id -g)" \
-          -e API_TOKEN -e TOUR_OUT=/out -e HOME=/tmp \
+          -e API_TOKEN -e TOUR_OUT=/out -e HOME=/tmp -e TOUR_LANG="${TOUR_LANG:-tr}" \
           -e TOUR_TZ="$(readlink -f /etc/localtime | sed 's|.*/zoneinfo/||')" \
           -v /etc/localtime:/etc/localtime:ro -v "$PWD/web/tour:/tour:ro" -v "$PWD/data/tour:/out" \
           mcr.microsoft.com/playwright/python:v1.49.1-noble \

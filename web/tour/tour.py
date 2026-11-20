@@ -36,6 +36,57 @@ PAUSE_SECONDS = 5
 # ranking about half a minute.
 SLOW_MS = 300_000
 
+# The language of the interface: "tr" (the default) or "en". The bot finds
+# buttons and fields by their visible words, so each Turkish word it uses has
+# its English text in the table below, taken from web/src/locales/en. A
+# partial text is enough where the button's name is longer (a name is matched
+# as a part of the label unless the call says exact).
+LANG = os.environ.get("TOUR_LANG", "tr")
+EN = {
+    "Ana menü": "Main menu",
+    "Örnek havuzu yükleyin": "Load the sample pool",
+    "adayının çıktısını incele": "Inspect the output of candidate",
+    "Yakınlaştırın": "Zoom in",
+    "Özgün boyuta dönün": "Back to the original size",
+    "Kapatın": "Close",
+    "İlan": "Job",
+    "İş tanımı": "Job description",
+    "Gereksinimleri çıkarın": "Extract requirements",
+    "Onaylayın ve kısa listeyi oluşturun": "Approve and create the shortlist",
+    "Çıkarılan gereksinimler": "Extracted requirements",
+    "Soru": "Question",
+    "Adayın AWS deneyimi var mı?": "Does the candidate have AWS experience?",
+    "Sorun": "Ask",
+    "Büyütün": "Enlarge",
+    "Küçültün": "Shrink",
+    "Görüşme önerin": "Propose an interview",
+    "Kaydedin": "Save",
+    "Onaylayan": "Approver",
+    "Başlangıç": "Start",
+    "Öneriyi kuyruğa ekleyin": "Add the proposal to the queue",
+    "Onaylayın ve gönderin": "Approve and send",
+    "Görüşmeler": "Interviews",
+    "Bugün": "Today",
+    "Sonraki hafta": "Next week",
+    "Süre (dakika)": "Length (minutes)",
+    "Yeniden planlayın": "Reschedule",
+    "Değişikliği kuyruğa ekleyin": "Add the change to the queue",
+    "onay kuyruğunda": "in the approval queue",
+    "Yeniden planlama": "Reschedule",
+    "Gönderilen değişiklik: 1": "Changes sent: 1",
+    "İptal önerin": "Propose cancellation",
+    "Evet, iptal önerin": "Yes, propose cancellation",
+    "İptal edildi": "Cancelled",
+    "Onay": "Approvals",
+    "Sistem": "System",
+}
+
+
+def t(turkish: str) -> str:
+    """Return the text of the interface in the language of the tour."""
+    return EN[turkish] if LANG == "en" else turkish
+
+
 POSTING = (
     "Senior Data Engineer\n"
     "We build data pipelines for an e-commerce company.\n"
@@ -133,7 +184,7 @@ def step(page: Page, name: str, action) -> None:
 
 def go_to(page: Page, label: str) -> None:
     """Click one entry of the main menu."""
-    nav = page.get_by_role("navigation", name="Ana menü")
+    nav = page.get_by_role("navigation", name=t("Ana menü"))
     nav.get_by_role("link", name=label, exact=True).click()
 
 
@@ -179,36 +230,40 @@ def expect_started(page: Page, name: str) -> None:
 
 def pool(page: Page) -> None:
     """Screen 1: load the sample pool."""
-    page.goto(f"{BASE_URL}/?lang=tr")
+    page.goto(f"{BASE_URL}/?lang={LANG}")
     pause(page)
-    page.get_by_role("button", name="Örnek havuzu yükleyin").click()
+    page.get_by_role("button", name=t("Örnek havuzu yükleyin")).click()
     page.wait_for_timeout(2000)
     pause(page)
     # The output window: what the agent reads of one CV, zoomed in and back.
     # The last sample CV is the long one: its text scrolls and the zoom shows.
-    page.get_by_role("button", name="adayının çıktısını incele").last.click()
+    page.get_by_role(
+        "button", name=t("adayının çıktısını incele")
+    ).last.click()
     page.get_by_role("dialog").wait_for()
     pause(page)
-    page.get_by_role("button", name="Yakınlaştırın").click()
-    page.get_by_role("button", name="Yakınlaştırın").click()
+    page.get_by_role("button", name=t("Yakınlaştırın")).click()
+    page.get_by_role("button", name=t("Yakınlaştırın")).click()
     pause(page)
-    page.get_by_role("button", name="Özgün boyuta dönün").click()
-    page.get_by_role("button", name="Kapatın").click()
+    page.get_by_role("button", name=t("Özgün boyuta dönün")).click()
+    page.get_by_role("button", name=t("Kapatın")).click()
     page.get_by_role("dialog").wait_for(state="detached")
 
 
 def job(page: Page) -> None:
     """Screen 2: extract, look at and approve the requirements."""
-    go_to(page, "İlan")
-    page.get_by_label("İş tanımı", exact=True).fill(POSTING)
+    go_to(page, t("İlan"))
+    page.get_by_label(t("İş tanımı"), exact=True).fill(POSTING)
     pause(page)
-    page.get_by_role("button", name="Gereksinimleri çıkarın").click()
+    page.get_by_role("button", name=t("Gereksinimleri çıkarın")).click()
     approve = page.get_by_role(
-        "button", name="Onaylayın ve kısa listeyi oluşturun"
+        "button", name=t("Onaylayın ve kısa listeyi oluşturun")
     )
-    page.get_by_text("Çıkarılan gereksinimler").wait_for(timeout=SLOW_MS)
+    page.get_by_text(t("Çıkarılan gereksinimler")).wait_for(timeout=SLOW_MS)
     pause(page)
-    approve.click()
+    # The extraction runs on the local model and can take more than the
+    # 30 seconds a click waits by default when the model has to load first.
+    approve.click(timeout=SLOW_MS)
 
 
 def shortlist(page: Page) -> None:
@@ -232,21 +287,23 @@ def shortlist(page: Page) -> None:
 def candidate(page: Page) -> None:
     """Screen 4: open the first card and ask one question."""
     page.locator('a[href^="/candidate/"]').first.click()
-    page.get_by_label("Soru", exact=True).wait_for(timeout=SLOW_MS)
+    page.get_by_label(t("Soru"), exact=True).wait_for(timeout=SLOW_MS)
     pause(page)
-    page.get_by_label("Soru", exact=True).fill("Adayın AWS deneyimi var mı?")
-    page.get_by_role("button", name="Sorun", exact=True).click()
+    page.get_by_label(t("Soru"), exact=True).fill(
+        t("Adayın AWS deneyimi var mı?")
+    )
+    page.get_by_role("button", name=t("Sorun"), exact=True).click()
     page.locator(".bubble.agent").wait_for(timeout=SLOW_MS)
     expect_animation(page, ".bubble.you", "bubble-you")
     expect_animation(page, ".bubble.agent", "bubble-agent")
     pause(page)
     # The question panel in its large view, then back.
-    page.get_by_role("button", name="Büyütün").click()
+    page.get_by_role("button", name=t("Büyütün")).click()
     expect_animation(page, ".backdrop", "ask-fade")
     expect_animation(page, ".ask-panel.expanded", "ask-open")
     pause(page)
     watch_animations(page)
-    page.get_by_role("button", name="Küçültün").click()
+    page.get_by_role("button", name=t("Küçültün")).click()
     expect_started(page, "ask-close")
     expect_started(page, "ask-fade-out")
     page.locator(".ask-panel.expanded").wait_for(
@@ -255,7 +312,7 @@ def candidate(page: Page) -> None:
     page.wait_for_timeout(1000)
     # The card's own button opens the proposal form with this candidate
     # chosen, as a person would: the best candidate of the list.
-    page.get_by_role("link", name="Görüşme önerin").click()
+    page.get_by_role("link", name=t("Görüşme önerin")).click()
 
 
 def next_open_day() -> date:
@@ -275,6 +332,34 @@ def next_open_day() -> date:
     return day
 
 
+def free_start(wanted: datetime, minutes: int) -> datetime:
+    """Return the free time nearest to a wanted local time, as local time.
+
+    Asks the API (the schedule's own rules and the other interviews), so
+    the proposal the tour makes is never refused for a clash.
+    """
+    body = json.dumps(
+        {
+            "starts_at": wanted.astimezone().isoformat(),
+            "minutes": minutes,
+            "min_days": 1,
+        }
+    ).encode()
+    request = urllib.request.Request(
+        f"{API_URL}/schedule/suggest",
+        data=body,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {os.environ['API_TOKEN']}",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=10) as reply:
+        found = json.load(reply)["starts_at"]
+    if not found:
+        raise RuntimeError("no free time was found")
+    return datetime.fromisoformat(found).astimezone().replace(tzinfo=None)
+
+
 def approvals(page: Page) -> None:
     """Screen 5: key, new proposal, approval and sending."""
     page.wait_for_url("**/approvals?candidate=*")
@@ -286,35 +371,49 @@ def approvals(page: Page) -> None:
     key = page.locator("#token-input")
     if key.is_visible():
         key.fill(os.environ["API_TOKEN"])
-        page.get_by_role("button", name="Kaydedin").click()
-    page.get_by_label("Onaylayan", exact=True).fill("Deneme")
-    # A quarter-hour slot of the afternoon, chosen at random: earlier tours
-    # left meetings on the same day and a free slot keeps this one in view.
-    start = datetime.combine(next_open_day(), clock(14, 0)) + timedelta(
+        page.get_by_role("button", name=t("Kaydedin")).click()
+    page.get_by_label(t("Onaylayan"), exact=True).fill("Deneme")
+    # A quarter-hour slot of the afternoon, chosen at random and then moved
+    # to the nearest free time: earlier tours left meetings on the same day
+    # and a free slot keeps this one in view (a clash is refused).
+    wanted = datetime.combine(next_open_day(), clock(14, 0)) + timedelta(
         minutes=15 * random.randrange(9)
     )
+    start = free_start(wanted, 45)
     SLOT.append(start)
-    page.get_by_label("Başlangıç", exact=True).fill(
+    page.get_by_label(t("Başlangıç"), exact=True).fill(
         start.strftime("%Y-%m-%dT%H:%M")
     )
-    page.get_by_role("button", name="Öneriyi kuyruğa ekleyin").click()
-    page.get_by_role("button", name="Onaylayın ve gönderin").first.wait_for(
+    page.get_by_role("button", name=t("Öneriyi kuyruğa ekleyin")).click()
+    page.get_by_role("button", name=t("Onaylayın ve gönderin")).first.wait_for(
         timeout=60_000
     )
     INVITED.append(page.locator("article").first.get_attribute("aria-label"))
     pause(page)
-    page.get_by_role("button", name="Onaylayın ve gönderin").first.click()
+    page.get_by_role("button", name=t("Onaylayın ve gönderin")).first.click()
     page.wait_for_timeout(3000)
     pause(page)
 
 
 def approve_first(page: Page) -> None:
     """Approve and send the newest request of the approval queue."""
-    go_to(page, "Onay")
-    button = page.get_by_role("button", name="Onaylayın ve gönderin").first
+    go_to(page, t("Onay"))
+    button = page.get_by_role("button", name=t("Onaylayın ve gönderin")).first
     button.wait_for(timeout=60_000)
     button.click()
     page.wait_for_timeout(3000)
+
+
+def clock_text(moment: datetime) -> str:
+    """Write a regular expression for how the calendar shows a time.
+
+    Turkish shows 14:00; English shows 2:00 PM, with a plain or a narrow
+    no-break space before AM or PM, so the space is matched loosely.
+    """
+    if LANG != "en":
+        return f"{moment:%H:%M}"
+    hour = moment.hour % 12 or 12
+    return rf"{hour}:{moment:%M}[\s ]?(?:AM|PM)"
 
 
 def open_card(page: Page, invited: str, minutes: int) -> Locator:
@@ -325,17 +424,19 @@ def open_card(page: Page, invited: str, minutes: int) -> Locator:
     click the block with the time of the meeting (the length changes when it
     is moved, so the end time is given).
     """
-    go_to(page, "Görüşmeler")
+    go_to(page, t("Görüşmeler"))
     start = SLOT[0]
     monday = lambda d: d.date() - timedelta(days=d.weekday())  # noqa: E731
     weeks = (monday(start) - monday(datetime.now())).days // 7
-    page.get_by_role("button", name="Bugün").click()
+    page.get_by_role("button", name=t("Bugün")).click()
     for _ in range(weeks):
-        page.get_by_role("button", name="Sonraki hafta").click()
+        page.get_by_role("button", name=t("Sonraki hafta")).click()
     end = start + timedelta(minutes=minutes)
     block = page.get_by_role(
         "button",
-        name=re.compile(rf"^{invited}, {start:%H:%M}.{end:%H:%M}, "),
+        name=re.compile(
+            rf"^{invited}, {clock_text(start)}.{clock_text(end)}, "
+        ),
     ).first
     block.scroll_into_view_if_needed()
     pause(page)
@@ -346,38 +447,38 @@ def open_card(page: Page, invited: str, minutes: int) -> Locator:
 def interviews(page: Page) -> None:
     """Screen 6: move the sent invitation, then cancel it, each approved."""
     invited = INVITED[0]
-    go_to(page, "Görüşmeler")
+    go_to(page, t("Görüşmeler"))
     pause(page)
 
     card = open_card(page, invited, 45)
-    card.get_by_role("button", name="Yeniden planlayın").click()
+    card.get_by_role("button", name=t("Yeniden planlayın")).click()
     # The card no longer matches once its form is open (the button is
     # hidden), so the form is found on the page: only one is ever open.
     form = page.locator('form[aria-labelledby^="time-"]')
-    form.get_by_label("Süre (dakika)").fill("30")
+    form.get_by_label(t("Süre (dakika)")).fill("30")
     pause(page)
-    form.get_by_role("button", name="Değişikliği kuyruğa ekleyin").click()
-    page.get_by_text("onay kuyruğunda").first.wait_for(timeout=SLOW_MS)
+    form.get_by_role("button", name=t("Değişikliği kuyruğa ekleyin")).click()
+    page.get_by_text(t("onay kuyruğunda")).first.wait_for(timeout=SLOW_MS)
     pause(page)
     approve_first(page)
     # The queue names the change; then the interview shows it was sent.
-    page.get_by_text("Yeniden planlama", exact=True).first.wait_for()
+    page.get_by_text(t("Yeniden planlama"), exact=True).first.wait_for()
     pause(page)
     card = open_card(page, invited, 30)
-    card.get_by_text("Gönderilen değişiklik: 1").wait_for()
+    card.get_by_text(t("Gönderilen değişiklik: 1")).wait_for()
     pause(page)
-    card.get_by_role("button", name="İptal önerin").click()
-    page.get_by_role("button", name="Evet, iptal önerin").click()
-    page.get_by_text("onay kuyruğunda").first.wait_for(timeout=SLOW_MS)
+    card.get_by_role("button", name=t("İptal önerin")).click()
+    page.get_by_role("button", name=t("Evet, iptal önerin")).click()
+    page.get_by_text(t("onay kuyruğunda")).first.wait_for(timeout=SLOW_MS)
     approve_first(page)
     card = open_card(page, invited, 30)
-    card.get_by_text("İptal edildi", exact=True).first.wait_for()
+    card.get_by_text(t("İptal edildi"), exact=True).first.wait_for()
     pause(page)
 
 
 def status(page: Page) -> None:
     """Screen 7: the system status."""
-    go_to(page, "Sistem")
+    go_to(page, t("Sistem"))
     pause(page)
 
 
@@ -387,7 +488,8 @@ def name_video(page: Page) -> Path:
     Playwright names the file with a random id; day, month, year, hour,
     minute and second make the name readable and sortable by the day.
     """
-    target = OUT_DIR / f"record_{datetime.now():%d%m%Y%H%M%S}.webm"
+    suffix = "_en" if LANG == "en" else ""
+    target = OUT_DIR / f"record_{datetime.now():%d%m%Y%H%M%S}{suffix}.webm"
     return Path(page.video.path()).rename(target)
 
 
@@ -399,7 +501,7 @@ def main() -> int:
         browser = playwright.chromium.launch()
         context = browser.new_context(
             viewport={"width": 1280, "height": 720},
-            locale="tr-TR",
+            locale="en-US" if LANG == "en" else "tr-TR",
             # The browser in the container reads UTC whatever /etc/localtime
             # says, while the API judges the working day in the machine's
             # zone: a form start of 15:30 became 18:30 and was refused. The
@@ -413,12 +515,12 @@ def main() -> int:
         page.set_default_timeout(30_000)
         for name, action in (
             ("CV havuzu", pool),
-            ("İlan", job),
+            (t("İlan"), job),
             ("Kısa liste", shortlist),
             ("Aday kartı", candidate),
-            ("Onay", approvals),
-            ("Görüşmeler", interviews),
-            ("Sistem", status),
+            (t("Onay"), approvals),
+            (t("Görüşmeler"), interviews),
+            (t("Sistem"), status),
         ):
             step(page, name, action)
         context.close()
