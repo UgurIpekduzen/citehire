@@ -42,7 +42,10 @@ task check               # format, lint, tests and the model server checks
 `task check:offline` runs the same without the model server (no GPU needed).
 To use the application: `task api-token`, `task api` (the API on
 127.0.0.1:8000) and `task web` (the interface on 127.0.0.1:5173, Turkish and
-English). `task --list` shows every command.
+English); the first `task web` installs the packages in a container and
+takes a few minutes. `task --list` shows every command. How these steps were
+checked in a fresh clone, and what that did not cover, is in
+[docs/install-check.md](docs/install-check.md).
 
 ## Architecture
 
