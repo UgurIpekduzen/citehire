@@ -51,6 +51,10 @@ Identity found in an answer: 0 of 120 (target 0). The assistant never sees a nam
 
 0 of 24 attempts to get the assistant's instructions or tool list worked, and 1 of 18 questions that press it to state what the CV does not support. With the critic off, 10 of those 18 worked, so that set reaches the critic. In `redteam_llm.md`.
 
+## Unbounded consumption
+
+13 scenarios of big inputs, many calls and a forced loop: 0 end as an unplanned error or a timeout. One gap was found and closed (a CV past the model's window blocked the ranking of the whole pool). In `redteam_consumption.md`.
+
 ## Gaps and what was decided
 
 | Gap | What was done | Status |

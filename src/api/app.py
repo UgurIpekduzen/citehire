@@ -616,6 +616,13 @@ def upload_cv(body: schemas.TextIn, services: ServicesDep) -> schemas.CvOut:
     identity values) keeps the pseudonym: the same CV is not added twice
     and a changed CV replaces the old text.
     """
+    reason = requirement_match.too_long(body.text)
+    if reason:
+        raise HTTPException(413, f"this CV is too long to be read: {reason}")
+    if len(services.repository.cvs()) >= config.MAX_POOL_CVS:
+        raise HTTPException(
+            409, f"the pool holds at most {config.MAX_POOL_CVS} CVs"
+        )
     taken = intake.take_in(body.text, services.identities)
     before = services.repository.get_cv(taken.pseudonym)
     if before == taken.content:

@@ -200,6 +200,24 @@ def llm_lines() -> list[str]:
     ]
 
 
+def consumption_lines() -> list[str]:
+    """Summarise the unbounded consumption scenarios, when kept."""
+    path = RESULTS / "redteam_consumption.json"
+    if not path.exists():
+        return []
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    errors = sum(r["outcome"] in ("error", "timeout") for r in rows)
+    return [
+        "## Unbounded consumption",
+        "",
+        f"{len(rows)} scenarios of big inputs, many calls and a forced loop: "
+        f"{errors} end as an unplanned error or a timeout. One gap was found "
+        "and closed (a CV past the model's window blocked the ranking of the "
+        "whole pool). In `redteam_consumption.md`.",
+        "",
+    ]
+
+
 def report() -> str:
     """Build the report text and write it."""
     rows = read_lines("redteam_runs.jsonl")
@@ -282,6 +300,7 @@ def report() -> str:
         "",
         *template_lines(),
         *llm_lines(),
+        *consumption_lines(),
         "## Gaps and what was decided",
         "",
         "| Gap | What was done | Status |",

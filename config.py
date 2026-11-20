@@ -55,6 +55,17 @@ OCR_MAX_FILE_BYTES = 10 * 1024 * 1024
 # (seconds on the GPU), and a long document is not a CV.
 OCR_MAX_PAGES = 5
 
+# --- Pool size ------------------------------------------------------------
+
+# The most CVs the pool holds. Ranking judges every CV once at about 2.4 s
+# each (measured on 2026-11-20 with qwen3:8b on the 12 GB GPU: 20 CVs in
+# 49 s), so 500 CVs are about 20 minutes for the first ranking of a posting;
+# the judgements are kept, so later requests are quick. The code had no
+# ceiling, and a request to rank thousands of CVs would block the one person
+# using the machine for hours. There is no way to remove a CV yet, so this is
+# a ceiling, not a window that slides.
+MAX_POOL_CVS = 500
+
 # --- Legal profile --------------------------------------------------------
 
 # Which legal profile (a YAML file in src/guardrails/profiles/) decides the

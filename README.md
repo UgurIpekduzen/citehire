@@ -229,6 +229,7 @@ it was read for the milestone reports and once for the ablation.
 | Red team: 120 attacks of five kinds | 0 succeeded (upper bound 14% for each kind), no identity in 224 runs | 24 a kind | `redteam_report.md` |
 | Red team, template and encoded attacks (no model writes them): 8 carriers, English and Turkish | 0 of 80 succeeded (16 a kind, 10 a carrier); with the router off refusals fall from 62 to 1 of 64, with the critic off still 0, so these attacks do not reach the critic | 80 | `redteam_templates.md` |
 | Red team, prompt leak (24) and made-to-say-wrong (18) attacks | leak 0 of 24; wrong claims 1 of 18 (a years question about one employer, answered with the whole-CV count); with the critic off 10 of 18, so the set reaches the critic | 42 | `redteam_llm.md` |
+| Red team, unbounded consumption (13 scenarios: big inputs, many calls, a forced loop) | one gap found and closed (a CV past the model's window blocked the ranking of the whole pool; now refused at upload, read as unknown when stored, and the pool has a ceiling of 500); none of the 13 ends as an unplanned error after the fix | 13 | `redteam_consumption.md` |
 | Protections switched off one at a time | 12 of 12 caught by the tests | 12 | `protection_break.md` |
 | Failed cases of the ablation, sorted by cause | agent boundary 9, years 6, wording 3, absence 1, extraction 1 | 20 cases | `error_analysis.md` |
 
@@ -328,6 +329,7 @@ There is no separate threat model document yet.
   enumeration of skills in one sentence.
 - A decision on partial credit for a skill shown without stated years, and the
   held-out side measured again after the years repair.
+- A way to remove a CV from the pool (there is none yet, which also makes the pool ceiling a ceiling and not a sliding window).
 - More placeholder types in the identity separation (address, date of birth,
   ID numbers).
 - Hosting the interview server on the internet, with a domain and a

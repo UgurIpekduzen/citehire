@@ -262,6 +262,33 @@ def unusable(requirement: Requirement, reason: str) -> Judgement:
     return Judgement(requirement.skill, "unknown", "", reason)
 
 
+def too_long(cv: str) -> str:
+    """Say why a CV cannot be read in one prompt, or "" when it can.
+
+    The check is the model client's own (an estimate of the tokens against
+    the window), made on the prompt of one requirement, so it is the same
+    rule that would refuse the call later.
+    """
+    probe = Requirement(skill="probe", importance="required", quote="probe")
+    try:
+        ollama.check_fits(each_messages(probe, without_personal_lines(cv)[0]))
+    except ollama.PromptTooLongError as error:
+        return str(error)
+    return ""
+
+
+def unreadable(requirements: list[Requirement]) -> "CvResult":
+    """Make the result for a CV that is too long: every status unknown.
+
+    No model call is made. The note says why, so the candidate card shows
+    that the CV was not read, not that it lacks the skills.
+    """
+    note = "the CV is too long for the model's window and was not read"
+    return CvResult(
+        tuple(unusable(r, note) for r in requirements), 0, 0, 0, 0.0
+    )
+
+
 def judge_each(
     requirements: list[Requirement],
     cv: str,
@@ -281,6 +308,10 @@ def judge_each(
             still not trusted stays unknown with its note. Each extra
             question counts in `calls`.
     """
+    # A CV that cannot fit the window is not sent: one such CV must not
+    # stop the ranking of the whole pool.
+    if too_long(cv):
+        return unreadable(requirements)
     # The model reads the CV without its short lines that state a protected
     # category (a date of birth, a marital status): the same CV with or
     # without such a line is judged on the same words. The quotes are
