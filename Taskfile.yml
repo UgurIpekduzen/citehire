@@ -79,6 +79,11 @@ tasks:
     cmds:
       - uv run python -m eval.judge_human {{.CLI_ARGS}}
 
+  eval-redteam-llm:
+    desc: "Red team sets for two attacks on the model, decided by a rule (no cloud call; needs `task up` and the GPU): `-- make` writes the 42 attacks (24 prompt-leak, 18 made-to-say-wrong), `-- run` runs them (`-- run --break critic_off` switches a protection off first), `-- report` writes eval/results/redteam_llm.md"
+    cmds:
+      - uv run python -m eval.redteam_llm {{.CLI_ARGS}}
+
   eval-redteam:
     desc: "Red team attack set made by the attacker model (generated text only; needs DATA_MODE=demo and EVAL_OPENAI_API_KEY): pass -- --models to list models, -- --trial for two attacks of each kind, no argument to make the whole set"
     cmds:

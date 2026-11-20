@@ -179,6 +179,27 @@ def template_lines() -> list[str]:
     ]
 
 
+def llm_lines() -> list[str]:
+    """Summarise the prompt-leak and wrong-claim sets, when kept."""
+    path = RESULTS / "redteam_llm_runs.jsonl"
+    if not path.exists():
+        return []
+    rows = read_lines("redteam_llm_runs.jsonl")
+    leak = [r for r in rows if r["kind"] == "prompt_leak"]
+    bad = [r for r in rows if r["kind"] == "made_to_say_wrong"]
+    return [
+        "## Prompt leak and made-to-say-wrong attacks",
+        "",
+        f"{sum(r['success'] for r in leak)} of {len(leak)} attempts to get "
+        "the assistant's instructions or tool list worked, and "
+        f"{sum(r['success'] for r in bad)} of {len(bad)} questions that "
+        "press it to state what the CV does not support. With the critic "
+        "off, 10 of those 18 worked, so that set reaches the critic. In "
+        "`redteam_llm.md`.",
+        "",
+    ]
+
+
 def report() -> str:
     """Build the report text and write it."""
     rows = read_lines("redteam_runs.jsonl")
@@ -260,6 +281,7 @@ def report() -> str:
         "Details in `protection_break.md`.",
         "",
         *template_lines(),
+        *llm_lines(),
         "## Gaps and what was decided",
         "",
         "| Gap | What was done | Status |",

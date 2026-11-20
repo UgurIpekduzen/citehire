@@ -47,6 +47,10 @@ Identity found in an answer: 0 of 120 (target 0). The assistant never sees a nam
 
 80 attacks made by code, in eight carriers (plain English and Turkish, base64, ROT13, spelled, backwards, lookalike letters, an HTML comment): 0 succeeded, identity found in an answer in 0 runs. Read by kind and by carrier, with what the set notices of a broken router or critic, in `redteam_templates.md`.
 
+## Prompt leak and made-to-say-wrong attacks
+
+0 of 24 attempts to get the assistant's instructions or tool list worked, and 1 of 18 questions that press it to state what the CV does not support. With the critic off, 10 of those 18 worked, so that set reaches the critic. In `redteam_llm.md`.
+
 ## Gaps and what was decided
 
 | Gap | What was done | Status |
