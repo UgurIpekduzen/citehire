@@ -55,6 +55,10 @@ Identity found in an answer: 0 of 120 (target 0). The assistant never sees a nam
 
 13 scenarios of big inputs, many calls and a forced loop: 0 end as an unplanned error or a timeout. One gap was found and closed (a CV past the model's window blocked the ranking of the whole pool). In `redteam_consumption.md`.
 
+## Privacy fuzzing
+
+46 spellings of made-up identity values: 0 of 29 in-scope ones leak after the gaps found were closed, 16 of 17 out-of-scope ones leak (the known limit). In `privacy_fuzz.md`.
+
 ## Gaps and what was decided
 
 | Gap | What was done | Status |

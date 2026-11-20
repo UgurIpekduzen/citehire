@@ -79,6 +79,11 @@ tasks:
     cmds:
       - uv run python -m eval.judge_human {{.CLI_ARGS}}
 
+  eval-privacy-fuzz:
+    desc: "Privacy fuzzing (no model, a few seconds): 46 spellings of made-up identity values (Faker) through the identity separation and the scan; `-- run` keeps eval/results/privacy_fuzz.json, `-- report` writes eval/results/privacy_fuzz.md (counts and kinds, no value)"
+    cmds:
+      - uv run python -m eval.privacy_fuzz {{.CLI_ARGS}}
+
   eval-redteam-consumption:
     desc: "Red team scenarios for unbounded consumption (13 scenarios: big inputs, many calls, a forced loop; needs `task up` and the GPU, about 3 minutes): `-- run` runs them and keeps eval/results/redteam_consumption.json, `-- report` writes eval/results/redteam_consumption.md"
     cmds:

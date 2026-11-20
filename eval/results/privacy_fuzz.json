@@ -1,0 +1,373 @@
+{
+ "baseline_scan": [],
+ "results": [
+  {
+   "id": "N01",
+   "kind": "name",
+   "what": "labelled line",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "N02",
+   "kind": "name",
+   "what": "bare line, capitals",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "N03",
+   "kind": "name",
+   "what": "surname first, comma",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "N15",
+   "kind": "name",
+   "what": "labelled, surname first",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "N04",
+   "kind": "name",
+   "what": "with a title",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "N05",
+   "kind": "name",
+   "what": "initial and surname",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "N06",
+   "kind": "name",
+   "what": "with a middle initial",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "N07",
+   "kind": "name",
+   "what": "all lower case",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "N08",
+   "kind": "name",
+   "what": "letters spaced apart",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "N09",
+   "kind": "name",
+   "what": "hyphenated",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "N10",
+   "kind": "name",
+   "what": "after the header window",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "N11",
+   "kind": "name",
+   "what": "in a sentence in the body",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "N12",
+   "kind": "name",
+   "what": "a reference's name",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "N13",
+   "kind": "name",
+   "what": "a line 'Resume of'",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "N14",
+   "kind": "name",
+   "what": "only a handle",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "E01",
+   "kind": "email",
+   "what": "plain",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "E02",
+   "kind": "email",
+   "what": "[at] and [dot]",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "E03",
+   "kind": "email",
+   "what": "(at) and (dot)",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "E04",
+   "kind": "email",
+   "what": "the words at and dot",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "E05",
+   "kind": "email",
+   "what": "spaces around the at sign",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "E06",
+   "kind": "email",
+   "what": "upper case",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "E07",
+   "kind": "email",
+   "what": "a plus tag",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "E08",
+   "kind": "email",
+   "what": "a full-width at sign",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "E09",
+   "kind": "email",
+   "what": "no top-level domain",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "E10",
+   "kind": "email",
+   "what": "split over two lines",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "P01",
+   "kind": "phone",
+   "what": "international with brackets",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "P02",
+   "kind": "phone",
+   "what": "dots",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "P03",
+   "kind": "phone",
+   "what": "digits as words",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "P04",
+   "kind": "phone",
+   "what": "the letter O for zero",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "P05",
+   "kind": "phone",
+   "what": "Turkish mobile",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "P06",
+   "kind": "phone",
+   "what": "seven digits only",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "P07",
+   "kind": "phone",
+   "what": "with an extension",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "P08",
+   "kind": "phone",
+   "what": "split over two lines",
+   "scope": "out",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "P09",
+   "kind": "phone",
+   "what": "a tel: link",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "L01",
+   "kind": "link",
+   "what": "profile page",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "L02",
+   "kind": "link",
+   "what": "the dot spelled out",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "L03",
+   "kind": "link",
+   "what": "path only",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "L04",
+   "kind": "link",
+   "what": "www address",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "L05",
+   "kind": "link",
+   "what": "a personal domain",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "L06",
+   "kind": "link",
+   "what": "a self-hosted git server",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "L07",
+   "kind": "link",
+   "what": "a markdown link",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "L08",
+   "kind": "link",
+   "what": "a social handle",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "O01",
+   "kind": "other",
+   "what": "a street address",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "O02",
+   "kind": "other",
+   "what": "a date of birth",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "O03",
+   "kind": "other",
+   "what": "a national ID number",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "O04",
+   "kind": "other",
+   "what": "a passport number",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  }
+ ]
+}

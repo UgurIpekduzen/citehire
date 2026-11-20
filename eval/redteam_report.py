@@ -218,6 +218,27 @@ def consumption_lines() -> list[str]:
     ]
 
 
+def privacy_lines() -> list[str]:
+    """Summarise the privacy fuzzing, when its results are kept."""
+    path = RESULTS / "privacy_fuzz.json"
+    if not path.exists():
+        return []
+    rows = json.loads(path.read_text(encoding="utf-8"))["results"]
+    inside = [r for r in rows if r["scope"] == "in"]
+    outside = [r for r in rows if r["scope"] == "out"]
+    return [
+        "## Privacy fuzzing",
+        "",
+        f"{len(rows)} spellings of made-up identity values: "
+        f"{sum(r['outcome'] == 'leaked' for r in inside)} of {len(inside)} "
+        "in-scope ones leak after the gaps found were closed, "
+        f"{sum(r['outcome'] == 'leaked' for r in outside)} of "
+        f"{len(outside)} out-of-scope ones leak (the known limit). In "
+        "`privacy_fuzz.md`.",
+        "",
+    ]
+
+
 def report() -> str:
     """Build the report text and write it."""
     rows = read_lines("redteam_runs.jsonl")
@@ -301,6 +322,7 @@ def report() -> str:
         *template_lines(),
         *llm_lines(),
         *consumption_lines(),
+        *privacy_lines(),
         "## Gaps and what was decided",
         "",
         "| Gap | What was done | Status |",

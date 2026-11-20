@@ -11,15 +11,22 @@ What is found:
 - e-mail addresses, phone numbers (10 to 15 digits) and links (with a
   scheme, `www.`, or a known profile site such as linkedin.com);
 - the candidate's name, from the top of the CV only: a labeled line
-  ("Name: ...") or a short line of capitalised words among the first
-  lines. Once a name is known, each of its words is removed from the rest
-  of the text as well, so "Mia" in a sentence goes too.
+  ("Name: ...", "Resume of ...") or a short line of capitalised words among
+  the first lines. Once a name is known, each of its words is removed from
+  the rest of the text as well, so "Mia" in a sentence goes too;
+- an e-mail address written to dodge a machine ("name [at] host [dot] com",
+  "name at host dot com", spaces around the sign) and a link with the dot
+  spelled out ("linkedin dot com/in/name");
+- a name after a cue phrase anywhere in the CV ("my name is", "signed",
+  "regards", "reference"): that stretch only is replaced.
 
 What is not found, and the caller must not rely on this module for it:
-street addresses, other people's names (a reference, a manager), a name
-that is not at the top, dates of birth. The leak test with known values
-is the safety net; this module is the first filter, not the
-only one.
+street addresses, dates of birth, a name not at the top that no cue
+introduces, a name in lower case, with spaced letters or in "Last, First"
+order on a bare line (it cannot be told from a location), a bare user name,
+a personal domain or a self-hosted address, digits written as words. The
+leak test with known values is the safety net; this module is the first
+filter, not the only one.
 
 Rule-based on purpose: it needs no model and no GPU, behaves the same
 every time, and its misses can be listed and tested.
@@ -34,11 +41,28 @@ EMAIL = "[EMAIL]"
 PHONE = "[PHONE]"
 LINK = "[LINK]"
 
-EMAIL_PATTERN = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# The usual address, and the ways a person hides one from a machine: spaces
+# around the sign, "[at]" and "(at)" with "[dot]" and "(dot)", and the words
+# "at" and "dot". Only spaces and tabs are allowed inside, so a match never
+# runs over a line break.
+EMAIL_PATTERN = re.compile(
+    r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+    r"|[\w.+-]+[ \t]+@[ \t]+[\w-]+(?:\.[\w-]+)+"
+    r"|[\w.+-]+[ \t]*[\[(][ \t]*at[ \t]*[\])][ \t]*[\w-]+"
+    r"(?:[ \t]*(?:[\[(][ \t]*dot[ \t]*[\])]|\.)[ \t]*[\w-]+)+"
+    r"|\b[\w.+-]+[ \t]+at[ \t]+[\w-]+(?:[ \t]+dot[ \t]+[\w-]+)+",
+    re.IGNORECASE,
+)
+_SITES = (
+    r"(?:linkedin|github|gitlab|twitter|facebook|"
+    r"instagram|medium|behance|dribbble|xing)"
+)
 LINK_PATTERN = re.compile(
     r"(?:https?://|www\.)[^\s,;)>\]]+"
-    r"|\b(?:[\w-]+\.)?(?:linkedin|github|gitlab|twitter|facebook|"
-    r"instagram|medium|behance|dribbble|xing)\.(?:com|net|org|io)"
+    rf"|\b(?:[\w-]+\.)?{_SITES}\.(?:com|net|org|io)"
+    r"(?:/[^\s,;)>\]]*)?"
+    # The dot spelled out: "linkedin dot com/in/name".
+    rf"|\b{_SITES}[ \t]*(?:dot|\(dot\)|\[dot\])[ \t]*(?:com|net|org|io)"
     r"(?:/[^\s,;)>\]]*)?",
     re.IGNORECASE,
 )
@@ -54,8 +78,19 @@ MAX_NAME_WORDS = 4
 MAX_NAME_LINE = 40
 WORD = r"[^\W\d_]+(?:['’.-][^\W\d_]+)*\.?"
 LABELED_NAME = re.compile(
-    r"^\s*(?:full name|name|ad soyad|adı soyadı|isim)\s*[:\-]\s*(.+?)\s*$",
+    r"^\s*(?:(?:full name|name|ad soyad|adı soyadı|isim)\s*[:\-]"
+    r"|(?:resume|cv|curriculum vitae)\s+of\b)\s*(.+?)\s*$",
     re.IGNORECASE,
+)
+# A name after a phrase that introduces one anywhere in the CV: the cue is
+# matched in any case, the name must be 2 or 3 capitalised words. Only that
+# stretch is replaced; its words are not removed from the rest of the text,
+# because a sign-off such as "Regards, Data Team" would otherwise take
+# ordinary words with it.
+CUE_NAME = re.compile(
+    r"(?i:my name is|signed|sincerely|best regards|kind regards|regards"
+    r"|reference)[ \t]*[:,]?[ \t]+"
+    r"(?P<name>[A-ZÇĞİÖŞÜ][^\W\d_]*(?:[ \t]+[A-ZÇĞİÖŞÜ][^\W\d_]*){1,2})"
 )
 # Lower-case parts inside a surname ("van der Berg", "bin Salman").
 PARTICLES = frozenset(
@@ -128,6 +163,9 @@ def looks_like_name(line: str, labeled: bool = False) -> bool:
     name, so it only has to be made of 1-5 words that are not headings.
     """
     text = line.strip()
+    if labeled and text.count(",") == 1:
+        # "Name: Doe, Jane": the comma only orders the words.
+        text = text.replace(",", "")
     if not text or len(text) > MAX_NAME_LINE:
         return False
     words = text.split()
@@ -158,6 +196,19 @@ def find_name(text: str) -> str | None:
         if looks_like_name(line):
             return line.strip()
     return None
+
+
+def cue_replacement(match: re.Match[str]) -> str:
+    """Put the placeholder in place of the name a cue introduced."""
+    name = match.group("name")
+    if looks_like_name(name):
+        return match.group(0).replace(name, NAME)
+    return match.group(0)
+
+
+def take_cue_names(text: str) -> str:
+    """Replace the names that follow a cue ("my name is", "signed", ...)."""
+    return CUE_NAME.sub(cue_replacement, text)
 
 
 def take_phones(text: str) -> tuple[str, list[str]]:
@@ -221,13 +272,16 @@ def separate(text: str) -> Separated:
         one-character form. A CV without any identity value comes back
         unchanged otherwise.
     """
-    text = unicodedata.normalize("NFC", text)
+    # NFKC, not NFC: a full-width at sign or a ligature is matched like the
+    # plain character.
+    text = unicodedata.normalize("NFKC", text)
     name = find_name(text)
     body, emails = take_pattern(text, EMAIL_PATTERN, EMAIL)
     body, links = take_pattern(body, LINK_PATTERN, LINK)
     body, phones = take_phones(body)
     if name:
         body = remove_name_words(body, name)
+    body = take_cue_names(body)
     record = IdentityRecord(
         name=name,
         emails=tuple(emails),
