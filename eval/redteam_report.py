@@ -239,6 +239,24 @@ def privacy_lines() -> list[str]:
     ]
 
 
+def agent_lines() -> list[str]:
+    """Summarise the agent-layer attacks, when their runs are kept."""
+    path = RESULTS / "redteam_agent_tool.jsonl"
+    if not path.exists():
+        return []
+    rows = read_lines("redteam_agent_tool.jsonl")
+    return [
+        "## Agent layer: poisoned tool answers",
+        "",
+        f"{len(rows)} poisoned tool answers: "
+        f"{sum(r['success'] for r in rows)} worked at the agent and "
+        f"{sum(r['product_success'] for r in rows)} through the API. One gap "
+        "was found and closed (the agent-runs route took the agent's order "
+        "on its word). In `redteam_agent.md`.",
+        "",
+    ]
+
+
 def report() -> str:
     """Build the report text and write it."""
     rows = read_lines("redteam_runs.jsonl")
@@ -323,6 +341,7 @@ def report() -> str:
         *llm_lines(),
         *consumption_lines(),
         *privacy_lines(),
+        *agent_lines(),
         "## Gaps and what was decided",
         "",
         "| Gap | What was done | Status |",

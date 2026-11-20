@@ -810,9 +810,15 @@ async def run_agent(
     run = await services.agent_ranker(
         {posting_id: stored.text}, services.repository.cvs(), posting_id
     )
+    # The order is also computed in code, and the reply says whether the
+    # agent gave the same: a ranking is not taken from the agent's word.
+    _, _, ranked = ranked_pool(posting_id, services)
+    code_order = [item.pseudonym for item in ranked]
     return schemas.AgentRunOut(
         posting_id=posting_id,
         order=list(run.order),
+        code_order=code_order,
+        agrees=list(run.order) == code_order,
         strict=run.strict,
         tools=list(run.tools),
         steps=run.steps,

@@ -215,7 +215,12 @@ class AgentRunOut(BaseModel):
     """What an agent run on a ranking task came to."""
 
     posting_id: str
+    # The order the agent gave, and the order the program computes in code
+    # for the same pool: the agent copies the order of a tool, so a changed
+    # tool answer shows up as a difference between the two.
     order: list[str]
+    code_order: list[str]
+    agrees: bool
     strict: bool
     tools: list[str]
     steps: int

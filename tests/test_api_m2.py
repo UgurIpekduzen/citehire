@@ -58,6 +58,18 @@ class FakeRanker:
         )
 
 
+class SetRanker:
+    """Gives the order a test sets, as an agent's answer."""
+
+    def __init__(self) -> None:
+        self.order: tuple[str, ...] = ()
+
+    async def __call__(self, postings, cvs, posting_id) -> session.RankRun:
+        return session.RankRun(
+            self.order, True, ("rank_candidates",), 2, 1.5, None, "rank", None
+        )
+
+
 class Env:
     """An API over a temporary store, with the stand-ins to look into."""
 
@@ -75,7 +87,7 @@ class Env:
             judge=self.judge,
             repository=self.repository,
             asker=self.asker,
-            agent_ranker=FakeRanker(),
+            agent_ranker=options.pop("agent_ranker", FakeRanker()),
             deliver=self.sink,
             **options,
         )
@@ -283,6 +295,26 @@ def test_an_agent_run_reports_the_order_and_what_the_agent_did(
     assert run["tools"] == ["rank_candidates"] and run["strict"] is True
     assert run["failure"] is None and run["intent"] == "rank"
     assert env.client.post("/postings/P-NONE/agent-runs").status_code == 404
+
+
+def test_an_agent_order_that_differs_from_the_code_is_shown(
+    tmp_path: Path,
+) -> None:
+    ranker = SetRanker()
+    env = Env(tmp_path, agent_ranker=ranker)
+    posting_id, _ = env.fill()
+    code = [
+        c["pseudonym"]
+        for c in env.client.get(f"/postings/{posting_id}/ranking").json()[
+            "candidates"
+        ]
+    ]
+    ranker.order = tuple(code)
+    same = env.client.post(f"/postings/{posting_id}/agent-runs").json()
+    ranker.order = tuple(reversed(code))
+    other = env.client.post(f"/postings/{posting_id}/agent-runs").json()
+    assert same["agrees"] is True and same["code_order"] == code
+    assert other["agrees"] is False and other["code_order"] == code
 
 
 # --- Approvals ---------------------------------------------------------

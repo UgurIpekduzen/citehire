@@ -62,6 +62,8 @@ fields:
     - evidence
     - reason
     - order
+    - code_order
+    - agrees
     - strict
     - tools
     - steps
