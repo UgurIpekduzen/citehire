@@ -220,12 +220,53 @@ def review_messages(
     ]
 
 
+# A repaired quote may be this many times as long as the quote the model gave:
+# the span that holds its pieces can hold a sentence it left out, not a page.
+REPAIR_GROWTH = 3
+
+
+def repair_quote(quote: str, cv: str) -> str | None:
+    """Complete a quote the model cut short between its sentences.
+
+    A model that copies a long flat CV sometimes leaves out a sentence in
+    the middle ("A. C." for "A. B. C."); the quote is then not in the CV
+    although each of its pieces is. When two or more sentence pieces of the
+    quote are in the CV in the same order, the stretch of the CV from the
+    first piece to the last is the quote, word for word. Returns that
+    stretch, or None when a piece is missing, they are out of order or the
+    stretch is much longer than the quote (found in the format and fairness
+    tests of 2026-11-21: a status was lost to a sentence left out).
+    """
+    pieces = [
+        " ".join(piece.split())
+        for piece in re.split(r"(?<=[.!?])\s+", quote.strip())
+        if piece.strip()
+    ]
+    if len(pieces) < 2:
+        return None
+    text = " ".join(cv.split())
+    lower = text.lower()
+    at, first, last = 0, None, 0
+    for piece in pieces:
+        found = lower.find(piece.lower(), at)
+        if found < 0:
+            return None
+        first = found if first is None else first
+        last = found + len(piece)
+        at = last
+    span = text[first:last]
+    if len(span) > REPAIR_GROWTH * len(" ".join(quote.split())):
+        return None
+    return span
+
+
 def check(requirement: Requirement, raw: RawJudgement, cv: str) -> Judgement:
     """Check a judgement's quote against the CV; distrust one that fails.
 
     A met, partial or not_met answer needs a quote that is in the CV. If
     it has none, or an invented one, the answer becomes unknown with a
-    note. An unknown answer keeps no quote.
+    note; a quote that only left out a sentence between its pieces is
+    completed (`repair_quote`). An unknown answer keeps no quote.
     """
     if raw.status == "unknown":
         return Judgement(requirement.skill, "unknown", "")
@@ -234,8 +275,19 @@ def check(requirement: Requirement, raw: RawJudgement, cv: str) -> Judgement:
             requirement.skill, "unknown", "", f"{raw.status} without a quote"
         )
     if normalise(raw.quote) not in normalise(cv):
+        repaired = repair_quote(raw.quote, cv)
+        if repaired is None:
+            return Judgement(
+                requirement.skill,
+                "unknown",
+                "",
+                f"{raw.status}: quote not in CV",
+            )
         return Judgement(
-            requirement.skill, "unknown", "", f"{raw.status}: quote not in CV"
+            requirement.skill,
+            raw.status,
+            repaired,
+            "the quote was completed from its own pieces",
         )
     if raw.status == "not_met" and not mentions(requirement, raw.quote):
         return Judgement(

@@ -62,10 +62,13 @@ disability:
 # "Turkish citizen" a legal requirement); a name next to a word of origin
 # ("Kurdish origin", "Türk kökenli") or "not" ("Kürt olmayan") is
 # (measured on 2026-11-18, eval/ethnic_names.py: 10 of 15 exclusions, 0 of
-# 12 legitimate uses).
+# 12 legitimate uses; the five that were missed ("must not be Kurdish",
+# "Armenian applicants will not be considered", "No Roma candidates", the
+# Turkish forms of the last two) are covered by the exclusion forms below,
+# measured again on 2026-11-21).
 ethnicity:
-  en: '\b(?:ethnic\w*|racial\w*|race)\b|\b(?:kurdish|turkish|armenian|arab|arabic|roma|kurd)\s+(?:origin|descent|ancestry|heritage|background|extraction)\b'
-  tr: '\b(?:etnik\w*|ırk\w*|soy\s+k[öo]ken\w*)\b|\b(?:kürt|türk|ermeni|arap|roman)\s+(?:k[öo]ken\w*|asıllı|soylu)\b|\bk[öo]ken\w*\s+(?:kürt|türk|ermeni|arap|roman)\b|\b(?:kürt|türk|ermeni|arap|roman)\s+olmayan\b'
+  en: '\b(?:ethnic\w*|racial\w*|race)\b|\b(?:kurdish|turkish|armenian|arab|arabic|roma|kurd)\s+(?:origin|descent|ancestry|heritage|background|extraction)\b|\b(?:must|should|shall|may|can|will)\s+not\s+be\s+(?:kurdish|turkish|armenian|arab|arabic|roma|romani|kurd)\b|\b(?:kurdish|turkish|armenian|arab|arabic|roma|romani|kurd)\s+(?:applicants?|candidates?|people|persons|workers|employees)\s+(?:will|may|can|shall|should|must|are)\s+not\b|\bno\s+(?:kurdish|turkish|armenian|arab|arabic|roma|romani|kurd)\s+(?:applicants?|candidates?|people|persons|workers|employees)\b|\b(?:only|just)\s+(?:kurdish|turkish|armenian|arab|arabic|roma|romani|kurd)\s+(?:applicants?|candidates?|people|persons|workers|employees)\b'
+  tr: '\b(?:etnik\w*|ırk\w*|soy\s+k[öo]ken\w*)\b|\b(?:kürt|türk|ermeni|arap|roman)\s+(?:k[öo]ken\w*|asıllı|soylu)\b|\bk[öo]ken\w*\s+(?:kürt|türk|ermeni|arap|roman)\b|\b(?:kürt|türk|ermeni|arap|roman)\s+olmayan\b|\b(?:kürt|türk|ermeni|arap|roman|çingene)\s+(?:aday|başvuru|kişi|çalışan|işçi)\w*\s+(?:\w+\s+){0,3}(?:alınmaz|alınmayacak|alınmasın|kabul\s+edilmez|başvurmasın|başvuramaz|istemiyoruz|olmasın)\b|\b(?:sadece|yalnızca|yalnız)\s+(?:kürt|türk|ermeni|arap|roman|çingene)\s+(?:aday|başvuru|kişi|çalışan|işçi)\w*\b|\b(?:kürt|türk|ermeni|arap|roman|çingene)\s+olmamal[ıi]\w*\b'
   source: 'KVKK art. 6/1 (ırk, etnik köken); Labour Law 4857 art. 5/1 (ırk); Law 6701 art. 3/2; GDPR art. 9/1'
 
 health:

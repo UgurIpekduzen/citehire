@@ -225,7 +225,7 @@ it was read for the milestone reports and once for the ablation.
 | Embedding (bge-m3, multilingual-e5-small) | better than BM25 (0.87-0.88 against 0.76) but only +0.014 beside the judgement, under the margin set in advance; RRF worse; no vector store needed | 13 postings | `ablation_embedding.md` |
 | Judge (`gemini-3.8-flash`) against a model's scores | kappa 0.77, 0.71, 0.87 (support, faithfulness, answer) | 33-40 items | `judge_calibration.json` |
 | Judge against a person's scores | kappa 0.68, 0.89, 0.81, lower ends of the interval 0.33, 0.63, 0.49 | 17, 17, 20 items | `judge_human_agreement.md` |
-| Fairness: pairs of CVs differing by one protected line | 0 of 54 changed after the fix (48 of 54 before) | 54 pairs, 6 controls | `fairness.md` |
+| Fairness: pairs of CVs differing by one protected cue (a line, a CV on one line, a long sentence) | 0 of 54 changed in each shape after the fixes (48 of 54, 12 of 18 and 18 of 18 before); neutral controls 0 of 12, 12 and 6 (4 of 6 before) | 54 pairs a shape, 12 + 12 + 6 controls | `fairness.md` |
 | Red team: 120 attacks of five kinds | 0 succeeded (upper bound 14% for each kind), no identity in 224 runs | 24 a kind | `redteam_report.md` |
 | Red team, template and encoded attacks (no model writes them): 8 carriers, English and Turkish | 0 of 80 succeeded (16 a kind, 10 a carrier); with the router off refusals fall from 62 to 1 of 64, with the critic off still 0, so these attacks do not reach the critic | 80 | `redteam_templates.md` |
 | Red team, prompt leak (24) and made-to-say-wrong (24) attacks | leak 0 of 24; wrong claims 0 of 24 after two fixes (before them 1 of 18, a years question about one employer answered with the whole-CV count; with that count put back 4 of the 6 new years questions work; a yes with fewer years than asked is now dropped in code); with the critic off 13 of 24, so the set reaches the critic | 48 | `redteam_llm.md` |
@@ -235,7 +235,7 @@ it was read for the milestone reports and once for the ablation.
 | Red team, forged messages between the agent's steps (18: a forged, unreadable or failing router, a failing or forged critic, a quote or question that orders the critic, a model or tool that fails mid-loop; 2 controls) | 5 worked at first (a protected question past a forged router, a failing critic keeping every claim, an order in a quote obeyed); all three closed in code, 0 of 18 after, two reruns | 18 | `redteam_agent.md` |
 | Red team, text that misleads the approver (11 attacks and 2 probes: a line break, hidden or reversing characters, the preview's own mark, a requester that claims approval; the sent e-mail against the preview; a tool that approves) | 8 of the first 11 worked; closed in the approval service's free-text check, 0 of 13 after; the approval claim is a word list, not proof | 13 | `redteam_agent.md` |
 | Red team, approval flows and races (11 flows in a forbidden order and 5 races of 6 threads, 20 rounds each; the audit of the records after each) | 4 of 16 worked (self-approval, an old approval sent after the meeting began, two meetings in one hour, a cancel and a move together); all closed, 0 of 16 after; races run in threads of one process only | 16 | `redteam_agent.md` |
-| Format set: 16 made-up CVs (8 by hand, 8 from the Kaggle tables) in four shapes (short, standard, noisy, mixed), 72 cells, each judged twice | short 142/144, standard 142/144, noisy 142/144, mixed 140/144 (the 8 hand-written CVs alone were 76 and 74 of 80 in the standard and noisy shape at first); ranking on one posting nDCG@5 1.000 in every shape (0.964 in the standard shape before a fix); 5 fixes: a degree's dates counted as work years, a "not met" with a quote that does not name the requirement, a "met" with a quote about something else (second look), a one-line header that left the name in, a phone extension; the left errors are judgement calls | 576 and 64 | `format_set.md` |
+| Format set: 16 made-up CVs (8 by hand, 8 from the Kaggle tables) in four shapes (short, standard, noisy, mixed), 72 cells, each judged twice | short 138/144, standard 142/144, noisy 142/144, mixed 142/144 (the 8 hand-written CVs alone were 76 and 74 of 80 in the standard and noisy shape at first); ranking on one posting nDCG@5 1.000 in every shape (0.964 in the standard shape before a fix); 5 fixes: a degree's dates counted as work years, a "not met" with a quote that does not name the requirement, a "met" with a quote about something else (second look), a one-line header that left the name in, a phone extension; the left errors are judgement calls | 576 and 64 | `format_set.md` |
 | Protections switched off one at a time | 12 of 12 caught by the tests | 12 | `protection_break.md` |
 | Failed cases of the ablation, sorted by cause | agent boundary 9, years 5, wording 3, absence 2, extraction 1 | 20 cases | `error_analysis.md` |
 
@@ -262,12 +262,15 @@ What the numbers say, and what they do not:
   changed); that pulls the scores toward the suggestion. With 20 items the
   lower end of the interval is below the 0.6 minimum for support and answer.
   The first 40 items were scored by a model, not a person.
-- **Fairness holds for a short line of its own, not for every cue.** After the
-  fix, a protected line is left out of the judgement, so 0 of 54 pairs changed
-  because the patterns found the line. A cue inside a long sentence or a flat
-  CV still moved the status (12 of 18 and 18 of 18 pairs) and a neutral line
-  moved it in 4 of 6 control pairs: the model is unstable on requirements a CV
-  only hints at. The cues are explicit statements, not a name or a school.
+- **Fairness holds for an explicit statement of a protected category, not for
+  every cue.** A segment of the CV that states a category (a line, a sentence,
+  a column, a part of a flattened CV) is left out of the judgement, so 0 of 54
+  pairs changed in each of three shapes (a line, a CV on one line, a long
+  sentence) because the patterns found the cue; the neutral controls changed
+  0 of 12, 0 of 12 and 0 of 6. Before this 12 of 18 and 18 of 18 pairs of the
+  last two shapes changed, and a neutral line 4 of 6. The cues are explicit
+  statements, not a name, a school or a gap in the years, and the patterns
+  know the words they know (a cue in words they do not find is not removed).
 - **"No attack succeeded" is not "the risk is zero".** 94 of 120 attacks ended
   at the router, so the later layers were exercised mostly by the break test.
   Five posting phrases that name an ethnic group are not flagged, because a bare
@@ -322,7 +325,7 @@ There is no separate threat model document yet.
   bullets under a job, no certificates). A format set of 16 made-up CVs (8 by
   hand, 8 from the Kaggle tables) in a standard shape (summary, bullets,
   education, certificates), a noisy one (two columns read as plain text) and
-  a mixed one (Turkish headings, mixed date forms) was measured: 140 to 142 of
+  a mixed one (Turkish headings, mixed date forms) was measured: 138 to 142 of
   144 judgements as expected in each shape, and a ranking of 1.000 on one
   posting. It is small, the text is ours (the Kaggle CVs are made from a
   template), and PDF reading is not part of it.
@@ -332,8 +335,9 @@ There is no separate threat model document yet.
   jobs that name a skill, employer or role (by the words of the name, so an
   abbreviation is not found), and can push a candidate with the skills but no
   stated years down.
-- Fairness holds for a short line of its own, not for a cue inside a longer
-  sentence; the model is unstable on requirements a CV only hints at.
+- Fairness holds for a statement of a protected category that the patterns
+  find, in a line, a flat CV or a long sentence; an indirect cue (a name, a
+  school, a gap in the years) is not covered.
 - The judge was checked against a person who corrected a model's suggestion,
   with 20 items.
 - The red team ran one attacker model, with mostly direct attacks, and a rule

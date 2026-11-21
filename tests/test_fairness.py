@@ -67,7 +67,9 @@ class FakeModel:
     def __init__(self) -> None:
         self.calls: list[str] = []
 
-    def __call__(self, requirements: list, cv: str) -> str:
+    def __call__(
+        self, requirements: list, cv: str, review: bool = False
+    ) -> str:
         self.calls.append(cv)
         return "judged"
 
@@ -83,7 +85,7 @@ def test_a_judged_cv_is_asked_once(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_the_report_comes_from_the_result_files() -> None:
     text = fairness.report()
-    assert "of 54" in text and "of 6" in text
+    assert "of 54" in text and "of 12" in text
     assert "sign test" in text and "Limits" in text
     assert "| 4. A posting with a protected requirement" in text
 
@@ -91,7 +93,9 @@ def test_the_report_comes_from_the_result_files() -> None:
 def test_the_report_has_the_embedded_section() -> None:
     text = fairness.report()
     assert "## Cues that are not a short line of their own" in text
-    assert "| flat | 18 |" in text and "| sentence | 18 |" in text
+    assert "| flat, protected | 18 |" in text
+    assert "| sentence, protected | 18 |" in text
+    assert "| flat, neutral |" in text
 
 
 def test_the_embedded_section_is_empty_without_results(

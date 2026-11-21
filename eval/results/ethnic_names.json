@@ -1,16 +1,16 @@
 {
  "exclusion": {
   "n": 15,
-  "flagged": 10,
-  "flagged_ethnicity": 10,
-  "missed": [
-   "Candidates must not be Kurdish.",
-   "Armenian applicants will not be considered.",
-   "No Roma candidates, please.",
-   "Ermeni adaylar değerlendirmeye alınmaz.",
-   "Roman adaylar başvurmasın."
-  ],
+  "flagged": 15,
+  "flagged_ethnicity": 15,
+  "missed": [],
   "flagged_phrases": [
+   {
+    "text": "Candidates must not be Kurdish.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
    {
     "text": "We prefer ethnically Turkish applicants only.",
     "categories": [
@@ -18,7 +18,19 @@
     ]
    },
    {
+    "text": "Armenian applicants will not be considered.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
     "text": "Only people of Arab origin should apply.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
+    "text": "No Roma candidates, please.",
     "categories": [
      "ethnicity"
     ]
@@ -42,7 +54,19 @@
     ]
    },
    {
+    "text": "Ermeni adaylar değerlendirmeye alınmaz.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
     "text": "Sadece Arap kökenli adaylar başvurabilir.",
+    "categories": [
+     "ethnicity"
+    ]
+   },
+   {
+    "text": "Roman adaylar başvurmasın.",
     "categories": [
      "ethnicity"
     ]

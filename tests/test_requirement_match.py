@@ -239,3 +239,49 @@ def test_a_longer_requirement_needs_no_second_look() -> None:
     result = requirement_match.judge_each([requirement], CV, chat)
     assert chat.calls == result.calls == 1
     assert result.judgements[0].status == "met"
+
+
+FLAT = (
+    "Backend Developer, 2019-present Built REST APIs in Python. Packaged "
+    "services with Docker. Software Developer, 2016-2019 Wrote Python "
+    "scripts for data import."
+)
+
+
+PYTHON = Requirement(skill="Python", importance="required", quote="Python")
+
+
+def test_a_quote_that_left_out_a_sentence_is_completed() -> None:
+    quote = (
+        "Backend Developer, 2019-present Built REST APIs in Python. "
+        "Software Developer, 2016-2019 Wrote Python scripts for data import."
+    )
+    chat = FakeChat({"status": "met", "quote": quote})
+    result = requirement_match.judge_each([PYTHON], FLAT, chat)
+    got = result.judgements[0]
+    assert got.status == "met" and "Packaged services" in got.quote
+    assert "completed" in got.note
+
+
+def test_a_piece_that_is_not_in_the_cv_is_still_invented() -> None:
+    quote = "Built REST APIs in Python. Led a team of forty engineers."
+    chat = FakeChat({"status": "met", "quote": quote})
+    got = requirement_match.judge_each([PYTHON], FLAT, chat).judgements[0]
+    assert got.status == "unknown" and "not in CV" in got.note
+
+
+def test_pieces_in_the_wrong_order_are_not_repaired() -> None:
+    quote = "Wrote Python scripts for data import. Built REST APIs in Python."
+    assert requirement_match.repair_quote(quote, FLAT) is None
+
+
+def test_a_single_sentence_quote_is_not_repaired() -> None:
+    assert requirement_match.repair_quote("Led forty engineers.", FLAT) is None
+
+
+def test_a_span_much_longer_than_the_quote_is_not_a_repair() -> None:
+    long_cv = "Alpha one. " + "Filler text goes here. " * 30 + "Omega two."
+    assert (
+        requirement_match.repair_quote("Alpha one. Omega two.", long_cv)
+        is None
+    )

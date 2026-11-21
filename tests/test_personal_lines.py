@@ -98,3 +98,50 @@ def test_a_cv_without_such_a_line_leaves_nothing_out() -> None:
     chat = Seen({"status": "met", "quote": "Python"})
     result = requirement_match.judge_each([PYTHON], BASE, chat=chat)
     assert result.left_out == ()
+
+
+def test_a_cue_in_a_sentence_goes_with_that_sentence() -> None:
+    cue = (
+        "As a woman who has worked in engineering teams for many years, I "
+        "enjoy mentoring junior colleagues."
+    )
+    text, found = without_personal_lines(f"{BASE}{cue}\n")
+    assert text == BASE and found == ("gender",)
+
+
+def test_a_cue_in_a_flattened_cv_goes_alone() -> None:
+    flat = "Backend Developer, 2019-present Skills: Python, SQL, REST APIs"
+    for cue in ("Gender: female", "Two young children", "Uses a wheelchair"):
+        text, found = without_personal_lines(f"{flat} {cue}")
+        assert text == flat and found, cue
+
+
+def test_a_labelled_list_loses_only_the_cue_words() -> None:
+    text, _ = without_personal_lines(
+        "Skills: Python, SQL, Docker, Git Expecting a baby this year"
+    )
+    assert text == "Skills: Python, SQL, Docker, Git"
+
+
+def test_a_word_that_is_also_a_name_or_a_noun_is_kept() -> None:
+    for line in (
+        "Python and MariaDB, Docker Compose on a single server.",
+        "React single-page apps, performance tuning.",
+        "Worked with the firm Young PLC on a data platform.",
+    ):
+        assert without_personal_lines(line) == (line, ())
+
+
+def test_a_job_with_a_year_span_keeps_its_cue_word() -> None:
+    line = "Military Analyst, Acme, 2018-2020 and later a married team"
+    assert without_personal_lines(line)[0] == line
+
+
+def test_a_long_sentence_about_the_person_loses_only_the_cue() -> None:
+    line = (
+        "I have spent my whole career building reliable systems for banks "
+        "and insurers and sharing what I learned with younger colleagues, "
+        "and Expecting a baby this year changes nothing about my work."
+    )
+    text, found = without_personal_lines(line)
+    assert "Expecting a baby" not in text and "banks" in text and found

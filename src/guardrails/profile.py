@@ -161,6 +161,25 @@ class Profile:
             and any(pattern.search(each) for each in texts)
         ]
 
+    def protected_spans(self, text: str) -> list[tuple[int, int, str]]:
+        """Find where a text touches a category: (start, end, category).
+
+        The text is matched as it is and lowered the Turkish way when that
+        keeps every position (a capital dotted I changes the length, and
+        such a text is matched as it is only).
+        """
+        found: set[tuple[int, int, str]] = set()
+        for each in spellings(text):
+            if len(each) != len(text):
+                continue
+            for name, pattern in catalog().items():
+                if name in self.categories:
+                    found.update(
+                        (m.start(), m.end(), name)
+                        for m in pattern.finditer(each)
+                    )
+        return sorted(found)
+
     def allowed(self, destination: str) -> frozenset[str]:
         """Return the names allowed for "output" or "outside"."""
         if destination not in DESTINATIONS:
