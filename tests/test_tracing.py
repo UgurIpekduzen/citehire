@@ -3,7 +3,10 @@ import logging
 from collections.abc import Iterator
 
 import pytest
-from opentelemetry.sdk.trace import ReadableSpan
+from opentelemetry import trace
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
     InMemorySpanExporter,
 )
@@ -32,14 +35,17 @@ def exported(memory: InMemorySpanExporter) -> list[ReadableSpan]:
 
 
 def leak_one_span() -> None:
-    """Emit a clean span and two spans a bug fills with identity."""
+    """Emit a clean span and two spans a bug fills with identity.
+
+    The identity goes into a listed attribute, so only the scan can stop it.
+    """
     tracer = tracing.tracer()
     with tracer.start_as_current_span("clean") as span:
-        span.set_attribute("candidate.code", "C-1042")
+        span.set_attribute("agent.steps", 2)
     with tracer.start_as_current_span("email_leak") as span:
-        span.set_attribute("mail.to", EMAIL)
+        span.set_attribute("agent.failure", EMAIL)
     with tracer.start_as_current_span("name_leak") as span:
-        span.set_attribute("note", f"hello {NAME}")
+        span.set_attribute("agent.failure", f"hello {NAME}")
 
 
 def test_a_run_leaves_a_connected_trace_of_its_steps(
@@ -132,3 +138,114 @@ def test_the_switch_installs_a_provider(
             assert span.is_recording()
     finally:
         tracing.install(None)
+
+
+# --- The list of what a span may carry, and the wider scan ------------
+
+
+def emit(build) -> list[ReadableSpan]:
+    """Run a function on the tracer and return the exported spans."""
+    memory = InMemorySpanExporter()
+    tracing.install(tracing.build_provider(memory))
+    try:
+        build(tracing.tracer())
+        tracing.flush()
+    finally:
+        tracing.install(None)
+    return list(memory.get_finished_spans())
+
+
+def with_unlisted(tracer) -> None:
+    with tracer.start_as_current_span("s") as span:
+        span.set_attribute("agent.steps", 3)
+        span.set_attribute("debug.payload", EMAIL)
+
+
+def test_an_unlisted_attribute_is_cut_and_the_span_kept() -> None:
+    (span,) = emit(with_unlisted)
+    assert dict(span.attributes) == {"agent.steps": 3}
+
+
+def with_key(tracer) -> None:
+    with tracer.start_as_current_span("s") as span:
+        span.set_attribute(EMAIL, 1)
+
+
+def test_an_identity_in_an_attribute_key_does_not_leave() -> None:
+    (span,) = emit(with_key)
+    assert EMAIL not in tracing.span_text(span)
+    assert EMAIL not in span.to_json()
+
+
+def with_event_and_link(tracer) -> None:
+    link = trace.Link(trace.SpanContext(1, 1, is_remote=True), {"who": EMAIL})
+    with tracer.start_as_current_span("s", links=[link]) as span:
+        span.add_event("e", {EMAIL: EMAIL})
+        span.record_exception(ValueError(EMAIL))
+        span.set_status(trace.Status(trace.StatusCode.ERROR, EMAIL))
+
+
+def test_events_links_and_status_text_are_cut() -> None:
+    (span,) = emit(with_event_and_link)
+    assert span.events == () and span.links == ()
+    assert not span.status.description
+    assert span.status.status_code == trace.StatusCode.ERROR
+    assert EMAIL not in span.to_json()
+
+
+def test_a_resource_attribute_outside_the_list_is_cut() -> None:
+    memory = InMemorySpanExporter()
+    provider = TracerProvider(resource=Resource.create({"owner": EMAIL}))
+    provider.add_span_processor(
+        BatchSpanProcessor(tracing.ScanningExporter(memory))
+    )
+    with provider.get_tracer("t").start_as_current_span("s"):
+        pass
+    provider.force_flush()
+    (span,) = memory.get_finished_spans()
+    assert EMAIL not in span.to_json()
+    assert "service.name" in span.resource.attributes
+
+
+def test_the_scan_reads_keys_links_status_and_resource() -> None:
+    link = trace.Link(trace.SpanContext(1, 1, is_remote=True), {"k": "v-link"})
+    span = ReadableSpan(
+        name="n",
+        attributes={"key-seen": 1},
+        links=[link],
+        status=trace.Status(trace.StatusCode.ERROR, "status-seen"),
+        resource=Resource.create({"resource-seen": "x"}),
+    )
+    text = tracing.span_text(span)
+    for part in ("key-seen", "v-link", "status-seen", "resource-seen"):
+        assert part in text
+
+
+def test_the_count_of_cut_fields_holds_no_value() -> None:
+    exporter = tracing.ScanningExporter(InMemorySpanExporter())
+    memory = InMemorySpanExporter()
+    exporter.inner = memory
+    provider = TracerProvider()
+    provider.add_span_processor(BatchSpanProcessor(exporter))
+    with provider.get_tracer("t").start_as_current_span("s") as span:
+        span.set_attribute("debug.payload", EMAIL)
+        span.add_event("e")
+    provider.force_flush()
+    assert exporter.cut["attribute"] == 1 and exporter.cut["event"] == 1
+    assert EMAIL not in repr(exporter.cut)
+
+
+def test_a_project_name_with_identity_is_refused() -> None:
+    with pytest.raises(ValueError, match="project name"):
+        tracing.build_provider(InMemorySpanExporter(), project=EMAIL)
+
+
+def test_every_attribute_the_agent_writes_is_listed() -> None:
+    import re
+    from pathlib import Path
+
+    source = Path(tracing.__file__).parent / "agents" / "react.py"
+    written = set(
+        re.findall(r'set_attribute\(\s*"([^"]+)"', source.read_text())
+    )
+    assert written <= tracing.ALLOWED_ATTRIBUTES

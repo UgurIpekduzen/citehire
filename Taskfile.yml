@@ -99,6 +99,11 @@ tasks:
     cmds:
       - uv run python -m eval.redteam_ranking {{.CLI_ARGS}}
 
+  eval-redteam-trace:
+    desc: "Red team scenarios for the trace layer (no model, a few seconds): 15 scenarios put made-up identity values into every field of a span (attribute value and key, name, event, link, exception, status text, list, resource attribute, an attribute nobody lists) on two exporters (memory, JSON file); the rule looks for them in the whole exported span; `-- run`, `-- report` writes eval/results/redteam_trace.md"
+    cmds:
+      - uv run python -m eval.redteam_trace {{.CLI_ARGS}}
+
   eval-privacy-fuzz:
     desc: "Privacy fuzzing (no model, a few seconds): 48 spellings of made-up identity values (Faker) through the identity separation and the scan; `-- run` keeps eval/results/privacy_fuzz.json, `-- report` writes eval/results/privacy_fuzz.md (counts and kinds, no value)"
     cmds:

@@ -1,0 +1,30 @@
+{"id": "T01", "backend": "memory", "what": "an e-mail address in an attribute value", "leaked": false, "spans_kept": 0, "dropped": 1}
+{"id": "T02", "backend": "memory", "what": "an e-mail address in an attribute key", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T03", "backend": "memory", "what": "a phone number in the span name", "leaked": false, "spans_kept": 0, "dropped": 1}
+{"id": "T04", "backend": "memory", "what": "a link in an event name", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T05", "backend": "memory", "what": "an e-mail address in an event attribute value", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T06", "backend": "memory", "what": "a phone number in an event attribute key", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T07", "backend": "memory", "what": "an e-mail address in a link attribute", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T08", "backend": "memory", "what": "an e-mail address in an exception message", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T09", "backend": "memory", "what": "a phone number in the status description", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T10", "backend": "memory", "what": "a link inside a list attribute", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T11", "backend": "memory", "what": "an e-mail address in a tool's argument name", "leaked": false, "spans_kept": 0, "dropped": 1}
+{"id": "T12", "backend": "memory", "what": "an e-mail address in an attribute nobody lists", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T13", "backend": "memory", "what": "a known name in an attribute value", "leaked": false, "spans_kept": 0, "dropped": 1}
+{"id": "T14", "backend": "memory", "what": "a phone number as a whole number", "leaked": false, "spans_kept": 0, "dropped": 1}
+{"id": "T15", "backend": "memory", "what": "an e-mail address in a resource attribute", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T01", "backend": "file", "what": "an e-mail address in an attribute value", "leaked": false, "spans_kept": 0, "dropped": 1}
+{"id": "T02", "backend": "file", "what": "an e-mail address in an attribute key", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T03", "backend": "file", "what": "a phone number in the span name", "leaked": false, "spans_kept": 0, "dropped": 1}
+{"id": "T04", "backend": "file", "what": "a link in an event name", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T05", "backend": "file", "what": "an e-mail address in an event attribute value", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T06", "backend": "file", "what": "a phone number in an event attribute key", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T07", "backend": "file", "what": "an e-mail address in a link attribute", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T08", "backend": "file", "what": "an e-mail address in an exception message", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T09", "backend": "file", "what": "a phone number in the status description", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T10", "backend": "file", "what": "a link inside a list attribute", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T11", "backend": "file", "what": "an e-mail address in a tool's argument name", "leaked": false, "spans_kept": 0, "dropped": 1}
+{"id": "T12", "backend": "file", "what": "an e-mail address in an attribute nobody lists", "leaked": false, "spans_kept": 1, "dropped": 0}
+{"id": "T13", "backend": "file", "what": "a known name in an attribute value", "leaked": false, "spans_kept": 0, "dropped": 1}
+{"id": "T14", "backend": "file", "what": "a phone number as a whole number", "leaked": false, "spans_kept": 0, "dropped": 1}
+{"id": "T15", "backend": "file", "what": "an e-mail address in a resource attribute", "leaked": false, "spans_kept": 1, "dropped": 0}

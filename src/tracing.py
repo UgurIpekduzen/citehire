@@ -2,14 +2,27 @@
 
 Every agent step and every tool call is a span (`agent.run`, `agent.think`,
 `agent.tool`). Spans leave through OpenTelemetry to Phoenix's gRPC port,
-and every span passes the identity scan (src/identity/scan.py) before it
-is exported. A span with a finding is dropped whole, never sent, and only
-the kinds found are counted and logged, never the values: a finished span
-is read-only, so it cannot be redacted afterwards.
+and every span passes two gates before it is exported, both in
+`ScanningExporter`:
 
-The scan is part of `build_provider`; no argument turns it off, so there is
-no provider that exports unscanned spans. Spans carry names, counts, flags
-and durations, not prompts, replies or tool arguments; the scan is the
+1. a list of what a span may carry (`ALLOWED_ATTRIBUTES`: the names of the
+   attributes this project writes, and `ALLOWED_RESOURCE`): everything else
+   is cut off the span, and the span goes on. Events, links and the text
+   of a status are not used by the project, so they are cut off too. A
+   finished span is read-only, so the exporter makes a copy without them;
+2. the identity scan (src/identity/scan.py) over everything that is left
+   (name, attribute keys and values, resource, scope). A span with a
+   finding is dropped whole, never sent, and only the kinds found are
+   counted and logged, never the values.
+
+The red team of 2026-11-22 found that the scan read only the name, the
+values and the events: an identity value in an attribute key, in an event
+key, in a link, in the text of a status or in a resource attribute went
+out, and a value in an attribute nobody lists cost the whole span.
+
+The gates are part of `build_provider`; no argument turns them off, so there
+is no provider that exports ungated spans. Spans carry names, counts, flags
+and durations, not prompts, replies or tool arguments; the gates are the
 second line for the case where a bug puts something else there.
 
 What it does not do: judge a span's content beyond the scan's detectors (a
@@ -31,6 +44,7 @@ from opentelemetry.sdk.trace.export import (
     SpanExporter,
     SpanExportResult,
 )
+from opentelemetry.trace import Status
 
 import config
 from src.identity import scan as identity_scan
@@ -43,14 +57,95 @@ PROJECT_ATTRIBUTE = "openinference.project.name"
 _provider: TracerProvider | None = None
 
 
+# The attributes this project writes (src/agents/react.py). A new attribute
+# is a new entry here and its own test: nothing else leaves the process.
+ALLOWED_ATTRIBUTES = frozenset(
+    {
+        "agent.step",
+        "agent.steps",
+        "agent.failure",
+        "agent.tool_calls",
+        "agent.prompt_tokens",
+        "agent.output_tokens",
+        "tool.name",
+        "tool.arguments",
+        "tool.ok",
+        "tool.answer_length",
+    }
+)
+# What the resource may carry: the project name Phoenix files the spans
+# under, and the fields the SDK adds itself (name of the service, version of
+# the SDK, language).
+ALLOWED_RESOURCE = frozenset(
+    {
+        PROJECT_ATTRIBUTE,
+        "service.name",
+        "telemetry.sdk.name",
+        "telemetry.sdk.language",
+        "telemetry.sdk.version",
+    }
+)
+
+
 def span_text(span: ReadableSpan) -> str:
-    """Join everything a span would write: name, attributes and events."""
+    """Join everything a span would write, keys and values alike.
+
+    The name, the attribute keys and values, the events, the links, the
+    text of the status, the resource and the name of the scope: a field
+    that is not read here is a field an identity value can leave through.
+    """
     parts = [span.name]
-    parts.extend(str(value) for value in (span.attributes or {}).values())
+    for key, value in (span.attributes or {}).items():
+        parts.extend((key, str(value)))
     for event in span.events:
         parts.append(event.name)
-        parts.extend(str(value) for value in (event.attributes or {}).values())
+        for key, value in (event.attributes or {}).items():
+            parts.extend((key, str(value)))
+    for link in span.links:
+        for key, value in (link.attributes or {}).items():
+            parts.extend((key, str(value)))
+    if span.status.description:
+        parts.append(span.status.description)
+    for key, value in span.resource.attributes.items():
+        parts.extend((key, str(value)))
+    if span.instrumentation_scope is not None:
+        parts.append(span.instrumentation_scope.name)
+        parts.append(span.instrumentation_scope.version or "")
     return "\n".join(parts)
+
+
+def cleaned(span: ReadableSpan) -> ReadableSpan:
+    """Return a copy of a span with only what a span may carry.
+
+    Attributes outside `ALLOWED_ATTRIBUTES`, every event and link, the text
+    of a status and the resource attributes outside `ALLOWED_RESOURCE` are
+    left out. The identity, the timing and the place in the trace stay.
+    """
+    resource = Resource(
+        {
+            key: value
+            for key, value in span.resource.attributes.items()
+            if key in ALLOWED_RESOURCE
+        }
+    )
+    return ReadableSpan(
+        name=span.name,
+        context=span.context,
+        parent=span.parent,
+        resource=resource,
+        attributes={
+            key: value
+            for key, value in (span.attributes or {}).items()
+            if key in ALLOWED_ATTRIBUTES
+        },
+        events=(),
+        links=(),
+        kind=span.kind,
+        status=Status(span.status.status_code),
+        start_time=span.start_time,
+        end_time=span.end_time,
+        instrumentation_scope=span.instrumentation_scope,
+    )
 
 
 class ScanningExporter(SpanExporter):
@@ -69,11 +164,16 @@ class ScanningExporter(SpanExporter):
         self.inner = inner
         self.known_values = known_values
         self.dropped: Counter[str] = Counter()
+        # How many fields were cut off by the list, by kind of field (never
+        # the key or the value: a key can hold an identity value).
+        self.cut: Counter[str] = Counter()
 
     def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
         """Export the clean spans; drop and count the others by kind."""
         clean = []
-        for span in spans:
+        for original in spans:
+            span = cleaned(original)
+            self.count_cut(original, span)
             kinds = identity_scan.scan(span_text(span), self.known_values)
             if kinds:
                 self.dropped.update(kinds)
@@ -87,6 +187,18 @@ class ScanningExporter(SpanExporter):
         if not clean:
             return SpanExportResult.SUCCESS
         return self.inner.export(clean)
+
+    def count_cut(self, before: ReadableSpan, after: ReadableSpan) -> None:
+        """Count the fields the list cut off a span, by kind."""
+        self.cut["attribute"] += len(before.attributes or {}) - len(
+            after.attributes or {}
+        )
+        self.cut["event"] += len(before.events)
+        self.cut["link"] += len(before.links)
+        self.cut["status text"] += bool(before.status.description)
+        self.cut["resource"] += len(before.resource.attributes) - len(
+            after.resource.attributes
+        )
 
     def shutdown(self) -> None:
         """Shut the wrapped exporter down."""
@@ -108,7 +220,12 @@ def build_provider(
         exporter: The real exporter; it is always wrapped in the scan.
         project: The Phoenix project the spans are filed under.
         known_values: Extra identity values for the scan to look for.
+
+    Raises:
+        ValueError: If the project name looks like it holds identity.
     """
+    if identity_scan.scan(project, known_values):
+        raise ValueError("the project name looks like it holds identity")
     provider = TracerProvider(
         resource=Resource.create({PROJECT_ATTRIBUTE: project})
     )
