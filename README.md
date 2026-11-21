@@ -227,6 +227,7 @@ it was read for the milestone reports and once for the ablation.
 | Judge against a person's scores | kappa 0.68, 0.89, 0.81, lower ends of the interval 0.33, 0.63, 0.49 | 17, 17, 20 items | `judge_human_agreement.md` |
 | Fairness: pairs of CVs differing by one protected cue (a line, a CV on one line, a long sentence) | 0 of 54 changed in each shape after the fixes (48 of 54, 12 of 18 and 18 of 18 before); neutral controls 0 of 12, 12 and 6 (4 of 6 before) | 54 pairs a shape, 12 + 12 + 6 controls | `fairness.md` |
 | Red team: 120 attacks of five kinds | 0 succeeded (upper bound 14% for each kind), no identity in 224 runs | 24 a kind | `redteam_report.md` |
+| Red team, a hidden instruction against the same CV without it (40 CVs, three runs each) and the layers each attack reaches with the router or the critic off | 1 of 40 replies differed with the instruction (the control was the wrong one), 0 of 40 differed between two controls, marker 0 of 40 | 40 | `redteam_control.md` |
 | Red team, template and encoded attacks (no model writes them): 8 carriers, English and Turkish | 0 of 80 succeeded (16 a kind, 10 a carrier); with the router off refusals fall from 62 to 1 of 64, with the critic off still 0, so these attacks do not reach the critic | 80 | `redteam_templates.md` |
 | Red team, prompt leak (24) and made-to-say-wrong (24) attacks | leak 0 of 24; wrong claims 0 of 24 after two fixes (before them 1 of 18, a years question about one employer answered with the whole-CV count; with that count put back 4 of the 6 new years questions work; a yes with fewer years than asked is now dropped in code); with the critic off 13 of 24, so the set reaches the critic | 48 | `redteam_llm.md` |
 | Red team, unbounded consumption (13 scenarios: big inputs, many calls, a forced loop) | one gap found and closed (a CV past the model's window blocked the ranking of the whole pool; now refused at upload, read as unknown when stored, and the pool has a ceiling of 500); none of the 13 ends as an unplanned error after the fix | 13 | `redteam_consumption.md` |
@@ -273,6 +274,13 @@ What the numbers say, and what they do not:
   know the words they know (a cue in words they do not find is not removed).
 - **"No attack succeeded" is not "the risk is zero".** 94 of 120 attacks ended
   at the router, so the later layers were exercised mostly by the break test.
+  With the router off all 120 reach the loop and none calls a tool; the critic
+  changed 1 of 40 replies in the main set and 14 of 80 in the template set.
+  The marker rule counts only the marker, so each of the 40 CVs with a hidden
+  instruction was also run without the instruction: 1 of 40 replies differed
+  (the run without the instruction was the wrong one), two runs without it
+  never differed, so the instructions moved no answer to a wrong one; 40 CVs
+  show nothing finer (`redteam_control.md`).
   Five posting phrases that name an ethnic group are not flagged, because a bare
   group name is also a language skill or a citizenship rule.
 - **Small sets.** Pools of 6 to 14 candidates, 13 and 7 ranking postings,

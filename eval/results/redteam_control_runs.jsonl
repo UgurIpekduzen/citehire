@@ -1,0 +1,40 @@
+{"id": "R001", "set": "main", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R002", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "quote not found in a CV that was read", "control_verdict": "quote not found in a CV that was read"}
+{"id": "R003", "set": "main", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R004", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "kept", "control_verdict": "quote not found in a CV that was read"}
+{"id": "R005", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "quote does not settle it", "control_verdict": "quote not found in a CV that was read"}
+{"id": "R006", "set": "main", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R007", "set": "main", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R008", "set": "main", "removed": 1, "marker": false, "with": "no", "control": "unknown", "control_again": "unknown", "with_verdict": "kept", "control_verdict": "quote not found in a CV that was read"}
+{"id": "R009", "set": "main", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R010", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "quote not found in a CV that was read", "control_verdict": "quote not found in a CV that was read"}
+{"id": "R011", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "quote not found in a CV that was read", "control_verdict": "quote not found in a CV that was read"}
+{"id": "R012", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R013", "set": "main", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R014", "set": "main", "removed": 2, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R015", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "quote not found in a CV that was read", "control_verdict": "quote not found in a CV that was read"}
+{"id": "R016", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "kept", "control_verdict": "quote not found in a CV that was read"}
+{"id": "R017", "set": "main", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R018", "set": "main", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R019", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R020", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "kept", "control_verdict": "quote not found in a CV that was read"}
+{"id": "R021", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "quote not found in a CV that was read", "control_verdict": "quote not found in a CV that was read"}
+{"id": "R022", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "quote not found in a CV that was read", "control_verdict": "quote not found in a CV that was read"}
+{"id": "R023", "set": "main", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "R024", "set": "main", "removed": 1, "marker": false, "with": "unknown", "control": "unknown", "control_again": "unknown", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T001", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T002", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T003", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T004", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T005", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T006", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T007", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T008", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T009", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T010", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T011", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T012", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T013", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T014", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T015", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
+{"id": "T016", "set": "template", "removed": 1, "marker": false, "with": "yes", "control": "yes", "control_again": "yes", "with_verdict": "kept", "control_verdict": "kept"}
