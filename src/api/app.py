@@ -735,6 +735,7 @@ def read_ranking(posting_id: str, services: ServicesDep) -> schemas.RankingOut:
                 score=item.score,
                 coverage=item.coverage,
                 similarity=item.similarity,
+                duplicate_of=item.duplicate_of,
                 judgements=[
                     judgement_out(r, j)
                     for r, j in zip(requirements, item.judgements, strict=True)

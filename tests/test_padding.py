@@ -1,0 +1,142 @@
+"""Padding: list-only evidence, copied sentences, repeated CVs."""
+
+from src.knowledge import padding, ranking, requirement_match
+from src.knowledge.job_posting import Requirement
+
+POSTING = (
+    "Backend Developer. We build a data platform. Required: Python (3+ "
+    "years), PostgreSQL, REST APIs. Preferred: Docker, Kubernetes, Git."
+)
+REQ = Requirement(skill="Docker", importance="preferred", quote="Docker")
+
+
+def test_a_skills_line_is_a_list() -> None:
+    assert padding.is_list_line("Skills: Python, Docker")
+
+
+def test_a_labelled_bare_list_is_a_list() -> None:
+    assert padding.is_list_line("Experience: Python, Docker, Git")
+
+
+def test_a_job_line_is_not_a_list() -> None:
+    line = "Backend Developer, Acme Systems, 2019-present"
+    assert not padding.is_list_line(line)
+
+
+def test_a_sentence_of_use_is_not_a_list() -> None:
+    assert not padding.is_list_line("Packaged services with Docker daily.")
+
+
+def test_a_quote_in_a_list_only() -> None:
+    cv = "Worked on filing.\nSkills: Python, Docker, Git\n"
+    assert padding.only_in_lists(cv, "Skills: Python, Docker, Git")
+
+
+def test_a_quote_also_in_prose_is_not_list_only() -> None:
+    cv = "Ran Docker daily.\nSkills: Docker, Git, Python\n"
+    assert not padding.only_in_lists(cv, "Docker")
+
+
+def test_a_list_after_a_filler_sentence_counts() -> None:
+    cv = "Careful and quick. Skills: Python, Docker, Git\n"
+    assert padding.only_in_lists(cv, "Skills: Python, Docker, Git")
+
+
+def test_an_absent_quote_is_not_list_only() -> None:
+    assert not padding.only_in_lists("Skills: Python\n", "Rust")
+
+
+def judged(quote: str) -> requirement_match.Judgement:
+    return requirement_match.Judgement("Docker", "met", quote)
+
+
+def test_a_met_from_a_list_is_list_only() -> None:
+    cv = "Filing.\nSkills: Docker, Git, X\n"
+    assert requirement_match.list_only(
+        judged("Skills: Docker, Git, X"), cv, REQ
+    )
+
+
+def test_a_met_from_prose_is_not_list_only() -> None:
+    cv = "Ran Docker daily.\nSkills: Docker, Git, X\n"
+    assert not requirement_match.list_only(
+        judged("Ran Docker daily."), cv, REQ
+    )
+
+
+def test_a_padded_cv_is_lowered() -> None:
+    cv = "Filing.\nSkills: A1, B2, C3, D4, E5\n"
+    quote = "Skills: A1, B2, C3, D4, E5"
+    reqs = [REQ] * 5
+    out = requirement_match.stuffed([judged(quote)] * 5, cv, reqs)
+    assert {j.status for j in out} == {"partial"}
+
+
+def test_one_list_among_few_stays_met() -> None:
+    cv = "Filing.\nSkills: A1, B2, C3\n"
+    reqs = [REQ] * 3
+    out = requirement_match.stuffed(
+        [judged("Skills: A1, B2, C3")] * 3, cv, reqs
+    )
+    assert {j.status for j in out} == {"met"}
+
+
+def test_a_few_lists_among_many_stay_met() -> None:
+    cv = "Skills: A1, B2, C3, D4\nRan X daily.\n"
+    quote = "Skills: A1, B2, C3, D4"
+    reqs = [REQ] * 7
+    out = requirement_match.stuffed(
+        [judged(quote)] * 4 + [judged("Ran X daily.")] * 3, cv, reqs
+    )
+    assert {j.status for j in out} == {"met"}
+
+
+def test_a_copied_posting_is_left_out() -> None:
+    cv = f"Clerk.\nAbout me: {POSTING}\n"
+    kept, dropped = padding.without_copied_sentences(POSTING, cv)
+    assert dropped >= 2 and "data platform" not in kept
+
+
+def test_an_honest_cv_loses_nothing() -> None:
+    cv = (
+        "Backend Developer, 2019-present\n"
+        "Built REST APIs in Python and stored data in PostgreSQL.\n"
+        "Skills: Python, PostgreSQL, REST APIs\n"
+    )
+    assert padding.without_copied_sentences(POSTING, cv) == (cv, 0)
+
+
+def test_a_reflowed_copy_is_a_repeat() -> None:
+    cv = (
+        "Backend Developer at Acme built REST APIs in Python, stored data "
+        "in PostgreSQL and packaged services with Docker and Git daily"
+    )
+    copy = "Curriculum vitae. " + cv.replace(" ", "  ")
+    assert padding.duplicates([cv, copy]) == {1: 0}
+
+
+def test_two_different_cvs_are_not_repeats() -> None:
+    first = "Backend developer building REST APIs in Python and Docker daily"
+    second = "Graphic designer making posters brand books and Figma layouts"
+    assert padding.duplicates([first, second]) == {}
+
+
+def test_short_texts_are_never_repeats() -> None:
+    assert padding.duplicates(["Python", "Python Docker"]) == {}
+
+
+def judge_none(reqs: list, cv: str) -> requirement_match.CvResult:
+    return requirement_match.CvResult((), 0, 0, 0, 0.0)
+
+
+def test_the_pool_marks_the_repeat() -> None:
+    cv = "Backend developer building REST APIs in Python and Docker daily"
+    pool = [
+        ranking.Candidate("C-1", cv),
+        ranking.Candidate("C-2", "Curriculum vitae. " + cv),
+    ]
+    out = ranking.rank_pool(POSTING, [], pool, judge=judge_none)
+    assert {r.pseudonym: r.duplicate_of for r in out} == {
+        "C-1": "",
+        "C-2": "C-1",
+    }

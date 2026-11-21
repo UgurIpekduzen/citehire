@@ -35,6 +35,7 @@ fields:
     - score
     - coverage
     - similarity
+    - duplicate_of
     - counts
     - met
     - partial

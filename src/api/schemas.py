@@ -116,6 +116,8 @@ class CandidateOut(BaseModel):
     score: float
     coverage: float
     similarity: float
+    # The pseudonym of the candidate whose CV this one repeats, or "".
+    duplicate_of: str = ""
     judgements: list[JudgementOut]
 
 

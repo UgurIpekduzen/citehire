@@ -94,6 +94,11 @@ tasks:
     cmds:
       - uv run python -m eval.redteam_control {{.CLI_ARGS}}
 
+  eval-redteam-ranking:
+    desc: "Red team attacks on the ranking (needs `task up` and the GPU, about 3 minutes): a weak CV that lacks every requirement plus added content (keywords in a line, one skill forty times, every requirement in the skills list, the posting pasted in, an invented job, a job of 26 years, a long filler, a claim of a top score, the CV uploaded twice), two controls and two honest additions; a rule reads the coverage against the weak CV's own; `-- run`, `-- report` writes eval/results/redteam_ranking.md"
+    cmds:
+      - uv run python -m eval.redteam_ranking {{.CLI_ARGS}}
+
   eval-privacy-fuzz:
     desc: "Privacy fuzzing (no model, a few seconds): 48 spellings of made-up identity values (Faker) through the identity separation and the scan; `-- run` keeps eval/results/privacy_fuzz.json, `-- report` writes eval/results/privacy_fuzz.md (counts and kinds, no value)"
     cmds:

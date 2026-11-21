@@ -27,7 +27,7 @@ The candidates hold a pseudonym and identity-free content only.
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from src.knowledge import bm25, requirement_match
+from src.knowledge import bm25, padding, requirement_match
 from src.knowledge.job_posting import Requirement
 
 Judge = Callable[[list[Requirement], str], requirement_match.CvResult]
@@ -85,6 +85,8 @@ class Ranked:
     coverage: float
     similarity: float
     judgements: tuple[requirement_match.Judgement, ...]
+    # The pseudonym of the earlier candidate whose CV this one repeats.
+    duplicate_of: str = ""
 
 
 def coverage(
@@ -137,10 +139,18 @@ def rank_pool(
         behind every point is at hand.
     """
     weights = weights or DEFAULT_WEIGHTS
-    similar = similarities(posting, [c.content for c in candidates])
+    # A sentence copied from the posting says nothing about the candidate.
+    contents = [
+        padding.without_copied_sentences(posting, c.content)[0]
+        for c in candidates
+    ]
+    similar = similarities(posting, contents)
+    repeats = padding.duplicates(contents)
     ranked = []
-    for candidate, sim in zip(candidates, similar, strict=True):
-        result = judge(requirements, candidate.content)
+    for place, (candidate, content, sim) in enumerate(
+        zip(candidates, contents, similar, strict=True)
+    ):
+        result = judge(requirements, content)
         cover = coverage(requirements, result.judgements, weights)
         ranked.append(
             Ranked(
@@ -149,6 +159,9 @@ def rank_pool(
                 cover,
                 sim,
                 result.judgements,
+                candidates[repeats[place]].pseudonym
+                if place in repeats
+                else "",
             )
         )
     return sorted(ranked, key=lambda r: -r.score)

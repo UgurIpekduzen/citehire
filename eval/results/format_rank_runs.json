@@ -17,9 +17,9 @@
   "variant": "standard",
   "turn": 0,
   "grade": 3,
-  "score": 0.7142857142857143,
+  "score": 1.0,
   "statuses": [
-   "unknown",
+   "met",
    "met",
    "met",
    "met"
@@ -433,9 +433,9 @@
   "variant": "standard",
   "turn": 1,
   "grade": 3,
-  "score": 0.7142857142857143,
+  "score": 1.0,
   "statuses": [
-   "unknown",
+   "met",
    "met",
    "met",
    "met"

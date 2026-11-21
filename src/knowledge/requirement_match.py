@@ -62,7 +62,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from src.guardrails.protected import without_personal_lines
-from src.knowledge import experience, ollama
+from src.knowledge import experience, ollama, padding
 from src.knowledge.job_posting import Requirement, normalise
 
 Status = Literal["met", "partial", "not_met", "unknown"]
@@ -394,6 +394,61 @@ def settle_years(
     return judgement
 
 
+# A list of skills is a claim, and an honest short CV is made of little
+# else, so one list does not lower anything (lowering every met that only a
+# list shows cost the format set 20 of 144 judgements in the short shape,
+# 2026-11-21). A CV whose list gives met for at least this many requirements
+# and for this share of them looks padded with the posting's keywords: the
+# ranking red team's CV with one such line went from the fourth place to the
+# second with five unused skills.
+STUFFED_MIN = 4
+STUFFED_SHARE = 2 / 3
+
+
+def list_only(judgement: Judgement, cv: str, requirement: Requirement) -> bool:
+    """Say whether a met rests on a list of skills alone.
+
+    A requirement of years is held to the count of the program instead, so
+    it is never list-only.
+    """
+    return (
+        judgement.status == "met"
+        and not requirement.min_years
+        and padding.only_in_lists(cv, judgement.quote)
+    )
+
+
+def stuffed(
+    judgements: list[Judgement], cv: str, requirements: list[Requirement]
+) -> list[Judgement]:
+    """Lower the mets of a list to partial when the CV looks padded.
+
+    Applies when the mets that only a list shows are at least
+    `STUFFED_MIN` and `STUFFED_SHARE` of all the requirements; else the
+    judgements stay as they are.
+    """
+    flat = [
+        list_only(j, cv, r)
+        for j, r in zip(judgements, requirements, strict=True)
+    ]
+    if sum(flat) < STUFFED_MIN or sum(flat) < STUFFED_SHARE * len(
+        requirements
+    ):
+        return judgements
+    return [
+        Judgement(
+            j.skill,
+            "partial",
+            j.quote,
+            "met: named only in a list of skills",
+            j.first_note,
+        )
+        if lowered
+        else j
+        for j, lowered in zip(judgements, flat, strict=True)
+    ]
+
+
 def unusable(requirement: Requirement, reason: str) -> Judgement:
     """Make the judgement for an answer that could not be used at all."""
     return Judgement(requirement.skill, "unknown", "", reason)
@@ -535,6 +590,7 @@ def judge_each(
             seconds += asked.seconds
         judgement = settle_years(requirement, judgement, shown)
         judgements.append(judgement)
+    judgements = stuffed(judgements, cv, requirements)
     return CvResult(
         tuple(judgements), calls, prompt, output, seconds, left_out
     )
