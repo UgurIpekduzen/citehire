@@ -91,7 +91,7 @@ def test_the_model_cannot_meet_years_a_cv_does_not_show() -> None:
     cv = "Data engineer. Builds Spark pipelines."
     result = requirement_match.judge_each([SPARK], cv, chat=chat)
     assert result.judgements[0].status == "unknown"
-    assert "no dates and no number of years" in chat.text()
+    assert "cannot be checked" in chat.text()
 
 
 def test_the_review_is_not_asked_because_of_a_years_note() -> None:

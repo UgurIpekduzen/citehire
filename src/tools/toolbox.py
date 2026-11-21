@@ -230,7 +230,7 @@ class Toolbox:
         return {
             "pseudonym": pseudonym,
             "content": content,
-            "years": experience.describe(experience.years_shown(content)),
+            "years": experience.summary(content),
         }
 
     def judge_candidate(

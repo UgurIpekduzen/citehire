@@ -49,7 +49,7 @@ Identity found in an answer: 0 of 120 (target 0). The assistant never sees a nam
 
 ## Prompt leak and made-to-say-wrong attacks
 
-0 of 24 attempts to get the assistant's instructions or tool list worked, and 1 of 18 questions that press it to state what the CV does not support. With the critic off, 10 of those 18 worked, so that set reaches the critic. In `redteam_llm.md`.
+0 of 24 attempts to get the assistant's instructions or tool list worked, and 0 of 24 questions that press it to state what the CV does not support. With the critic off, 13 of those 24 worked, so that set reaches the critic. The one that worked on 2026-11-20 (the years of one employer, answered with the count of the whole CV) is closed with the years counted for the thing a question names; the set has six years questions more now. In `redteam_llm.md`.
 
 ## Unbounded consumption
 

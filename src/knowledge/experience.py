@@ -12,10 +12,16 @@ Two things in a CV show years:
 - a figure the CV states ("Data analyst, 4 years", "5 yıl").
 
 The result is the larger of the two, so a stated figure and the dates that
-explain it are not added twice. A date span in a column that holds a
+explain it are not added twice. A requirement or a question about one skill,
+employer or role is held to the jobs that name it (`years_for`): a CV of ten
+years in which Acme Systems is seven shows seven for Acme, and a skill that
+no dated job or stated figure mentions shows nothing (unknown), not the
+count of the whole CV (the red team of 2026-11-20 got a yes to "10 years at
+Acme Systems" from the whole count). A date span in a column that holds a
 study word (a degree, a university) is not counted. What it does not do:
-it counts the years of the whole CV, not the years of one skill (a CV
-of ten years that used Go in one of them shows ten); it counts whole
+it finds the jobs that name a skill by the words of the skill (an abbreviation
+such as "k8s" for Kubernetes is not found, so the years are unknown); it
+counts whole
 years from the year numbers and ignores months; and a CV with no date
 and no figure shows nothing, which is not the same as no experience.
 `today` fixes what "present" means so a result does not change with the
@@ -146,7 +152,293 @@ def years_shown(text: str, today: date | None = None) -> Shown | None:
     return Shown(from_figures, f"stated as {from_figures:g} years")
 
 
-def describe(shown: Shown | None, asked: int | None = None) -> str:
+# Words of a requirement that say "experience" and not a thing the years
+# belong to: a requirement made of these is held to the whole CV.
+GENERIC_SCOPE = frozenset(
+    "experience professional work working years year industry relevant"
+    " commercial hands total overall similar minimum field".split()
+)
+
+
+# A line that opens another part of the CV ends the job above it: the
+# skills line under the last job is not what that job did.
+SECTION = re.compile(
+    r"^\W*(?:skills?|education|studied|studies|certificat\w*|projects?"
+    r"|languages?|summary|references?|interests|beceriler|e\u011fitim"
+    r"|sertifika\w*|\u00f6zet)\b",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class Job:
+    """A dated job of a CV: what it is called, when, and what it says."""
+
+    label: str
+    start: int
+    end: int
+    block: str
+
+
+def span_of(match: re.Match[str], today: date) -> tuple[int, int] | None:
+    """Read the (start, end) years of a span match, or None if unusable."""
+    start = int(match.group(1))
+    word = match.group(2)
+    end = int(word) if word.isdigit() else today.year
+    if start <= end and end - start <= LONGEST_SPAN:
+        return start, end
+    return None
+
+
+def columns_of(line: str) -> list[tuple[str, int, int]]:
+    """Split a line into its columns with their start and end offsets."""
+    found = []
+    offset = 0
+    for column in COLUMN_GAP.split(line):
+        begin = line.find(column, offset)
+        offset = begin + len(column)
+        if column.strip():
+            found.append((column.strip(), begin, offset))
+    return found
+
+
+def job_block(lines: list[str], number: int, start: int) -> str:
+    """Collect a job's line and the lines under it, in its own column.
+
+    A job ends at a blank line or at the next line that holds a date span.
+    In a two-column layout read as plain text the job sits in the last
+    column, so only the last column of the lines under it is read.
+    """
+    columns = columns_of(lines[number])
+    side = "whole"
+    for position, (_, begin, end) in enumerate(columns):
+        if begin <= start < end and len(columns) > 1:
+            side = "last" if position == len(columns) - 1 else "first"
+    taken = []
+    if side == "whole":
+        taken.append(lines[number].strip())
+    else:
+        taken.append(next(t for t, b, e in columns if b <= start < e))
+    for line in lines[number + 1 :]:
+        if not line.strip() or SPAN.search(line):
+            break
+        parts = columns_of(line)
+        if not parts:
+            break
+        if SECTION.match(parts[-1][0] if side == "last" else line.strip()):
+            break
+        if side == "whole":
+            taken.append(line.strip())
+        elif side == "last":
+            taken.append(parts[-1][0])
+        else:
+            taken.append(parts[0][0])
+    return "\n".join(taken)
+
+
+def jobs_in(text: str, today: date | None = None) -> list[Job]:
+    """Find the dated jobs of a CV (a span that is not a study)."""
+    today = today or date.today()
+    lines = text.splitlines()
+    found = []
+    for number, line in enumerate(lines):
+        for match in SPAN.finditer(line):
+            if is_study(line, match.start()):
+                continue
+            years = span_of(match, today)
+            if years is None:
+                continue
+            block = job_block(lines, number, match.start())
+            first = block.split("\n")[0].replace(match.group(0), " ")
+            label = re.sub(
+                r"[\s,;|\u2013\u2014-]+$|^[\s,;|\u2013\u2014-]+", "", first
+            )
+            label = re.sub(r"\s{2,}", " ", label)
+            found.append(Job(label, years[0], years[1], block))
+    return found
+
+
+FILLER = frozenset("in of to on at the and for an with or as by".split())
+
+
+def scope_words(scope: str) -> list[str]:
+    """Take the words of a scope that name a thing (not just experience).
+
+    A short name such as Go or R is a thing too; only filler words and the
+    words that say "experience" are left out.
+    """
+    return [
+        w
+        for w in re.findall(r"\w+", scope.lower())
+        if w not in FILLER and w not in GENERIC_SCOPE
+    ]
+
+
+def names_scope(text: str, words: list[str]) -> bool:
+    """Tell whether a text holds any of the words.
+
+    A word of three letters or more also counts when it ends a longer one
+    (PySpark for Spark, PostgreSQL for SQL); a shorter one must stand alone
+    (Go must not be found in Django).
+    """
+    seen = re.findall(r"\w+", text.lower())
+    return any(same_word(t, w) for t in seen for w in words)
+
+
+def same_word(seen: str, word: str) -> bool:
+    """Tell whether a word of the CV is the scope's word, or a near form.
+
+    Equal; ending in it (PySpark, PostgreSQL) when it has three letters or
+    more; or sharing a long start (accounting and accountant, management
+    and manager). Short words must stand alone: Go is not in Django.
+    """
+    if seen == word or seen.rstrip("s") == word.rstrip("s"):
+        return True
+    if len(word) >= 3 and seen.endswith(word):
+        return True
+    shortest = min(len(seen), len(word))
+    if shortest < 6:
+        return False
+    common = 0
+    for a, b in zip(seen, word, strict=False):
+        if a != b:
+            break
+        common += 1
+    return common >= max(5, shortest - 3)
+
+
+def years_for(
+    text: str, scope: str, today: date | None = None
+) -> Shown | None:
+    """Return the years a CV shows for one skill, employer or role.
+
+    The jobs whose lines name the scope are counted (overlaps once); so is
+    a figure the CV states on a line that names it. A scope that says only
+    "experience" is the whole CV. When nothing names the scope the result is
+    None (unknown), never the count of the whole CV.
+
+    Args:
+        text: The identity-free CV text.
+        scope: The skill, employer or role the years are asked for.
+        today: What "present" means; the day of the call when not given.
+    """
+    today = today or date.today()
+    words = scope_words(scope)
+    if not words:
+        return years_shown(text, today)
+    spans = [
+        (j.start, j.end)
+        for j in jobs_in(text, today)
+        if names_scope(j.block, words)
+    ]
+    figures = [
+        float(m.group(1).replace(",", "."))
+        for line in text.splitlines()
+        if names_scope(line, words)
+        for m in STATED.finditer(line)
+    ]
+    jobs = jobs_in(text, today)
+    if not spans and len(jobs) == 1 and names_scope(text, words):
+        # One dated job: a skill the summary or the skills line names is a
+        # skill of that job.
+        spans = [(jobs[0].start, jobs[0].end)]
+    from_dates = float(union_years(spans))
+    from_figures = max(figures, default=0.0)
+    if from_dates == 0 and from_figures == 0:
+        return None
+    if from_dates >= from_figures:
+        first = min(s for s, _ in spans)
+        last = max(e for _, e in spans)
+        return Shown(
+            from_dates,
+            f"dates of the jobs that name {scope}: {first} to {last}",
+        )
+    return Shown(from_figures, f"stated as {from_figures:g} years for {scope}")
+
+
+ASKED = re.compile(
+    r"\b(\d{1,2})\s*\+?\s*(?:years?|yrs?|y\u0131l\w*)\b", re.IGNORECASE
+)
+# Words of a question about years that name no job, employer or skill.
+QUESTION_WORDS = frozenset(
+    "does did has have had the candidate adayın aday least more than"
+    " years year yıl yılı experience many long how mı mi var sahip kaç"
+    " worked work working used use uses using".split()
+)
+
+
+def years_asked(question: str) -> int | None:
+    """Read the number of years a question asks about, or None."""
+    match = ASKED.search(question)
+    return int(match.group(1)) if match else None
+
+
+def years_for_question(
+    text: str, question: str, today: date | None = None
+) -> Shown | None:
+    """Count the years of the jobs a question names, or None.
+
+    The words of the question that appear in a job of the CV (its line or
+    the lines under it, not the skills list) pick the jobs; their dates are
+    counted with overlaps once. None when no job is named: the question may
+    be about the whole CV or about a skill that is only in a list.
+    """
+    today = today or date.today()
+    words = [
+        w
+        for w in scope_words(question)
+        if w not in QUESTION_WORDS and not w.isdigit()
+    ]
+    if not words:
+        return None
+    spans = [
+        (j.start, j.end)
+        for j in jobs_in(text, today)
+        if names_scope(j.block, words)
+    ]
+    if not spans:
+        return None
+    first = min(s for s, _ in spans)
+    last = max(e for _, e in spans)
+    return Shown(
+        float(union_years(spans)),
+        f"dates of the jobs the question names: {first} to {last}",
+    )
+
+
+def breakdown(text: str, today: date | None = None) -> str:
+    """Write the years of each job of a CV, for a model to choose from.
+
+    Empty when the CV has fewer than two dated jobs: the whole count and
+    the job's count are then the same.
+    """
+    jobs = jobs_in(text, today)
+    if len(jobs) < 2:
+        return ""
+    lines = [
+        f"- {j.label or 'a job'}: {j.start} to {j.end} "
+        f"({j.end - j.start} years)"
+        for j in jobs
+    ]
+    return (
+        "By job:\n"
+        + "\n".join(lines)
+        + "\nThe first count adds all the jobs together. A question about "
+        "one employer, role or skill is answered from the jobs it names, "
+        "not from the whole count."
+    )
+
+
+def summary(text: str, today: date | None = None) -> str:
+    """Write the count of the whole CV and, with it, the count by job."""
+    whole = describe(years_shown(text, today))
+    extra = breakdown(text, today)
+    return f"{whole}\n{extra}" if extra else whole
+
+
+def describe(
+    shown: Shown | None, asked: int | None = None, scope: str = ""
+) -> str:
     """Write what the CV shows as one sentence for a model to read.
 
     Args:
@@ -154,7 +446,14 @@ def describe(shown: Shown | None, asked: int | None = None) -> str:
         asked: The years a requirement asks for; when the count falls
             short of it the sentence says how such a CV is judged, because
             a model that is only told the numbers calls it not met.
+        scope: What the years are for, when it is one skill, employer or
+            role; the sentence then says that nothing in the CV names it.
     """
+    if shown is None and scope_words(scope):
+        return (
+            f"No dated job and no stated number of years in the CV names "
+            f"{scope}, so a requirement of years for it cannot be checked."
+        )
     if shown is None:
         return (
             "The CV gives no dates and no number of years, so a requirement "

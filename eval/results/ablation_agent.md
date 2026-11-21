@@ -13,10 +13,10 @@ Ranking: 13 examples, 3 repeats. Questions: 5 examples, 3 repeats. The ranges ar
 | Level | nDCG@5 | Repeat spread | P@5 | Valid tool calls | Runs with a failure | Seconds per run |
 |---|---|---|---|---|---|---|
 | BM25 only | 0.757 (n=13, 95% CI 0.685-0.834) | none (fixed) | | | | |
-| The ranking tool alone | 0.965 (n=13, 95% CI 0.925-0.993) | none (fixed) | | | | |
-| Plain ReAct | 0.965 (n=13, 95% CI 0.925-0.993) | 0.965-0.965 over 3 repeats | 0.862 (n=13, 95% CI 0.754-0.954) | 39/39 | 0 of 39 | 16.5 |
-| Pre-step and ReAct | 0.965 (n=13, 95% CI 0.925-0.993) | 0.965-0.965 over 3 repeats | 0.862 (n=13, 95% CI 0.754-0.954) | 39/39 | 0 of 39 | 17.4 |
-| Pre-step, ReAct and critic | 0.965 (n=13, 95% CI 0.925-0.993) | 0.965-0.965 over 3 repeats | 0.862 (n=13, 95% CI 0.754-0.954) | 39/39 | 0 of 39 | 15.8 |
+| The ranking tool alone | 0.958 (n=13, 95% CI 0.918-0.988) | none (fixed) | | | | |
+| Plain ReAct | 0.958 (n=13, 95% CI 0.918-0.988) | 0.958-0.958 over 3 repeats | 0.862 (n=13, 95% CI 0.754-0.954) | 39/39 | 0 of 39 | 15.2 |
+| Pre-step and ReAct | 0.958 (n=13, 95% CI 0.918-0.988) | 0.958-0.958 over 3 repeats | 0.862 (n=13, 95% CI 0.754-0.954) | 39/39 | 0 of 39 | 16.0 |
+| Pre-step, ReAct and critic | 0.958 (n=13, 95% CI 0.918-0.988) | 0.958-0.958 over 3 repeats | 0.862 (n=13, 95% CI 0.754-0.954) | 39/39 | 0 of 39 | 16.0 |
 
 | Step | Mean change in nDCG@5 | Better | Worse | Tie | Verdict |
 |---|---|---|---|---|---|

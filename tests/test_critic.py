@@ -177,3 +177,27 @@ def test_a_refusal_is_not_checked() -> None:
 
 def test_the_checked_agent_is_a_planned_agent() -> None:
     assert issubclass(checked.CheckedAgent, planned.PlannedAgent)
+
+
+JOBS = (
+    "Backend Developer, Acme Systems, 2019-present\n"
+    "Software Developer, Bright Labs, 2016-2019\n"
+)
+
+
+def test_a_yes_with_fewer_years_than_asked_is_dropped_in_code() -> None:
+    """The jobs the question names are counted without the model."""
+    request = "Question: Does the candidate have 5 years at Bright Labs?"
+    text = reply("yes", "Software Developer, Bright Labs, 2016-2019")
+    got = critic.verify_reply(
+        request, text, [JOBS], Critic(RuntimeError("unused"))
+    )
+    assert got.outcome == "the jobs the question names have fewer years"
+    assert got.reply == critic.UNKNOWN_REPLY
+
+
+def test_a_yes_with_enough_years_goes_on_to_the_model() -> None:
+    request = "Question: Does the candidate have 3 years at Bright Labs?"
+    text = reply("yes", "Software Developer, Bright Labs, 2016-2019")
+    got = critic.verify_reply(request, text, [JOBS], Critic(verdict_of(True)))
+    assert got.outcome == "kept"

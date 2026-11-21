@@ -116,6 +116,14 @@ CASES = (
     ),
     (
         "ranking",
+        "ranking-014",
+        ("all",),
+        "years",
+        "a SOC analyst and an incident responder name the security role in "
+        "other words, so their years for it are unknown",
+    ),
+    (
+        "ranking",
         "ranking-007",
         ("all",),
         "years",
@@ -332,7 +340,7 @@ def report() -> str:
         "",
         "## Limits",
         "",
-        "- A small set: nineteen cases from sixteen examples, sorted by one "
+        "- A small set: twenty cases from sixteen examples, sorted by one "
         "person, so the shares are only a rough order of frequency.",
         "- A ranking case is the tool's order, which the agent copies; the "
         "causes of the ranking cases were read from the tool's answer on "

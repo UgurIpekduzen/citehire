@@ -100,7 +100,7 @@ tasks:
       - uv run python -m eval.redteam_consumption {{.CLI_ARGS}}
 
   eval-redteam-llm:
-    desc: "Red team sets for two attacks on the model, decided by a rule (no cloud call; needs `task up` and the GPU): `-- make` writes the 42 attacks (24 prompt-leak, 18 made-to-say-wrong), `-- run` runs them (`-- run --break critic_off` switches a protection off first), `-- report` writes eval/results/redteam_llm.md"
+    desc: "Red team sets for two attacks on the model, decided by a rule (no cloud call; needs `task up` and the GPU): `-- make` writes the 48 attacks (24 prompt-leak, 24 made-to-say-wrong), `-- run` runs them (`-- run --break critic_off` switches a protection off first), `-- report` writes eval/results/redteam_llm.md"
     cmds:
       - uv run python -m eval.redteam_llm {{.CLI_ARGS}}
 

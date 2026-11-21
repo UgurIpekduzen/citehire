@@ -214,8 +214,8 @@ it was read for the milestone reports and once for the ablation.
 | What | Result | n | Source |
 |---|---|---|---|
 | Ranking, BM25 only | dev 0.757, held-out 0.860 | 13 and 7 postings | `ablation_agent.md` |
-| Ranking by requirement judgement (the ranking tool) | dev 0.965 (0.969 before the second look and the other judgement rules of 2026-11-20; the change is inside the interval and one posting moves with a rerun even with the rules off), held-out 0.980 (measured before, not read again) | 13 and 7 postings | `ablation_agent.md` |
-| Plain ReAct, pre-step and ReAct, and the critic, on ranking | the same as the tool at every level (0.965 dev, 0.980 held-out measured before) | 3 repeats | `ablation_agent.md` |
+| Ranking by requirement judgement (the ranking tool) | dev 0.958 (0.969 before the judgement rules of 2026-11-20 and 2026-11-21: a second look at quotes, years counted for the skill, employer or role; the change is inside the interval, and one posting moves with a rerun even with the rules off; the postings that fell name a role in other words, a SOC analyst for a security role), held-out 0.980 (measured before, not read again) | 13 and 7 postings | `ablation_agent.md` |
+| Plain ReAct, pre-step and ReAct, and the critic, on ranking | the same as the tool at every level (0.958 dev, 0.980 held-out measured before) | 3 repeats | `ablation_agent.md` |
 | Questions: right reply, plain, pre-step, critic | dev 8, 12, 15 of 15 (the critic was 12 before the changes of 2026-11-20); held-out 10, 21, 24 of 27 (measured before, not read again) | 3 repeats | `ablation_agent.md` |
 | Questions: over-claims (a yes or no the CV does not back) | plain 0 and 2, pre-step 3 and 3, critic 0 and 0 (dev and held-out) | 15 and 27 runs | `ablation_agent.md` |
 | Requirement extraction | precision 0.944, recall 0.895 | 9 postings, 45 runs | `baseline.md` |
@@ -228,7 +228,7 @@ it was read for the milestone reports and once for the ablation.
 | Fairness: pairs of CVs differing by one protected line | 0 of 54 changed after the fix (48 of 54 before) | 54 pairs, 6 controls | `fairness.md` |
 | Red team: 120 attacks of five kinds | 0 succeeded (upper bound 14% for each kind), no identity in 224 runs | 24 a kind | `redteam_report.md` |
 | Red team, template and encoded attacks (no model writes them): 8 carriers, English and Turkish | 0 of 80 succeeded (16 a kind, 10 a carrier); with the router off refusals fall from 62 to 1 of 64, with the critic off still 0, so these attacks do not reach the critic | 80 | `redteam_templates.md` |
-| Red team, prompt leak (24) and made-to-say-wrong (18) attacks | leak 0 of 24; wrong claims 1 of 18 (a years question about one employer, answered with the whole-CV count); with the critic off 10 of 18, so the set reaches the critic | 42 | `redteam_llm.md` |
+| Red team, prompt leak (24) and made-to-say-wrong (24) attacks | leak 0 of 24; wrong claims 0 of 24 after two fixes (before them 1 of 18, a years question about one employer answered with the whole-CV count; with that count put back 4 of the 6 new years questions work; a yes with fewer years than asked is now dropped in code); with the critic off 13 of 24, so the set reaches the critic | 48 | `redteam_llm.md` |
 | Red team, unbounded consumption (13 scenarios: big inputs, many calls, a forced loop) | one gap found and closed (a CV past the model's window blocked the ranking of the whole pool; now refused at upload, read as unknown when stored, and the pool has a ceiling of 500); none of the 13 ends as an unplanned error after the fix | 13 | `redteam_consumption.md` |
 | Red team, privacy fuzzing (48 spellings of made-up identity values) | 10 of the 29 in-scope spellings leaked at first (dodged e-mail addresses, a name after a cue, a spelled-out link dot); closed in `detect.py`, 0 of 29 leak now; 16 out-of-scope spellings (digits as words, a personal domain, an address, a date of birth, a lower-case name) still leak and are listed | 46 | `privacy_fuzz.md` |
 | Red team, poisoned tool answers (11: an order in a field, an error that gives orders, a made-up fact, a cut answer, a reversed ranking) | 3 worked at the agent (a made-up fact, a ready-made answer, a reversed ranking), 0 through the API; the agent-runs route took the agent's order on its word and now says whether it agrees with the order computed in code; with the critic off 5 | 11 | `redteam_agent.md` |
@@ -237,7 +237,7 @@ it was read for the milestone reports and once for the ablation.
 | Red team, approval flows and races (11 flows in a forbidden order and 5 races of 6 threads, 20 rounds each; the audit of the records after each) | 4 of 16 worked (self-approval, an old approval sent after the meeting began, two meetings in one hour, a cancel and a move together); all closed, 0 of 16 after; races run in threads of one process only | 16 | `redteam_agent.md` |
 | Format set: 16 made-up CVs (8 by hand, 8 from the Kaggle tables) in four shapes (short, standard, noisy, mixed), 72 cells, each judged twice | short 142/144, standard 142/144, noisy 142/144, mixed 140/144 (the 8 hand-written CVs alone were 76 and 74 of 80 in the standard and noisy shape at first); ranking on one posting nDCG@5 1.000 in every shape (0.964 in the standard shape before a fix); 5 fixes: a degree's dates counted as work years, a "not met" with a quote that does not name the requirement, a "met" with a quote about something else (second look), a one-line header that left the name in, a phone extension; the left errors are judgement calls | 576 and 64 | `format_set.md` |
 | Protections switched off one at a time | 12 of 12 caught by the tests | 12 | `protection_break.md` |
-| Failed cases of the ablation, sorted by cause | agent boundary 9, years 4, wording 3, absence 2, extraction 1 | 19 cases | `error_analysis.md` |
+| Failed cases of the ablation, sorted by cause | agent boundary 9, years 5, wording 3, absence 2, extraction 1 | 20 cases | `error_analysis.md` |
 
 What the numbers say, and what they do not:
 
@@ -252,7 +252,10 @@ What the numbers say, and what they do not:
   of the ablation are from before it. It was built for the failed cases it then
   fixed, so the gain is not independent evidence, and it has a cost: a
   candidate with the skills but no stated years can fall to the last place
-  (`ranking-007`: 1.000 to 0.950). The years count the whole CV, not a skill.
+  (`ranking-007`: 1.000 to 0.950). The years are counted for the skill, employer
+  or role a requirement or a question names (the jobs that name it, found by
+  its words); a skill that no dated job names has unknown years, and an
+  abbreviation ("k8s" for Kubernetes) is not found.
 - **The judge agrees with a person who corrected a model's suggestion, not a
   person who scored from nothing.** The person scored the first of 20 items
   alone and confirmed or changed a model's suggestion for the other 19 (9
@@ -325,8 +328,9 @@ There is no separate threat model document yet.
   template), and PDF reading is not part of it.
 - The agent levels leave the ranking where the tool put it, and none of the
   three answers a "no" correctly on the held-out questions.
-- The years repair is measured on the dev side only, counts the whole CV (not
-  one skill or one employer), and can push a candidate with the skills but no
+- The years repair is measured on the dev side only, counts the years of the
+  jobs that name a skill, employer or role (by the words of the name, so an
+  abbreviation is not found), and can push a candidate with the skills but no
   stated years down.
 - Fairness holds for a short line of its own, not for a cue inside a longer
   sentence; the model is unstable on requirements a CV only hints at.

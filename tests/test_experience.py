@@ -134,3 +134,147 @@ def test_a_degree_in_other_words_is_still_not_experience() -> None:
         years("Master of Science, Riverside University, 2018 - 2020") is None
     )
     assert years("Bachelor's degree, City College, 2014 - 2018") is None
+
+
+ACME = (
+    "Backend Developer, Acme Systems, 2019-present\n"
+    "Software Developer, Bright Labs, 2016-2019\n"
+    "Studied computer science\n"
+    "Skills: Python, PostgreSQL, Docker, REST APIs\n"
+)
+
+
+def scoped(text: str, scope: str) -> float | None:
+    found = experience.years_for(text, scope, TODAY)
+    return None if found is None else found.years
+
+
+def test_an_employer_gets_its_own_years() -> None:
+    assert scoped(ACME, "Acme Systems") == 7
+    assert scoped(ACME, "Bright Labs") == 3
+
+
+def test_a_role_gets_the_years_of_its_jobs() -> None:
+    assert scoped(ACME, "backend") == 7
+
+
+def test_a_skill_only_in_a_list_has_no_years() -> None:
+    """The skills line is not a job: the count is unknown, not ten."""
+    assert scoped(ACME, "Python") is None
+    assert scoped(ACME, "Docker") is None
+
+
+def test_a_skill_named_in_a_bullet_gets_that_jobs_years() -> None:
+    text = (
+        "Data Engineer, Acme, 2020 - present\n"
+        "- Built Kubernetes pipelines\n"
+        "- Wrote Spark jobs\n"
+        "\n"
+        "Analyst, Bright, 2016 - 2020\n"
+        "- Wrote SQL reports\n"
+    )
+    assert scoped(text, "Kubernetes") == 6
+    assert scoped(text, "SQL") == 4
+
+
+def test_a_scope_nothing_names_has_no_years() -> None:
+    assert scoped(ACME, "Go") is None
+
+
+def test_experience_alone_is_the_whole_cv() -> None:
+    assert scoped(ACME, "professional experience") == 10
+
+
+def test_overlapping_jobs_that_name_it_count_once() -> None:
+    text = (
+        "Python Developer, A, 2018 - 2022\nPython Developer, B, 2020 - 2024\n"
+    )
+    assert scoped(text, "Python") == 6
+
+
+def test_a_stated_figure_on_a_line_that_names_it_counts() -> None:
+    assert scoped("Data engineer, 5 years. Spark and SQL.", "Spark") == 5
+    assert scoped("Data engineer, 5 years. Spark and SQL.", "Go") is None
+
+
+def test_a_turkish_cv_is_read_the_same_way() -> None:
+    text = (
+        "Backend Geliştirici, Acme Sistemleri, 2019 - günümüz\n"
+        "- Python ile servisler yazdı\n"
+    )
+    assert scoped(text, "Acme") == 7
+
+
+def test_the_two_column_layout_keeps_a_job_with_its_bullets() -> None:
+    text = (
+        "BSc Mathematics, City University, 2012 - 2016        "
+        "QA Engineer, Tide 2021 - present\n"
+        "Skills: Jira, SQL        * Wrote Selenium suites\n"
+        "                         Test Analyst, Fjord 2019 - 2021\n"
+        "                         - Checked APIs with Postman\n"
+    )
+    assert scoped(text, "Selenium") == 5
+    assert scoped(text, "Postman") == 2
+    assert scoped(text, "Jira") is None
+
+
+def test_the_breakdown_lists_each_job() -> None:
+    text = experience.breakdown(ACME, TODAY)
+    assert "Acme Systems: 2019 to 2026 (7 years)" in text
+    assert "Bright Labs: 2016 to 2019 (3 years)" in text
+    assert "not from the whole count" in text
+
+
+def test_one_job_needs_no_breakdown() -> None:
+    assert experience.breakdown("Analyst, Acme, 2019 - 2023\n", TODAY) == ""
+
+
+def test_the_summary_holds_the_whole_count_and_the_jobs() -> None:
+    text = experience.summary(ACME, TODAY)
+    assert "10 years" in text and "By job:" in text
+
+
+def test_one_dated_job_takes_the_skills_the_cv_names_elsewhere() -> None:
+    text = (
+        "Models churn with Python.\n"
+        "Junior Data Scientist, Quartz, 2025 - present\n"
+        "- Built a churn model\n"
+        "Skills: Python, SQL\n"
+    )
+    assert scoped(text, "Python") == 1
+
+
+def test_two_jobs_do_not_take_a_skill_only_in_the_list() -> None:
+    assert scoped(ACME, "Python") is None
+
+
+def test_near_forms_of_a_word_are_the_same_word() -> None:
+    assert experience.same_word("accountant", "accounting")
+    assert experience.same_word("manager", "management")
+    assert experience.same_word("pyspark", "spark")
+    assert not experience.same_word("django", "go")
+    assert not experience.same_word("javascript", "java")
+
+
+def test_a_plural_or_a_verb_form_is_the_same_word() -> None:
+    assert experience.same_word("leads", "lead")
+    assert experience.same_word("agents", "agent")
+    assert not experience.same_word("is", "go")
+
+
+def test_a_question_names_the_jobs_it_asks_about() -> None:
+    found = experience.years_for_question(
+        ACME, "Does the candidate have at least 5 years at Bright Labs?", TODAY
+    )
+    assert found is not None and found.years == 3
+    assert experience.years_asked("at least 5 years at Bright Labs") == 5
+    assert experience.years_asked("Adayın en az 9 yılı var mı?") == 9
+
+
+def test_a_question_that_names_no_job_has_no_scoped_count() -> None:
+    assert (
+        experience.years_for_question(
+            ACME, "Has the candidate used Python for 10 years?", TODAY
+        )
+        is None
+    )

@@ -54,7 +54,7 @@ def keep(_requirement, judgement, _shown):
     return judgement
 
 
-def silent(_shown, _asked=None) -> str:
+def silent(_shown, _asked=None, _scope="") -> str:
     """Stand in for the sentence that tells the model the count: empty."""
     return ""
 
@@ -74,13 +74,22 @@ class WithoutRepair:
 
     def __call__(self, requirements, cv):
         """Judge a CV as it was judged before the repair."""
-        saved = (requirement_match.settle_years, experience.describe)
+        saved = (
+            requirement_match.settle_years,
+            experience.describe,
+            experience.breakdown,
+        )
         requirement_match.settle_years = keep
         experience.describe = silent
+        experience.breakdown = silent
         try:
             return self.judge(requirements, cv)
         finally:
-            requirement_match.settle_years, experience.describe = saved
+            (
+                requirement_match.settle_years,
+                experience.describe,
+                experience.breakdown,
+            ) = saved
 
 
 def measure_probes(repeat: int) -> dict:

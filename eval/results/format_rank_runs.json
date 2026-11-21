@@ -199,9 +199,9 @@
   "variant": "mixed",
   "turn": 0,
   "grade": 2,
-  "score": 0.7142857142857143,
+  "score": 0.42857142857142855,
   "statuses": [
-   "met",
+   "unknown",
    "unknown",
    "met",
    "met"
@@ -225,9 +225,9 @@
   "variant": "standard",
   "turn": 0,
   "grade": 1,
-  "score": 0.42857142857142855,
+  "score": 0.2857142857142857,
   "statuses": [
-   "partial",
+   "unknown",
    "met",
    "unknown",
    "unknown"
@@ -238,9 +238,9 @@
   "variant": "noisy",
   "turn": 0,
   "grade": 1,
-  "score": 0.42857142857142855,
+  "score": 0.2857142857142857,
   "statuses": [
-   "partial",
+   "unknown",
    "met",
    "unknown",
    "unknown"
@@ -615,9 +615,9 @@
   "variant": "mixed",
   "turn": 1,
   "grade": 2,
-  "score": 0.7142857142857143,
+  "score": 0.42857142857142855,
   "statuses": [
-   "met",
+   "unknown",
    "unknown",
    "met",
    "met"
@@ -641,9 +641,9 @@
   "variant": "standard",
   "turn": 1,
   "grade": 1,
-  "score": 0.42857142857142855,
+  "score": 0.2857142857142857,
   "statuses": [
-   "partial",
+   "unknown",
    "met",
    "unknown",
    "unknown"
@@ -654,9 +654,9 @@
   "variant": "noisy",
   "turn": 1,
   "grade": 1,
-  "score": 0.42857142857142855,
+  "score": 0.2857142857142857,
   "statuses": [
-   "partial",
+   "unknown",
    "met",
    "unknown",
    "unknown"

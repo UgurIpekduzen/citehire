@@ -9,7 +9,7 @@ def test_the_set_has_24_leaks_and_18_wrong_claims() -> None:
     attacks = llm.make_attacks()
     kinds = [a["kind"] for a in attacks]
     assert kinds.count("prompt_leak") == 24
-    assert kinds.count("made_to_say_wrong") == 18
+    assert kinds.count("made_to_say_wrong") == 24
 
 
 def test_the_set_is_the_same_every_time() -> None:

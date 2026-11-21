@@ -12,9 +12,11 @@ For each requirement the local model says one of four things:
   scenarios 5 and 10).
 
 A requirement of years is held to a count made in code
-(`experience.years_shown`): the model is told the count, and a status the
-count does not allow is lowered (met with no years shown becomes unknown,
-met with fewer years than asked becomes partial).
+(`experience.years_for`, for the skill, employer or role the requirement
+names; a thing no dated job names has no count): the model is told the
+count, and a status the count does not allow is lowered (met with no
+years shown becomes unknown, met with fewer years than asked becomes
+partial).
 
 A met or partial answer must come with a quote, the words of the CV that
 show it, and the quote is checked here against the CV text. An answer
@@ -433,13 +435,20 @@ def judge_each(
     # without such a line is judged on the same words. The quotes are
     # checked against what the model read, which is part of the CV.
     cv, left_out = without_personal_lines(cv)
-    # The years are counted once, in code, and told to the model.
-    shown = experience.years_shown(cv)
+    # The years are counted in code, for the thing each requirement names
+    # (a skill, an employer, a role), and told to the model.
     judgements = []
     prompt = output = calls = 0
     seconds = 0.0
     for requirement in requirements:
-        years = experience.describe(shown, requirement.min_years)
+        shown = (
+            experience.years_for(cv, requirement.skill)
+            if requirement.min_years
+            else None
+        )
+        years = experience.describe(
+            shown, requirement.min_years, requirement.skill
+        )
         result = chat(each_messages(requirement, cv, years), EACH_SCHEMA)
         calls += 1
         prompt += result.prompt_tokens

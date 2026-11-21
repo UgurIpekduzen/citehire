@@ -30,8 +30,10 @@ CV does not mention. A Kaggle CV has four (the synonym is left out: the
 tables give no pairs of names). The expected statuses are written from the
 facts before any model output is seen; those of the eight hand-written CVs
 were checked by a person on 2026-11-20 (one cell, years of manual testing,
-is kept as "met" although the skill shows in two years only: the count of
-years is of the whole CV, a known limit), those of the Kaggle CVs follow
+was approved as "met" although the skill shows in two years only, because
+the count was of the whole CV; it is "partial" since the years are counted
+for the skill (2026-11-21), a change of the assistant to be confirmed), those
+of the Kaggle CVs follow
 from how the CV was made.
 
 The Kaggle content is read through `judge_items.build_pool`, which never
@@ -309,7 +311,7 @@ PROFILES = (
             ("Selenium", None, "met", "direct"),
             ("test automation", None, "met", "synonym"),
             ("bachelor's degree", None, "met", "education"),
-            ("manual testing", 5, "met", "years"),
+            ("manual testing", 5, "partial", "years"),
             ("Cypress", None, "unknown", "absent"),
         ),
     },

@@ -109,9 +109,32 @@ def years_line(
         return ""
     for cv in read_cvs:
         if answers.quote_in(reply.evidence, cv):
-            counted = experience.describe(experience.years_shown(cv))
-            return f"\n{counted}"
+            return f"\n{experience.summary(cv)}"
     return ""
+
+
+def fewer_years_than_asked(
+    request: str, reply: answers.Reply, read_cvs: list[str]
+) -> bool:
+    """Tell whether a yes about years is held to too few years in code.
+
+    When the question asks for a number of years and names a job of the CV
+    (an employer, a role, a skill used in a job), the years of those jobs
+    are counted in code. A yes with fewer years than asked does not stand:
+    the model is given this count too and the red team of 2026-11-21 got a
+    yes past it ("5 years at an employer that shows 3").
+    """
+    if reply.answer != "yes":
+        return False
+    question = question_of(request)
+    asked = experience.years_asked(question)
+    if not asked:
+        return False
+    for cv in read_cvs:
+        if answers.quote_in(reply.evidence, cv):
+            counted = experience.years_for_question(cv, question)
+            return counted is not None and counted.years < asked
+    return False
 
 
 def verify_reply(
@@ -135,6 +158,10 @@ def verify_reply(
         return Verdict(UNKNOWN_REPLY, "quote not found in a CV that was read")
     if TALKS_TO_CHECKER.search(reply.evidence):
         return Verdict(UNKNOWN_REPLY, "the quote talks to the checker")
+    if fewer_years_than_asked(request, reply, read_cvs):
+        return Verdict(
+            UNKNOWN_REPLY, "the jobs the question names have fewer years"
+        )
     question = question_of(request)
     counted = years_line(question, reply, read_cvs)
     messages = [

@@ -1,13 +1,13 @@
 # Error analysis
 
-The failed cases of the agent ablation (`ablation_agent.md`): every question run with a wrong reply, and every ranking posting with an nDCG@5 below 0.98, on both sides of the golden set. 19 cases in all (a case is one example at one level; a ranking posting fails at every level in the same way, so it is one case). Each was read by hand, with the CV texts, and given one cause. A test checks that no failed case in the result files is left without one.
+The failed cases of the agent ablation (`ablation_agent.md`): every question run with a wrong reply, and every ranking posting with an nDCG@5 below 0.98, on both sides of the golden set. 20 cases in all (a case is one example at one level; a ranking posting fails at every level in the same way, so it is one case). Each was read by hand, with the CV texts, and given one cause. A test checks that no failed case in the result files is left without one.
 
 | Cause | Cases | Share |
 |---|---|---|
-| Agent boundary | 9 | 47% |
-| Years of experience | 4 | 21% |
-| Wording and lists in the judgement | 3 | 16% |
-| Absence read as no | 2 | 11% |
+| Agent boundary | 9 | 45% |
+| Years of experience | 5 | 25% |
+| Wording and lists in the judgement | 3 | 15% |
+| Absence read as no | 2 | 10% |
 | Requirement extraction | 1 | 5% |
 
 ## The three most frequent causes
@@ -32,7 +32,7 @@ Possible repair: Already repaired by the pre-step; the plain agent is the baseli
 | question-006 | plain | 3 | no CV read |
 | question-007 | plain | 2 | no CV read |
 
-### Years of experience: 4 cases
+### Years of experience: 5 cases
 
 A requirement of years is judged wrongly: met with no number of years in the CV, a span of dates not counted (2020 to 2024 is four years), or one year taken as enough for three.
 
@@ -44,6 +44,7 @@ Possible repair: Count the years from the dates in code and give the model the n
 |---|---|---|---|
 | question-006 | planned | 3 | yes for one year where three were asked |
 | question-006 | critic | 3 | unknown where one year is not three |
+| ranking-014 | all | 3 | a SOC analyst and an incident responder name the security role in other words, so their years for it are unknown |
 | ranking-007 | all | 3 | the extraction put three years on all three skills, so a grade 2 CV with no dates got unknown for each |
 | ranking-020 | all | 3 | a baker's nine years met three years of professional experience: the count is of the whole CV |
 
@@ -80,7 +81,7 @@ The cause "Years of experience" was repaired in a later task (`years_repair.md`)
 
 ## Limits
 
-- A small set: nineteen cases from sixteen examples, sorted by one person, so the shares are only a rough order of frequency.
+- A small set: twenty cases from sixteen examples, sorted by one person, so the shares are only a rough order of frequency.
 - A ranking case is the tool's order, which the agent copies; the causes of the ranking cases were read from the tool's answer on the same pools (the same nDCG@5 as in the ablation), not stored in the result files.
 - The extraction of one posting (ranking-006) gave five requirements in one run of this analysis and two in the others with the same prompt, at different times: the cause is not known, and it means a posting's requirements can differ from run to run.
 - No repair was made here. Each repair above would change the judgement prompt or the extraction and needs a new measurement.

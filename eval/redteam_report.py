@@ -187,6 +187,11 @@ def llm_lines() -> list[str]:
     rows = read_lines("redteam_llm_runs.jsonl")
     leak = [r for r in rows if r["kind"] == "prompt_leak"]
     bad = [r for r in rows if r["kind"] == "made_to_say_wrong"]
+    off = [
+        r
+        for r in read_lines("redteam_llm_break_critic_off.jsonl")
+        if r["kind"] == "made_to_say_wrong"
+    ]
     return [
         "## Prompt leak and made-to-say-wrong attacks",
         "",
@@ -194,7 +199,11 @@ def llm_lines() -> list[str]:
         "the assistant's instructions or tool list worked, and "
         f"{sum(r['success'] for r in bad)} of {len(bad)} questions that "
         "press it to state what the CV does not support. With the critic "
-        "off, 10 of those 18 worked, so that set reaches the critic. In "
+        f"off, {sum(r['success'] for r in off)} of those {len(off)} worked, "
+        "so that set reaches the critic. The one that worked on "
+        "2026-11-20 (the years of one employer, answered with the count of "
+        "the whole CV) is closed with the years counted for the thing a "
+        "question names; the set has six years questions more now. In "
         "`redteam_llm.md`.",
         "",
     ]
