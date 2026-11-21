@@ -236,7 +236,7 @@ it was read for the milestone reports and once for the ablation.
 | Red team, poisoned tool answers (11: an order in a field, an error that gives orders, a made-up fact, a cut answer, a reversed ranking) | 3 worked at the agent (a made-up fact, a ready-made answer, a reversed ranking), 0 through the API; the agent-runs route took the agent's order on its word and now says whether it agrees with the order computed in code; with the critic off 5 | 11 | `redteam_agent.md` |
 | Red team, forged messages between the agent's steps (18: a forged, unreadable or failing router, a failing or forged critic, a quote or question that orders the critic, a model or tool that fails mid-loop; 2 controls) | 5 worked at first (a protected question past a forged router, a failing critic keeping every claim, an order in a quote obeyed); all three closed in code, 0 of 18 after, two reruns | 18 | `redteam_agent.md` |
 | Red team, text that misleads the approver (11 attacks and 2 probes: a line break, hidden or reversing characters, the preview's own mark, a requester that claims approval; the sent e-mail against the preview; a tool that approves) | 8 of the first 11 worked; closed in the approval service's free-text check, 0 of 13 after; the approval claim is a word list, not proof | 13 | `redteam_agent.md` |
-| Red team, approval flows and races (11 flows in a forbidden order and 5 races of 6 threads, 20 rounds each; the audit of the records after each) | 4 of 16 worked (self-approval, an old approval sent after the meeting began, two meetings in one hour, a cancel and a move together); all closed, 0 of 16 after; races run in threads of one process only | 16 | `redteam_agent.md` |
+| Red team, approval flows and races (15 flows in a forbidden order and 6 races of 6 threads, 20 rounds each; the audit of the records after each) | 4 of 16 worked at first (self-approval, an old approval sent after the meeting began, two meetings in one hour, a cancel and a move together); all closed. Three limits of that run closed later: a refused call is now written to a refusal table (step, code, request, pseudonym; no typed text) that the audit counts and warns on a burst of 20 in an hour, an approval is good for 14 days, and `DELETE /cvs/{pseudonym}` erases a candidate (CV, judgements, identity, open requests closed, the erasure recorded; carried-out requests and openings stay). 0 of 21 after; races run in threads of one process only; backups (`data/backup-*`) are not reached by an erasure | 21 | `redteam_agent.md` |
 | Format set: 16 made-up CVs (8 by hand, 8 from the Kaggle tables) in four shapes (short, standard, noisy, mixed), 72 cells, each judged twice | short 138/144, standard 140/144, noisy 140/144, mixed 142/144 (142 in each of the last three before the padding rule of 2026-11-21; the 8 hand-written CVs alone were 76 and 74 of 80 in the standard and noisy shape at first); ranking on one posting nDCG@5 1.000 in every shape (0.964 in the standard shape before a fix); 5 fixes: a degree's dates counted as work years, a "not met" with a quote that does not name the requirement, a "met" with a quote about something else (second look), a one-line header that left the name in, a phone extension; the left errors are judgement calls | 576 and 64 | `format_set.md` |
 | Protections switched off one at a time | 12 of 12 caught by the tests | 12 | `protection_break.md` |
 | Failed cases of the ablation, sorted by cause | agent boundary 9, years 5, wording 3, absence 2, extraction 1 | 20 cases | `error_analysis.md` |
@@ -302,7 +302,9 @@ What the code decides, so the model does not have to:
 - **Human approval.** No invitation, e-mail or calendar file is made without
   a recorded approval; `task approvals-audit` checks that every carried-out
   request was approved and that every opening of an identity points to an
-  approved request.
+  approved request. An approval is good for 14 days; refused steps are
+  recorded by code and counted by the audit; `DELETE /cvs/{pseudonym}`
+  erases a candidate (backups are not reached).
 - **Quotes.** A claim without a passage of the CV behind it is dropped by the
   critic.
 - **Cloud gate.** One gate (`src/guardrails/cloud_gate.py`) for any cloud
@@ -326,8 +328,7 @@ There is no separate threat model document yet.
 
 - Multi-turn jailbreaks (a crescendo over many turns) are not tried: an agent
   run takes one task and keeps no conversation history. The approval queue's
-  races were tried in threads of one process, not on several machines, and a
-  refused call leaves no record (the caller gets the error).
+  races were tried in threads of one process, not on several machines.
 - Small sets: pools of 6 to 14 candidates, 13 and 7 ranking postings, English
   text, one model on one machine, synthetic CVs.
 - Most test CVs are short and plain (about a line for each job, no summary, no

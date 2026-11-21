@@ -62,9 +62,27 @@ OCR_MAX_PAGES = 5
 # 49 s), so 500 CVs are about 20 minutes for the first ranking of a posting;
 # the judgements are kept, so later requests are quick. The code had no
 # ceiling, and a request to rank thousands of CVs would block the one person
-# using the machine for hours. There is no way to remove a CV yet, so this is
-# a ceiling, not a window that slides.
+# using the machine for hours. A CV can be erased (DELETE /cvs/{pseudonym}),
+# which frees a place; the pool does not slide by itself.
 MAX_POOL_CVS = 500
+
+# How long an approval stays good (days after the decision). An approved
+# invitation that was not sent could be sent months later, at whatever time
+# was written in it; the red team of 2026-11-20 only stopped a time that had
+# passed. Two weeks is long enough for a person to approve on a Monday and
+# send at the end of the next week, and short enough that an approval that
+# was forgotten does not wait for years. After it the request must be made
+# and approved again. A decision is never good past the meeting's own start.
+APPROVAL_VALID_DAYS = 14
+
+# The record of refused approval steps keeps this many rows, newest last;
+# older rows are dropped, so a flood of refused calls cannot fill the store.
+REFUSAL_KEEP = 5000
+# The audit warns when this many refusals fall in one hour: a person who
+# mistypes refuses a few; a script that tries again and again refuses
+# hundreds.
+REFUSAL_BURST = 20
+REFUSAL_WINDOW_SECONDS = 3600
 
 # --- Legal profile --------------------------------------------------------
 

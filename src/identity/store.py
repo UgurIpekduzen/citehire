@@ -42,6 +42,10 @@ SCHEMA = (
     "links TEXT)",
     "CREATE TABLE IF NOT EXISTS audit ("
     "at REAL, pseudonym TEXT, approved_by TEXT, reason TEXT)",
+    # What was erased, never the identity itself. It is not the audit table:
+    # that one holds openings, and every opening must point to an approval.
+    "CREATE TABLE IF NOT EXISTS erasure ("
+    "at REAL, pseudonym TEXT, erased_by TEXT, what TEXT)",
 )
 
 
@@ -240,6 +244,37 @@ class IdentityStore:
             phones=tuple(json.loads(phones)),
             links=tuple(json.loads(links)),
         )
+
+    def erase(
+        self, pseudonym: str, erased_by: str, what: str, identity: bool = True
+    ) -> bool:
+        """Write down an erasure and, with `identity`, delete the identity.
+
+        The row of the erasure holds the pseudonym, who asked and what was
+        erased ("cv" or "cv and identity"), no identity value. Returns
+        whether an identity was there. The record is written even when
+        there was none (the CV alone can be erased).
+        """
+        with self.lock:
+            cursor = self.connection.execute(
+                "DELETE FROM identity WHERE pseudonym = ? AND ?",
+                (pseudonym, int(identity)),
+            )
+            self.connection.execute(
+                "INSERT INTO erasure VALUES (?, ?, ?, ?)",
+                (time.time(), pseudonym, erased_by, what),
+            )
+            self.connection.commit()
+            return cursor.rowcount == 1
+
+    def erasures(self) -> list[tuple[float, str, str, str]]:
+        """List every erasure: time, pseudonym, who asked and what."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT at, pseudonym, erased_by, what FROM erasure "
+                "ORDER BY at"
+            ).fetchall()
+        return [tuple(row) for row in rows]
 
     def audit_log(self) -> list[tuple[float, str, str, str]]:
         """List every opening: time, pseudonym, approver and reason."""

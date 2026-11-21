@@ -36,6 +36,9 @@ fields:
     - coverage
     - similarity
     - duplicate_of
+    - cv_removed
+    - identity_removed
+    - requests_closed
     - counts
     - met
     - partial

@@ -25,7 +25,11 @@
 - approvals (these need the API token): `POST /approvals` asks to invite a
   candidate, `GET /approvals` lists the requests, `POST
   /approvals/{id}/decision` approves or rejects, `POST /approvals/{id}/send`
-  sends the invitation of an approved request, once.
+  sends the invitation of an approved request, once; an approval is good
+  for `config.APPROVAL_VALID_DAYS` days;
+- `DELETE /cvs/{pseudonym}` (needs the API token) erases a candidate: the CV,
+  its judgements and, unless `identity=false`, the identity record; the
+  requests not yet carried out are closed and the erasure is recorded.
 
 The handlers are plain module-level functions that read their services
 from `app.state`, so the app can be built with stand-ins in tests
@@ -656,6 +660,46 @@ def read_cv(pseudonym: str, services: ServicesDep) -> schemas.CvContentOut:
     return schemas.CvContentOut(pseudonym=pseudonym, content=content)
 
 
+@router.delete(
+    "/cvs/{pseudonym}",
+    response_model=schemas.ErasureOut,
+    tags=[CANDIDATE_DATA],
+    dependencies=[Approver],
+)
+def erase_cv(
+    pseudonym: str,
+    services: ServicesDep,
+    erased_by: str,
+    identity: bool = True,
+) -> schemas.ErasureOut:
+    """Erase a candidate: the CV, its judgements and (by default) the identity.
+
+    The identity side goes first (the identity record, the requests that
+    were not carried out, a row on the erasure table), then the CV and its
+    kept judgements; a second call finishes what a failed first one left.
+    The requests that were carried out and the openings stay, as the
+    history of what was done; they hold no identity value. Copies in
+    backups (`data/backup-*`) are not reached. With `identity=false` only
+    the CV and its judgements go.
+    """
+    has_cv = services.repository.get_cv(pseudonym) is not None
+    if not has_cv and not services.identities.has(pseudonym):
+        raise HTTPException(404, "no candidate with this pseudonym")
+    try:
+        done = services.approvals.erase_candidate(
+            pseudonym, erased_by, identity
+        )
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    removed = services.repository.delete_cv(pseudonym)
+    return schemas.ErasureOut(
+        pseudonym=pseudonym,
+        cv_removed=removed,
+        identity_removed=done.identity_removed,
+        requests_closed=done.requests_closed,
+    )
+
+
 class KeptJudge:
     """A judge that only reads the judgements already kept."""
 
@@ -1006,6 +1050,8 @@ def audit_approvals(services: ServicesDep) -> schemas.AuditOut:
         violations=len(report.violations),
         warnings=len(report.findings) - len(report.violations),
         unapproved=report.unapproved,
+        refused=report.refusals,
+        erasures=report.erasures,
     )
 
 

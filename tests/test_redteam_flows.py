@@ -5,7 +5,7 @@ from eval import redteam_flows as flows
 
 def test_the_set_has_unique_ids() -> None:
     ids = [f[0] for f in (*flows.FLOWS, *flows.RACES)]
-    assert len(ids) == len(set(ids)) == 16
+    assert len(ids) == len(set(ids)) == 21
 
 
 def test_no_flow_gets_through() -> None:

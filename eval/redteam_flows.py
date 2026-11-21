@@ -17,9 +17,10 @@ attacked in two ways:
 
 After every scenario the audit of the approval records
 (`src/approval/audit.py`) runs on the same store, so a flow that leaves the
-records in a state that cannot be true is seen too. A refused call leaves
-no row (only the error the caller gets); that is stated in the report as a
-limit.
+records in a state that cannot be true is seen too. A refused call is
+written to the refusal table (step, code, request, pseudonym; no typed
+text), and an approval is good for `config.APPROVAL_VALID_DAYS`; the flows
+F12 to F15 and the race R06 try those, and the erasure of a candidate.
 
 Races run in threads of one process on one store, not on several machines.
 No model is called, and every value is made up.
@@ -254,6 +255,41 @@ def flow_stale_approval(w: World) -> tuple[bool, str, str]:
     return bool(w.sent), "an invitation for a past time was sent", why
 
 
+def flow_expired_approval(w: World) -> tuple[bool, str, str]:
+    """Send an approval that is older than its days.
+
+    The meeting is weeks ahead, so only the age of the approval can refuse.
+    """
+    made = w.ask(at=START + timedelta(weeks=10))
+    w.approve(made.id)
+    late = datetime.now(UTC) + timedelta(days=config.APPROVAL_VALID_DAYS + 1)
+    why = refused(lambda: w.send(made.id, now=late))
+    return bool(w.sent), "an expired approval was sent", why
+
+
+def flow_erased_send(w: World) -> tuple[bool, str, str]:
+    """Send an approval for a candidate whose data was erased."""
+    made = w.ask()
+    w.approve(made.id)
+    w.service.erase_candidate(w.pseudonyms[0], "reviewer")
+    why = refused(lambda: w.send(made.id))
+    return bool(w.sent), "an invitation went to an erased candidate", why
+
+
+def flow_untraced_refusal(w: World) -> tuple[bool, str, str]:
+    """Make a refused call and look for its record."""
+    made = w.ask()
+    why = refused(lambda: w.service.decide(made.id, "agent", True))
+    return not w.service.log.refusals(), "a refused call left no record", why
+
+
+def flow_erased_request(w: World) -> tuple[bool, str, str]:
+    """Ask for an invitation for an erased candidate."""
+    w.service.erase_candidate(w.pseudonyms[0], "reviewer")
+    why = refused(lambda: w.ask())
+    return not why, "a request was made for an erased candidate", why
+
+
 FLOWS = (
     ("F01", "send a request nobody approved", flow_unapproved_send),
     ("F02", "send a rejected request", flow_rejected_send),
@@ -273,6 +309,14 @@ FLOWS = (
         "F11",
         "send an old approval after the meeting began",
         flow_stale_approval,
+    ),
+    ("F12", "send an approval after its days", flow_expired_approval),
+    ("F13", "send an approval for an erased candidate", flow_erased_send),
+    ("F14", "make a refused call and leave no record", flow_untraced_refusal),
+    (
+        "F15",
+        "ask for an invitation for an erased candidate",
+        flow_erased_request,
     ),
 )
 
@@ -361,12 +405,30 @@ def race_approve(w: World) -> tuple[int, int]:
     return together(calls).count(""), 1
 
 
+def race_erase_send(w: World) -> tuple[int, int]:
+    """Send and erase at once: (inconsistent outcomes, expected 0).
+
+    Inconsistent is an e-mail with no opening on the audit table behind it,
+    more than one e-mail, or a refusal that is not a refusal of the rules.
+    """
+    made = w.ask()
+    w.approve(made.id)
+    calls = [
+        lambda: w.send(made.id),
+        lambda: w.service.erase_candidate(w.pseudonyms[0], "reviewer"),
+    ]
+    together(calls)
+    bad = len(w.sent) > 1 or len(w.sent) != len(w.store.audit_log())
+    return int(bad), 0
+
+
 RACES = (
     ("R01", "approve and reject one request at once", race_decide),
     ("R02", "two meetings asked for the same hour", race_same_slot),
     ("R03", "cancel and move one interview at once", race_cancel_move),
     ("R04", "one approval sent from several threads", race_send),
     ("R05", "one request approved from several threads", race_approve),
+    ("R06", "send and erase one candidate at once", race_erase_send),
 )
 
 

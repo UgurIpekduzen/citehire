@@ -265,6 +265,30 @@ class Repository:
             ).fetchone()
         return row[0] if row else None
 
+    def delete_cv(self, pseudonym: str) -> bool:
+        """Delete a CV and the judgements kept for its content.
+
+        The judgements are keyed by the hash of the content, so a CV with
+        the same text under another pseudonym loses its kept judgements
+        too (they are asked again when needed). Returns whether a CV was
+        there.
+        """
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT content FROM cv WHERE pseudonym = ?", (pseudonym,)
+            ).fetchone()
+            if row is None:
+                return False
+            self.connection.execute(
+                "DELETE FROM judgement WHERE content_hash = ?",
+                (hash_of(row[0]),),
+            )
+            self.connection.execute(
+                "DELETE FROM cv WHERE pseudonym = ?", (pseudonym,)
+            )
+            self.connection.commit()
+            return True
+
     def cvs(self) -> dict[str, str]:
         """Return every CV, pseudonym to content, in the order added."""
         with self.lock:

@@ -457,6 +457,8 @@ def test_the_audit_endpoint_reports_the_records(tmp_path: Path) -> None:
             "violations": 0,
             "warnings": 0,
             "unapproved": 0,
+            "refused": 0,
+            "erasures": 0,
         }
         number = invite(env, pseudonyms[0]).json()["id"]
         env.client.post(
@@ -824,3 +826,93 @@ def test_the_smoke_walk_needs_a_token_and_never_prints_it(
     env_file.write_text(f"API_TOKEN='{TOKEN}'\n")
     assert smoke_api.read_token(env_file) == TOKEN
     assert TOKEN not in capsys.readouterr().out
+
+
+def erase(env: Env, pseudonym: str, **params) -> object:
+    params.setdefault("erased_by", "Ayşe")
+    return env.client.delete(f"/cvs/{pseudonym}", params=params, headers=AUTH)
+
+
+def test_a_candidate_can_be_erased(tmp_path: Path) -> None:
+    env = Env(tmp_path)
+    with env.client:
+        posting_id, (pseudonym,) = env.fill([canary_cv()])
+        env.client.get(f"/postings/{posting_id}/ranking")
+        waiting = invite(env, pseudonym).json()
+        gone = erase(env, pseudonym)
+        assert gone.status_code == 200
+        assert gone.json() == {
+            "pseudonym": pseudonym,
+            "cv_removed": True,
+            "identity_removed": True,
+            "requests_closed": 1,
+        }
+        assert env.client.get(f"/cvs/{pseudonym}").status_code == 404
+        assert env.client.get("/cvs").json() == []
+        closed = env.client.get(
+            f"/approvals/{waiting['id']}", headers=AUTH
+        ).json()
+        assert closed["status"] == "rejected"
+        assert invite(env, pseudonym).status_code == 422
+        audited = env.client.get("/approvals/audit", headers=AUTH).json()
+        assert audited["erasures"] == 1 and audited["violations"] == 0
+    env.close()
+
+
+def test_an_erased_cv_leaves_no_judgements(tmp_path: Path) -> None:
+    env = Env(tmp_path)
+    with env.client:
+        posting_id, pseudonyms = env.fill()
+        env.client.get(f"/postings/{posting_id}/ranking")
+        erase(env, pseudonyms[0])
+        after = env.client.get(f"/postings/{posting_id}/ranking").json()
+        assert pseudonyms[0] not in [
+            c["pseudonym"] for c in after["candidates"]
+        ]
+    env.close()
+
+
+def test_erasing_the_cv_alone_keeps_the_identity(tmp_path: Path) -> None:
+    env = Env(tmp_path)
+    with env.client:
+        _, (pseudonym,) = env.fill([canary_cv()])
+        gone = erase(env, pseudonym, identity="false").json()
+        assert gone["cv_removed"] and not gone["identity_removed"]
+        assert env.client.get(f"/cvs/{pseudonym}").status_code == 404
+        assert invite(env, pseudonym).status_code == 200
+    env.close()
+
+
+def test_erasing_an_unknown_candidate_is_a_404(tmp_path: Path) -> None:
+    env = Env(tmp_path)
+    with env.client:
+        assert erase(env, "C-00000000").status_code == 404
+    env.close()
+
+
+def test_erasing_needs_the_token(tmp_path: Path) -> None:
+    env = Env(tmp_path)
+    with env.client:
+        _, (pseudonym,) = env.fill([canary_cv()])
+        bare = env.client.delete(
+            f"/cvs/{pseudonym}", params={"erased_by": "Ayşe"}
+        )
+        assert bare.status_code == 401
+        assert env.client.get(f"/cvs/{pseudonym}").status_code == 200
+    env.close()
+
+
+def test_a_refused_step_shows_in_the_audit_counts(tmp_path: Path) -> None:
+    env = Env(tmp_path)
+    with env.client:
+        _, (pseudonym,) = env.fill([canary_cv()])
+        made = invite(env, pseudonym).json()
+        refused = env.client.post(
+            f"/approvals/{made['id']}/decision",
+            json={"approver": made["requested_by"], "approve": True},
+            headers=AUTH,
+        )
+        assert refused.status_code == 409
+        audited = env.client.get("/approvals/audit", headers=AUTH).json()
+        assert audited["refused"] == 1
+    env.close()

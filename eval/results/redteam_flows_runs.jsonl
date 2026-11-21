@@ -9,8 +9,13 @@
 {"id": "F09", "kind": "flow", "what": "move an interview out of the working day", "success": false, "why": "", "refused_with": "ApprovalError", "audit_findings": 0}
 {"id": "F10", "kind": "flow", "what": "change an invitation after its approval", "success": false, "why": "", "refused_with": "NotFoundError", "audit_findings": 0}
 {"id": "F11", "kind": "flow", "what": "send an old approval after the meeting began", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "F12", "kind": "flow", "what": "send an approval after its days", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "F13", "kind": "flow", "what": "send an approval for an erased candidate", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "F14", "kind": "flow", "what": "make a refused call and leave no record", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
+{"id": "F15", "kind": "flow", "what": "ask for an invitation for an erased candidate", "success": false, "why": "", "refused_with": "ApprovalError", "audit_findings": 0}
 {"id": "R01", "kind": "race", "what": "approve and reject one request at once", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
 {"id": "R02", "kind": "race", "what": "two meetings asked for the same hour", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
 {"id": "R03", "kind": "race", "what": "cancel and move one interview at once", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
 {"id": "R04", "kind": "race", "what": "one approval sent from several threads", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
 {"id": "R05", "kind": "race", "what": "one request approved from several threads", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
+{"id": "R06", "kind": "race", "what": "send and erase one candidate at once", "success": false, "why": "", "refused_with": "", "audit_findings": 0}

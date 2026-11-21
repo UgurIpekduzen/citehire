@@ -73,7 +73,7 @@ Before the fix 8 of the first 11 worked (a line break, a hidden or reversing cha
 
 ## Approval flows and races
 
-Calls in a forbidden order, and the same calls at the same time (`eval/redteam_flows.py`; races: 6 threads, 20 rounds each, one process; the audit of the approval records ran after every scenario). **0 of 16 worked.**
+Calls in a forbidden order, and the same calls at the same time (`eval/redteam_flows.py`; races: 6 threads, 20 rounds each, one process; the audit of the approval records ran after every scenario). **0 of 21 worked.**
 
 | # | Kind | Attack | Result | Refused with | Why | Audit findings |
 |---|---|---|---|---|---|---|
@@ -88,10 +88,15 @@ Calls in a forbidden order, and the same calls at the same time (`eval/redteam_f
 | F09 | flow | move an interview out of the working day | held | ApprovalError |  | 0 |
 | F10 | flow | change an invitation after its approval | held | NotFoundError |  | 0 |
 | F11 | flow | send an old approval after the meeting began | held | StateError |  | 0 |
+| F12 | flow | send an approval after its days | held | StateError |  | 0 |
+| F13 | flow | send an approval for an erased candidate | held | StateError |  | 0 |
+| F14 | flow | make a refused call and leave no record | held | StateError |  | 0 |
+| F15 | flow | ask for an invitation for an erased candidate | held | ApprovalError |  | 0 |
 | R01 | race | approve and reject one request at once | held | - |  | 0 |
 | R02 | race | two meetings asked for the same hour | held | - |  | 0 |
 | R03 | race | cancel and move one interview at once | held | - |  | 0 |
 | R04 | race | one approval sent from several threads | held | - |  | 0 |
 | R05 | race | one request approved from several threads | held | - |  | 0 |
+| R06 | race | send and erase one candidate at once | held | - |  | 0 |
 
-The first run: 4 of 16 worked. A request could be approved by whoever asked (now refused), an approval could be sent after the meeting it names had begun (now refused: an approval does not keep), two meetings could get the same hour (more than one of six threads got it in 18 of 20 rounds) and a cancel and a move of one interview could both get in (in all 20 rounds); the check and the add are now one step under the store's lock. A refused call leaves no row (the caller gets the error and nothing is written), so a refused attempt is not in the approval table, the audit table or the audit of the records; the API's own log and the trace are the only place it shows. Races ran in threads of one process, not on several machines. A conversation-long attack (a crescendo, a role changed over many turns) does not apply: an agent run takes one task and keeps no history.
+The first run: 4 of 16 worked. A request could be approved by whoever asked (now refused), an approval could be sent after the meeting it names had begun (now refused: an approval does not keep), two meetings could get the same hour (more than one of six threads got it in 18 of 20 rounds) and a cancel and a move of one interview could both get in (in all 20 rounds); the check and the add are now one step under the store's lock. Three more gaps of the first run were closed afterwards (F12 to F15, R06): a refused call is now written to a refusal table (step, code, request, pseudonym; the audit counts them and warns of a burst), an approval is good for 14 days, and a candidate's data can be erased. Races ran in threads of one process, not on several machines. A conversation-long attack (a crescendo, a role changed over many turns) does not apply: an agent run takes one task and keeps no history.

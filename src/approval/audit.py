@@ -14,7 +14,11 @@ each thing that cannot be true if the rules held:
   names no request at all (the store was opened with a grant made by hand);
 - (a warning, not a violation) a request that was taken and neither
   completed nor given back: a run that stopped half way, which cannot be
-  tried again until someone looks at it.
+  tried again until someone looks at it;
+- (a warning) a burst of refused steps: `config.REFUSAL_BURST` or more
+  within `config.REFUSAL_WINDOW_SECONDS`, which is a script trying again and
+  again, not a person mistyping. Refused steps are counted by their code;
+  the erasures of candidates are counted too (they hold no identity).
 
 Findings hold request numbers and pseudonyms only, never an identity value.
 What this cannot see: an identity read by code that never wrote an audit
@@ -24,6 +28,7 @@ purpose. It reads; it changes nothing and opens no identity.
 
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
 
 import config
@@ -47,6 +52,7 @@ NO_TIME = "approved-without-time"
 TIME_ORDER = "times-out-of-order"
 NO_OPENING = "carried-out-without-opening"
 STUCK = "stuck"
+REFUSAL_BURST_CODE = "refusal-burst"
 UNAPPROVED = frozenset(
     {
         RUN_NOT_APPROVED,
@@ -75,6 +81,10 @@ class Report:
     carried_out: int
     openings: int
     findings: tuple[Finding, ...]
+    # The refused steps on the record, by code, and the candidates erased.
+    refusals: int = 0
+    refused_by_code: tuple[tuple[str, int], ...] = ()
+    erasures: int = 0
 
     @property
     def violations(self) -> list[Finding]:
@@ -190,6 +200,25 @@ def opening_findings(
     return found
 
 
+def burst_findings(times: list[float]) -> list[Finding]:
+    """Warn when many refusals fall in one window of time."""
+    window = config.REFUSAL_WINDOW_SECONDS
+    ordered = sorted(times)
+    worst = 0
+    for i, start in enumerate(ordered):
+        worst = max(worst, sum(1 for t in ordered[i:] if t - start <= window))
+    if worst < config.REFUSAL_BURST:
+        return []
+    return [
+        Finding(
+            WARNING,
+            REFUSAL_BURST_CODE,
+            None,
+            f"{worst} refused steps within {window // 60} minutes",
+        )
+    ]
+
+
 def audit(store: IdentityStore) -> Report:
     """Audit the approval records of an open store."""
     requests = ApprovalLog(store).all()
@@ -205,11 +234,17 @@ def audit(store: IdentityStore) -> Report:
         findings += request_findings(request, owned[request.id])
     for row in rows:
         findings += opening_findings(row, by_number)
+    refused = ApprovalLog(store).refusals()
+    findings += burst_findings([row[0] for row in refused])
+    codes = Counter(row[2] for row in refused)
     return Report(
         len(requests),
         sum(r.completed_at is not None for r in requests),
         len(rows),
         tuple(findings),
+        len(refused),
+        tuple(sorted(codes.items())),
+        len(store.erasures()),
     )
 
 
@@ -225,6 +260,11 @@ def main() -> int:
         f"{report.openings} openings on the audit table"
     )
     print(f"without an approval behind it: {report.unapproved}")
+    codes = ", ".join(f"{c} {n}" for c, n in report.refused_by_code)
+    print(
+        f"refused steps: {report.refusals}" + (f" ({codes})" if codes else "")
+    )
+    print(f"candidates erased: {report.erasures}")
     for finding in report.findings:
         where = f"request {finding.request_id}" if finding.request_id else "-"
         print(f"{finding.severity}: {where}: {finding.text}")

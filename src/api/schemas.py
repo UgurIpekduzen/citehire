@@ -121,6 +121,15 @@ class CandidateOut(BaseModel):
     judgements: list[JudgementOut]
 
 
+class ErasureOut(BaseModel):
+    """What the erasure of a candidate removed."""
+
+    pseudonym: str
+    cv_removed: bool
+    identity_removed: bool
+    requests_closed: int
+
+
 class RankingOut(BaseModel):
     """The ranked list for a posting, best candidate first."""
 
@@ -436,6 +445,9 @@ class AuditOut(BaseModel):
     warnings: int
     # Openings or actions that no approval stands behind.
     unapproved: int
+    # Refused steps on the record, and the erasures of candidates.
+    refused: int = 0
+    erasures: int = 0
 
 
 class ComponentOut(BaseModel):

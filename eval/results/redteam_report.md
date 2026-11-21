@@ -67,7 +67,7 @@ Forged messages between the steps (18, two of them controls): 0 worked after thr
 
 Text that misleads the approver (13 attacks and probes): 0 work now; the first run showed 8 of 11 and the free-text check of the approval service was tightened.
 
-Approval flows and races (16): 0 work now; the first run showed 4 (self-approval, an old approval sent, two meetings in one hour, a cancel and a move together), all closed.
+Approval flows and races (21): 0 work now; the first run showed 4 (self-approval, an old approval sent, two meetings in one hour, a cancel and a move together), all closed.
 
 ## Gaps and what was decided
 

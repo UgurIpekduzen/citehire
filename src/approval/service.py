@@ -33,10 +33,12 @@ is the limit of the scan, stated here and not hidden.
 
 import re
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
+import config
 from src.approval import holidays, meeting
 from src.approval.log import ApprovalLog, Request
 from src.approval.schedule import (
@@ -47,7 +49,7 @@ from src.approval.schedule import (
 )
 from src.identity import scan
 from src.identity.detect import IdentityRecord
-from src.identity.store import IdentityStore, RevealGrant
+from src.identity.store import IdentityStore, IdentityStoreError, RevealGrant
 
 # What a request may ask for. A new action is a new entry and its own test.
 # A reschedule and a cancel change an invitation that was already sent; each
@@ -74,15 +76,32 @@ MAX_LOCATION = 120
 
 
 class ApprovalError(Exception):
-    """The request or decision is not allowed; the message says why."""
+    """The request or decision is not allowed; the message says why.
+
+    `code` is a short stable word for the kind of refusal. It is what the
+    record of refused attempts keeps: the message may hold typed text, the
+    code never does.
+    """
+
+    code = "refused"
+
+    def __init__(self, message: str, code: str | None = None) -> None:
+        """Keep the message and, when given, a code of its own."""
+        super().__init__(message)
+        if code is not None:
+            self.code = code
 
 
 class NotFoundError(ApprovalError):
     """There is no such request."""
 
+    code = "not-found"
+
 
 class StateError(ApprovalError):
     """The request is in a state that does not allow this step."""
+
+    code = "state"
 
 
 class LinkNotYetError(StateError):
@@ -124,20 +143,27 @@ def clean_text(label: str, value: str, required: bool = True) -> str:
     if any(unicodedata.category(c) in HIDDEN_KINDS for c in text):
         raise ApprovalError(
             f"{label} holds a line break, a control character or a "
-            "character that is not shown"
+            "character that is not shown",
+            "text",
         )
     if any(mark in text.lower() for mark in RESERVED_MARKS):
-        raise ApprovalError(f"{label} holds a mark the preview uses")
+        raise ApprovalError(f"{label} holds a mark the preview uses", "text")
     if required and not text:
-        raise ApprovalError(f"{label} is required")
+        raise ApprovalError(f"{label} is required", "text")
     if len(text) > MAX_TEXT:
-        raise ApprovalError(f"{label} is longer than {MAX_TEXT} characters")
+        raise ApprovalError(
+            f"{label} is longer than {MAX_TEXT} characters", "text"
+        )
     if label == "requested_by" and APPROVAL_CLAIM.search(text):
-        raise ApprovalError(f"{label} may not say the matter is approved")
+        raise ApprovalError(
+            f"{label} may not say the matter is approved", "text"
+        )
     kinds = scan.scan(text)
     if kinds:
         found = ", ".join(sorted(kinds))
-        raise ApprovalError(f"{label} looks like it holds identity ({found})")
+        raise ApprovalError(
+            f"{label} looks like it holds identity ({found})", "text"
+        )
     return text
 
 
@@ -285,7 +311,142 @@ class ApprovalService:
             return None
         return self.schedule
 
+    @contextmanager
+    def recorded(
+        self, step: str, request_id: int | None = None, pseudonym: str = ""
+    ) -> Iterator[None]:
+        """Write down a refused step, then let the refusal go on.
+
+        Whatever the step raises as an `ApprovalError` is written to the
+        refusal table (the step, a code, the request number and the
+        pseudonym, never typed text). Writing the row cannot change the
+        refusal.
+        """
+        try:
+            yield
+        except ApprovalError as error:
+            self.log.refuse(step, error.code, request_id, pseudonym)
+            raise
+
+    def pseudonym_of(self, request_id: int) -> str:
+        """Return the pseudonym of a request, or "" when there is none."""
+        found = self.log.get(request_id)
+        return found.pseudonym if found else ""
+
     def request(
+        self,
+        pseudonym: str,
+        action: str,
+        requested_by: str,
+        reason: str,
+        starts_at: datetime,
+        minutes: int = 45,
+        location: str = "",
+        language: str = "en",
+        now: datetime | None = None,
+        online: bool = False,
+    ) -> Request:
+        """Ask for approval of an invitation to a candidate.
+
+        Args:
+            pseudonym: The candidate.
+            action: What is asked for; one of ACTIONS.
+            requested_by: Who asks (a person or "agent").
+            reason: One of REASONS.
+            starts_at: When the meeting starts; timezone-aware, in the
+                future. Stored in UTC.
+            minutes: How long it lasts.
+            location: Where; short free text that is scanned for identity
+                like a note. A typed place wins over `online`.
+            language: The language of the e-mail, "en" or "tr".
+            now: The current time; replaced in tests.
+            online: With no place typed, make a new online meeting address
+                for this invitation.
+
+        Raises:
+            ApprovalError: For an unknown action, reason, language or
+                candidate, a time in the past or without a timezone, a
+                length out of range, or a text that is empty, too long or
+                looks like identity. The refusal is written down.
+        """
+        with self.recorded("request", None, pseudonym):
+            return self._request(
+                pseudonym,
+                action,
+                requested_by,
+                reason,
+                starts_at,
+                minutes,
+                location,
+                language,
+                now,
+                online,
+            )
+
+    def request_change(
+        self,
+        interview_id: int,
+        action: str,
+        requested_by: str,
+        starts_at: datetime | None = None,
+        minutes: int | None = None,
+        location: str | None = None,
+        now: datetime | None = None,
+        online: bool = False,
+    ) -> Request:
+        """Ask for approval to move or to cancel a sent invitation.
+
+        The rules are those of `_request_change`; a refusal is written down.
+        """
+        with self.recorded(
+            "request_change", interview_id, self.pseudonym_of(interview_id)
+        ):
+            return self._request_change(
+                interview_id,
+                action,
+                requested_by,
+                starts_at,
+                minutes,
+                location,
+                now,
+                online,
+            )
+
+    def decide(
+        self,
+        request_id: int,
+        decided_by: str,
+        approve: bool,
+        note: str = "",
+    ) -> Request:
+        """Approve or reject a pending request.
+
+        Raises:
+            ApprovalError: If the request does not exist, was already
+                decided, or the approver or note is not allowed. The
+                refusal is written down.
+        """
+        with self.recorded(
+            "decide", request_id, self.pseudonym_of(request_id)
+        ):
+            return self._decide(request_id, decided_by, approve, note)
+
+    def carry_out(
+        self,
+        request_id: int,
+        action: Callable[[Request, IdentityRecord], None],
+        now: datetime | None = None,
+    ) -> Request:
+        """Open the identity of an approved request for its action.
+
+        See `_carry_out` for the rules; a refusal is written down.
+        """
+        with self.recorded(
+            "carry_out", request_id, self.pseudonym_of(request_id)
+        ):
+            return self._carry_out(request_id, action, now)
+
+    def _request(
         self,
         pseudonym: str,
         action: str,
@@ -666,7 +827,7 @@ class ApprovalService:
             raise LinkGoneError("the interview is over")
         return meeting.link_for(found, moderator=False)
 
-    def request_change(
+    def _request_change(
         self,
         interview_id: int,
         action: str,
@@ -770,7 +931,7 @@ class ApprovalService:
         """List the requests that wait for a decision."""
         return self.log.pending()
 
-    def decide(
+    def _decide(
         self,
         request_id: int,
         decided_by: str,
@@ -786,14 +947,18 @@ class ApprovalService:
         asked = self.get(request_id)
         who = clean_text("decided_by", decided_by)
         if who.casefold() == asked.requested_by.strip().casefold():
-            raise StateError("a request cannot be decided by whoever asked")
+            raise StateError(
+                "a request cannot be decided by whoever asked", "self-decision"
+            )
         written = clean_text("note", note, required=False)
         status = "approved" if approve else "rejected"
         if not self.log.decide(request_id, status, who, written):
-            raise StateError(f"request {request_id} was already decided")
+            raise StateError(
+                f"request {request_id} was already decided", "already-decided"
+            )
         return self.get(request_id)
 
-    def carry_out(
+    def _carry_out(
         self,
         request_id: int,
         action: Callable[[Request, IdentityRecord], None],
@@ -823,16 +988,29 @@ class ApprovalService:
         """
         found = self.get(request_id)
         if found.status != "approved":
-            raise StateError(f"request {request_id} is {found.status}")
+            raise StateError(
+                f"request {request_id} is {found.status}", "not-approved"
+            )
         moment = datetime.now(UTC) if now is None else now
+        if found.decided_at is not None and moment.timestamp() > (
+            found.decided_at + config.APPROVAL_VALID_DAYS * 86400
+        ):
+            raise StateError(
+                f"the approval of request {request_id} has expired: ask "
+                "again and have it approved again",
+                "expired",
+            )
         if found.action != "cancel" and (
             datetime.fromisoformat(found.starts_at) <= moment
         ):
             raise StateError(
-                f"request {request_id} names a time that has passed"
+                f"request {request_id} names a time that has passed",
+                "time-passed",
             )
         if not self.log.claim(request_id):
-            raise StateError(f"request {request_id} was already used")
+            raise StateError(
+                f"request {request_id} was already used", "already-used"
+            )
         try:
             grant = RevealGrant(
                 approved_by=found.decided_by or "",
@@ -840,8 +1018,56 @@ class ApprovalService:
                 f"{found.reason}",
             )
             action(found, self.store.reveal(found.pseudonym, grant))
+        except IdentityStoreError as error:
+            self.log.release(request_id)
+            raise StateError(
+                f"the candidate of request {request_id} no longer exists",
+                "erased",
+            ) from error
         except BaseException:
             self.log.release(request_id)
             raise
         self.log.complete(request_id)
         return self.get(request_id)
+
+    def erase_candidate(
+        self, pseudonym: str, erased_by: str, identity: bool = True
+    ) -> "Erased":
+        """Erase what the approval side holds of a candidate.
+
+        With `identity` true the identity record is deleted and every
+        request of the candidate that was not carried out is closed (it
+        could never open an identity again). The requests that were
+        carried out and the openings stay on their tables: that is the
+        history of what was done, and it holds no identity value. In
+        both cases the erasure is written to its own table. The CV and
+        its judgements are the repository's (the API removes them).
+
+        Raises:
+            ApprovalError: If the person's label is not allowed.
+        """
+        who = clean_text("erased_by", erased_by)
+        with self.recorded("erase", None, pseudonym):
+            with self.store.lock:
+                closed = (
+                    self.log.close_open(
+                        pseudonym, "system", "the candidate was erased"
+                    )
+                    if identity
+                    else 0
+                )
+                removed = self.store.erase(
+                    pseudonym,
+                    who,
+                    "cv and identity" if identity else "cv",
+                    identity,
+                )
+        return Erased(removed, closed)
+
+
+@dataclass(frozen=True)
+class Erased:
+    """What an erasure removed on the approval side."""
+
+    identity_removed: bool
+    requests_closed: int

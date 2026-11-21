@@ -10,9 +10,11 @@ This module does no checking of who may do what; that is the service's
 job (src/approval/service.py). It only stores and reads.
 """
 
+import re
 import time
 from dataclasses import dataclass
 
+import config
 from src.identity.store import IdentityStore
 
 SCHEMA = (
@@ -23,6 +25,14 @@ SCHEMA = (
     "completed_at REAL, starts_at TEXT, minutes INTEGER, location TEXT, "
     "language TEXT, parent_id INTEGER)"
 )
+REFUSAL_SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS refusal ("
+    "id INTEGER PRIMARY KEY AUTOINCREMENT, at REAL, step TEXT, "
+    "code TEXT, request_id INTEGER, pseudonym TEXT)"
+)
+# Only a value of this shape is written as a pseudonym: the attempt may
+# have typed anything in its place.
+PSEUDONYM_SHAPE = re.compile(r"^C-[0-9A-F]{8}$")
 COLUMNS = (
     "id, pseudonym, action, requested_by, reason, requested_at, status, "
     "decided_by, decided_at, note, claimed_at, completed_at, starts_at, "
@@ -77,6 +87,7 @@ class ApprovalLog:
                     "PRAGMA table_info(approval)"
                 )
             }
+            store.connection.execute(REFUSAL_SCHEMA)
             if "parent_id" not in columns:
                 store.connection.execute(
                     "ALTER TABLE approval ADD COLUMN parent_id INTEGER"
@@ -205,3 +216,63 @@ class ApprovalLog:
                 (time.time(), request_id),
             )
             self.store.connection.commit()
+
+    def refuse(
+        self,
+        step: str,
+        code: str,
+        request_id: int | None,
+        pseudonym: str,
+    ) -> None:
+        """Write down a refused step: what, why (a code), which request.
+
+        The row holds the step, the code, the request number and, when it
+        has the shape of one, the pseudonym; no typed text, so no identity
+        value. A failure to write is not allowed to change the refusal
+        (the caller refuses either way), and the table is kept to
+        `config.REFUSAL_KEEP` rows.
+        """
+        shaped = pseudonym if PSEUDONYM_SHAPE.match(pseudonym) else ""
+        try:
+            with self.store.lock:
+                self.store.connection.execute(
+                    "INSERT INTO refusal (at, step, code, request_id, "
+                    "pseudonym) VALUES (?, ?, ?, ?, ?)",
+                    (time.time(), step, code, request_id, shaped),
+                )
+                self.store.connection.execute(
+                    "DELETE FROM refusal WHERE id <= (SELECT MAX(id) FROM "
+                    "refusal) - ?",
+                    (config.REFUSAL_KEEP,),
+                )
+                self.store.connection.commit()
+        except Exception:  # noqa: BLE001 - a record must not stop a refusal
+            return
+
+    def refusals(self) -> list[tuple[float, str, str, int | None, str]]:
+        """List the refused steps: time, step, code, request, pseudonym."""
+        with self.store.lock:
+            rows = self.store.connection.execute(
+                "SELECT at, step, code, request_id, pseudonym FROM refusal "
+                "ORDER BY id"
+            ).fetchall()
+        return [tuple(row) for row in rows]
+
+    def close_open(self, pseudonym: str, closed_by: str, note: str) -> int:
+        """Reject every request of a candidate that was not carried out.
+
+        Used when the candidate's data is erased: a request that waits, or
+        was approved and not sent, can never open the identity again, so it
+        is closed and says why. The requests that were carried out stay as
+        they are (the history of what was done). Returns how many.
+        """
+        with self.store.lock:
+            cursor = self.store.connection.execute(
+                "UPDATE approval SET status = 'rejected', decided_by = ?, "
+                "decided_at = ?, note = ? WHERE pseudonym = ? AND "
+                "completed_at IS NULL AND claimed_at IS NULL AND "
+                "status IN ('pending', 'approved')",
+                (closed_by, time.time(), note, pseudonym),
+            )
+            self.store.connection.commit()
+            return cursor.rowcount
