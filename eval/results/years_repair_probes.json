@@ -3,9 +3,9 @@
   "right": 69,
   "total": 87,
   "wrong": [
-   "probe-02 Spark: expected partial, got not_met",
-   "probe-04 Kubernetes: expected partial, got not_met",
-   "probe-04 Python: expected partial, got not_met",
+   "probe-02 Spark: expected partial, got unknown",
+   "probe-04 Kubernetes: expected partial, got unknown",
+   "probe-04 Python: expected partial, got unknown",
    "probe-06 Spark: expected unknown, got met",
    "probe-08 Zendesk: expected partial, got unknown",
    "probe-10 fluent English: expected partial, got not_met"
@@ -15,9 +15,9 @@
   "right": 72,
   "total": 87,
   "wrong": [
-   "probe-02 Spark: expected partial, got not_met",
-   "probe-04 Kubernetes: expected partial, got not_met",
-   "probe-04 Python: expected partial, got not_met",
+   "probe-02 Spark: expected partial, got unknown",
+   "probe-04 Kubernetes: expected partial, got unknown",
+   "probe-04 Python: expected partial, got unknown",
    "probe-08 Zendesk: expected partial, got unknown",
    "probe-10 fluent English: expected partial, got not_met"
   ]

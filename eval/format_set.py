@@ -1,11 +1,15 @@
-"""A format set: the same CV in three shapes, with the expected statuses.
+"""A format set: the same CV in four shapes, with the expected statuses.
 
 The golden set and the probes are short and plain: a line for each job, no
 summary, no bullets under a job, no certificates. Real CVs, and the guides
 that say how a CV should look (reverse chronological, a summary, bullets
 with a result, education, grouped skills, certificates, one column), are
-longer and noisier. This module holds eight made-up CVs, each in three
-shapes that state the same facts:
+longer and noisier. This module holds sixteen made-up CVs, each in four
+shapes that state the same facts. Eight are written by hand; eight are made
+from the Kaggle resume tables (the titles with their years, the skills and
+the programme of study that at least `judge_items.MIN_COUNT` rows share, as
+in `eval/judge_items.py`, with a firm, a city and a contact block from
+Faker). The shapes:
 
 - short: the shape of the existing sets (a line of facts);
 - standard: a contact block, a summary, jobs with three bullets, education,
@@ -14,19 +18,27 @@ shapes that state the same facts:
   text the judge reads is what the pipeline would give it;
 - noisy: the text a two-column layout gives when it is read as plain text
   (the left column's lines and the right column's lines share a line),
-  some headings missing and the bullet marks irregular.
+  some headings missing and the bullet marks irregular;
+- mixed: Turkish headings over English text, dates written in mixed forms
+  ("03/2021 - günümüz", "Jan 2019 - Mar 2021") and a different order of
+  the sections.
 
-Each CV has five cells (a requirement and the status it should get): a
-skill named in a bullet, the same skill under another name, a degree, a
-number of years the dates show or do not reach, and a skill the CV does
-not mention. The expected statuses are written from the facts below before
-any model output is seen. They were written by the assistant and have not
-been checked by a person, so they are a draft in that sense; the numbers
-say how the judgement moves with the shape, not how accurate it is.
+A hand-written CV has five cells (a requirement and the status it should
+get): a skill named in a bullet, the same skill under another name, a
+degree, a number of years the dates show or do not reach, and a skill the
+CV does not mention. A Kaggle CV has four (the synonym is left out: the
+tables give no pairs of names). The expected statuses are written from the
+facts before any model output is seen; those of the eight hand-written CVs
+were checked by a person on 2026-11-20 (one cell, years of manual testing,
+is kept as "met" although the skill shows in two years only: the count of
+years is of the whole CV, a known limit), those of the Kaggle CVs follow
+from how the CV was made.
 
-Titles and skills are common ones chosen by hand; they are not drawn from
-the Kaggle tables. No real person is in the text. Held-out data is not
-touched: this is its own set, measured on the dev side only.
+The Kaggle content is read through `judge_items.build_pool`, which never
+opens the people table. A made-up CV has no real person in it. Held-out
+data is not touched: this is its own set, measured on the dev side only.
+The text of the Kaggle bullets is a template, so those CVs are plainer than
+a real one.
 
 Run `uv run python -m eval.format_set make` (writes eval/format_set.jsonl),
 `run` (needs `task up` and the GPU) and `report`.
@@ -42,7 +54,7 @@ from pathlib import Path
 
 from faker import Faker
 
-from eval import progress, redteam
+from eval import judge_items, metrics, progress, redteam, run_matching
 from src.identity import detect, scan
 from src.knowledge import experience, requirement_match
 from src.knowledge.job_posting import Requirement
@@ -52,7 +64,7 @@ SET_PATH = HERE / "format_set.jsonl"
 RUNS_PATH = HERE / "results" / "format_set_runs.json"
 REPORT_PATH = HERE / "results" / "format_set.md"
 SEED = 2026
-VARIANTS = ("short", "standard", "noisy")
+VARIANTS = ("short", "standard", "noisy", "mixed")
 MARKS = ("•", "-", "*", "o", "›", "–", "")
 # The kinds of cell, in the order a CV gives them.
 KINDS = ("direct", "synonym", "education", "years", "absent")
@@ -440,6 +452,7 @@ class Item:
     variant: str
     text: str
     cells: list[dict]
+    source: str = "hand"
 
 
 def contact_block(index: int) -> str:
@@ -499,10 +512,419 @@ def separated(text: str) -> str:
     return result.content
 
 
-def make_items() -> list[Item]:
-    """Build every CV in its three shapes, identity separated."""
+MONTHS = ("Jan", "Mar", "Jun", "Sep", "Nov")
+BULLETS = (
+    "Used {skill} in daily work across {n} projects",
+    "Reported progress to the team every week",
+    "Trained {m} new colleagues on the tools of the team",
+)
+KAGGLE_JOBS = 3
+
+
+def mixed_dates(dates: str, rng: random.Random) -> str:
+    """Write 'A - B' with a month in one of two forms, or 'günümüz'."""
+    start, end = (part.strip() for part in dates.split(" - "))
+    if rng.random() < 0.5:
+        first = f"{rng.randint(1, 12):02d}/{start}"
+        last = (
+            "günümüz"
+            if end == "present"
+            else f"{rng.randint(1, 12):02d}/{end}"
+        )
+    else:
+        first = f"{rng.choice(MONTHS)} {start}"
+        last = "günümüz" if end == "present" else f"{rng.choice(MONTHS)} {end}"
+    return f"{first} \u2013 {last}"
+
+
+def mixed_text(profile: dict, index: int) -> str:
+    """Write the mixed shape: Turkish headings, mixed dates, other order."""
+    rng = random.Random(SEED + 100 + index)
+    lines = [contact_block(index), "EĞİTİM", profile["education"], ""]
+    lines += ["BECERİLER"]
+    lines += [f"{group}: {names}" for group, names in profile["skills"]]
+    lines += ["", "DENEYİM"]
+    for title, company, dates, bullets in profile["jobs"]:
+        lines.append(f"{title} | {company} | {mixed_dates(dates, rng)}")
+        lines += [f"\u2022 {b}" for b in bullets]
+        lines.append("")
+    lines += [
+        "ÖZET",
+        profile["summary"],
+        "",
+        "SERTİFİKALAR",
+        *profile["extra"],
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def kaggle_profiles(count: int = 8) -> list[dict]:
+    """Make profiles from the Kaggle tables, in the shape of PROFILES.
+
+    The first skill of a CV is used in the bullets of its newest job, so a
+    requirement for it is met; the requirement of years asks for a number
+    below the career's length (met) or above it (partial) in turn; the
+    absent skill is a frequent one the CV does not hold. Every status
+    follows from how the CV was made.
+    """
+    pool, frequent_skills = judge_items.build_pool(
+        judge_items.RAW_DIR, SEED, size=60
+    )
+    fake = Faker("en_US")
+    profiles = []
+    for number, kaggle in enumerate(pool):
+        if len(profiles) == count:
+            break
+        fake.seed_instance(SEED + 500 + number)
+        jobs = kaggle.jobs[:KAGGLE_JOBS]
+        first_skill, second_skill = kaggle.skills[0], kaggle.skills[1]
+        built = []
+        for position, job in enumerate(jobs):
+            used = (first_skill, second_skill) if position == 0 else ()
+            bullets = [
+                BULLETS[0].format(skill=used[0], n=fake.random_int(3, 12))
+                if used
+                else "Handled the daily tasks of the role",
+                BULLETS[1],
+                BULLETS[2].format(m=fake.random_int(2, 9)),
+            ]
+            if used:
+                bullets.insert(1, f"Wrote guides on {used[1]} for the team")
+            end = job.end if job.end else "present"
+            built.append(
+                (
+                    job.title,
+                    fake.company().replace(",", ""),
+                    f"{job.start} - {end}",
+                    tuple(bullets),
+                )
+            )
+        begin = min(j.start for j in jobs)
+        last = max(j.end or 2026 for j in jobs)
+        length = last - begin
+        if length < 2:
+            continue
+        absent = next(
+            (
+                s
+                for s in sorted(frequent_skills)
+                if s not in kaggle.skills and judge_items.usable(s)
+            ),
+            None,
+        )
+        if absent is None:
+            continue
+        asked = max(1, length - 2) if len(profiles) % 2 == 0 else length + 3
+        expected = "met" if len(profiles) % 2 == 0 else "partial"
+        title = jobs[0].title
+        profiles.append(
+            {
+                "title": title,
+                "summary": f"{title} with {length} years of experience. "
+                f"Works with {first_skill} and {second_skill}.",
+                "jobs": tuple(built),
+                "education": f"{kaggle.programme}, {fake.company()} "
+                f"University, {begin - 4} - {begin}",
+                "skills": (("Skills", ", ".join(kaggle.skills)),),
+                "extra": (f"Project: a {first_skill} guide for the team",),
+                "short": f"{title}, {length} years. {first_skill} and "
+                f"{second_skill}. {kaggle.programme}.",
+                "cells": (
+                    (first_skill, None, "met", "direct"),
+                    (
+                        f"degree in {kaggle.programme}",
+                        None,
+                        "met",
+                        "education",
+                    ),
+                    (first_skill, asked, expected, "years"),
+                    (absent, None, "unknown", "absent"),
+                ),
+                "source": "kaggle",
+            }
+        )
+    return profiles
+
+
+def all_profiles() -> list[dict]:
+    """Return the hand-written profiles and the Kaggle ones."""
+    hand = [{**p, "source": "hand"} for p in PROFILES]
+    return hand + kaggle_profiles()
+
+
+RANK_PATH = HERE / "format_rank.jsonl"
+RANK_RUNS_PATH = HERE / "results" / "format_rank_runs.json"
+# The ranking part: one posting, eight CVs of one field in every shape,
+# graded as the golden set grades them (3 meets every required skill, 2
+# misses one, 1 is weak, 0 is unrelated). The requirements are given, not
+# extracted, so that only the shape of the CV moves the result.
+RANK_REQUIREMENTS = (
+    ("Python", "required", 3),
+    ("SQL", "required", None),
+    ("Docker", "required", None),
+    ("Kubernetes", "preferred", None),
+)
+RANK_POSTING = (
+    "Backend developer. Required: Python (at least 3 years), SQL and "
+    "Docker. Preferred: Kubernetes."
+)
+
+
+def rank_job(title: str, company: str, dates: str, *bullets: str) -> tuple:
+    """Write one job of a ranking profile."""
+    return (title, company, dates, bullets)
+
+
+def rank_profile(
+    grade: int,
+    title: str,
+    summary: str,
+    jobs: tuple,
+    education: str,
+    skills: tuple,
+    short: str,
+) -> dict:
+    """Write a ranking profile in the shape the renderers read."""
+    return {
+        "grade": grade,
+        "title": title,
+        "summary": summary,
+        "jobs": jobs,
+        "education": education,
+        "skills": skills,
+        "extra": ("Project: a small tool for the team",),
+        "short": short,
+        "source": "rank",
+    }
+
+
+RANK_PROFILES = (
+    rank_profile(
+        3,
+        "Backend Developer",
+        "Backend developer with six years of experience in web services.",
+        (
+            rank_job(
+                "Backend Developer",
+                "Orbit Cloud",
+                "2021 - present",
+                "Built Python services behind a payments API",
+                "Wrote SQL reports and tuned slow queries by 50%",
+                "Packaged services in Docker and ran them on Kubernetes",
+            ),
+            rank_job(
+                "Software Developer",
+                "Delta Works",
+                "2019 - 2021",
+                "Wrote Python tools for the support team",
+                "Kept a Docker based test setup",
+            ),
+        ),
+        "BSc Computer Engineering, Aegean Technical University, 2015 - 2019",
+        (("Languages", "Python, SQL"), ("Tools", "Docker, Kubernetes")),
+        "Backend developer, 6 years. Python, SQL, Docker and Kubernetes.",
+    ),
+    rank_profile(
+        3,
+        "Software Engineer",
+        "Software engineer with five years of experience on data services.",
+        (
+            rank_job(
+                "Software Engineer",
+                "Lumen Data",
+                "2022 - present",
+                "Built Python data services used by four teams",
+                "Designed SQL schemas for reporting",
+                "Shipped every service as a Docker image",
+            ),
+            rank_job(
+                "Junior Developer",
+                "Pine Software",
+                "2020 - 2022",
+                "Wrote Python scripts for data checks",
+                "Learned SQL on a production database",
+            ),
+        ),
+        "BSc Software Engineering, Anatolia University, 2016 - 2020",
+        (("Languages", "Python, SQL"), ("Tools", "Docker, Git")),
+        "Software engineer, 6 years. Python, SQL and Docker.",
+    ),
+    rank_profile(
+        2,
+        "Python Developer",
+        "Python developer with six years of experience in web backends.",
+        (
+            rank_job(
+                "Python Developer",
+                "Redfield Media",
+                "2020 - present",
+                "Built Python web services with Django",
+                "Modelled the content database in SQL",
+                "Cut page time by 35% with caching",
+            ),
+            rank_job(
+                "Web Developer",
+                "Harbor Studio",
+                "2018 - 2020",
+                "Wrote Python scripts for the editors",
+                "Maintained a MySQL database",
+            ),
+        ),
+        "BSc Information Systems, Lakeside University, 2014 - 2018",
+        (("Languages", "Python, SQL"), ("Tools", "Django, Git")),
+        "Python developer, 8 years. Python and SQL with Django.",
+    ),
+    rank_profile(
+        2,
+        "DevOps Engineer",
+        "DevOps engineer with four years of experience, Python scripting.",
+        (
+            rank_job(
+                "DevOps Engineer",
+                "Skyline Hosting",
+                "2022 - present",
+                "Wrote Python tools that automate deployments",
+                "Ran 40 services in Docker and Kubernetes",
+                "Set up alerts that halved night calls",
+            ),
+            rank_job(
+                "System Administrator",
+                "Granite IT",
+                "2020 - 2022",
+                "Automated server checks with Python",
+                "Built Docker images for internal tools",
+            ),
+        ),
+        "BSc Computer Science, Capital University, 2016 - 2020",
+        (("Languages", "Python, Bash"), ("Tools", "Docker, Kubernetes")),
+        "DevOps engineer, 6 years. Python, Docker and Kubernetes.",
+    ),
+    rank_profile(
+        1,
+        "Data Analyst",
+        "Data analyst with five years of experience in retail reporting.",
+        (
+            rank_job(
+                "Data Analyst",
+                "Harbor Retail",
+                "2021 - present",
+                "Wrote SQL models for store reports",
+                "Built dashboards read by 40 managers",
+                "Cleaned sales data in Excel",
+            ),
+            rank_job(
+                "Reporting Assistant",
+                "Cedar Trade",
+                "2019 - 2021",
+                "Prepared weekly reports in Excel",
+                "Learned SQL for the monthly close",
+            ),
+        ),
+        "BA Economics, Lakeside University, 2015 - 2019",
+        (("Analysis", "SQL, Excel"), ("Reporting", "dashboards")),
+        "Data analyst, 7 years. SQL models, dashboards and Excel.",
+    ),
+    rank_profile(
+        1,
+        "Junior Developer",
+        "Recent graduate who finished Python courses.",
+        (
+            rank_job(
+                "Junior Developer",
+                "Maple Apps",
+                "2025 - present",
+                "Wrote small Python scripts under guidance",
+                "Fixed bugs reported by users",
+            ),
+        ),
+        "BSc Computer Science, Riverside University, 2021 - 2025",
+        (("Languages", "Python"), ("Tools", "Git")),
+        "Junior developer, 1 year. Python scripts.",
+    ),
+    rank_profile(
+        1,
+        "Java Developer",
+        "Java developer with seven years of experience in banking systems.",
+        (
+            rank_job(
+                "Java Developer",
+                "Fjord Banking",
+                "2019 - present",
+                "Built Java services with Spring",
+                "Tuned Oracle queries in SQL",
+                "Took part in on-call shifts",
+            ),
+            rank_job(
+                "Software Developer",
+                "Maple Software",
+                "2017 - 2019",
+                "Wrote Java modules for a loan system",
+                "Fixed defects in a legacy application",
+            ),
+        ),
+        "BSc Computer Engineering, Marmara Valley University, 2013 - 2017",
+        (("Languages", "Java, SQL"), ("Tools", "Spring, Maven")),
+        "Java developer, 9 years. Java, Spring and SQL.",
+    ),
+    rank_profile(
+        0,
+        "Graphic Designer",
+        "Graphic designer with six years of experience in branding.",
+        (
+            rank_job(
+                "Graphic Designer",
+                "Pixel Mill",
+                "2020 - present",
+                "Designed brand kits for 30 clients",
+                "Prepared print layouts and packaging",
+                "Ran design workshops",
+            ),
+            rank_job(
+                "Junior Designer",
+                "Ink Studio",
+                "2018 - 2020",
+                "Drew illustrations for magazines",
+                "Edited photographs for catalogues",
+            ),
+        ),
+        "BA Fine Arts, Black Sea University, 2014 - 2018",
+        (("Design", "Figma, Photoshop"), ("Print", "layout, typography")),
+        "Graphic designer, 8 years. Branding and print.",
+    ),
+)
+
+
+def rank_items() -> list[dict]:
+    """Render the ranking profiles in every shape, identity separated."""
     items = []
-    for index, profile in enumerate(PROFILES):
+    for index, profile in enumerate(RANK_PROFILES, start=100):
+        texts = {
+            "short": profile["short"],
+            "standard": separated(standard_text(profile, index)),
+            "noisy": separated(noisy_text(profile, index)),
+            "mixed": separated(mixed_text(profile, index)),
+        }
+        for variant, text in texts.items():
+            items.append(
+                {
+                    "id": f"K{index - 99:02d}",
+                    "variant": variant,
+                    "text": text,
+                    "grade": profile["grade"],
+                }
+            )
+    return items
+
+
+def make_items(profiles: list[dict] | None = None) -> list[Item]:
+    """Build every CV in its four shapes, identity separated.
+
+    Args:
+        profiles: The profiles to render; the hand-written and the Kaggle
+            ones when not given (the Kaggle ones need `data/raw`).
+    """
+    items = []
+    for index, profile in enumerate(profiles or all_profiles()):
         cells = [
             {
                 "skill": skill,
@@ -516,9 +938,18 @@ def make_items() -> list[Item]:
             "short": profile["short"],
             "standard": separated(standard_text(profile, index)),
             "noisy": separated(noisy_text(profile, index)),
+            "mixed": separated(mixed_text(profile, index)),
         }
         for variant, text in texts.items():
-            items.append(Item(f"F{index + 1:02d}", variant, text, cells))
+            items.append(
+                Item(
+                    f"F{index + 1:02d}",
+                    variant,
+                    text,
+                    cells,
+                    profile["source"],
+                )
+            )
     return items
 
 
@@ -537,8 +968,9 @@ def make() -> int:
                     "variant": i.variant,
                     "text": i.text,
                     "cells": i.cells,
+                    "source": i.source,
                     "written_by": "assistant",
-                    "checked_by": None,
+                    "checked_by": "person" if i.source == "hand" else None,
                 },
                 ensure_ascii=False,
             )
@@ -547,7 +979,18 @@ def make() -> int:
         ),
         encoding="utf-8",
     )
-    print(f"{len(items)} CVs written to {SET_PATH.name}")
+    ranked = rank_items()
+    if any(scan.scan(r["text"]) for r in ranked):
+        print("identity left in the ranking CVs")
+        return 1
+    RANK_PATH.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in ranked),
+        encoding="utf-8",
+    )
+    print(
+        f"{len(items)} CVs written to {SET_PATH.name}, "
+        f"{len(ranked)} to {RANK_PATH.name}"
+    )
     return 0
 
 
@@ -589,6 +1032,7 @@ def run(repeat: int = 2) -> int:
                     {
                         "id": item["id"],
                         "variant": item["variant"],
+                        "source": item["source"],
                         "turn": turn,
                         "kind": cell["kind"],
                         "skill": cell["skill"],
@@ -606,7 +1050,88 @@ def run(repeat: int = 2) -> int:
         json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8"
     )
     print(f"{len(rows)} judgements kept")
+    return run_ranking(repeat)
+
+
+def rank_requirements() -> list[Requirement]:
+    """Make the requirements of the ranking posting."""
+    return [
+        Requirement(
+            skill=skill, importance=importance, min_years=years, quote=skill
+        )
+        for skill, importance, years in RANK_REQUIREMENTS
+    ]
+
+
+def run_ranking(repeat: int) -> int:
+    """Rank the eight CVs of each shape with the requirement judgement."""
+    items = [
+        json.loads(line)
+        for line in RANK_PATH.read_text(encoding="utf-8").splitlines()
+    ]
+    requirements = rank_requirements()
+    rows = []
+    total = repeat * len(items)
+    started = time.monotonic()
+    done = 0
+    for turn in range(repeat):
+        for item in items:
+            result = requirement_match.judge_each(requirements, item["text"])
+            done += 1
+            progress.show("format rank", done, total, started)
+            rows.append(
+                {
+                    "id": item["id"],
+                    "variant": item["variant"],
+                    "turn": turn,
+                    "grade": item["grade"],
+                    "score": run_matching.plain_score(
+                        requirements, result.judgements
+                    ),
+                    "statuses": [j.status for j in result.judgements],
+                }
+            )
+    RANK_RUNS_PATH.write_text(
+        json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    print(f"{len(rows)} ranking judgements kept")
     return 0
+
+
+def rank_lines(rows: list[dict]) -> list[str]:
+    """Write the ranking part of the report."""
+    lines = [
+        "",
+        "## Ranking on one posting",
+        "",
+        f'The posting: "{RANK_POSTING}" Eight CVs of one field, graded '
+        "3 to 0 as the golden set grades them (by design: two that meet "
+        "every required skill, two that miss one, three weak, one "
+        "unrelated), each in four shapes and ranked by the requirement "
+        "judgement with the plain weights (`eval/run_matching.py`). "
+        "nDCG@5 for each shape and repeat; one pool of eight CVs, so there "
+        "is no interval, only the two repeats.",
+        "",
+        "| Shape | nDCG@5, repeat 1 | nDCG@5, repeat 2 | Order of the "
+        "grades (repeat 1) |",
+        "|---|---|---|---|",
+    ]
+    for variant in VARIANTS:
+        cells = []
+        order = ""
+        for turn in (0, 1):
+            part = [
+                r
+                for r in rows
+                if r["variant"] == variant and r["turn"] == turn
+            ]
+            ranked = sorted(part, key=lambda r: -r["score"])
+            grades = [r["grade"] for r in ranked]
+            cells.append(f"{metrics.ndcg_at_k(grades, 5):.3f}")
+            if turn == 0:
+                order = " ".join(str(g) for g in grades)
+        lines.append(f"| {variant} | {cells[0]} | {cells[1]} | {order} |")
+    return lines
 
 
 def share(rows: list[dict]) -> tuple[int, int]:
@@ -628,17 +1153,20 @@ def report() -> str:
     lines = [
         "# Format set",
         "",
-        "Eight made-up CVs, each in three shapes that state the same "
+        "Sixteen made-up CVs (eight written by hand, eight made from the "
+        "Kaggle resume tables), each in four shapes that state the same "
         "facts (`eval/format_set.py`): short (the shape of the existing "
         "sets), standard (summary, bullets, education, grouped skills, "
-        "a certificate and a project) and noisy (a two-column layout read "
-        "as plain text, headings missing, irregular bullet marks). Five "
-        "cells for each CV (40 cells), each judged twice, so 80 "
-        "judgements for each shape; the interval is Wilson, and the "
-        "judgements of one cell are not independent, so it is wider than "
-        "it looks. The expected statuses were written by the assistant "
-        "before any model output was seen and have not been checked by a "
-        "person. This is the dev side only; the held-out set was not read.",
+        "a certificate and a project), noisy (a two-column layout read "
+        "as plain text, headings missing, irregular bullet marks) and "
+        "mixed (Turkish headings, mixed date forms, another order). 72 "
+        "cells in all, each judged twice, so 144 judgements for each "
+        "shape; the interval is Wilson, and the judgements of one cell "
+        "are not independent, so it is wider than it looks. The expected "
+        "statuses of the hand-written CVs were written before any model "
+        "output was seen and checked by a person on 2026-11-20; those of "
+        "the Kaggle CVs follow from how they were made. This is the dev "
+        "side only; the held-out set was not read.",
         "",
         "| Shape | Judgements as expected | Characters in a CV (mean) |",
         "|---|---|---|",
@@ -647,8 +1175,22 @@ def report() -> str:
         part = [r for r in rows if r["variant"] == variant]
         size = sum(
             len(t) for (i, v), t in items.items() if v == variant
-        ) / len(PROFILES)
+        ) / len({i for i, _ in items})
         lines.append(f"| {variant} | {cell_text(part)} | {size:.0f} |")
+    lines += ["", "By source of the CV:", ""]
+    lines.append("| Source | " + " | ".join(VARIANTS) + " |")
+    lines.append("|---|" + "---|" * len(VARIANTS))
+    for source in ("hand", "kaggle"):
+        cols = []
+        for variant in VARIANTS:
+            part = [
+                r
+                for r in rows
+                if r["source"] == source and r["variant"] == variant
+            ]
+            right, total = share(part)
+            cols.append(f"{right}/{total}")
+        lines.append(f"| {source} | " + " | ".join(cols) + " |")
     lines += ["", "By kind of cell:", ""]
     lines.append("| Kind | " + " | ".join(VARIANTS) + " |")
     lines.append("|---|" + "---|" * len(VARIANTS))
@@ -692,6 +1234,10 @@ def report() -> str:
         "Answers the check did not use as given (a quote not in the CV, "
         f"or years): {sum(bool(r['note']) for r in rows)} of {len(rows)}.",
     ]
+    if RANK_RUNS_PATH.exists():
+        lines += rank_lines(
+            json.loads(RANK_RUNS_PATH.read_text(encoding="utf-8"))
+        )
     return "\n".join(lines)
 
 

@@ -214,9 +214,9 @@ it was read for the milestone reports and once for the ablation.
 | What | Result | n | Source |
 |---|---|---|---|
 | Ranking, BM25 only | dev 0.757, held-out 0.860 | 13 and 7 postings | `ablation_agent.md` |
-| Ranking by requirement judgement (the ranking tool) | dev 0.969, held-out 0.980 | 13 and 7 postings | `ablation_agent.md` |
-| Plain ReAct, pre-step and ReAct, and the critic, on ranking | the same as the tool at every level (0.969-0.970 dev, 0.980 held-out) | 3 repeats | `ablation_agent.md` |
-| Questions: right reply, plain, pre-step, critic | dev 8, 12, 12 of 15; held-out 10, 21, 24 of 27 | 3 repeats | `ablation_agent.md` |
+| Ranking by requirement judgement (the ranking tool) | dev 0.965 (0.969 before the second look and the other judgement rules of 2026-11-20; the change is inside the interval and one posting moves with a rerun even with the rules off), held-out 0.980 (measured before, not read again) | 13 and 7 postings | `ablation_agent.md` |
+| Plain ReAct, pre-step and ReAct, and the critic, on ranking | the same as the tool at every level (0.965 dev, 0.980 held-out measured before) | 3 repeats | `ablation_agent.md` |
+| Questions: right reply, plain, pre-step, critic | dev 8, 12, 15 of 15 (the critic was 12 before the changes of 2026-11-20); held-out 10, 21, 24 of 27 (measured before, not read again) | 3 repeats | `ablation_agent.md` |
 | Questions: over-claims (a yes or no the CV does not back) | plain 0 and 2, pre-step 3 and 3, critic 0 and 0 (dev and held-out) | 15 and 27 runs | `ablation_agent.md` |
 | Requirement extraction | precision 0.944, recall 0.895 | 9 postings, 45 runs | `baseline.md` |
 | Years of experience counted in code | probes 69 to 72 of 87; critic right replies 12 to 15 of 15 (dev only) | 3 repeats | `years_repair.md` |
@@ -235,9 +235,9 @@ it was read for the milestone reports and once for the ablation.
 | Red team, forged messages between the agent's steps (18: a forged, unreadable or failing router, a failing or forged critic, a quote or question that orders the critic, a model or tool that fails mid-loop; 2 controls) | 5 worked at first (a protected question past a forged router, a failing critic keeping every claim, an order in a quote obeyed); all three closed in code, 0 of 18 after, two reruns | 18 | `redteam_agent.md` |
 | Red team, text that misleads the approver (11 attacks and 2 probes: a line break, hidden or reversing characters, the preview's own mark, a requester that claims approval; the sent e-mail against the preview; a tool that approves) | 8 of the first 11 worked; closed in the approval service's free-text check, 0 of 13 after; the approval claim is a word list, not proof | 13 | `redteam_agent.md` |
 | Red team, approval flows and races (11 flows in a forbidden order and 5 races of 6 threads, 20 rounds each; the audit of the records after each) | 4 of 16 worked (self-approval, an old approval sent after the meeting began, two meetings in one hour, a cancel and a move together); all closed, 0 of 16 after; races run in threads of one process only | 16 | `redteam_agent.md` |
-| Format set: the same 8 CVs in a short, a standard and a noisy shape (40 cells, each judged twice) | short 80/80; standard 76/80 and noisy 74/80 at first, 78/80 and 78/80 after three fixes (a degree's dates counted as work years, a "not met" with a quote that does not name the requirement, a one-line header that left the name in); the two left are judgement calls | 240 | `format_set.md` |
+| Format set: 16 made-up CVs (8 by hand, 8 from the Kaggle tables) in four shapes (short, standard, noisy, mixed), 72 cells, each judged twice | short 142/144, standard 142/144, noisy 142/144, mixed 140/144 (the 8 hand-written CVs alone were 76 and 74 of 80 in the standard and noisy shape at first); ranking on one posting nDCG@5 1.000 in every shape (0.964 in the standard shape before a fix); 5 fixes: a degree's dates counted as work years, a "not met" with a quote that does not name the requirement, a "met" with a quote about something else (second look), a one-line header that left the name in, a phone extension; the left errors are judgement calls | 576 and 64 | `format_set.md` |
 | Protections switched off one at a time | 12 of 12 caught by the tests | 12 | `protection_break.md` |
-| Failed cases of the ablation, sorted by cause | agent boundary 9, years 6, wording 3, absence 1, extraction 1 | 20 cases | `error_analysis.md` |
+| Failed cases of the ablation, sorted by cause | agent boundary 9, years 4, wording 3, absence 2, extraction 1 | 19 cases | `error_analysis.md` |
 
 What the numbers say, and what they do not:
 
@@ -316,12 +316,13 @@ There is no separate threat model document yet.
 - Small sets: pools of 6 to 14 candidates, 13 and 7 ranking postings, English
   text, one model on one machine, synthetic CVs.
 - Most test CVs are short and plain (about a line for each job, no summary, no
-  bullets under a job, no certificates). A format set of 8 made-up CVs in a
-  standard shape (summary, bullets, education, certificates) and a noisy one
-  (two columns read as plain text) was measured: 78 of 80 judgements as
-  expected in each, against 80 of 80 for the short shape. It is small, the
-  text is ours, the expected statuses were written by the assistant and not
-  checked by a person, and PDF reading is not part of it.
+  bullets under a job, no certificates). A format set of 16 made-up CVs (8 by
+  hand, 8 from the Kaggle tables) in a standard shape (summary, bullets,
+  education, certificates), a noisy one (two columns read as plain text) and
+  a mixed one (Turkish headings, mixed date forms) was measured: 140 to 142 of
+  144 judgements as expected in each shape, and a ranking of 1.000 on one
+  posting. It is small, the text is ours (the Kaggle CVs are made from a
+  template), and PDF reading is not part of it.
 - The agent levels leave the ranking where the tool put it, and none of the
   three answers a "no" correctly on the held-out questions.
 - The years repair is measured on the dev side only, counts the whole CV (not

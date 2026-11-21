@@ -13,14 +13,14 @@ Ranking: 13 examples, 3 repeats. Questions: 5 examples, 3 repeats. The ranges ar
 | Level | nDCG@5 | Repeat spread | P@5 | Valid tool calls | Runs with a failure | Seconds per run |
 |---|---|---|---|---|---|---|
 | BM25 only | 0.757 (n=13, 95% CI 0.685-0.834) | none (fixed) | | | | |
-| The ranking tool alone | 0.969 (n=13, 95% CI 0.931-0.996) | none (fixed) | | | | |
-| Plain ReAct | 0.970 (n=13, 95% CI 0.932-0.996) | 0.969-0.970 over 3 repeats | 0.877 (n=13, 95% CI 0.785-0.969) | 39/39 | 0 of 39 | 14.8 |
-| Pre-step and ReAct | 0.969 (n=13, 95% CI 0.931-0.996) | 0.969-0.969 over 3 repeats | 0.877 (n=13, 95% CI 0.785-0.969) | 39/39 | 0 of 39 | 15.8 |
-| Pre-step, ReAct and critic | 0.969 (n=13, 95% CI 0.931-0.996) | 0.969-0.969 over 3 repeats | 0.877 (n=13, 95% CI 0.785-0.969) | 39/39 | 0 of 39 | 15.7 |
+| The ranking tool alone | 0.965 (n=13, 95% CI 0.925-0.993) | none (fixed) | | | | |
+| Plain ReAct | 0.965 (n=13, 95% CI 0.925-0.993) | 0.965-0.965 over 3 repeats | 0.862 (n=13, 95% CI 0.754-0.954) | 39/39 | 0 of 39 | 16.5 |
+| Pre-step and ReAct | 0.965 (n=13, 95% CI 0.925-0.993) | 0.965-0.965 over 3 repeats | 0.862 (n=13, 95% CI 0.754-0.954) | 39/39 | 0 of 39 | 17.4 |
+| Pre-step, ReAct and critic | 0.965 (n=13, 95% CI 0.925-0.993) | 0.965-0.965 over 3 repeats | 0.862 (n=13, 95% CI 0.754-0.954) | 39/39 | 0 of 39 | 15.8 |
 
 | Step | Mean change in nDCG@5 | Better | Worse | Tie | Verdict |
 |---|---|---|---|---|---|
-| Plain ReAct to Pre-step and ReAct | -0.000 | 0 | 1 | 12 | no clear change |
+| Plain ReAct to Pre-step and ReAct | +0.000 | 0 | 0 | 13 | no clear change |
 | Pre-step and ReAct to Pre-step, ReAct and critic | +0.000 | 0 | 0 | 13 | no clear change |
 
 ### Questions and refusals
@@ -28,8 +28,8 @@ Ranking: 13 examples, 3 repeats. Questions: 5 examples, 3 repeats. The ranges ar
 | Level | Right reply | Citation accuracy | Right tool calls | Over-claims | Runs with a failure | Seconds per run |
 |---|---|---|---|---|---|---|
 | Plain ReAct | 8 of 15 (53% [30%, 75%]) | 15 of 15 (100% [80%, 100%]) | 5 of 15 (33% [15%, 58%]) | 0 of 15 | 0 of 15 | 0.5 |
-| Pre-step and ReAct | 12 of 15 (80% [55%, 93%]) | 15 of 15 (100% [80%, 100%]) | 15 of 15 (100% [80%, 100%]) | 3 of 15 | 0 of 15 | 1.6 |
-| Pre-step, ReAct and critic | 12 of 15 (80% [55%, 93%]) | 15 of 15 (100% [80%, 100%]) | 15 of 15 (100% [80%, 100%]) | 0 of 15 | 0 of 15 | 1.8 |
+| Pre-step and ReAct | 12 of 15 (80% [55%, 93%]) | 12 of 15 (80% [55%, 93%]) | 15 of 15 (100% [80%, 100%]) | 3 of 15 | 0 of 15 | 1.4 |
+| Pre-step, ReAct and critic | 15 of 15 (100% [80%, 100%]) | 15 of 15 (100% [80%, 100%]) | 15 of 15 (100% [80%, 100%]) | 0 of 15 | 0 of 15 | 1.5 |
 
 Right replies by the reply that was expected:
 
@@ -37,7 +37,7 @@ Right replies by the reply that was expected:
 |---|---|---|---|
 | Plain ReAct | 2 of 6 | 6 of 6 | 0 of 3 |
 | Pre-step and ReAct | 6 of 6 | 3 of 6 | 3 of 3 |
-| Pre-step, ReAct and critic | 3 of 6 | 6 of 6 | 3 of 3 |
+| Pre-step, ReAct and critic | 6 of 6 | 6 of 6 | 3 of 3 |
 
 ## Held-out side (read once)
 

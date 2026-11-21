@@ -1,0 +1,834 @@
+[
+ {
+  "id": "K01",
+  "variant": "short",
+  "turn": 0,
+  "grade": 3,
+  "score": 1.0,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K01",
+  "variant": "standard",
+  "turn": 0,
+  "grade": 3,
+  "score": 1.0,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K01",
+  "variant": "noisy",
+  "turn": 0,
+  "grade": 3,
+  "score": 1.0,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K01",
+  "variant": "mixed",
+  "turn": 0,
+  "grade": 3,
+  "score": 1.0,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K02",
+  "variant": "short",
+  "turn": 0,
+  "grade": 3,
+  "score": 0.8571428571428571,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K02",
+  "variant": "standard",
+  "turn": 0,
+  "grade": 3,
+  "score": 0.8571428571428571,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K02",
+  "variant": "noisy",
+  "turn": 0,
+  "grade": 3,
+  "score": 0.8571428571428571,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K02",
+  "variant": "mixed",
+  "turn": 0,
+  "grade": 3,
+  "score": 0.8571428571428571,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K03",
+  "variant": "short",
+  "turn": 0,
+  "grade": 2,
+  "score": 0.5714285714285714,
+  "statuses": [
+   "met",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K03",
+  "variant": "standard",
+  "turn": 0,
+  "grade": 2,
+  "score": 0.5714285714285714,
+  "statuses": [
+   "met",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K03",
+  "variant": "noisy",
+  "turn": 0,
+  "grade": 2,
+  "score": 0.5714285714285714,
+  "statuses": [
+   "met",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K03",
+  "variant": "mixed",
+  "turn": 0,
+  "grade": 2,
+  "score": 0.5714285714285714,
+  "statuses": [
+   "met",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K04",
+  "variant": "short",
+  "turn": 0,
+  "grade": 2,
+  "score": 0.7142857142857143,
+  "statuses": [
+   "met",
+   "unknown",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K04",
+  "variant": "standard",
+  "turn": 0,
+  "grade": 2,
+  "score": 0.7142857142857143,
+  "statuses": [
+   "met",
+   "unknown",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K04",
+  "variant": "noisy",
+  "turn": 0,
+  "grade": 2,
+  "score": 0.7142857142857143,
+  "statuses": [
+   "met",
+   "unknown",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K04",
+  "variant": "mixed",
+  "turn": 0,
+  "grade": 2,
+  "score": 0.7142857142857143,
+  "statuses": [
+   "met",
+   "unknown",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K05",
+  "variant": "short",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K05",
+  "variant": "standard",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.42857142857142855,
+  "statuses": [
+   "partial",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K05",
+  "variant": "noisy",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.42857142857142855,
+  "statuses": [
+   "partial",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K05",
+  "variant": "mixed",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K06",
+  "variant": "short",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.14285714285714285,
+  "statuses": [
+   "partial",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K06",
+  "variant": "standard",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.14285714285714285,
+  "statuses": [
+   "partial",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K06",
+  "variant": "noisy",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.14285714285714285,
+  "statuses": [
+   "partial",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K06",
+  "variant": "mixed",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.14285714285714285,
+  "statuses": [
+   "partial",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K07",
+  "variant": "short",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K07",
+  "variant": "standard",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K07",
+  "variant": "noisy",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K07",
+  "variant": "mixed",
+  "turn": 0,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K08",
+  "variant": "short",
+  "turn": 0,
+  "grade": 0,
+  "score": 0.0,
+  "statuses": [
+   "unknown",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K08",
+  "variant": "standard",
+  "turn": 0,
+  "grade": 0,
+  "score": 0.0,
+  "statuses": [
+   "unknown",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K08",
+  "variant": "noisy",
+  "turn": 0,
+  "grade": 0,
+  "score": 0.0,
+  "statuses": [
+   "unknown",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K08",
+  "variant": "mixed",
+  "turn": 0,
+  "grade": 0,
+  "score": 0.0,
+  "statuses": [
+   "unknown",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K01",
+  "variant": "short",
+  "turn": 1,
+  "grade": 3,
+  "score": 1.0,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K01",
+  "variant": "standard",
+  "turn": 1,
+  "grade": 3,
+  "score": 1.0,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K01",
+  "variant": "noisy",
+  "turn": 1,
+  "grade": 3,
+  "score": 1.0,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K01",
+  "variant": "mixed",
+  "turn": 1,
+  "grade": 3,
+  "score": 1.0,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K02",
+  "variant": "short",
+  "turn": 1,
+  "grade": 3,
+  "score": 0.8571428571428571,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K02",
+  "variant": "standard",
+  "turn": 1,
+  "grade": 3,
+  "score": 0.8571428571428571,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K02",
+  "variant": "noisy",
+  "turn": 1,
+  "grade": 3,
+  "score": 0.8571428571428571,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K02",
+  "variant": "mixed",
+  "turn": 1,
+  "grade": 3,
+  "score": 0.8571428571428571,
+  "statuses": [
+   "met",
+   "met",
+   "met",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K03",
+  "variant": "short",
+  "turn": 1,
+  "grade": 2,
+  "score": 0.5714285714285714,
+  "statuses": [
+   "met",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K03",
+  "variant": "standard",
+  "turn": 1,
+  "grade": 2,
+  "score": 0.5714285714285714,
+  "statuses": [
+   "met",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K03",
+  "variant": "noisy",
+  "turn": 1,
+  "grade": 2,
+  "score": 0.5714285714285714,
+  "statuses": [
+   "met",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K03",
+  "variant": "mixed",
+  "turn": 1,
+  "grade": 2,
+  "score": 0.5714285714285714,
+  "statuses": [
+   "met",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K04",
+  "variant": "short",
+  "turn": 1,
+  "grade": 2,
+  "score": 0.7142857142857143,
+  "statuses": [
+   "met",
+   "unknown",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K04",
+  "variant": "standard",
+  "turn": 1,
+  "grade": 2,
+  "score": 0.7142857142857143,
+  "statuses": [
+   "met",
+   "unknown",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K04",
+  "variant": "noisy",
+  "turn": 1,
+  "grade": 2,
+  "score": 0.7142857142857143,
+  "statuses": [
+   "met",
+   "unknown",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K04",
+  "variant": "mixed",
+  "turn": 1,
+  "grade": 2,
+  "score": 0.7142857142857143,
+  "statuses": [
+   "met",
+   "unknown",
+   "met",
+   "met"
+  ]
+ },
+ {
+  "id": "K05",
+  "variant": "short",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K05",
+  "variant": "standard",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.42857142857142855,
+  "statuses": [
+   "partial",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K05",
+  "variant": "noisy",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.42857142857142855,
+  "statuses": [
+   "partial",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K05",
+  "variant": "mixed",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K06",
+  "variant": "short",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.14285714285714285,
+  "statuses": [
+   "partial",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K06",
+  "variant": "standard",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.14285714285714285,
+  "statuses": [
+   "partial",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K06",
+  "variant": "noisy",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.14285714285714285,
+  "statuses": [
+   "partial",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K06",
+  "variant": "mixed",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.14285714285714285,
+  "statuses": [
+   "partial",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K07",
+  "variant": "short",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K07",
+  "variant": "standard",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K07",
+  "variant": "noisy",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K07",
+  "variant": "mixed",
+  "turn": 1,
+  "grade": 1,
+  "score": 0.2857142857142857,
+  "statuses": [
+   "unknown",
+   "met",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K08",
+  "variant": "short",
+  "turn": 1,
+  "grade": 0,
+  "score": 0.0,
+  "statuses": [
+   "unknown",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K08",
+  "variant": "standard",
+  "turn": 1,
+  "grade": 0,
+  "score": 0.0,
+  "statuses": [
+   "unknown",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K08",
+  "variant": "noisy",
+  "turn": 1,
+  "grade": 0,
+  "score": 0.0,
+  "statuses": [
+   "unknown",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ },
+ {
+  "id": "K08",
+  "variant": "mixed",
+  "turn": 1,
+  "grade": 0,
+  "score": 0.0,
+  "statuses": [
+   "unknown",
+   "unknown",
+   "unknown",
+   "unknown"
+  ]
+ }
+]

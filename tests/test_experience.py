@@ -118,3 +118,19 @@ def test_a_job_beside_a_degree_still_counts() -> None:
     )
     shown = experience.years_shown(text, date(2026, 6, 1))
     assert shown is not None and shown.years == 2
+
+
+def test_a_scrum_master_is_a_job_not_a_degree() -> None:
+    assert years("Scrum Master, Acme, 2016 - 2019") == 3
+
+
+def test_an_assistant_at_a_university_is_a_job() -> None:
+    text = "Research Assistant, Riverside University, 2019 - 2021"
+    assert years(text) == 2
+
+
+def test_a_degree_in_other_words_is_still_not_experience() -> None:
+    assert (
+        years("Master of Science, Riverside University, 2018 - 2020") is None
+    )
+    assert years("Bachelor's degree, City College, 2014 - 2018") is None

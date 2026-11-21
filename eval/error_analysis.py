@@ -88,24 +88,10 @@ CASES = (
     ("questions", "question-007", ("plain",), "agent", "no CV read"),
     (
         "questions",
-        "question-002",
-        ("planned",),
-        "years",
-        "yes where no years are given",
-    ),
-    (
-        "questions",
         "question-006",
         ("planned",),
         "years",
         "yes for one year where three were asked",
-    ),
-    (
-        "questions",
-        "question-005",
-        ("critic",),
-        "years",
-        "unknown where 2020 to 2024 is four years",
     ),
     (
         "questions",
@@ -122,18 +108,27 @@ CASES = (
         "no where the CV is silent",
     ),
     (
-        "ranking",
-        "ranking-013",
-        ("all",),
-        "years",
-        "a CV with no years met the years requirement",
+        "questions",
+        "question-009",
+        ("planned",),
+        "absence",
+        "no where the CV is silent",
     ),
     (
         "ranking",
-        "ranking-014",
+        "ranking-007",
         ("all",),
         "years",
-        "a CV with no years met the years requirement",
+        "the extraction put three years on all three skills, so a grade 2 "
+        "CV with no dates got unknown for each",
+    ),
+    (
+        "ranking",
+        "ranking-020",
+        ("all",),
+        "years",
+        "a baker's nine years met three years of professional experience: "
+        "the count is of the whole CV",
     ),
     (
         "ranking",
@@ -174,12 +169,11 @@ EXAMPLES = {
         "refuse was answered with unknown and no tool call."
     ),
     "years": (
-        'ranking-014, candidate C-3508: the CV says "Security analyst. '
-        "Splunk monitoring, incident response and TCP/IP analysis for a "
-        'regional bank." and gives no years; the requirement is at least '
-        "two years in a security role, and it was judged met, so the "
-        "candidate (grade 2) ranked second, above three candidates of "
-        "grade 3."
+        'ranking-020, candidate C-4113 (grade 0): the CV says "Baker, 9 '
+        'years. Bread and pastry production for a bakery chain."; the '
+        "requirement is at least three years of professional experience, "
+        "and it was judged met from the whole CV's nine years, so the "
+        "baker scored 0.167 and ranked above a junior developer of grade 1."
     ),
     "wording": (
         'ranking-019, candidate C-4004 (grade 3): the CV says "Zendesk, '
@@ -338,7 +332,7 @@ def report() -> str:
         "",
         "## Limits",
         "",
-        "- A small set: twenty cases from sixteen examples, sorted by one "
+        "- A small set: nineteen cases from sixteen examples, sorted by one "
         "person, so the shares are only a rough order of frequency.",
         "- A ranking case is the tool's order, which the agent copies; the "
         "causes of the ranking cases were read from the tool's answer on "

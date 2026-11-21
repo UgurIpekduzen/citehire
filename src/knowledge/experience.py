@@ -41,14 +41,24 @@ STATED = re.compile(
 # A span longer than this is a typing slip, not a career.
 LONGEST_SPAN = 50
 # The years of a degree are not years of experience: a column that holds one
-# of these words is a study, not a job. A job at a university library
-# ("Intern, University Library, 2019 - 2020") is left out too, which is the
-# price of the rule (the format set of 2026-11-20 counted a master's degree
-# as years of work).
+# of these words is a study, not a job. The format set of 2026-11-20 counted
+# a master's degree as years of work; the first form of this rule then took
+# "Scrum Master" for a degree (one CV of 262 in the golden and judge sets),
+# so "master" and "bachelor" count only in the forms of a degree, and a
+# column that names a job (an intern or an assistant at a university) is a
+# job and is counted.
 STUDY_WORDS = re.compile(
-    r"\b(?:bsc|msc|b\.sc|m\.sc|phd|mba|bachelor|master|degree|diploma"
-    r"|university|college|school|lisans|y\u00fcksek lisans|doktora"
-    r"|\u00fcniversite\w*|okul\w*)\b",
+    r"\b(?:bsc|msc|b\.sc|m\.sc|phd|mba|bachelors?|master['\u2019]s"
+    r"|masters degree|master of|degree|diploma|university|college|school"
+    r"|lisans|y\u00fcksek lisans|doktora|\u00fcniversite\w*|okul\w*)\b",
+    re.IGNORECASE,
+)
+JOB_WORDS = re.compile(
+    r"\b(?:intern|assistant|engineer|developer|manager|analyst|designer"
+    r"|specialist|consultant|scientist|architect|administrator|director"
+    r"|officer|technician|coordinator|supervisor|representative"
+    r"|accountant|nurse|teacher|lecturer|professor|researcher|scrum master"
+    r"|stajyer|asistan|m\u00fchendis|uzman|m\u00fcd\u00fcr)\b",
     re.IGNORECASE,
 )
 STUDY_CAPS = re.compile(r"\b(?:BA|MA|BS|MS|BEng|MEng)\b")
@@ -72,9 +82,8 @@ def is_study(text: str, start: int) -> bool:
         found = line.find(column, offset)
         offset = found + len(column)
         if found <= position < offset:
-            return bool(
-                STUDY_WORDS.search(column) or STUDY_CAPS.search(column)
-            )
+            studies = STUDY_WORDS.search(column) or STUDY_CAPS.search(column)
+            return bool(studies) and not JOB_WORDS.search(column)
     return False
 
 

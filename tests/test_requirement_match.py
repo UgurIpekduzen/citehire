@@ -185,3 +185,57 @@ def test_not_met_with_a_quote_about_it_is_kept() -> None:
     chat = FakeChat({"status": "not_met", "quote": "never worked with Rust"})
     result = requirement_match.judge_each([RUST], cv, chat)
     assert result.judgements[0].status == "not_met"
+
+
+def test_a_quote_about_something_else_gets_a_second_look() -> None:
+    """A real quote that does not name the skill is asked about once."""
+    chat = FakeChat(
+        {"status": "met", "quote": "Models tables in SQL"},
+        {"supported": False},
+    )
+    result = requirement_match.judge_each([RUST], CV, chat)
+    got = result.judgements[0]
+    assert got.status == "unknown" and "does not show" in got.note
+    assert chat.calls == result.calls == 2
+
+
+def test_a_synonym_that_the_second_look_supports_stays() -> None:
+    chat = FakeChat(
+        {"status": "met", "quote": "Models tables in SQL"},
+        {"supported": True},
+    )
+    requirement = Requirement(
+        skill="data modelling", importance="required", quote="modelling"
+    )
+    result = requirement_match.judge_each([requirement], CV, chat)
+    assert result.judgements[0].status == "met"
+
+
+def test_a_quote_that_names_the_skill_needs_no_second_look() -> None:
+    chat = FakeChat({"status": "met", "quote": "Models tables in SQL"})
+    result = requirement_match.judge_each([SQL], CV, chat)
+    assert chat.calls == result.calls == 1
+
+
+def test_an_unreadable_second_look_does_not_stand() -> None:
+    chat = FakeChat({"status": "met", "quote": "Models tables in SQL"}, "x")
+    result = requirement_match.judge_each([RUST], CV, chat)
+    assert "could not be read" in result.judgements[0].note
+
+
+def test_a_requirement_of_years_needs_no_second_look() -> None:
+    """Its quote is often a line of dates, not a mention of the skill."""
+    chat = FakeChat({"status": "met", "quote": "Writes PySpark jobs"})
+    result = requirement_match.judge_each([SPARK], CV, chat)
+    assert chat.calls == result.calls == 1
+
+
+def test_a_longer_requirement_needs_no_second_look() -> None:
+    """A soft requirement of three words is judged by meaning."""
+    chat = FakeChat({"status": "met", "quote": "Models tables in SQL"})
+    requirement = Requirement(
+        skill="clear written reporting", importance="required", quote="r"
+    )
+    result = requirement_match.judge_each([requirement], CV, chat)
+    assert chat.calls == result.calls == 1
+    assert result.judgements[0].status == "met"
