@@ -66,6 +66,13 @@ OCR_MAX_PAGES = 5
 # which frees a place; the pool does not slide by itself.
 MAX_POOL_CVS = 500
 
+# The largest workspace file the MCP server reads. The file holds the postings
+# and the CVs of one run: at most MAX_POOL_CVS CVs that each fit the model's
+# window (about 30 thousand characters), so some 15 MB; 64 MB leaves room for
+# the postings and is still small enough to read at once. A larger file is
+# not a workspace (red team of 2026-11-22: a 100 MB file was read whole).
+MAX_WORKSPACE_BYTES = 64 * 1024 * 1024
+
 # How long an approval stays good (days after the decision). An approved
 # invitation that was not sent could be sent months later, at whatever time
 # was written in it; the red team of 2026-11-20 only stopped a time that had

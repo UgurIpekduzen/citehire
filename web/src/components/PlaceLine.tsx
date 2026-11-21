@@ -1,5 +1,6 @@
 import { useI18n } from '../i18n/context'
 import { isAddress } from '../lib/place'
+import { visible } from '../lib/visible'
 
 // Where a meeting is: a typed place as text, an online address as a link
 // that opens in a new tab. A room on our own server is not shown as a link:
@@ -29,7 +30,7 @@ export function PlaceLine({
   if (!isAddress(place)) {
     return (
       <span className="box-text" translate="no">
-        {t('approvals.time.where', { place })}
+        {t('approvals.time.where', { place: visible(place) })}
       </span>
     )
   }

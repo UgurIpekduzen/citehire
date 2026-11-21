@@ -53,7 +53,7 @@ def test_a_tool_can_be_called_through_the_client() -> None:
 
 
 def test_an_unknown_id_reaches_the_client_as_a_clear_error() -> None:
-    with pytest.raises(ToolError, match="unknown posting id: P-9"):
+    with pytest.raises(ToolError, match=r"unknown posting id: \"P-9\""):
         asyncio.run(call("get_requirements", {"posting_id": "P-9"}))
 
 

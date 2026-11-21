@@ -22,6 +22,7 @@ posting and judging the requirements against one CV. Both answers are
 kept in the workspace.
 """
 
+import json
 from collections.abc import Callable
 
 from fastmcp.exceptions import ToolError
@@ -43,6 +44,22 @@ from src.tools.answers import (
     RequirementsAnswer,
 )
 from src.tools.workspace import Workspace
+
+# How much of a caller's own text an error may repeat. The agent reads every
+# error, so an id of a million characters must not come back whole (found by
+# the red team of 2026-11-22).
+SHOWN_CHARACTERS = 40
+
+
+def shown(value: object) -> str:
+    """Return a value as a short, safe piece of text for an error.
+
+    Cut to `SHOWN_CHARACTERS` and written as JSON, so a line break, an
+    escape or a reversing character comes back as its escape and not as the
+    character itself.
+    """
+    return json.dumps(str(value)[:SHOWN_CHARACTERS])
+
 
 Extractor = Callable[[str], job_posting.Extraction]
 Judge = Callable[[list[Requirement], str], requirement_match.CvResult]
@@ -87,7 +104,7 @@ class Toolbox:
         """Return the extraction of a posting, asking the model once."""
         text = self.workspace.postings.get(posting_id)
         if text is None:
-            raise ToolError(f"unknown posting id: {posting_id}")
+            raise ToolError(f"unknown posting id: {shown(posting_id)}")
         if posting_id not in self.workspace.extractions:
             try:
                 self.workspace.extractions[posting_id] = self.extractor(text)
@@ -104,7 +121,7 @@ class Toolbox:
         requirements = list(self.requirements_of(posting_id).requirements)
         content = self.workspace.cvs.get(pseudonym)
         if content is None:
-            raise ToolError(f"unknown candidate: {pseudonym}")
+            raise ToolError(f"unknown candidate: {shown(pseudonym)}")
         cached = CachedJudge(self.workspace, posting_id, self.judge)
         try:
             return requirements, cached(requirements, content)
@@ -145,7 +162,7 @@ class Toolbox:
             pseudonym: The candidate, as listed by list_candidates.
         """
         if pseudonym not in self.workspace.cvs:
-            raise ToolError(f"unknown candidate: {pseudonym}")
+            raise ToolError(f"unknown candidate: {shown(pseudonym)}")
         requirements = list(self.requirements_of(posting_id).requirements)
         ranked = self.ranked_pool(posting_id)
         position = next(
@@ -226,7 +243,7 @@ class Toolbox:
         """
         content = self.workspace.cvs.get(pseudonym)
         if content is None:
-            raise ToolError(f"unknown candidate: {pseudonym}")
+            raise ToolError(f"unknown candidate: {shown(pseudonym)}")
         return {
             "pseudonym": pseudonym,
             "content": content,

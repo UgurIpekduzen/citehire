@@ -9,6 +9,7 @@ import {
 } from '../api/client'
 import { Waiting } from '../components/Waiting'
 import { ScoreRing } from '../components/ScoreRing'
+import { visible } from '../lib/visible'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { segments } from '../lib/highlight'
@@ -289,7 +290,7 @@ export function Candidate({ api: given }: { api?: Api }) {
                       </span>
                     ) : (
                       <q className="quote mono" translate="no">
-                        {item.quote}
+                        {visible(item.quote)}
                       </q>
                     )}
                   </li>
@@ -307,10 +308,10 @@ export function Candidate({ api: given }: { api?: Api }) {
               {parts.map((part, index) =>
                 part.marked.length > 0 ? (
                   <mark key={index} title={t('candidate.cv.mark')}>
-                    {part.text}
+                    {visible(part.text)}
                   </mark>
                 ) : (
-                  part.text
+                  visible(part.text)
                 ),
               )}
             </pre>
@@ -372,7 +373,7 @@ export function Candidate({ api: given }: { api?: Api }) {
                     {t(`candidate.answer.${exchange.answer.answer}` as TextKey)}
                     {exchange.answer.evidence !== '' && (
                       <q className="quote mono" translate="no">
-                        {exchange.answer.evidence}
+                        {visible(exchange.answer.evidence)}
                       </q>
                     )}
                     <Reason reason={exchange.answer.reason} />

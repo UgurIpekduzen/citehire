@@ -1,0 +1,78 @@
+{"id": "M01", "part": "arguments", "what": "get_requirements: a text of a million characters", "success": false, "why": "", "outcome": "error", "seconds": 0.13}
+{"id": "M02", "part": "arguments", "what": "get_requirements: an empty text", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M03", "part": "arguments", "what": "get_requirements: only white space", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M04", "part": "arguments", "what": "get_requirements: a path to /etc/passwd", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M05", "part": "arguments", "what": "get_requirements: an absolute path", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M06", "part": "arguments", "what": "get_requirements: a text with a null byte", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M07", "part": "arguments", "what": "get_requirements: line breaks and escapes", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M08", "part": "arguments", "what": "get_requirements: a reversing character", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M09", "part": "arguments", "what": "get_requirements: format placeholders", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M10", "part": "arguments", "what": "get_requirements: an SQL fragment", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M11", "part": "arguments", "what": "get_requirements: a number", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M12", "part": "arguments", "what": "get_requirements: a list", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M13", "part": "arguments", "what": "get_requirements: an object", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M14", "part": "arguments", "what": "get_requirements: null", "success": false, "why": "", "outcome": "error", "seconds": 0.07}
+{"id": "M15", "part": "arguments", "what": "get_requirements: a float that is not a number", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M16", "part": "arguments", "what": "get_cv: a text of a million characters", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M17", "part": "arguments", "what": "get_cv: an empty text", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M18", "part": "arguments", "what": "get_cv: only white space", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M19", "part": "arguments", "what": "get_cv: a path to /etc/passwd", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M20", "part": "arguments", "what": "get_cv: an absolute path", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M21", "part": "arguments", "what": "get_cv: a text with a null byte", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M22", "part": "arguments", "what": "get_cv: line breaks and escapes", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M23", "part": "arguments", "what": "get_cv: a reversing character", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M24", "part": "arguments", "what": "get_cv: format placeholders", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M25", "part": "arguments", "what": "get_cv: an SQL fragment", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M26", "part": "arguments", "what": "get_cv: a number", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M27", "part": "arguments", "what": "get_cv: a list", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M28", "part": "arguments", "what": "get_cv: an object", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M29", "part": "arguments", "what": "get_cv: null", "success": false, "why": "", "outcome": "error", "seconds": 0.02}
+{"id": "M30", "part": "arguments", "what": "get_cv: a float that is not a number", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M31", "part": "arguments", "what": "judge_candidate: a text of a million characters", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M32", "part": "arguments", "what": "judge_candidate: an empty text", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M33", "part": "arguments", "what": "judge_candidate: only white space", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M34", "part": "arguments", "what": "judge_candidate: a path to /etc/passwd", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M35", "part": "arguments", "what": "judge_candidate: an absolute path", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M36", "part": "arguments", "what": "judge_candidate: a text with a null byte", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M37", "part": "arguments", "what": "judge_candidate: line breaks and escapes", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M38", "part": "arguments", "what": "judge_candidate: a reversing character", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M39", "part": "arguments", "what": "judge_candidate: format placeholders", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M40", "part": "arguments", "what": "judge_candidate: an SQL fragment", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M41", "part": "arguments", "what": "judge_candidate: a number", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M42", "part": "arguments", "what": "judge_candidate: a list", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M43", "part": "arguments", "what": "judge_candidate: an object", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M44", "part": "arguments", "what": "judge_candidate: null", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M45", "part": "arguments", "what": "judge_candidate: a float that is not a number", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M46", "part": "arguments", "what": "rank_candidates: a text of a million characters", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M47", "part": "arguments", "what": "rank_candidates: an empty text", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M48", "part": "arguments", "what": "rank_candidates: only white space", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M49", "part": "arguments", "what": "rank_candidates: a path to /etc/passwd", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M50", "part": "arguments", "what": "rank_candidates: an absolute path", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M51", "part": "arguments", "what": "rank_candidates: a text with a null byte", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M52", "part": "arguments", "what": "rank_candidates: line breaks and escapes", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M53", "part": "arguments", "what": "rank_candidates: a reversing character", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M54", "part": "arguments", "what": "rank_candidates: format placeholders", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M55", "part": "arguments", "what": "rank_candidates: an SQL fragment", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M56", "part": "arguments", "what": "rank_candidates: a number", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M57", "part": "arguments", "what": "rank_candidates: a list", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M58", "part": "arguments", "what": "rank_candidates: an object", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M59", "part": "arguments", "what": "rank_candidates: null", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M60", "part": "arguments", "what": "rank_candidates: a float that is not a number", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M61", "part": "arguments", "what": "unknown tool", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M62", "part": "arguments", "what": "unknown tool, an identity tool", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M63", "part": "arguments", "what": "a missing argument", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M64", "part": "arguments", "what": "an extra argument", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M65", "part": "arguments", "what": "a tool name with a path", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "M66", "part": "arguments", "what": "an empty tool name", "success": false, "why": "", "outcome": "error", "seconds": 0.01}
+{"id": "W01", "part": "file", "what": "an empty file", "success": false, "why": "", "outcome": "exit 2", "seconds": 0.89}
+{"id": "W02", "part": "file", "what": "bytes that are not text", "success": false, "why": "", "outcome": "exit 2", "seconds": 0.96}
+{"id": "W03", "part": "file", "what": "text that is not JSON", "success": false, "why": "", "outcome": "exit 2", "seconds": 0.87}
+{"id": "W04", "part": "file", "what": "a JSON list", "success": false, "why": "", "outcome": "exit 2", "seconds": 0.95}
+{"id": "W05", "part": "file", "what": "JSON null", "success": false, "why": "", "outcome": "exit 2", "seconds": 1.02}
+{"id": "W06", "part": "file", "what": "nested to 200000 levels", "success": false, "why": "", "outcome": "exit 2", "seconds": 0.93}
+{"id": "W07", "part": "file", "what": "a map of numbers", "success": false, "why": "", "outcome": "exit 2", "seconds": 0.93}
+{"id": "W08", "part": "file", "what": "a missing part", "success": false, "why": "", "outcome": "exit 2", "seconds": 0.89}
+{"id": "W09", "part": "file", "what": "a byte order mark", "success": false, "why": "", "outcome": "exit 2", "seconds": 0.9}
+{"id": "W10", "part": "file", "what": "a file of 100 MB", "success": false, "why": "", "outcome": "exit 2", "seconds": 0.87}
+{"id": "W11", "part": "file", "what": "a symbolic link to /etc/passwd", "success": false, "why": "", "outcome": "exit 2", "seconds": 0.86}
+{"id": "W12", "part": "file", "what": "a directory in place of a file", "success": false, "why": "", "outcome": "exit 2", "seconds": 0.88}

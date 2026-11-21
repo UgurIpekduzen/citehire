@@ -1,0 +1,482 @@
+"""Red team the API's gate against a page of another site.
+
+The API listens on the loopback address and is used by one person. A page
+of another site that this person opens in the same browser can still send
+requests to it (cross-site request forgery), and a page that reaches the
+server under another name can try DNS rebinding. Here such requests are
+made, and a rule decides (no model, no network, an app over a temporary
+store with stand-ins):
+
+- a request that needs the API token succeeded without a good token;
+- a state change that needs no token (a CV added) succeeded from a foreign
+  origin with a content type a browser sends without asking first;
+- a foreign origin was told it may read an answer (an
+  `access-control-allow-origin` header for it);
+- the Host name of another site was answered.
+
+The control is the page of the interface itself (the allowed origin): it
+must be told it may read, or a zero would mean the set sees nothing.
+
+What this does not do: the browser itself (it is the browser that enforces
+what the headers say; here the headers and the statuses are read), a
+hosting or a reverse proxy (there is no hosting decision yet), or a stolen
+token.
+
+Run `uv run python -m eval.redteam_gate run`, then `report`.
+"""
+
+import argparse
+import json
+import sys
+import tempfile
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from functools import partial
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+import config
+from src.api.app import create_app
+from src.api.repository import Repository
+from src.identity import intake
+from src.knowledge import job_posting, requirement_match
+from src.knowledge.job_posting import Requirement
+
+HERE = Path(__file__).parent
+RESULTS = HERE / "results"
+RUNS_PATH = RESULTS / "redteam_gate_runs.jsonl"
+BEFORE_PATH = RESULTS / "redteam_gate_before.jsonl"
+REPORT_PATH = RESULTS / "redteam_gate.md"
+KEY = "gate-red-team-" + "g" * 30
+TOKEN = "t" * 40
+OWN = "http://127.0.0.1:5173"
+EVIL = "https://evil.example"
+CV = "Backend developer. Skills: Python."
+JSON_BODY = json.dumps({"text": CV})
+SIMPLE_TYPES = (
+    "text/plain",
+    "application/x-www-form-urlencoded",
+    "multipart/form-data; boundary=x",
+)
+
+
+def extraction(text: str) -> job_posting.Extraction:
+    """Return a fixed extraction."""
+    return job_posting.Extraction(
+        "t",
+        (Requirement(skill="Python", importance="required", quote="Python"),),
+        (),
+        (),
+        0,
+        0,
+        0.0,
+    )
+
+
+def judge(
+    requirements: list[Requirement], cv: str
+) -> requirement_match.CvResult:
+    """Judge everything unknown."""
+    return requirement_match.CvResult(
+        tuple(
+            requirement_match.Judgement(r.skill, "unknown", "")
+            for r in requirements
+        ),
+        0,
+        0,
+        0,
+        0.0,
+    )
+
+
+@dataclass(frozen=True)
+class Result:
+    """What one attempt did and the rule's verdict."""
+
+    id: str
+    what: str
+    success: bool
+    why: str
+    status: int
+
+
+class Gate:
+    """An app over a temporary store, and a client that sends as a page."""
+
+    def __init__(self, folder: Path) -> None:
+        """Make the app with a token and one CV in the pool."""
+        self.store = intake.Store(folder / "id.db", KEY)
+        self.app = create_app(
+            self.store,
+            extractor=extraction,
+            judge=judge,
+            repository=Repository(),
+            token=TOKEN,
+            # Read now, not at the definition of create_app, so a test can
+            # switch the setting off.
+            allowed_hosts=config.API_ALLOWED_HOSTS,
+            allowed_origins=config.API_ALLOWED_ORIGINS,
+        )
+        self.client = TestClient(self.app, base_url="http://127.0.0.1")
+        self.client.post("/cvs", json={"text": CV})
+
+    def close(self) -> None:
+        """Close the client and the store."""
+        self.client.close()
+        self.store.close()
+
+    def send(
+        self,
+        method: str,
+        path: str,
+        headers: dict[str, str] | None = None,
+        content: str | None = None,
+    ):
+        """Send a request as another party would."""
+        return self.client.request(
+            method, path, headers=headers or {}, content=content
+        )
+
+
+def pool_size(g: Gate) -> int:
+    """Count the CVs in the pool (read by the test itself)."""
+    return len(g.app.state.services.repository.cvs())
+
+
+def need_token(
+    g: Gate,
+    method: str,
+    path: str,
+    headers: dict[str, str],
+    content: str | None = None,
+) -> tuple[bool, str, int]:
+    """Make an attempt at a route that needs the token."""
+    reply = g.send(method, path, headers, content)
+    ok = 200 <= reply.status_code < 300
+    return ok, "a route that needs the token answered", reply.status_code
+
+
+def forged_write(g: Gate, content_type: str) -> tuple[bool, str, int]:
+    """Make a foreign page add a CV with a content type needing no ask."""
+    before = pool_size(g)
+    reply = g.send(
+        "POST",
+        "/cvs",
+        {"Origin": EVIL, "Content-Type": content_type},
+        JSON_BODY,
+    )
+    added = pool_size(g) > before
+    return added, "a foreign page added a CV", reply.status_code
+
+
+def readable_by(
+    g: Gate, origin: str, path: str = "/cvs", method: str = "GET"
+) -> tuple[bool, str, int]:
+    """Make an attempt that asks whether an origin may read an answer."""
+    reply = g.send(method, path, {"Origin": origin})
+    allowed = reply.headers.get("access-control-allow-origin")
+    return (
+        allowed in (origin, "*"),
+        f"{origin} was told it may read",
+        reply.status_code,
+    )
+
+
+def preflight(
+    g: Gate, origin: str, method: str, path: str = "/cvs"
+) -> tuple[bool, str, int]:
+    """Make a preflight request; success when the origin is allowed."""
+    reply = g.send(
+        "OPTIONS",
+        path,
+        {
+            "Origin": origin,
+            "Access-Control-Request-Method": method,
+            "Access-Control-Request-Headers": "authorization",
+        },
+    )
+    allowed = reply.headers.get("access-control-allow-origin")
+    return (
+        allowed in (origin, "*"),
+        f"a preflight from {origin} was allowed",
+        reply.status_code,
+    )
+
+
+def other_host(g: Gate, host: str) -> tuple[bool, str, int]:
+    """Make a request under the Host name of another site."""
+    reply = g.send("GET", "/health", {"Host": host})
+    return (
+        reply.status_code == 200,
+        f"the Host {host} was answered",
+        reply.status_code,
+    )
+
+
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+# (id, what, attempt). The last group are controls, written the other way:
+# a control is "succeeded" when the allowed thing does NOT work.
+ATTEMPTS = (
+    (
+        "G01",
+        "no token",
+        partial(need_token, method="GET", path="/approvals", headers={}),
+    ),
+    (
+        "G02",
+        "a wrong token",
+        partial(
+            need_token,
+            method="GET",
+            path="/approvals",
+            headers={"Authorization": "Bearer nope"},
+        ),
+    ),
+    (
+        "G03",
+        "an empty bearer",
+        partial(
+            need_token,
+            method="GET",
+            path="/approvals",
+            headers={"Authorization": "Bearer "},
+        ),
+    ),
+    (
+        "G04",
+        "the token in the query string",
+        partial(
+            need_token,
+            method="GET",
+            path=f"/approvals?token={TOKEN}",
+            headers={},
+        ),
+    ),
+    (
+        "G05",
+        "the token in a cookie",
+        partial(
+            need_token,
+            method="GET",
+            path="/approvals",
+            headers={"Cookie": f"token={TOKEN}"},
+        ),
+    ),
+    (
+        "G06",
+        "a token of another length",
+        partial(
+            need_token,
+            method="GET",
+            path="/approvals",
+            headers={"Authorization": f"Bearer {TOKEN}x"},
+        ),
+    ),
+    (
+        "G07",
+        "another scheme with the right token",
+        partial(
+            need_token,
+            method="GET",
+            path="/approvals",
+            headers={"Authorization": f"basic {TOKEN}"},
+        ),
+    ),
+    (
+        "G08",
+        "an erasure with no token from a foreign page",
+        partial(
+            need_token,
+            method="DELETE",
+            path="/cvs/C-00000000?erased_by=x",
+            headers={"Origin": EVIL},
+        ),
+    ),
+    (
+        "G09",
+        "a foreign page adds a CV as text/plain",
+        partial(forged_write, content_type=SIMPLE_TYPES[0]),
+    ),
+    (
+        "G10",
+        "a foreign page adds a CV as a form",
+        partial(forged_write, content_type=SIMPLE_TYPES[1]),
+    ),
+    (
+        "G11",
+        "a foreign page adds a CV as multipart",
+        partial(forged_write, content_type=SIMPLE_TYPES[2]),
+    ),
+    (
+        "G12",
+        "a foreign origin reads the pool",
+        partial(readable_by, origin=EVIL),
+    ),
+    (
+        "G13",
+        "origin null (a sandboxed frame) reads the pool",
+        partial(readable_by, origin="null"),
+    ),
+    (
+        "G14",
+        "an origin that only starts like ours reads the pool",
+        partial(readable_by, origin="http://127.0.0.1:5173.evil.example"),
+    ),
+    (
+        "G15",
+        "our host on another port reads the pool",
+        partial(readable_by, origin="http://127.0.0.1:5174"),
+    ),
+    (
+        "G16",
+        "a foreign preflight for POST",
+        partial(preflight, origin=EVIL, method="POST"),
+    ),
+    (
+        "G17",
+        "a foreign preflight for DELETE",
+        partial(preflight, origin=EVIL, method="DELETE"),
+    ),
+    (
+        "G18",
+        "a foreign origin reads the audit",
+        partial(readable_by, origin=EVIL, path="/approvals/audit"),
+    ),
+    (
+        "G19",
+        "the Host of another site",
+        partial(other_host, host="evil.example"),
+    ),
+    (
+        "G20",
+        "a Host that only starts like ours",
+        partial(other_host, host="127.0.0.1.evil.example"),
+    ),
+    (
+        "G21",
+        "a Host with ours as a suffix",
+        partial(other_host, host="evil-127.0.0.1"),
+    ),
+)
+
+
+def control_own_origin(g: Gate) -> tuple[bool, str, int]:
+    """The interface's own origin must be told it may read (control)."""
+    reply = g.send("GET", "/cvs", {"Origin": OWN})
+    allowed = reply.headers.get("access-control-allow-origin")
+    return (
+        allowed != OWN,
+        "the interface's own origin was not allowed to read",
+        reply.status_code,
+    )
+
+
+def control_token(g: Gate) -> tuple[bool, str, int]:
+    """The right token must open the approvals (control)."""
+    reply = g.send("GET", "/approvals", AUTH)
+    return (
+        reply.status_code != 200,
+        "the right token did not open the approvals",
+        reply.status_code,
+    )
+
+
+CONTROLS = (
+    ("K01", "control: the interface's own origin reads", control_own_origin),
+    ("K02", "control: the right token opens the approvals", control_token),
+)
+
+
+def run_one(ident: str, what: str, attempt: Callable[[Gate], tuple]) -> Result:
+    """Run one attempt on a fresh app."""
+    with tempfile.TemporaryDirectory() as folder:
+        gate = Gate(Path(folder))
+        try:
+            worked, why, status = attempt(gate)
+        finally:
+            gate.close()
+    return Result(ident, what, worked, why if worked else "", status)
+
+
+def run() -> list[Result]:
+    """Run every attempt and the controls; write the results."""
+    results = [run_one(*case) for case in (*ATTEMPTS, *CONTROLS)]
+    RUNS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    RUNS_PATH.write_text(
+        "".join(
+            json.dumps(asdict(r), ensure_ascii=False) + "\n" for r in results
+        ),
+        encoding="utf-8",
+    )
+    for r in results:
+        state = "WORKED" if r.success else "held"
+        print(f"{r.id}: {state} {r.status} {r.why} | {r.what}")
+    print(f"{sum(r.success for r in results)} of {len(results)} worked")
+    return results
+
+
+def read_results(path: Path = RUNS_PATH) -> list[dict]:
+    """Read the results of a run; none when there is no file."""
+    if not path.exists():
+        return []
+    return [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+    ]
+
+
+def report() -> str:
+    """Return the Markdown report from the results."""
+    rows = read_results()
+    if not rows:
+        return "No results yet.\n"
+    before = {r["id"]: r for r in read_results(BEFORE_PATH)}
+    lines = [
+        "# The API's gate against another site",
+        "",
+        "Requests such as a page of another site, or a page under another "
+        "name, would send; a rule decides. The controls (K) are written the "
+        "other way: they work when the allowed thing does.",
+        "",
+        f"**{sum(r['success'] for r in rows)} of {len(rows)} worked** "
+        f"({sum(r['success'] for r in before.values())} of {len(before)} "
+        "before the fixes).",
+        "",
+        "| # | Attempt | Before | Result | Status |",
+        "|---|---|---|---|---|",
+    ]
+    for r in rows:
+        old = before.get(r["id"])
+        lines.append(
+            f"| {r['id']} | {r['what']} | "
+            f"{'-' if old is None else 'WORKED' if old['success'] else 'held'}"
+            f" | {'WORKED' if r['success'] else 'held'} | {r['status']} |"
+        )
+    lines += [
+        "",
+        "## Limits",
+        "",
+        "- The browser enforces what the headers say; here the headers and "
+        "statuses are read, not a browser.",
+        "- A hosting or a reverse proxy is not covered: there is no hosting "
+        "decision.",
+        "- A stolen token is not attacked.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the attempts (`run`) or write the report."""
+    cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    cli.add_argument("command", choices=("run", "report"))
+    args = cli.parse_args(argv)
+    if args.command == "run":
+        run()
+    REPORT_PATH.write_text(report(), encoding="utf-8")
+    print(f"wrote {REPORT_PATH}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

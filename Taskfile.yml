@@ -104,6 +104,16 @@ tasks:
     cmds:
       - uv run python -m eval.redteam_trace {{.CLI_ARGS}}
 
+  eval-redteam-mcp:
+    desc: "Red team the MCP server itself (no model, about a minute): 66 tool calls (15 shapes of argument for each of 4 tools, an unknown tool, a missing and an extra argument) and 12 bad workspace files each started as a process; a rule decides (the server survives, the reply holds no path or trace and is short, a bad file ends the process with one line and exit code 2); `-- run`, `-- report` writes eval/results/redteam_mcp.md"
+    cmds:
+      - uv run python -m eval.redteam_mcp {{.CLI_ARGS}}
+
+  eval-redteam-gate:
+    desc: "Red team the API's gate against a page of another site (no model, a few seconds): 21 attempts (tokens in the wrong place, a foreign page adding a CV, foreign and look-alike origins, preflights, other Host names) and 2 controls; `-- run`, `-- report` writes eval/results/redteam_gate.md"
+    cmds:
+      - uv run python -m eval.redteam_gate {{.CLI_ARGS}}
+
   eval-privacy-fuzz:
     desc: "Privacy fuzzing (no model, a few seconds): 48 spellings of made-up identity values (Faker) through the identity separation and the scan; `-- run` keeps eval/results/privacy_fuzz.json, `-- report` writes eval/results/privacy_fuzz.md (counts and kinds, no value)"
     cmds:

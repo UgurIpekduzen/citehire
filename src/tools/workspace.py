@@ -20,6 +20,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import config
 from src.knowledge import job_posting, requirement_match
 
 
@@ -53,12 +54,18 @@ class Workspace:
         """Read a workspace from a JSON file.
 
         Raises:
-            WorkspaceError: If the file is missing, is not JSON or does
-                not hold two maps of text to text.
+            WorkspaceError: If the file is missing, too large, not text,
+                not JSON (or nested too deep to read) or does not hold two
+                maps of text to text. The message names the kind of fault,
+                never the path or the content.
         """
         try:
+            if path.stat().st_size > config.MAX_WORKSPACE_BYTES:
+                raise WorkspaceError("the workspace file is too large")
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as error:
+        # Text that is not UTF-8 and JSON that is nested too deep raise
+        # UnicodeDecodeError and RecursionError, not the errors above.
+        except (OSError, ValueError, RecursionError, MemoryError) as error:
             raise WorkspaceError(
                 f"the workspace file cannot be read: {type(error).__name__}"
             ) from error
