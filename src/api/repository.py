@@ -12,7 +12,10 @@ The file is encrypted anyway, because content without a name can still
 point to a person when read together with other things.
 
 Judgements are keyed by posting and a hash of the CV content, so equal
-content is judged once and a CV that changed is judged again.
+content is judged once and a CV that changed is judged again. Each also
+carries the stamp of the judge that made it (`judgement_stamp`): one made by
+another model build or an older version of the rules is not used, and is
+deleted when the file is opened.
 """
 
 import hashlib
@@ -25,7 +28,7 @@ from pathlib import Path
 import sqlcipher3
 
 from src import private_file
-from src.knowledge import job_posting, requirement_match
+from src.knowledge import job_posting, judgement_stamp, requirement_match
 from src.knowledge.job_posting import Requirement
 
 SCHEMA = (
@@ -34,7 +37,7 @@ SCHEMA = (
     "approved INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS cv (pseudonym TEXT PRIMARY KEY, content TEXT)",
     "CREATE TABLE IF NOT EXISTS judgement ("
-    "posting_id TEXT, content_hash TEXT, result TEXT, "
+    "posting_id TEXT, content_hash TEXT, result TEXT, stamp TEXT, "
     "PRIMARY KEY (posting_id, content_hash))",
 )
 
@@ -125,14 +128,24 @@ class Repository:
     """The state of one API instance, on disk or in memory."""
 
     def __init__(
-        self, path: Path | None = None, key: str | None = None
+        self,
+        path: Path | None = None,
+        key: str | None = None,
+        stamp: str | None = None,
     ) -> None:
         """Open the file (creating it) or, with no path, keep memory only.
+
+        Args:
+            path: The file, or None to keep memory only.
+            key: The passphrase of the file.
+            stamp: The stamp of the judge that fills this repository; the
+                one of this code and configuration when not given.
 
         Raises:
             RepositoryError: If the passphrase does not open the file.
         """
         self.lock = threading.RLock()
+        self.stamp = stamp or judgement_stamp.stamp()
         encrypted = path is not None and key is not None
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -146,6 +159,7 @@ class Repository:
             for statement in SCHEMA:
                 self.connection.execute(statement)
             self.add_missing_columns()
+            self.drop_stale_judgements()
             self.connection.commit()
         # A wrong passphrase fails the first page check; sqlcipher3 raises
         # MemoryError for it as well (see src/identity/store.py).
@@ -172,6 +186,25 @@ class Repository:
                 "ALTER TABLE posting ADD COLUMN approved "
                 "INTEGER NOT NULL DEFAULT 0"
             )
+        kept = {
+            row[1]
+            for row in self.connection.execute("PRAGMA table_info(judgement)")
+        }
+        if "stamp" not in kept:
+            self.connection.execute(
+                "ALTER TABLE judgement ADD COLUMN stamp TEXT"
+            )
+
+    def drop_stale_judgements(self) -> None:
+        """Delete the judgements another judge made.
+
+        A row with no stamp (a file from before stamps) or with a stamp
+        other than this judge's is out of date; the CV is judged again the
+        next time it is asked for.
+        """
+        self.connection.execute(
+            "DELETE FROM judgement WHERE stamp IS NOT ?", (self.stamp,)
+        )
 
     def close(self) -> None:
         """Close the file."""
@@ -304,8 +337,8 @@ class Repository:
         with self.lock:
             row = self.connection.execute(
                 "SELECT result FROM judgement WHERE posting_id = ? AND "
-                "content_hash = ?",
-                (posting_id, hash_of(content)),
+                "content_hash = ? AND stamp = ?",
+                (posting_id, hash_of(content), self.stamp),
             ).fetchone()
         return result_from_json(row[0]) if row else None
 
@@ -320,8 +353,8 @@ class Repository:
         with self.lock:
             rows = self.connection.execute(
                 "SELECT content_hash, result FROM judgement "
-                "WHERE posting_id = ?",
-                (posting_id,),
+                "WHERE posting_id = ? AND stamp = ?",
+                (posting_id, self.stamp),
             ).fetchall()
         return {row[0]: result_from_json(row[1]) for row in rows}
 
@@ -334,7 +367,12 @@ class Repository:
         """Keep the judgements of a CV for a posting."""
         with self.lock:
             self.connection.execute(
-                "INSERT OR REPLACE INTO judgement VALUES (?, ?, ?)",
-                (posting_id, hash_of(content), result_to_json(result)),
+                "INSERT OR REPLACE INTO judgement VALUES (?, ?, ?, ?)",
+                (
+                    posting_id,
+                    hash_of(content),
+                    result_to_json(result),
+                    self.stamp,
+                ),
             )
             self.connection.commit()

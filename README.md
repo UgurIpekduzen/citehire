@@ -450,6 +450,15 @@ a second encrypted store, opened only for an approved request. The key is
 `IDENTITY_DB_KEY` in `.env`; if it is lost the identities cannot be recovered.
 `.env` and the data folder are git-ignored.
 
+The kept judgements carry a stamp: the model name, its pinned digest and
+`JUDGEMENT_VERSION` (`src/knowledge/judgement_stamp.py`). A judgement made by
+another stamp is not used and is deleted when the file is opened, so a change
+of the model or of the rules that read its answers is not hidden behind old
+judgements; the pool is then judged again. The version is raised by hand, and
+a test (`tests/test_judgement_version.py`) fails when the code a judgement
+passes through changes and the version was not raised. It cannot see a rule
+added in a file outside that list.
+
 ## Compliance
 
 Two example legal profiles ship in `src/guardrails/profiles/`: `kvkk` (the
