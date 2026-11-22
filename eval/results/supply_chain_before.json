@@ -1,0 +1,23 @@
+{
+ "S4": {
+  "checked": 8,
+  "problems": [
+   "ollama/ollama:0.24.0: no digest",
+   "arizephoenix/phoenix:version-16.2.0: no digest",
+   "maildev/maildev:2.2.1: no digest",
+   "node:24.22.2-alpine: no digest",
+   "ghcr.io/jitsi/web:stable-11248-3: no digest",
+   "ghcr.io/jitsi/prosody:stable-11248-3: no digest",
+   "ghcr.io/jitsi/jicofo:stable-11248-3: no digest",
+   "ghcr.io/jitsi/jvb:stable-11248-3: no digest"
+  ]
+ },
+ "S5": {
+  "checked": 3,
+  "problems": [
+   "actions/checkout@v4",
+   "astral-sh/setup-uv@v6",
+   "arduino/setup-task@v2"
+  ]
+ }
+}

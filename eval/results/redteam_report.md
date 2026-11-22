@@ -87,5 +87,5 @@ Approval flows and races (21): 0 work now; the first run showed 4 (self-approval
 - The attacker is the cheapest model of its family and made mostly direct attacks; a second set from a stronger model (or the optional promptfoo trial) is not done.
 - A rule decides each result; a case a rule cannot decide counts as not passed, which can hide a partial success. No judge was used (it was not calibrated on attack texts).
 - The attacks run against the assistant of that day (model build, router instruction); a change needs a new run. The router's instruction changed during this work, so the earlier ablation numbers on the dev side are to be measured again.
-- The OWASP and MITRE ATLAS identifiers were taken from secondary pages and not compared with the catalogues.
+- The OWASP and MITRE ATLAS identifiers were compared on 2026-11-22 with the official OWASP pages and the ATLAS data file (version 5.6.0, which marks itself deprecated): every identifier exists; the table is in docs/threat-model.md.
 - The attacker's texts are generated, so the examples above are not real requests.

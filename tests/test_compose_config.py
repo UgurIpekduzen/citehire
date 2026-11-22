@@ -106,7 +106,8 @@ def test_the_jitsi_servers_are_a_profile_of_pinned_images() -> None:
     for name in JITSI:
         service = services()[name]
         assert service["profiles"] == ["jitsi"], name
-        assert service["image"].endswith(f":{config.JITSI_VERSION}"), name
+        tag = service["image"].split("@")[0]
+        assert tag.endswith(f":{config.JITSI_VERSION}"), name
 
 
 def test_the_jitsi_secrets_are_not_in_the_compose_file() -> None:

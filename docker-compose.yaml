@@ -3,12 +3,17 @@
 # published port: it opens its OpenTelemetry port (gRPC) on every interface
 # whatever its host setting says, which on the host network would put it on
 # the LAN (measured).
+#
+# Every image is pinned by its digest as well as its tag (written on
+# 2026-11-22 from the images the project was tested with): a tag can be
+# pointed at another image, a digest cannot. To move to a newer version, pull
+# it, read its digest with `docker images --digests` and change both.
 name: citehire
 
 services:
   ollama:
     # Pinned so a fresh clone runs the same server as the one measured.
-    image: ollama/ollama:0.24.0
+    image: ollama/ollama:0.24.0@sha256:a6149234667efc71d37766d61c1a16f24c33e4cd7a0bf4125c44a7e47e2419c4
     # A restart of the WSL machine stops containers without this policy and
     # nothing brings them back; `task down` still stops them for good.
     restart: unless-stopped
@@ -41,7 +46,7 @@ services:
       retries: 6
 
   phoenix:
-    image: arizephoenix/phoenix:version-16.2.0
+    image: arizephoenix/phoenix:version-16.2.0@sha256:e8a5e4a7f7de0f95531d96b7a75cdc86b24bb271f4c64ef3efbc21eb5121b37f
     restart: unless-stopped
     ports:
       # 6006 is the web UI, 4317 receives OpenTelemetry traces over gRPC.
@@ -67,7 +72,7 @@ services:
 
   maildev:
     # Catches the invitation emails so nothing is ever sent for real.
-    image: maildev/maildev:2.2.1
+    image: maildev/maildev:2.2.1@sha256:180ef51f65eefebb0e7122d8308813c1fd7bff164bc440ce5a3c2feee167a810
     restart: unless-stopped
     # On the host network, not published through Docker: WSL's mirrored
     # networking passes the ports of programs that run in WSL to the
@@ -83,7 +88,7 @@ services:
     # The React interface's tools (node, npm, the Vite dev server) run here
     # so nothing is installed on the machine, and the Node version is the
     # same on every clone. Not started by `task up`: use `task web`.
-    image: node:24.22.2-alpine
+    image: node:24.22.2-alpine@sha256:a34ab6d7f6f4813f4d0c5469d74685604b962fbdbf5793a7bc7b4998ecb867c8
     profiles: [web]
     # Host network for the same reason as MailDev: a port Docker publishes
     # does not reach a Windows browser under WSL's mirrored networking. The
@@ -116,7 +121,7 @@ services:
   # The secrets (JWT secret and the passwords between the containers) are in
   # .env.jitsi, made by `task jitsi-keys`, which is git-ignored.
   jitsi-web:
-    image: ghcr.io/jitsi/web:stable-11248-3
+    image: ghcr.io/jitsi/web:stable-11248-3@sha256:f2b3f749deb9b9d6d5b96cba50dc67f9c23a218af4fa13c63a7f17812ce4e147
     profiles: [jitsi]
     restart: unless-stopped
     ports:
@@ -142,7 +147,7 @@ services:
       - jitsi
 
   jitsi-prosody:
-    image: ghcr.io/jitsi/prosody:stable-11248-3
+    image: ghcr.io/jitsi/prosody:stable-11248-3@sha256:3f1943334f2c07244d2f2ec582fa7b59e226d461ef97db267f0a92cbba13b968
     profiles: [jitsi]
     restart: unless-stopped
     env_file: .env.jitsi
@@ -161,7 +166,7 @@ services:
           - xmpp.meet.jitsi
 
   jitsi-jicofo:
-    image: ghcr.io/jitsi/jicofo:stable-11248-3
+    image: ghcr.io/jitsi/jicofo:stable-11248-3@sha256:b934149573661e2d8e020e47bd81521263a7289de5fb38ba7da95d5b70933cd2
     profiles: [jitsi]
     restart: unless-stopped
     env_file: .env.jitsi
@@ -178,7 +183,7 @@ services:
       - jitsi
 
   jitsi-jvb:
-    image: ghcr.io/jitsi/jvb:stable-11248-3
+    image: ghcr.io/jitsi/jvb:stable-11248-3@sha256:d8e100c3573d0935aaa93b02daaa7f74d172042f2518c5f7e6036125c1d4ba7e
     profiles: [jitsi]
     restart: unless-stopped
     ports:

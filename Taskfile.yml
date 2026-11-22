@@ -114,6 +114,11 @@ tasks:
     cmds:
       - uv run python -m eval.redteam_gate {{.CLI_ARGS}}
 
+  eval-supply-chain:
+    desc: "Check what the supply chain rests on (a few seconds offline, about a minute with the network): every package of uv.lock from the registry over https with a sha256 per file, every dependency locked, every npm package with an integrity hash, every container image pinned by tag and digest, every GitHub action pinned to a commit, the model digest; with the network also `task audit` and a trial in which the installer is given a package with a wrong hash and must refuse; `-- run` (`--offline` skips the network), `-- report` writes eval/results/supply_chain.md"
+    cmds:
+      - uv run python -m eval.supply_chain {{.CLI_ARGS}}
+
   eval-privacy-fuzz:
     desc: "Privacy fuzzing (no model, a few seconds): 48 spellings of made-up identity values (Faker) through the identity separation and the scan; `-- run` keeps eval/results/privacy_fuzz.json, `-- report` writes eval/results/privacy_fuzz.md (counts and kinds, no value)"
     cmds:

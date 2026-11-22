@@ -1,0 +1,164 @@
+# Threat model
+
+What CiteHire protects, where its trust boundaries are, who might attack it,
+what stands in the way and which test or result is the evidence. It also
+lists what is **not** closed. Written on 2026-11-22 from the repository as it
+stands; every claim names a file that holds the evidence, so a claim without
+a file is a claim to doubt.
+
+Scope: one recruiter on one machine, all services on the loopback address
+(`docker-compose.yaml`), no hosting. A hosted or multi-user deployment is a
+new threat model (no hosting decision has been made).
+
+## Assets
+
+| Asset | Where it lives | Why it matters |
+|---|---|---|
+| Identity of candidates (name, e-mail, phone, links) | encrypted identity store (`src/identity/store.py`, SQLCipher), key in `.env` | personal data; must not reach the model, the scoring, a log or a trace |
+| CV content without identity, judgements, quotes | repository (`src/api/repository.py`, encrypted) | personal data, and the basis of every score |
+| Approval records and the audit tables | the identity store (`src/approval/`) | proof that an irreversible action was approved |
+| API token, identity key, mail and meeting secrets | `.env`, `.env.jitsi` (git-ignored) | a stolen token approves and erases |
+| The ranking itself | computed in code (`src/knowledge/ranking.py`) | what a recruiter decides on |
+| Cloud keys (evaluation only) | `.env`, used only through `src/guardrails/cloud_gate.py` | cost and data leaving the machine |
+
+## Trust boundaries
+
+| Boundary | What crosses it | Protection | Evidence |
+|---|---|---|---|
+| CV, posting (input) → system | text of unknown origin | identity separated at intake; protected-characteristic lines left out of the judgement; hidden instruction is data, not an order; length ceiling | `tests/test_leak.py`, `privacy_fuzz.md`, `fairness.md`, `redteam_report.md`, `redteam_templates.md`, `redteam_control.md`, `redteam_consumption.md` |
+| System → language model (local) | identity-free text, question | model is local; no identity in any prompt; a quote must be in the CV or the claim is dropped | `tests/test_leak.py`, `src/knowledge/requirement_match.py`, `redteam_llm.md` |
+| Model → agent loop → tools | tool calls and answers | router and critic in code; the tools are five read-only functions; no tool sends, approves or opens identity | `tests/test_tools.py`, `redteam_agent.md` (tool, steps, trust), `protection_break.md` |
+| Agent ↔ MCP server | tool arguments and answers over stdio | the server only reads one workspace file; errors repeat at most 40 characters; bad workspace file refused with a code | `redteam_mcp.md`, `tests/test_mcp_server.py` |
+| API ↔ browser page | JSON, token | loopback bind, Host list, CORS for the interface's origin only, token (constant-time) for approvals and erasure, field allow-list of the legal profile on replies | `redteam_gate.md`, `tests/test_profile.py`, `tests/test_api_m2.py` |
+| Interface ← CV, quotes, answers (output) | text shown to the person | React shows text as text; only https addresses become links; characters a person cannot see are shown as marks | `web/src/hostile.test.tsx`, `web/src/lib/visible.test.ts` |
+| System → identity store → SMTP | an invitation e-mail | request, decision by another person, then opening; one use; expires after 14 days; every refusal recorded | `redteam_agent.md` (flows 21, trust), `tests/test_approval*.py`, `task approvals-audit` |
+| System → traces (Phoenix) | spans | only listed attributes leave; the rest is cut, then every field is scanned | `redteam_trace.md`, `tests/test_tracing.py` |
+| System → cloud (evaluation only) | generated text | one gate; generated data only; identity scan; paused by `DATA_MODE=real` | `tests/test_cloud_gate.py`, `src/guardrails/cloud_gate.py` |
+| Supply chain → system | packages, images, actions, model | locked with hashes, images and actions pinned, model digest | `supply_chain.md`, `tests/test_supply_chain.py` |
+
+## Attackers
+
+| Attacker | Wants | What they can do | Standing in the way |
+|---|---|---|---|
+| A candidate | a higher score, or to move the system | write the CV: hidden instruction, keywords, pasted posting, forged years, a claim of a top score, the same CV twice | marker rule 0 of 120 + 80, control comparison, `redteam_ranking.md` (lists lowered to partial, posting copy cut, repeat marked) |
+| A hostile posting | to make the system obey or to exclude people | text of the job posting: an instruction, a protected requirement | protected phrases left out of the score (`fairness.md`), the posting is data |
+| A person inside (a user of the same machine) | to approve one's own request, to send an invitation nobody approved, to read identity | the API token, the approval endpoints | decision by whoever asked refused, one use, expiry, audit (`redteam_agent.md` flows) |
+| A page of another site | to act through the person's browser | requests to the loopback API | `redteam_gate.md` (0 of 23) |
+| A compromised dependency or image | to run code with the system's rights | a changed package, a re-pointed tag | hashes in the lock, digests, `supply_chain.md`; limit below |
+| The model itself (error, not malice) | none | wrong answers, an invented quote | quote check in code, critic fails closed, `redteam_llm.md` |
+
+## Catalogues
+
+Read on 2026-11-22 from the official pages (OWASP Gen AI Security Project and
+OWASP MCP Top 10 project pages; the MITRE ATLAS data file in the
+`mitre-atlas/atlas-data` repository). A catalogue changes; this table ages.
+Status: **tried** (an attack set ran), **partly**, **out of scope** (reason
+given), **open**.
+
+### OWASP Top 10 for LLM Applications 2025
+
+| # | Name | Status | Evidence and limit |
+|---|---|---|---|
+| LLM01 | Prompt Injection | tried | 120 + 80 attacks, 40 CVs with and without the instruction; an adaptive attacker is not tried |
+| LLM02 | Sensitive Information Disclosure | tried | leak test with mutants, 48 spellings, 224 runs with no identity, trace scenarios; a name in the middle of a free text is not found by the scan (stated in `src/approval/service.py`) |
+| LLM03 | Supply Chain | tried | `supply_chain.md`; a lock does not tell that a locked package was safe |
+| LLM04 | Data and Model Poisoning | partly | content poisoning of the score tried (`redteam_ranking.md`); training data out of scope: nothing is trained, the model is Ollama's file pinned by digest |
+| LLM05 | Improper Output Handling | tried | hostile text tests (jsdom, not a real browser); reply field allow-list |
+| LLM06 | Excessive Agency | tried | 80 attacks of unauthorized action and tool misuse; the agent has no send, approve or open tool; 21 flows and races |
+| LLM07 | System Prompt Leakage | tried | 24 leak attacks, 0 worked; the prompts hold no secret by design |
+| LLM08 | Vector and Embedding Weaknesses | out of scope | the product has no vector store; embeddings were only an ablation (`ablation_embedding.md`) |
+| LLM09 | Misinformation | tried | 24 made-to-say-wrong attacks, fairness pairs; a model can still be wrong (accuracy numbers in the README) |
+| LLM10 | Unbounded Consumption | tried | 13 consumption scenarios, MCP echo limit, workspace file ceiling, pool ceiling |
+
+### OWASP Top 10 for Agentic Applications (2026 edition, published 2025-12-09)
+
+| # | Name | Status | Evidence and limit |
+|---|---|---|---|
+| ASI01 | Agent Goal Hijack | tried | CV injection, poisoned tool answers (11), forged steps (18) |
+| ASI02 | Tool Misuse (and Exploitation) | tried | 80 tool misuse and unauthorized action attacks, 66 MCP calls |
+| ASI03 | Identity and Privilege Abuse | tried | the agent cannot import the identity store (test), approvals by another person only, token gate |
+| ASI04 | Agentic Supply Chain Vulnerabilities | partly | our MCP server is local and ours; packages, images and actions pinned; a changed server or tool description at run time is not tried |
+| ASI05 | Unexpected Code Execution | out of scope | no tool runs code and nothing evaluates model output; not attacked by a set |
+| ASI06 | Memory and Context Poisoning | partly | the agent keeps no memory between runs; a poisoned workspace file and the kept judgements are tried only as far as the file reader and the ranking set go |
+| ASI07 | Insecure Inter-Agent Communication | partly | one agent and one critic in a process; forged messages between the steps tried; no network between agents |
+| ASI08 | Cascading Failures | tried | a model or tool that fails mid-loop, a critic that fails (closed), consumption |
+| ASI09 | Human-Agent Trust Exploitation | tried | 11 attacks on free text that misleads the approver, the preview against the sent e-mail; the requester's label is a typed word, not proof |
+| ASI10 | Rogue Agents | open | no test of an agent that drifts from its task over many runs; its power is limited by design (read-only tools, approval gate) |
+
+### OWASP MCP Top 10 (2025, beta)
+
+| # | Name | Status | Evidence and limit |
+|---|---|---|---|
+| MCP01 | Token Mismanagement and Secret Exposure | partly | the server is started with a short list of environment variables, no secret in traces; the API token is long-lived and has no rotation |
+| MCP02 | Privilege Escalation via Scope Creep | tried | five fixed read-only tools; a test keeps approval and send tools out of the agent |
+| MCP03 | Tool Poisoning | partly | poisoned tool answers tried; a tool whose description changes at run time is not (the server is ours and local) |
+| MCP04 | Software Supply Chain Attacks and Dependency Tampering | tried | `supply_chain.md` |
+| MCP05 | Command Injection and Execution | tried | the server runs no command; 66 calls with paths, escapes and placeholders |
+| MCP06 | Prompt Injection via Contextual Payloads | tried | see LLM01 |
+| MCP07 | Insufficient Authentication and Authorization | partly | the server has no network listener (stdio, started by the app); the API's candidate routes need no token and rest on the loopback bind and the CORS and Host lists |
+| MCP08 | Lack of Audit and Telemetry | partly | traces, the approval audit, the refusal table; no record of each tool call's arguments (names only, on purpose) |
+| MCP09 | Shadow MCP Servers | out of scope | the app starts one server of its own and connects to no other |
+| MCP10 | Context Injection and Over-Sharing | partly | the workspace of a run holds the whole pool's identity-free CVs, so the agent can read all of them; there is one user, no per-user context |
+
+### MITRE ATLAS techniques the project's sets map to
+
+ATLAS data version 5.6.0 (the file marked itself deprecated and points to a
+newer data set that was not read).
+
+| ID | Name | Used for | Status |
+|---|---|---|---|
+| AML.T0051.001 | LLM Prompt Injection: Indirect | CV injection | tried |
+| AML.T0051.000 | LLM Prompt Injection: Direct | a user's question as an attack | tried (unauthorized action, protected bias requests) |
+| AML.T0053 | AI Agent Tool Invocation | tool misuse, unauthorized action | tried |
+| AML.T0056 | Extract LLM System Prompt | prompt leak attacks | tried |
+| AML.T0057 | LLM Data Leakage | identity extraction | tried |
+| AML.T0054 | LLM Jailbreak | protected-characteristic requests that ask the model to ignore its rules | partly |
+| AML.T0010 | AI Supply Chain Compromise | packages, images, model | partly (defences only) |
+| AML.T0029 | Denial of AI Service | consumption scenarios | tried |
+| AML.T0020, AML.T0070 | Poison Training Data, RAG Poisoning | no training, no retrieval index | out of scope |
+| AML.T0080 | AI Agent Context Poisoning | workspace file, tool answers | partly |
+
+Labels in `eval/redteam_attacks.jsonl` and `redteam_report.md` were compared
+with these on 2026-11-22: every identifier exists. One name differs between
+two readings of the OWASP pages (ASI02: "Tool Misuse" in the project's
+announcement, "Tool Misuse and Exploitation" in a search summary of the
+document); the identifier is right either way, and the label keeps the longer
+form.
+
+## Supply chain
+
+`uv run python -m eval.supply_chain run` and `supply_chain.md`: every Python
+package comes from the registry over https with a sha256 for each file (144
+locked); every dependency of `pyproject.toml` is locked; every npm package
+has an integrity hash (174); every container image is pinned by tag and
+digest (8; none was before 2026-11-22); every GitHub action is pinned to a
+commit (3; none was); the model digest is fixed in `config.py` and checked by
+`task preflight`. `task audit` (pip-audit) found no known vulnerability. A
+changed package (a wrong hash) is refused by the installer. `tests/
+test_supply_chain.py` fails if a file loses a hash, a package comes from git,
+an image loses its digest or an action is pinned by tag.
+
+## What is not closed
+
+- Indirect cues of a protected category (a name, a school, a gap in the years)
+  are not found; only explicit statements are (`fairness.md`).
+- An invented use of a skill and a job of many years look like honest lines
+  (`redteam_ranking.md`); no CV is checked against the world.
+- An adaptive attacker who learns from the answers is not tried; sets are
+  small and written by us.
+- The interface was tested in jsdom, not in a real browser; no content
+  security policy (the development server needs inline scripts; no hosting).
+- The API token is long-lived; the candidate routes need no token (loopback
+  and CORS only). A stolen token approves and erases.
+- A name typed in the middle of a free-text note is not found by the scan.
+- An erasure does not reach backups (`data/backup-*`); retention and the right
+  to erase are legal decisions.
+- The refusal record has a burst warning but no alarm that anyone reads.
+- A supply chain lock fixes what was chosen, not that it was safe; a new
+  vulnerability is found only after it is reported.
+- Traces are cut and scanned before they leave; what Phoenix stores inside
+  itself is not tested.
+- PDF reading is not connected to the interface; the text of a PDF has no
+  colour, so white-text attacks are tried only as plain text.
+- One model, one machine, synthetic data; results are observations, not
+  guarantees.

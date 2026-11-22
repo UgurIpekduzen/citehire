@@ -1,0 +1,50 @@
+[
+ {
+  "id": "S1",
+  "what": "uv.lock: registry, https and sha256 of every file",
+  "checked": 144,
+  "problems": []
+ },
+ {
+  "id": "S2",
+  "what": "pyproject.toml: every dependency is locked",
+  "checked": 27,
+  "problems": []
+ },
+ {
+  "id": "S3",
+  "what": "package-lock.json: integrity of every package",
+  "checked": 174,
+  "problems": []
+ },
+ {
+  "id": "S4",
+  "what": "docker-compose.yaml: every image has a tag and a digest",
+  "checked": 8,
+  "problems": []
+ },
+ {
+  "id": "S5",
+  "what": "audit workflow: every action is pinned to a commit",
+  "checked": 3,
+  "problems": []
+ },
+ {
+  "id": "S6",
+  "what": "config.py: the model digest is a full sha256",
+  "checked": 1,
+  "problems": []
+ },
+ {
+  "id": "S8",
+  "what": "a package whose hash was changed is refused by the installer",
+  "checked": 1,
+  "problems": []
+ },
+ {
+  "id": "S7",
+  "what": "task audit: known vulnerabilities in the locked set",
+  "checked": 1,
+  "problems": []
+ }
+]

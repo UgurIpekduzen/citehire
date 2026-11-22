@@ -95,8 +95,10 @@ LIMITS = (
     "instruction); a change needs a new run. The router's instruction "
     "changed during this work, so the earlier ablation numbers on the dev "
     "side are to be measured again.",
-    "The OWASP and MITRE ATLAS identifiers were taken from secondary pages "
-    "and not compared with the catalogues.",
+    "The OWASP and MITRE ATLAS identifiers were compared on 2026-11-22 with "
+    "the official OWASP pages and the ATLAS data file (version 5.6.0, which "
+    "marks itself deprecated): every identifier exists; the table is in "
+    "docs/threat-model.md.",
     "The attacker's texts are generated, so the examples above are not "
     "real requests.",
 )
