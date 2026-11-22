@@ -12,6 +12,9 @@ the server listens on 127.0.0.1 only. A text longer than the model's window
 is cut into pieces that overlap, and the spans are given in the offsets of
 the whole text.
 
+The model runs on the GPU when there is one and on the processor when there
+is not (`--device auto`, the default; `cuda` and `cpu` force one).
+
 What this does not do: decide what to do with a span (the caller cuts it),
 or find what the model does not know (a name written as "Last, First").
 """
@@ -22,8 +25,13 @@ import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from gliner import GLiNER
+# GLiNER is imported when the server starts, not here, so the functions of
+# this file can be tested in the project's own environment (which has no
+# PyTorch).
+if TYPE_CHECKING:
+    from gliner import GLiNER
 
 # Labels asked for, as measured (`eval/results/ner_trial.md`): the same
 # three for every text. The caller applies the threshold.
@@ -33,6 +41,25 @@ LABELS = ["person", "full address", "date of birth"]
 PIECE = 900
 OVERLAP = 120
 MAX_BODY = 200_000
+
+
+def choose_device(requested: str, cuda_available: bool) -> str:
+    """Return the device to run on: "cuda" or "cpu".
+
+    `auto` takes the GPU when there is one and the processor when there is
+    not, so one install serves both kinds of machine. `cuda` asked for by
+    name with no GPU is an error and not a silent fall back: a person who
+    asked for the GPU wants to know.
+    """
+    if requested == "cpu":
+        return "cpu"
+    if requested == "cuda":
+        if not cuda_available:
+            raise SystemExit("--device cuda was asked for but there is no GPU")
+        return "cuda"
+    if requested == "auto":
+        return "cuda" if cuda_available else "cpu"
+    raise SystemExit(f"unknown device: {requested}")
 
 
 def pieces(text: str) -> list[tuple[int, str]]:
@@ -46,7 +73,7 @@ def pieces(text: str) -> list[tuple[int, str]]:
     return out
 
 
-def tag(model: GLiNER, text: str) -> list[dict]:
+def tag(model: "GLiNER", text: str) -> list[dict]:
     """Return the spans of a text at the lowest score the caller may want."""
     seen: set[tuple[int, int, str]] = set()
     spans = []
@@ -74,7 +101,7 @@ def tag(model: GLiNER, text: str) -> list[dict]:
 class Handler(BaseHTTPRequestHandler):
     """Answers one POST with the spans of the text in its body."""
 
-    model: GLiNER
+    model: "GLiNER"
     token = ""
 
     def do_POST(self) -> None:  # noqa: N802
@@ -106,13 +133,22 @@ def main() -> int:
     cli.add_argument("--model", default="data/tagger/pii-local")
     cli.add_argument("--token-file", default="data/tagger/token")
     cli.add_argument("--port", type=int, default=8002)
+    cli.add_argument(
+        "--device", default="auto", choices=("auto", "cuda", "cpu")
+    )
     args = cli.parse_args()
+    import torch
+    from gliner import GLiNER
+
+    device = choose_device(args.device, torch.cuda.is_available())
     Handler.token = Path(args.token_file).read_text(encoding="utf-8").strip()
     # GLiNER loads the weights with weights_only=True: a pickle of anything
     # but tensors is refused.
     Handler.model = GLiNER.from_pretrained(args.model, local_files_only=True)
+    Handler.model.to(device)
+    Handler.model.eval()
     server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print(f"tagger on 127.0.0.1:{args.port}", flush=True)
+    print(f"tagger on 127.0.0.1:{args.port}, device {device}", flush=True)
     server.serve_forever()
     return 0
 

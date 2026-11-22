@@ -1,4 +1,10 @@
 gliner==0.2.30
-torch
+# CUDA 12.6 build: the CUDA 13 build crashed in its first call into the
+# runtime on the WSL driver of this machine (2026-11-23), the 12.6 build runs.
+# Lock it again with: uv pip compile tagger/requirements.in --python-version
+# 3.12 --generate-hashes --index-url https://download.pytorch.org/whl/cu126
+# --extra-index-url https://pypi.org/simple --index-strategy unsafe-best-match
+# -o tagger/requirements.txt
+torch==2.14.1
 sentencepiece
 protobuf

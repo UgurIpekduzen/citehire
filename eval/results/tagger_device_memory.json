@@ -1,0 +1,58 @@
+{
+ "1 idle, no tagger": {
+  "gpu_used_mib": 818,
+  "ollama": []
+ },
+ "2 qwen3:8b loaded, no tagger": {
+  "gpu_used_mib": 6917,
+  "ollama": [
+   {
+    "name": "qwen3:8b",
+    "size_gb": 6.61,
+    "vram_gb": 6.61
+   }
+  ]
+ },
+ "3 then deepseek-ocr loaded, no tagger": {
+  "gpu_used_mib": 10033,
+  "ollama": [
+   {
+    "name": "deepseek-ocr:latest",
+    "size_gb": 10.07,
+    "vram_gb": 10.07
+   }
+  ]
+ },
+ "4 idle again, no tagger": {
+  "gpu_used_mib": 759,
+  "ollama": []
+ },
+ "5 tagger on GPU, loaded, idle": {
+  "gpu_used_mib": 2039,
+  "ollama": []
+ },
+ "6 tagger on GPU after 464 texts": {
+  "gpu_used_mib": 2156,
+  "ollama": []
+ },
+ "7 tagger on GPU + qwen3:8b loaded": {
+  "gpu_used_mib": 8260,
+  "ollama": [
+   {
+    "name": "qwen3:8b",
+    "size_gb": 6.61,
+    "vram_gb": 6.61
+   }
+  ]
+ },
+ "8 tagger on GPU, then deepseek-ocr loaded": {
+  "gpu_used_mib": 11356,
+  "ollama": [
+   {
+    "name": "deepseek-ocr:latest",
+    "size_gb": 10.07,
+    "vram_gb": 10.07
+   }
+  ]
+ }
+}
