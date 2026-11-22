@@ -9,6 +9,10 @@ import { CvDialog } from '../components/CvDialog'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
+function isTextFile(file: File): boolean {
+  return file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt')
+}
+
 export function Pool({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
@@ -23,6 +27,8 @@ export function Pool({ api: given }: { api?: Api }) {
   const content = loaded !== null && loaded.pseudonym === selected ? loaded.content : null
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
+  // The file being read and for how long: a scanned page takes seconds.
+  const [reading, setReading] = useState<{ name: string; seconds: number } | null>(null)
   const [notice, setNotice] = useState<Notice>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -79,7 +85,7 @@ export function Pool({ api: given }: { api?: Api }) {
 
   // Send the texts one after the other, so the order of the pool is the order
   // they were given, and report what went in and what did not.
-  async function addAll(texts: readonly string[]) {
+  async function addAll(items: readonly (string | File)[]) {
     setBusy(true)
     setNotice(null)
     let done = 0
@@ -87,15 +93,19 @@ export function Pool({ api: given }: { api?: Api }) {
     let updated = 0
     let failed = 0
     let firstError: unknown = null
-    for (const body of texts) {
+    for (const body of items) {
+      const timer = typeof body === 'string' ? null : startReading(body.name)
       try {
-        const created = await api.uploadCv(body)
+        const created =
+          typeof body === 'string' ? await api.uploadCv(body) : await api.uploadCvFile(body)
         if (created.status === 'unchanged') unchanged += 1
         else if (created.status === 'updated') updated += 1
         else done += 1
       } catch (error) {
         failed += 1
         firstError ??= error
+      } finally {
+        stopReading(timer)
       }
     }
     try {
@@ -141,11 +151,30 @@ export function Pool({ api: given }: { api?: Api }) {
     await addAll([body])
   }
 
+  // A text file is read here and sent as text; a PDF or an image goes to the
+  // API as it is, which reads it (a few seconds a scanned page).
   async function onFiles(files: FileList | null) {
     if (files === null || files.length === 0) return
-    const texts = await Promise.all(Array.from(files, (file) => file.text()))
+    const picked = Array.from(files)
+    const items = await Promise.all(
+      picked.map((file) => (isTextFile(file) ? file.text() : Promise.resolve(file))),
+    )
     if (fileInput.current) fileInput.current.value = ''
-    await addAll(texts)
+    await addAll(items)
+  }
+
+  function startReading(name: string): number {
+    const started = Date.now()
+    setReading({ name, seconds: 0 })
+    return window.setInterval(
+      () => setReading({ name, seconds: Math.floor((Date.now() - started) / 1000) }),
+      1000,
+    )
+  }
+
+  function stopReading(timer: number | null) {
+    if (timer !== null) window.clearInterval(timer)
+    setReading(null)
   }
 
   return (
@@ -174,14 +203,18 @@ export function Pool({ api: given }: { api?: Api }) {
           </label>
           <div className="row">
             <button type="submit" className="btn primary" disabled={busy}>
-              {busy ? t('pool.add.busy') : t('pool.add.submit')}
+              {reading !== null
+                ? t('pool.add.reading', { name: reading.name, seconds: reading.seconds })
+                : busy
+                  ? t('pool.add.busy')
+                  : t('pool.add.submit')}
             </button>
             <label className="btn ghost" aria-disabled={busy}>
               {t('pool.add.files')}
               <input
                 ref={fileInput}
                 type="file"
-                accept=".txt,text/plain"
+                accept=".txt,text/plain,.pdf,application/pdf,.png,image/png,.jpg,.jpeg,image/jpeg"
                 multiple
                 className="visually-hidden"
                 disabled={busy}

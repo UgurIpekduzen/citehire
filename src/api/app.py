@@ -22,6 +22,9 @@
   `PUT /schedule` sets the hours, zone and working days, `PUT
   /schedule/days` and `DELETE /schedule/days/{day}` keep the special days
   (holidays, short days); these three need the API token.
+- `POST /cvs/file`: a CV as a file (PDF, PNG or JPEG sent as the body with
+  its type): read directly when it has a text layer, else by the OCR model,
+  then added like a pasted CV;
 - approvals (these need the API token): `POST /approvals` asks to invite a
   candidate, `GET /approvals` lists the requests, `POST
   /approvals/{id}/decision` approves or rejects, `POST /approvals/{id}/send`
@@ -65,6 +68,7 @@ from fastapi import (
     HTTPException,
     Request,
 )
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse, RedirectResponse, Response
@@ -97,7 +101,13 @@ from src.guardrails import profile
 from src.guardrails.profile import FieldNotAllowedError
 from src.guardrails.protected import protected_categories
 from src.identity import intake
-from src.knowledge import job_posting, ollama, ranking, requirement_match
+from src.knowledge import (
+    job_posting,
+    ocr,
+    ollama,
+    ranking,
+    requirement_match,
+)
 from src.knowledge.job_posting import Requirement
 from src.tools import card
 
@@ -108,6 +118,7 @@ AgentRanker = Callable[
     [Mapping[str, str], Mapping[str, str], str], Awaitable[session.RankRun]
 ]
 Deliver = Callable[[EmailMessage], None]
+ReadFiles = Callable[[list[bytes]], list[ocr.Outcome]]
 
 
 @dataclass
@@ -122,6 +133,9 @@ class Services:
     asker: Asker = session.ask
     agent_ranker: AgentRanker = session.rank
     deliver: Deliver = invitation.smtp_send
+    # Reads CV files (PDF, PNG, JPEG) into text; tests give a stand-in that
+    # does not ask the OCR model.
+    read_files: ReadFiles = ocr.read_many
     probes: health.Probes = health.REAL
     token: str | None = None
     owned: list = field(default_factory=list)
@@ -612,6 +626,28 @@ def confirm_requirements(
     return posting_out(posting_id, kept)
 
 
+def add_cv_text(text: str, services: Services) -> schemas.CvOut:
+    """Check a CV's text, separate its identity and keep the rest.
+
+    The one path every CV takes, pasted or read from a file, so a file
+    meets the same length check, pool ceiling and identity separation.
+    """
+    reason = requirement_match.too_long(text)
+    if reason:
+        raise HTTPException(413, f"this CV is too long to be read: {reason}")
+    if len(services.repository.cvs()) >= config.MAX_POOL_CVS:
+        raise HTTPException(
+            409, f"the pool holds at most {config.MAX_POOL_CVS} CVs"
+        )
+    taken = intake.take_in(text, services.identities)
+    before = services.repository.get_cv(taken.pseudonym)
+    if before == taken.content:
+        return schemas.CvOut(pseudonym=taken.pseudonym, status="unchanged")
+    services.repository.add_cv(taken.pseudonym, taken.content)
+    status = "updated" if before is not None else "added"
+    return schemas.CvOut(pseudonym=taken.pseudonym, status=status)
+
+
 @router.post("/cvs", response_model=schemas.CvOut, tags=[CANDIDATE_DATA])
 def upload_cv(body: schemas.TextIn, services: ServicesDep) -> schemas.CvOut:
     """Separate a CV's identity, keep the rest and return the pseudonym.
@@ -620,20 +656,63 @@ def upload_cv(body: schemas.TextIn, services: ServicesDep) -> schemas.CvOut:
     identity values) keeps the pseudonym: the same CV is not added twice
     and a changed CV replaces the old text.
     """
-    reason = requirement_match.too_long(body.text)
-    if reason:
-        raise HTTPException(413, f"this CV is too long to be read: {reason}")
-    if len(services.repository.cvs()) >= config.MAX_POOL_CVS:
-        raise HTTPException(
-            409, f"the pool holds at most {config.MAX_POOL_CVS} CVs"
-        )
-    taken = intake.take_in(body.text, services.identities)
-    before = services.repository.get_cv(taken.pseudonym)
-    if before == taken.content:
-        return schemas.CvOut(pseudonym=taken.pseudonym, status="unchanged")
-    services.repository.add_cv(taken.pseudonym, taken.content)
-    status = "updated" if before is not None else "added"
-    return schemas.CvOut(pseudonym=taken.pseudonym, status=status)
+    return add_cv_text(body.text, services)
+
+
+# The types a CV file may be sent as. The body is the file itself, not a
+# form: a page of another site can send a form or plain text without asking
+# first, but not these types, so its browser must ask first (a preflight),
+# and the CORS rules refuse it.
+FILE_TYPES = ("application/pdf", "image/png", "image/jpeg")
+
+
+async def read_limited(request: Request) -> bytes:
+    """Read the body of a request, refusing more than the file ceiling."""
+    limit = config.OCR_MAX_FILE_BYTES
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > limit:
+        raise HTTPException(413, f"the file is over {limit} bytes")
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > limit:
+            raise HTTPException(413, f"the file is over {limit} bytes")
+    return bytes(data)
+
+
+@router.post("/cvs/file", response_model=schemas.CvOut, tags=[CANDIDATE_DATA])
+async def upload_cv_file(
+    request: Request, services: ServicesDep
+) -> schemas.CvOut:
+    """Read a CV file (PDF, PNG or JPEG) and add it like a pasted CV.
+
+    The body is the file, sent with its type as the Content-Type. A page
+    with a text layer is read directly; a scan is read by the OCR model,
+    which takes a few seconds a page. The text then meets the same length
+    check, pool ceiling and identity separation as a pasted CV. Errors say
+    why and never hold the CV's text: 415 for another type, 413 for a file
+    over the ceiling or a text too long, 422 for a broken, protected or too
+    long PDF or an image with no text, 503 when the OCR model does not
+    answer.
+    """
+    kind = request.headers.get("content-type", "").split(";")[0].strip()
+    if kind not in FILE_TYPES:
+        raise HTTPException(415, f"send the file as one of {FILE_TYPES}")
+    data = await read_limited(request)
+    (outcome,) = await run_in_threadpool(services.read_files, [data])
+    if isinstance(outcome.error, ocr.OcrError) and not isinstance(
+        outcome.error, ocr.NoTextError
+    ):
+        raise HTTPException(503, str(outcome.error))
+    if outcome.error is not None or outcome.result is None:
+        raise HTTPException(422, str(outcome.error))
+    done = await run_in_threadpool(add_cv_text, outcome.result.text, services)
+    return done.model_copy(
+        update={
+            "pages": outcome.result.pages,
+            "ocr_pages": outcome.result.ocr_pages,
+        }
+    )
 
 
 @router.get(

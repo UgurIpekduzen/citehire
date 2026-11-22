@@ -21,6 +21,10 @@ export interface CvContent {
 export interface CvCreated {
   pseudonym: string
   status: 'added' | 'unchanged' | 'updated'
+  // For a file: its pages and how many needed the reading model (the rest
+  // had a text layer).
+  pages?: number
+  ocr_pages?: number
 }
 
 export type Importance = 'required' | 'preferred'
@@ -427,6 +431,14 @@ export const api = {
   readCv: (pseudonym: string) =>
     request<CvContent>(`/cvs/${encodeURIComponent(pseudonym)}`),
   uploadCv: (text: string) => request<CvCreated>('/cvs', json('POST', { text })),
+  // The body is the file itself, sent with its type: a page of another site
+  // cannot send that without asking first.
+  uploadCvFile: (file: File) =>
+    request<CvCreated>('/cvs/file', {
+      method: 'POST',
+      headers: { 'Content-Type': file.type },
+      body: file,
+    }),
 }
 
 export type Api = typeof api

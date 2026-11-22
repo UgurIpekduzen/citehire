@@ -96,6 +96,10 @@ class CvOut(BaseModel):
 
     pseudonym: str
     status: Literal["added", "unchanged", "updated"] = "added"
+    # For a CV that came as a file: the pages it had and how many of them
+    # needed the OCR model (the rest had a text layer). 0 for pasted text.
+    pages: int = 0
+    ocr_pages: int = 0
 
 
 class JudgementOut(BaseModel):

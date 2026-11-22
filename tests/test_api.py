@@ -97,7 +97,7 @@ def test_a_cv_upload_returns_only_a_pseudonym(client) -> None:
     case = identity_cases.make_case("classic", identity_cases.SEED)
     reply = client.post("/cvs", json={"text": case.text})
     assert reply.status_code == 200
-    assert set(reply.json()) == {"pseudonym", "status"}
+    assert set(reply.json()) == {"pseudonym", "status", "pages", "ocr_pages"}
     assert reply.json()["status"] == "added"
     assert reply.json()["pseudonym"].startswith("C-")
     assert identity_cases.remaining(reply.text, case) == []
@@ -113,7 +113,12 @@ def test_the_same_person_is_not_added_twice(client) -> None:
     first = client.post("/cvs", json={"text": text}).json()
     again = client.post("/cvs", json={"text": text}).json()
     assert first["status"] == "added"
-    assert again == {"pseudonym": first["pseudonym"], "status": "unchanged"}
+    assert again == {
+        "pseudonym": first["pseudonym"],
+        "status": "unchanged",
+        "pages": 0,
+        "ocr_pages": 0,
+    }
     assert len(client.get("/cvs").json()) == 1
     assert client.store.count() == 1
 
@@ -134,7 +139,12 @@ def test_a_changed_cv_of_the_same_person_replaces_the_text(client) -> None:
         },
     ).json()
     # The e-mail differs only in case; the person is the same.
-    assert changed == {"pseudonym": first["pseudonym"], "status": "updated"}
+    assert changed == {
+        "pseudonym": first["pseudonym"],
+        "status": "updated",
+        "pages": 0,
+        "ocr_pages": 0,
+    }
     kept = client.get(f"/cvs/{first['pseudonym']}").json()["content"]
     assert "SQL" in kept
     assert len(client.get("/cvs").json()) == 1

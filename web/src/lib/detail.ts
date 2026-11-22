@@ -26,6 +26,12 @@ const EXACT: Record<string, TextKey> = {
   'a holiday has no end time': 'common.detail.holidayNoEnd',
   'a special day is a holiday or a short day': 'common.detail.dayKind',
   'at least one working day is needed': 'common.detail.noWorkDay',
+  'the PDF cannot be opened: it is broken or needs a password': 'common.detail.pdfBroken',
+  'the PDF has no pages': 'common.detail.pdfNoPages',
+  'the image cannot be decoded': 'common.detail.imageBroken',
+  'the file is empty': 'common.detail.fileEmpty',
+  'the file is not a PDF, PNG or JPEG': 'common.detail.fileType',
+  'no text was found in the file': 'common.detail.fileNoText',
 }
 
 type Pattern = [RegExp, TextKey, string[]]
@@ -55,6 +61,10 @@ const PATTERNS: Pattern[] = [
   [/^the meeting overlaps another interview \((.+)\)$/, 'common.detail.overlaps', ['who']],
   [/^the meeting overlaps the lunch break \((.+)\)$/, 'common.detail.lunchBreak', ['hours']],
   [/^the e-mail could not be sent: (.*)$/, 'common.detail.notSent', ['cause']],
+  [/^the PDF has (\d+) pages; at most (\d+) are read$/, 'common.detail.pdfPages', ['count', 'max']],
+  [/^the file is (?:bigger than|over) (\d+) bytes$/, 'common.detail.fileBig', ['max']],
+  [/^send the file as one of .*$/, 'common.detail.fileType', []],
+  [/^the OCR model did not give a usable answer: (.*)$/, 'common.detail.ocrDown', ['cause']],
 ]
 
 // The states a request can be in, as the approval screen words them.

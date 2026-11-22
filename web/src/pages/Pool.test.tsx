@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { MAX_TEXT_CHARS } from '../api/client'
+import { ApiError, MAX_TEXT_CHARS } from '../api/client'
 import { SAMPLE_CVS } from '../sample/sampleCvs'
 import { FakeApi, renderWithProviders } from '../test/render'
 import { Pool } from './Pool'
@@ -101,7 +101,7 @@ describe('the CV pool screen', () => {
     await addCv(user, 'Ada Test\nPython developer.')
     await screen.findByText('1 CVs added.')
     const file = (text: string) => new File([text], 'cv.txt', { type: 'text/plain' })
-    await user.upload(screen.getByLabelText('Choose files (.txt)'), [
+    await user.upload(screen.getByLabelText('Choose files (.txt, .pdf, .png, .jpg)'), [
       file('Ada Test\nPython and SQL developer.'),
       file('Ada Test\nPython and SQL developer.'),
       file('Bo New\nAnalyst.'),
@@ -299,3 +299,62 @@ describe('the CV pool screen', () => {
     expect(last).toBeLessThanOrEqual(MAX_TEXT_CHARS)
   })
 })
+
+describe('adding a CV as a file', () => {
+  const FILES = 'Choose files (.txt, .pdf, .png, .jpg)'
+  const pdf = (name = 'cv.pdf') => new File(['%PDF-1.4'], name, { type: 'application/pdf' })
+
+  it('sends a PDF as a file, not as text, and reports it like any CV', async () => {
+    const { api, user } = setup()
+    await user.upload(screen.getByLabelText(FILES), pdf('ada.pdf'))
+    expect(await screen.findByText('1 CVs added.')).toBeInTheDocument()
+    expect(api.fileUploads).toEqual(['ada.pdf'])
+    expect(api.uploads).toHaveLength(1)
+  })
+
+  it('sends an image as a file too', async () => {
+    const { api, user } = setup()
+    const image = new File(['x'], 'scan.png', { type: 'image/png' })
+    await user.upload(screen.getByLabelText(FILES), image)
+    await screen.findByText('1 CVs added.')
+    expect(api.fileUploads).toEqual(['scan.png'])
+  })
+
+  it('keeps the order of a text file and a PDF', async () => {
+    const { api, user } = setup()
+    const text = new File(['Bo New\nAnalyst.'], 'bo.txt', { type: 'text/plain' })
+    await user.upload(screen.getByLabelText(FILES), [text, pdf()])
+    await screen.findByText('2 CVs added.')
+    expect(api.fileUploads).toEqual(['cv.pdf'])
+    expect(api.uploads[0]).toBe('Bo New\nAnalyst.')
+  })
+
+  it('says a broken or protected PDF cannot be opened, in the screen language', async () => {
+    const { api, user } = setup()
+    api.fileError = new ApiError(422, 'the PDF cannot be opened: it is broken or needs a password')
+    await user.upload(screen.getByLabelText(FILES), pdf())
+    expect(await screen.findByText(/The PDF cannot be opened: it is broken or needs a password/)).toBeInTheDocument()
+  })
+
+  it('says a file with no text, a file too big and a model that does not answer', async () => {
+    const { api, user } = setup()
+    for (const [detail, shown] of [
+      ['no text was found in the file', /No readable text was found/],
+      ['the file is over 10485760 bytes', /cannot be larger than 10485760 bytes/],
+      ['the OCR model did not give a usable answer: URLError', /reading model did not answer/],
+    ] as const) {
+      api.fileError = new ApiError(422, detail)
+      await user.upload(screen.getByLabelText(FILES), pdf())
+      expect(await screen.findByText(shown)).toBeInTheDocument()
+    }
+  })
+
+  it('accepts the file types the API reads', () => {
+    setup()
+    const input = screen.getByLabelText(FILES) as HTMLInputElement
+    expect(input.accept).toContain('application/pdf')
+    expect(input.accept).toContain('image/png')
+    expect(input.accept).toContain('image/jpeg')
+  })
+})
+

@@ -278,3 +278,57 @@ def test_a_question_that_names_no_job_has_no_scoped_count() -> None:
         )
         is None
     )
+
+
+WRAPPED = """Analysis: SQL, Excel    Senior Data Analyst, Harbor Retail
+Group 2022 - present
+- Built dashboards
+Data Analyst, Cedar Logistics
+2020 - 2022
+- Cleaned data in Excel and SQL
+"""
+
+
+def test_a_title_cut_before_its_dates_is_put_back() -> None:
+    lines = experience.unwrap(WRAPPED)
+    assert any("Harbor Retail Group 2022 - present" in line for line in lines)
+
+
+def test_a_title_with_its_dates_on_the_next_line_is_joined() -> None:
+    lines = experience.unwrap(WRAPPED)
+    assert any("Data Analyst, Cedar Logistics 2020 - 2022" in x for x in lines)
+
+
+def test_a_list_item_is_not_joined_to_the_dates_after_it() -> None:
+    text = "- Built dashboards\nAcme 2018 - 2020\n"
+    assert experience.unwrap(text) == [
+        "- Built dashboards",
+        "Acme 2018 - 2020",
+    ]
+
+
+def test_a_sentence_is_not_joined_to_the_dates_after_it() -> None:
+    text = "Worked on many things.\nAcme 2018 - 2020\n"
+    assert len(experience.unwrap(text)) == 2
+
+
+def test_a_heading_is_not_joined_to_the_dates_after_it() -> None:
+    text = "Education\nUniversity 2010 - 2014\n"
+    assert len(experience.unwrap(text)) == 2
+
+
+def test_a_line_with_its_own_title_is_left_alone() -> None:
+    text = "Backend Developer, Acme Systems 2019 - present\n"
+    assert experience.unwrap(text) == [
+        "Backend Developer, Acme Systems 2019 - present"
+    ]
+
+
+def test_the_years_of_a_role_survive_a_cut_title() -> None:
+    text = (
+        "Senior Accountant, Ironwood\nManufacturing 2018 - present\n"
+        "Accountant, Summit Services\n2014 - 2018\n"
+    )
+    today = date(2026, 11, 22)
+    shown = experience.years_for(text, "accountant", today)
+    assert shown is not None and shown.years >= 12

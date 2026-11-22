@@ -4,17 +4,17 @@ Sixteen made-up CVs (eight written by hand, eight made from the Kaggle resume ta
 
 | Shape | Judgements as expected | Characters in a CV (mean) |
 |---|---|---|
-| short | 138/144 = 0.96 (0.91-0.98) | 87 |
-| standard | 140/144 = 0.97 (0.93-0.99) | 877 |
-| noisy | 140/144 = 0.97 (0.93-0.99) | 885 |
+| short | 140/144 = 0.97 (0.93-0.99) | 87 |
+| standard | 142/144 = 0.99 (0.95-1.00) | 877 |
+| noisy | 142/144 = 0.99 (0.95-1.00) | 885 |
 | mixed | 142/144 = 0.99 (0.95-1.00) | 871 |
 
 By source of the CV:
 
 | Source | short | standard | noisy | mixed |
 |---|---|---|---|---|
-| hand | 78/80 | 78/80 | 78/80 | 80/80 |
-| kaggle | 60/64 | 62/64 | 62/64 | 62/64 |
+| hand | 78/80 | 80/80 | 80/80 | 80/80 |
+| kaggle | 62/64 | 62/64 | 62/64 | 62/64 |
 
 By kind of cell:
 
@@ -22,15 +22,14 @@ By kind of cell:
 |---|---|---|---|---|
 | direct | 32/32 | 32/32 | 32/32 | 32/32 |
 | synonym | 16/16 | 16/16 | 16/16 | 16/16 |
-| education | 32/32 | 30/32 | 30/32 | 32/32 |
-| years | 28/32 | 32/32 | 32/32 | 32/32 |
+| education | 32/32 | 32/32 | 32/32 | 32/32 |
+| years | 30/32 | 32/32 | 32/32 | 32/32 |
 | absent | 30/32 | 30/32 | 30/32 | 30/32 |
 
 Cells that were right in the short shape and wrong in another (any repeat):
 
-- F02 degree in a quantitative field (education): standard: partial (expected met); noisy: unknown (expected met); standard: partial (expected met); noisy: unknown (expected met)
 
-Answers kept with no quote: 0 of 576. Answers the check did not use as given (a quote not in the CV, or years): 124 of 576.
+Answers kept with no quote: 0 of 576. Answers the check did not use as given (a quote not in the CV, or years): 120 of 576.
 
 ## Ranking on one posting
 

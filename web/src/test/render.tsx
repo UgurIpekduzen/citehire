@@ -524,6 +524,19 @@ export class FakeApi implements Api {
     return { pseudonym, content }
   }
 
+  // The files sent as files (PDF, PNG, JPEG), by name; `fileError` makes the
+  // next one fail as the API would.
+  readonly fileUploads: string[] = []
+  fileError: ApiError | null = null
+
+  async uploadCvFile(file: File): Promise<CvCreated> {
+    this.check()
+    this.fileUploads.push(file.name)
+    if (this.fileError !== null) throw this.fileError
+    const created = await this.uploadCv(`Reader of ${file.name}\nPython developer, 4 years.`)
+    return { ...created, pages: 1, ocr_pages: 1 }
+  }
+
   async uploadCv(text: string): Promise<CvCreated> {
     this.check()
     this.uploads.push(text)

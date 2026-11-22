@@ -69,6 +69,14 @@ class OcrError(Exception):
     """The OCR model could not give a usable text."""
 
 
+class NoTextError(OcrError):
+    """The file was read and holds no text (a blank page, a photo).
+
+    A fault of the file, not of the model server: the API answers it with a
+    422 and not a 503.
+    """
+
+
 @dataclass(frozen=True)
 class OcrResult:
     """The text of a CV file and what reading it cost."""
@@ -318,7 +326,7 @@ def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
     ]
     text = "\n\n".join(t.strip() for t in texts if t and t.strip())
     if not text:
-        raise OcrError("no text was found in the file")
+        raise NoTextError("no text was found in the file")
     return OcrResult(
         text,
         len(pages),

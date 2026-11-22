@@ -236,10 +236,52 @@ def job_block(lines: list[str], number: int, start: int) -> str:
     return "\n".join(taken)
 
 
+# A line that starts a list item: its text is not the start of a title.
+BULLET = re.compile(
+    r"^\s*(?:[\u2022\u00b7\u25aa\u25cf\u25cb\u25e6*>\u203a\u2013\u2014-]|o|\d+[.)])\s"
+)
+# How many words may stand before the dates on a line for the line to be the
+# rest of a title that was cut: "Group 2022 - present", or nothing at all.
+TITLE_TAIL_WORDS = 3
+
+
+def unwrap(text: str) -> list[str]:
+    """Give the lines of a CV with a cut job title put back together.
+
+    A CV read from a PDF is cut where the page ends, so a title can be on one
+    line and its dates on the next ("Senior Accountant, Ironwood" then
+    "Manufacturing 2018 - present", or the title alone and "2018 - present"
+    under it). Found by measuring the format set as PDF: the years of a
+    role were lost when the title and the dates were on two lines. A line is
+    joined to the one before it when it holds dates after at most
+    `TITLE_TAIL_WORDS` words, and the one before has no dates, is not a list
+    item or a heading and does not end a sentence.
+    """
+    lines = text.splitlines()
+    joined: list[str] = []
+    for line in lines:
+        span = SPAN.search(line)
+        before = joined[-1] if joined else ""
+        if (
+            span is not None
+            and len(line[: span.start()].split()) <= TITLE_TAIL_WORDS
+            and before.strip()
+            and not SPAN.search(before)
+            and not BULLET.match(before)
+            and not BULLET.match(line)
+            and not SECTION.match(before.strip())
+            and not before.rstrip().endswith((".", "!", "?", ":", ";"))
+        ):
+            joined[-1] = f"{before.rstrip()} {line.strip()}"
+        else:
+            joined.append(line)
+    return joined
+
+
 def jobs_in(text: str, today: date | None = None) -> list[Job]:
     """Find the dated jobs of a CV (a span that is not a study)."""
     today = today or date.today()
-    lines = text.splitlines()
+    lines = unwrap(text)
     found = []
     for number, line in enumerate(lines):
         for match in SPAN.finditer(line):
