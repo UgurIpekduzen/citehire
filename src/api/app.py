@@ -626,13 +626,23 @@ def confirm_requirements(
     return posting_out(posting_id, kept)
 
 
+# Twice what the window holds in characters: past this the text cannot fit
+# even with every identity line gone, so it is refused before it is read.
+RAW_CV_CHARS = int(2 * config.LLM_CONTEXT_LENGTH * ollama.CHARS_PER_TOKEN)
+
+
 def add_cv_text(text: str, services: Services) -> schemas.CvOut:
     """Check a CV's text, separate its identity and keep the rest.
 
     The one path every CV takes, pasted or read from a file, so a file
     meets the same length check, pool ceiling and identity separation.
     """
-    reason = requirement_match.too_long(text)
+    # A cheap ceiling first, so the separation never reads a huge text; then
+    # the exact check on the text the model will get. Identity lines and
+    # links shrink to a placeholder, so the raw text is not the measure.
+    if len(text) > RAW_CV_CHARS:
+        raise HTTPException(413, "this CV is too long to be read")
+    reason = requirement_match.too_long(intake.content_of(text))
     if reason:
         raise HTTPException(413, f"this CV is too long to be read: {reason}")
     if len(services.repository.cvs()) >= config.MAX_POOL_CVS:

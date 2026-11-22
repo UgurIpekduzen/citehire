@@ -90,8 +90,9 @@ task follow                 # watch a long run: processes, GPU, the model and th
 
 ```mermaid
 flowchart LR
-    CV[CV: PDF or text] --> OCR[CV reading<br/>DeepSeek-OCR]
+    FILE[CV file: PDF, PNG, JPEG] --> OCR[CV reading<br/>text layer, else DeepSeek-OCR]
     OCR --> SEP[Identity separation]
+    TEXT[CV text] --> SEP
     SEP -->|name, e-mail, phone, links| ID[(Encrypted<br/>identity store)]
     SEP -->|identity-free text| WORK[(Work database)]
     POST[Job posting] --> EXT[Requirement<br/>extraction]
@@ -104,6 +105,12 @@ flowchart LR
     APPR --> OUT[E-mail and<br/>calendar file]
 ```
 
+- **CV files and identity:** a CV file is read first (a PDF page with a text
+  layer gives its text with no model; a scan or an image goes to the OCR
+  model) and only then has its identity separated, because the separation
+  works on text. So the OCR model sees the name and contact lines of an image;
+  qwen3:8b, the scoring and the logs never do (`docs/threat-model.md`). Pasted
+  text skips the OCR.
 - **Model:** Ollama `qwen3:8b`, context window 8192, checked by `task preflight`.
 - **Agent:** LangGraph with a router, a ReAct agent and a critic; the tools are
   served by a FastMCP server. The ranking itself is computed in code from the

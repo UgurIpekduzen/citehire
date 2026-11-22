@@ -108,6 +108,17 @@ def cv_text(name: str, email: str, skills: str) -> str:
     return f"{name}\n{email}\n\n{skills}"
 
 
+def test_the_length_is_measured_after_the_identity_is_cut(client) -> None:
+    """Link lines shrink to a placeholder, so they must not count."""
+    links = "\n".join(
+        f"https://www.linkedin.com/in/{'a' * 180}{n}" for n in range(24)
+    )
+    body = "Python developer. " * 440
+    text = cv_text("Ayse Ornek", "ayse@example.com", f"{links}\n\n{body}")
+    assert requirement_match.too_long(text) != ""
+    assert client.post("/cvs", json={"text": text}).status_code == 200
+
+
 def test_the_same_person_is_not_added_twice(client) -> None:
     text = cv_text("Ayse Ornek", "ayse@example.com", "Python developer.")
     first = client.post("/cvs", json={"text": text}).json()

@@ -26,6 +26,15 @@ def open_default_store() -> Store:
     return IdentityStore.open_default()
 
 
+def content_of(cv_text: str) -> str:
+    """Return a CV's text with identity replaced, storing nothing.
+
+    For a check that must see the text the rest of the system will get (its
+    length, for one) before anything is kept.
+    """
+    return separate(cv_text).content
+
+
 @dataclass(frozen=True)
 class Intake:
     """What the rest of the system gets for one CV."""

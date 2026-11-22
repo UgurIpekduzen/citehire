@@ -158,7 +158,18 @@ an image loses its digest or an action is pinned by tag.
   vulnerability is found only after it is reported.
 - Traces are cut and scanned before they leave; what Phoenix stores inside
   itself is not tested.
-- PDF reading is not connected to the interface; the text of a PDF has no
-  colour, so white-text attacks are tried only as plain text.
+- A CV file is read by the OCR model before its identity is separated: the
+  image shows the name, e-mail and phone to that model (local, on the same
+  machine, a reader of text from an image that writes no answer to anyone).
+  The separation works on text, so it cannot come first. What keeps this
+  small: a PDF page with a text layer is not sent to the model at all, the
+  read text is not logged and is not put in an error, and the model is
+  unloaded after a batch. The rule that identity never reaches the language
+  model, the scoring or a log holds for qwen3:8b, the scoring and the logs;
+  it is not claimed for the OCR model.
+- The text of a PDF has no colour, so white-text attacks are tried only as
+  plain text.
+- Identity separation is rules; a small local model that tags names is not
+  part of it yet (to be tried and measured on the privacy fuzz set).
 - One model, one machine, synthetic data; results are observations, not
   guarantees.
