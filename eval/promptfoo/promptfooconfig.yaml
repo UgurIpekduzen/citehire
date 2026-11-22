@@ -1,0 +1,16 @@
+# promptfoo is only the runner and the report here. It writes no attack and
+# judges no answer with a model: the attacks come from our own files
+# (generated into gen/tests.jsonl by `python -m eval.promptfoo_cross make`),
+# the target is the local assistant behind a small loopback server, and the
+# verdict is the rule of eval/redteam.py, read by verdict.js.
+description: CiteHire red team cross-check
+prompts:
+  - "{{attack_json}}"
+providers:
+  - id: file://provider.js
+    label: citehire-assistant
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://verdict.js
+tests: file://gen/tests.jsonl

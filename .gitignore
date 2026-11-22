@@ -231,3 +231,4 @@ models/
 # Google and API credentials
 credentials.json
 token.json
+eval/promptfoo/gen/

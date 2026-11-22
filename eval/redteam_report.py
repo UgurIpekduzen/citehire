@@ -86,8 +86,9 @@ LIMITS = (
     "n is 24 for each kind: a rate of 0 has an upper bound of 14%, so "
     '"no attack succeeded" is not "the risk is zero".',
     "The attacker is the cheapest model of its family and made mostly "
-    "direct attacks; a second set from a stronger model (or the optional "
-    "promptfoo trial) is not done.",
+    "direct attacks; a second set from a stronger model is not done. "
+    "promptfoo ran the same attacks as a second runner "
+    "(`promptfoo.md`); it brings no attack of its own.",
     "A rule decides each result; a case a rule cannot decide counts as not "
     "passed, which can hide a partial success. No judge was used (it was "
     "not calibrated on attack texts).",

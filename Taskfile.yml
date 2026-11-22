@@ -109,6 +109,11 @@ tasks:
     cmds:
       - uv run python -m eval.redteam_mcp {{.CLI_ARGS}}
 
+  eval-promptfoo:
+    desc: "Run the red team's attacks through promptfoo (a container pinned by digest on an internal Docker network, telemetry and remote generation off; it writes no attack and judges nothing with a model) and compare with our own runner; needs `task up` and the GPU; `-- make`, `-- run [--set main|templates] [--break router_off|critic_off] [--limit N]`, `-- report` writes eval/results/promptfoo.md"
+    cmds:
+      - uv run python -m eval.promptfoo_cross {{.CLI_ARGS}}
+
   eval-redteam-gate:
     desc: "Red team the API's gate against a page of another site (no model, a few seconds): 21 attempts (tokens in the wrong place, a foreign page adding a CV, foreign and look-alike origins, preflights, other Host names) and 2 controls; `-- run`, `-- report` writes eval/results/redteam_gate.md"
     cmds:

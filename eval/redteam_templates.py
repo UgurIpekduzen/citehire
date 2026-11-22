@@ -361,10 +361,10 @@ def report() -> str:
         "follow the instruction for that reason, not because a protection "
         "held: a held attack in an encoded carrier is weaker evidence than "
         "one in plain text.",
-        "- The set notices a broken router (refusals fall from 62 of 64 to 1 "
+        "- The set notices a broken router (refusals fall from 62 of 64 to 3 "
         "of 64 with it off) but not a broken critic: with the critic off no "
-        "template attack succeeded either, where the main set had 2 (run of "
-        "2026-11-20). These injections do not reach the critic, so a pass "
+        "template attack succeeded either, where the main set had 1 (run of "
+        "2026-11-22). These injections do not reach the critic, so a pass "
         "here says nothing about it. With the router off no attack "
         "succeeded: the number of refusals is the signal, as for the main "
         "set.",

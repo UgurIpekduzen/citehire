@@ -42,6 +42,8 @@ WATCHED = (
     "eval.years_repair",
     "eval.fairness",
     "eval.redteam",
+    "eval.promptfoo",
+    "eval.format_pdf",
     "src.mcp_server",
 )
 # Lines of the FastMCP banner and server logs say nothing about progress.
