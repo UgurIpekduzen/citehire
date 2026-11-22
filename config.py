@@ -139,10 +139,16 @@ HEALTH_TIMEOUT_SECONDS = 2.0
 
 # --- API ------------------------------------------------------------------
 
+# Where the databases live. The demo sets CITEHIRE_DATA_DIR to its own folder
+# so that its made-up candidates never mix with the pool a person works in.
+DATA_DIR = Path(
+    os.environ.get("CITEHIRE_DATA_DIR") or Path(__file__).parent / "data"
+)
+
 # What the API remembers (postings, pseudonymous CV content, judgements):
 # an encrypted file of its own beside the identity store, opened with the
 # same passphrase. data/ is git-ignored.
-WORK_DB_PATH = Path(__file__).parent / "data" / "work.db"
+WORK_DB_PATH = DATA_DIR / "work.db"
 # Who may call the API from a browser, and under which host name. The API
 # listens on 127.0.0.1 only; a page on another site must not be able to
 # read its answers (CORS) and a rebinding of a foreign name to 127.0.0.1 must
@@ -388,7 +394,7 @@ def smtp_server() -> tuple[str, int]:
 # --- Identity store ----------------------------------------------------
 
 # The encrypted identity database. data/ is git-ignored.
-IDENTITY_DB_PATH = Path(__file__).parent / "data" / "identity.db"
+IDENTITY_DB_PATH = DATA_DIR / "identity.db"
 # The passphrase of that database lives in .env under this name and
 # nowhere else. Without it the store does not open and nothing is created
 # unencrypted. A lost passphrase cannot be recovered.

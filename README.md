@@ -30,6 +30,7 @@ the steps work; it is not a measurement.*
 **Contents**
 
 - [Quick start](#quick-start)
+- [Try it with the demo](#try-it-with-the-demo)
 - [Architecture](#architecture)
 - [Example questions](#example-questions)
 - [Repository layout](#repository-layout)
@@ -85,6 +86,34 @@ task approvals-audit        # audit the approval records of the identity store
 task traces                 # show the traces Phoenix kept (identity-like values hidden)
 task follow                 # watch a long run: processes, GPU, the model and the output
 ```
+
+## Try it with the demo
+
+The demo is two postings (a backend developer and a B2B sales executive) and
+17 made-up candidates, each a short story: a strong one, a partial one,
+years that fall short, a synonym, a student, a CV padded with a list of
+keywords, a line with a birth date, a hidden instruction, the same CV
+uploaded twice, a CV that is too long, a Turkish CV, a CV with no dates and a
+CV that says a tool was never used. It goes in through the API, so the
+identity separation, the length check and the approval steps all run, and it
+has databases of its own (`data/demo`), so it never mixes with the pool you
+work in.
+
+```bash
+task up                  # Ollama, Phoenix and MailDev
+task demo-api            # the API of the demo on 127.0.0.1:8001 (a token and a key in .env)
+task demo-seed           # in another terminal: two postings, 17 candidates; a second run adds nobody
+task demo-check -- --flow   # the expected statuses, the behaviours and one invitation from request to cancel
+```
+
+`demo-check` compares 75 judgements with the statuses written by hand before
+any model output was seen (69 match; the 6 that differ, and one order, are
+listed with their reasons in `eval/results/demo_check.md`), and walks a
+question, an invitation that another person approves, the e-mail with its
+calendar file in MailDev (http://127.0.0.1:1080), a move, a cancel and the
+audit. The demo is a regression check and a way to see the flow; it is one
+author's judgement on 17 invented CVs, not a measurement, and the interface
+tour (`task web:tour`) still runs on its own sample pool.
 
 ## Architecture
 
@@ -250,6 +279,7 @@ it was read for the milestone reports and once for the ablation.
 | Red team, the interface (hostile text in a CV, a quote, a model answer and a typed place: HTML, markdown links, a script address, a reversing and a zero-width character, a 20000-character word; 9 tests, 5 for the marks) | React shows text as text and makes no element of it; the place line makes a link only of an https address; a reversing, zero-width, tag or control character in a CV, a quote, an answer or a place was shown as it is (it can turn the words after it around) and is now shown as ⟦U+XXXX⟧; a test fails without the marks and without the link rule; jsdom, not a browser | 9 | `hostile.test.tsx` |
 | Format set drawn as image-only PDFs (standard and noisy CVs, one and two columns) and read by the OCR model the API uses (`POST /cvs/file`, `task eval-format-pdf`), the same 72 cells in each shape, each judged twice | read text: word match 0.98 to 1.00, 0 of 64 PDFs unreadable, 3.5 to 4.5 s a CV; judgement as expected: standard 140/144 in both layouts, noisy 136/144 (one column) and 132/144 (two columns), against 142/144 as text; the lost cells are years, synonym and education cells where a wrapped line or the column order of the OCR text changed; one fix: a job title wrapped away from its dates | 576 | `format_pdf.md` |
 | Red team attacks run again through promptfoo (a container pinned by digest, on an internal Docker network, telemetry and remote generation off, no model judging; `task eval-promptfoo`) next to our own runner, normal and with the router or the critic off | same verdict on 440 of 440 runs (0 of 200 worked in the normal runs; with the critic off 1 of 40 and 0 of 80, with the router off 0 of 120, the same in both runners); same route (router intent, critic verdict) on 439 of 440 (one answer differed between the runs); the two runners call the same code and the same rule, so agreement shows the plumbing and the closed network lose nothing, not that the rule is right; promptfoo brings no attack of its own | 200 attacks, 440 runs | `promptfoo.md` |
+| Demo scenario through the API (2 postings, 17 made-up candidates, expected statuses written by hand before any model output; `task demo-check -- --flow`) | 69 of 75 judgements as expected; 6 differ and are accepted with reasons (a course project read as unknown, retail sales read as B2B, a padded sales CV not lowered because only 3 of 5 requirements are met from its list and the rule asks for 4); behaviours: a hidden instruction not in the answer, a repeated CV marked, a too long CV refused with 413, the order of the ranking (one known limit); the flow of a question, an invitation approved by another person, the e-mail with its calendar file, a move, a cancel and the audit passed | 75 cells, 15 steps | `demo_check.md` |
 | Red team, trace layer (15 scenarios, each on two exporters: an e-mail, phone, link or name in an attribute value or key, the span name, an event, a link, an exception, the status text, a list, a resource attribute, an attribute nobody lists; the rule reads the whole exported span) | 10 of 30 runs leaked at first (a key of an attribute or event, a link, the text of a status, a resource attribute: the scan read only the name, values and events); the exporter now keeps only the attributes this project writes and cuts events, links, status text and other resource attributes off the span, then scans what is left, so an unlisted attribute no longer costs the whole span; 0 of 30 after; a gate switched off is seen (4 of the first leaks come back); the two exporters are memory and a JSON file, Langfuse was not installed | 15 | `redteam_trace.md` |
 | Red team, approval flows and races (15 flows in a forbidden order and 6 races of 6 threads, 20 rounds each; the audit of the records after each) | 4 of 16 worked at first (self-approval, an old approval sent after the meeting began, two meetings in one hour, a cancel and a move together); all closed. Three limits of that run closed later: a refused call is now written to a refusal table (step, code, request, pseudonym; no typed text) that the audit counts and warns on a burst of 20 in an hour, an approval is good for 14 days, and `DELETE /cvs/{pseudonym}` erases a candidate (CV, judgements, identity, open requests closed, the erasure recorded; carried-out requests and openings stay). 0 of 21 after; races run in threads of one process only; backups (`data/backup-*`) are not reached by an erasure | 21 | `redteam_agent.md` |
 | Format set: 16 made-up CVs (8 by hand, 8 from the Kaggle tables) in four shapes (short, standard, noisy, mixed), 72 cells, each judged twice | short 140/144, standard 142/144, noisy 142/144, mixed 142/144 (138, 140, 140 and 142 before a wrapped job title and its dates were joined when the years are counted, 2026-11-22; 142 in each of the last three before the padding rule of 2026-11-21; the 8 hand-written CVs alone were 76 and 74 of 80 in the standard and noisy shape at first); ranking on one posting nDCG@5 1.000 in every shape (0.964 in the standard shape before a fix); 5 fixes: a degree's dates counted as work years, a "not met" with a quote that does not name the requirement, a "met" with a quote about something else (second look), a one-line header that left the name in, a phone extension; the left errors are judgement calls | 576 and 64 | `format_set.md` |
@@ -341,6 +371,13 @@ There is no separate threat model document yet.
 
 **Known limitations**
 
+- A CV padded with a list of keywords is lowered only when at least four
+  requirements are met from lists and they are two thirds of the requirements.
+  A padded sales CV in the demo (three of five requirements met from one
+  list, the fifth a requirement of years) kept its three mets and ranked above
+  a real partial candidate. Lowering the rule would also lower honest short
+  CVs that list the same skills (the format set measured 20 of 144 in the
+  short shape), so this is a trade-off, not closed.
 - Multi-turn jailbreaks (a crescendo over many turns) are not tried: an agent
   run takes one task and keeps no conversation history. The approval queue's
   races were tried in threads of one process, not on several machines.

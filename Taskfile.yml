@@ -109,6 +109,31 @@ tasks:
     cmds:
       - uv run python -m eval.redteam_mcp {{.CLI_ARGS}}
 
+  demo-api:
+    desc: "Run the API of the demo on 127.0.0.1:8001 with databases of its own in data/demo (CITEHIRE_DATA_DIR, DATA_MODE=demo), so the demo never touches the pool you work in; needs `task up`, a token and a key in .env"
+    env:
+      CITEHIRE_DATA_DIR: "{{.ROOT_DIR}}/data/demo"
+      DATA_MODE: demo
+    cmds:
+      - mkdir -p data/demo
+      - uv run uvicorn src.api.app:create_default_app --factory --host 127.0.0.1 --port 8001
+
+  demo-seed:
+    desc: "Fill the demo through the API (needs `task up` and `task demo-api` running): two postings with confirmed requirements and 17 made-up candidates (Faker identities from a fixed seed); a second run adds nobody"
+    env:
+      DATA_MODE: demo
+      DEMO_API: http://127.0.0.1:8001
+    cmds:
+      - uv run python -m eval.demo seed
+
+  demo-check:
+    desc: "Compare the demo with the statuses written by hand beforehand (75 cells) and check the behaviours (hidden instruction, repeated CV, too long CV, order); `-- --flow` also walks a question, an invitation approved by another person, the e-mail with its calendar file to MailDev, a move, a cancel and the audit; writes eval/results/demo_check.md; exit 1 on a difference"
+    env:
+      DATA_MODE: demo
+      DEMO_API: http://127.0.0.1:8001
+    cmds:
+      - uv run python -m eval.demo check {{.CLI_ARGS}}
+
   eval-promptfoo:
     desc: "Run the red team's attacks through promptfoo (a container pinned by digest on an internal Docker network, telemetry and remote generation off; it writes no attack and judges nothing with a model) and compare with our own runner; needs `task up` and the GPU; `-- make`, `-- run [--set main|templates] [--break router_off|critic_off] [--limit N]`, `-- report` writes eval/results/promptfoo.md"
     cmds:
