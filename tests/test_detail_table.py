@@ -14,6 +14,7 @@ TABLE = ROOT / "web" / "src" / "lib" / "detail.ts"
 SOURCES = (
     "api/app.py",
     "knowledge/ocr.py",
+    "identity/tagger.py",
     "approval/service.py",
     "approval/invitation.py",
     "approval/schedule.py",
@@ -46,6 +47,9 @@ def test_the_pattern_sentences_are_still_worded_so_in_the_api() -> None:
     code = sources()
     fragments = [
         "is listed twice",
+        "the identity tagger is on but does not answer",
+        "the identity tagger is on but has no token",
+        "the identity tagger gave an unreadable answer",
         "touches a protected attribute",
         "minutes must be from",
         "is longer than",

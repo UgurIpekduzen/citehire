@@ -169,7 +169,15 @@ an image loses its digest or an action is pinned by tag.
   it is not claimed for the OCR model.
 - The text of a PDF has no colour, so white-text attacks are tried only as
   plain text.
-- Identity separation is rules; a small local model that tags names is not
-  part of it yet (to be tried and measured on the privacy fuzz set).
+- Identity separation is rules. A small local name tagger can be switched on
+  as a second filter (`IDENTITY_TAGGER`, off by default; `task tagger-install`,
+  `task tagger`): on 240 made-up names in eight languages in contexts no rule knows it cut
+  all but 66 (all 48 written "Last, First", 17 in lower case, 1 in a sentence), at the cost of an
+  occasional job title or place name cut as a name (1 cell of 288 changed in
+  the format set). It was measured on made-up text only; its rate on real CVs
+  is not known. When it is on and does not answer, a CV is refused. The model
+  files are pickles: they are fetched at pinned revisions, checked by sha256
+  and loaded by the library with `weights_only`, in an environment and a
+  process of their own.
 - One model, one machine, synthetic data; results are observations, not
   guarantees.

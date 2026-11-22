@@ -29,7 +29,12 @@ leak test with known values is the safety net; this module is the first
 filter, not the only one.
 
 Rule-based on purpose: it needs no model and no GPU, behaves the same
-every time, and its misses can be listed and tested.
+every time, and its misses can be listed and tested. A second filter that
+is off unless switched on (`src/identity/tagger.py`, a small local tagger in
+a server of its own) finds some of the names and addresses listed above: on
+240 made-up names in eight languages in contexts no rule knows, the rules
+left 240 and the tagger 66 (`eval/results/ner_trial.md`). It does not
+change this module, and the values it cuts are not stored.
 """
 
 import re

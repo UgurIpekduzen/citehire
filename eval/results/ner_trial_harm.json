@@ -1,0 +1,25 @@
+{
+ "nothing cut": {
+  "right": 283,
+  "total": 288,
+  "wrong": [
+   "F05-short manual testing: unknown (expected partial)",
+   "F14-short .NET Framework: met (expected unknown)",
+   "F14-standard .NET Framework: met (expected unknown)",
+   "F14-noisy .NET Framework: met (expected unknown)",
+   "F14-mixed .NET Framework: met (expected unknown)"
+  ]
+ },
+ "cut at 0.9": {
+  "right": 282,
+  "total": 288,
+  "wrong": [
+   "F05-short manual testing: unknown (expected partial)",
+   "F06-short project management: unknown (expected met)",
+   "F14-short .NET Framework: met (expected unknown)",
+   "F14-standard .NET Framework: met (expected unknown)",
+   "F14-noisy .NET Framework: met (expected unknown)",
+   "F14-mixed .NET Framework: met (expected unknown)"
+  ]
+ }
+}

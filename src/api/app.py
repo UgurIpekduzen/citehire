@@ -100,7 +100,7 @@ from src.approval.service import (
 from src.guardrails import profile
 from src.guardrails.profile import FieldNotAllowedError
 from src.guardrails.protected import protected_categories
-from src.identity import intake
+from src.identity import intake, tagger
 from src.knowledge import (
     job_posting,
     ocr,
@@ -642,14 +642,18 @@ def add_cv_text(text: str, services: Services) -> schemas.CvOut:
     # links shrink to a placeholder, so the raw text is not the measure.
     if len(text) > RAW_CV_CHARS:
         raise HTTPException(413, "this CV is too long to be read")
-    reason = requirement_match.too_long(intake.content_of(text))
+    try:
+        prepared = intake.prepare(text)
+    except tagger.TaggerError as error:
+        raise HTTPException(503, str(error)) from error
+    reason = requirement_match.too_long(prepared.content)
     if reason:
         raise HTTPException(413, f"this CV is too long to be read: {reason}")
     if len(services.repository.cvs()) >= config.MAX_POOL_CVS:
         raise HTTPException(
             409, f"the pool holds at most {config.MAX_POOL_CVS} CVs"
         )
-    taken = intake.take_in(text, services.identities)
+    taken = intake.take_in(text, services.identities, prepared)
     before = services.repository.get_cv(taken.pseudonym)
     if before == taken.content:
         return schemas.CvOut(pseudonym=taken.pseudonym, status="unchanged")

@@ -1,0 +1,4 @@
+gliner==0.2.30
+torch
+sentencepiece
+protobuf

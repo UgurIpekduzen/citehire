@@ -65,6 +65,9 @@ const PATTERNS: Pattern[] = [
   [/^the file is (?:bigger than|over) (\d+) bytes$/, 'common.detail.fileBig', ['max']],
   [/^send the file as one of .*$/, 'common.detail.fileType', []],
   [/^the OCR model did not give a usable answer: (.*)$/, 'common.detail.ocrDown', ['cause']],
+  [/^the identity tagger is on but does not answer: .*$/, 'common.detail.taggerDown', []],
+  [/^the identity tagger is on but has no token: .*$/, 'common.detail.taggerNoToken', []],
+  [/^the identity tagger gave an unreadable answer$/, 'common.detail.taggerBad', []],
 ]
 
 // The states a request can be in, as the approval screen words them.

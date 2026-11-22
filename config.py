@@ -391,6 +391,32 @@ def smtp_server() -> tuple[str, int]:
     return host, port
 
 
+# --- Identity tagger (optional) -------------------------------------------
+
+# A small name tagger that runs as a second filter after the rules of the
+# identity separation, in a server of its own (`tagger/serve.py`). Off unless
+# IDENTITY_TAGGER is set to a true value. When it is on and does not answer,
+# a CV is refused (fail closed): a protection a person switched on must not
+# be skipped without a word.
+TAGGER_VARIABLE = "IDENTITY_TAGGER"
+TAGGER_URL = "http://127.0.0.1:8002"
+TAGGER_TOKEN_PATH = Path(__file__).parent / "data" / "tagger" / "token"
+# Spans below this score are not cut. Chosen on the trial of 2026-11-22
+# (`eval/results/ner_trial.md`): at 0.9 the model found 41 of the 48 names
+# the rules miss; at 0.8 and below it flagged job titles and place names in
+# many CVs, and one cut title changed a judgement of the format set.
+TAGGER_THRESHOLD = 0.9
+# One CV takes about 0.2 s on CPU; the first call after a start may wait for
+# the model to load.
+TAGGER_TIMEOUT_SECONDS = 60.0
+
+
+def tagger_enabled() -> bool:
+    """Tell whether the optional name tagger is switched on."""
+    value = os.environ.get(TAGGER_VARIABLE, "").strip().lower()
+    return value in TRUE_VALUES
+
+
 # --- Identity store ----------------------------------------------------
 
 # The encrypted identity database. data/ is git-ignored.

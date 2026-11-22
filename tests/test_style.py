@@ -5,7 +5,10 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE_DIRS = ("src", "tests", "eval", "data")
+SOURCE_DIRS = ("src", "tests", "eval", "data", "tagger")
+# Environments made by the project's tasks (the tagger's packages, a trial's)
+# are not the project's code.
+ENVIRONMENTS = (".venv", "site-packages")
 FUNCTION_NODES = (ast.FunctionDef, ast.AsyncFunctionDef)
 # One clear phrase of what is checked; the detail goes in the docstring. The
 # longest names of the suite (74 characters, 2026-11-14) read as sentences and
@@ -16,7 +19,11 @@ MAX_TEST_NAME = 60
 def python_files() -> list[Path]:
     files: list[Path] = []
     for name in SOURCE_DIRS:
-        files.extend(sorted((ROOT / name).rglob("*.py")))
+        files.extend(
+            f
+            for f in sorted((ROOT / name).rglob("*.py"))
+            if not any(part in ENVIRONMENTS for part in f.parts)
+        )
     files.extend(sorted(ROOT.glob("*.py")))
     return files
 
@@ -81,7 +88,16 @@ def test_detector_flags_a_long_test_name() -> None:
 # CLAUDE.md are not in the repository and list tasks by key on purpose.
 JIRA_KEY = re.compile(r"\b(?:CITE|RAI)-\d+")
 CODE_SUFFIXES = {".py", ".ts", ".tsx", ".css", ".yaml", ".yml", ".md"}
-CODE_DIRS = ("src", "tests", "eval", "docs", "web/src", "web/tour", ".github")
+CODE_DIRS = (
+    "src",
+    "tests",
+    "eval",
+    "docs",
+    "web/src",
+    "web/tour",
+    ".github",
+    "tagger",
+)
 
 
 LOCAL_NOTES = {"TASKS.md", "ARCHIVE.md", "CLAUDE.md"}
