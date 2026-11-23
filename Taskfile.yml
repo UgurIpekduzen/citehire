@@ -140,6 +140,22 @@ tasks:
     cmds:
       - uv run python -m eval.demo seed
 
+  demo-post:
+    desc: "Add a posting of your own to the demo (the job site of `task apply-sim` lists the approved ones): `task demo-post -- FILE` uploads the text, lets the model read the requirements and prints them; the posting stays a draft until a person has read the list and runs `task demo-post -- FILE --approve` or `task demo-approve -- ID`; needs `task up` and `task demo-api`"
+    env:
+      DATA_MODE: demo
+      DEMO_API: http://127.0.0.1:8001
+    cmds:
+      - uv run python -m eval.demo post {{.CLI_ARGS}}
+
+  demo-approve:
+    desc: "Confirm the requirements of a posting of the demo as the model read them (the approval step, done by the person who runs it): `task demo-approve -- POSTING_ID`; needs `task up` and `task demo-api`"
+    env:
+      DATA_MODE: demo
+      DEMO_API: http://127.0.0.1:8001
+    cmds:
+      - uv run python -m eval.demo approve {{.CLI_ARGS}}
+
   demo-check:
     desc: "Compare the demo with the statuses written by hand beforehand (75 cells) and check the behaviours (hidden instruction, repeated CV, too long CV, order); `-- --flow` also walks a question, an invitation approved by another person, the e-mail with its calendar file to MailDev, a move, a cancel and the audit; writes eval/results/demo_check.md; exit 1 on a difference"
     env:

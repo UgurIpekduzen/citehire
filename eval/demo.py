@@ -18,6 +18,16 @@ What this does not do: stand for real CVs (17 made-up ones, one author's
 expected statuses), or run without the model, the API and MailDev: needs
 `task up` and `task demo-api`, and `DATA_MODE=demo`.
 
+Two more commands add a posting of your own to the demo (the job site of
+the application simulation lists the approved postings of this API):
+`post FILE` uploads the text of a posting, lets the model read its
+requirements and prints them; the posting stays a draft until a person has
+looked at the printed list and runs `post FILE --approve` or `approve ID`,
+which confirms the requirements as they are (the approval step of the
+application, done by the person who runs the command). A posting goes in
+through the same endpoints the interface uses; nothing is written into a
+database directly.
+
 Run `uv run python -m eval.demo seed`, then `check` (`--flow`).
 """
 
@@ -139,6 +149,49 @@ def ensure_posting(client: Client, posting: Posting, state: dict) -> str:
     state[posting.key] = posting_id
     save_state(state)
     return posting_id
+
+
+def posting_lines(posting: dict) -> list[str]:
+    """Write what the model read out of a posting, one line a requirement."""
+    lines = [f"{posting['posting_id']}: {posting.get('title')}"]
+    for item in posting["requirements"]:
+        years = f", {item['min_years']}+ years" if item["min_years"] else ""
+        lines.append(f"  {item['importance']:9} {item['skill']}{years}")
+    for kind in ("excluded", "dropped"):
+        if posting.get(kind):
+            lines.append(f"  ({len(posting[kind])} {kind})")
+    state = "approved" if posting.get("approved") else "draft (not approved)"
+    lines.append(f"  {state}")
+    return lines
+
+
+def approve_posting(client: Client, posting_id: str) -> dict:
+    """Confirm the requirements of a posting as the model read them."""
+    posting = client.ok("GET", f"/postings/{posting_id}")
+    if not posting["requirements"]:  # type: ignore[index]
+        raise SystemExit("this posting has no requirement to confirm")
+    items = [
+        {
+            "skill": item["skill"],
+            "importance": item["importance"],
+            "min_years": item["min_years"],
+            "quote": item["quote"],
+        }
+        for item in posting["requirements"]  # type: ignore[index]
+    ]
+    return client.ok(  # type: ignore[return-value]
+        "PUT",
+        f"/postings/{posting_id}/requirements",
+        json={"requirements": items},
+    )
+
+
+def post_posting(client: Client, text: str, approve: bool) -> dict:
+    """Upload the text of a posting; confirm its requirements when asked."""
+    posting = client.ok("POST", "/postings", json={"text": text})
+    if approve:
+        return approve_posting(client, posting["posting_id"])  # type: ignore[index]
+    return posting  # type: ignore[return-value]
 
 
 def upload(client: Client, candidate: Candidate) -> tuple[int, dict]:
@@ -549,15 +602,53 @@ def check(with_flow: bool) -> int:
     return 1 if new or failed else 0
 
 
+def posting_command(command: str, target: str | None, approve: bool) -> int:
+    """Run `post` or `approve`: print the requirements of the posting."""
+    if config.data_mode() != "demo":
+        raise SystemExit("the demo needs DATA_MODE=demo")
+    if not target:
+        needs = "a file" if command == "post" else "a posting id"
+        raise SystemExit(f"{command} needs {needs}")
+    client = Client()
+    if command == "approve":
+        posting = approve_posting(client, target)
+    else:
+        path = Path(target)
+        if not path.is_file():
+            raise SystemExit(f"not a file: {target}")
+        posting = post_posting(
+            client, path.read_text(encoding="utf-8"), approve
+        )
+    print("\n".join(posting_lines(posting)))
+    if not posting.get("approved"):
+        print(
+            "Read the requirements, then publish them with "
+            f"`task demo-approve -- {posting['posting_id']}`."
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    """Seed the demo or check it."""
+    """Seed the demo, check it or add a posting."""
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    cli.add_argument("command", choices=("seed", "check"))
+    cli.add_argument("command", choices=("seed", "check", "post", "approve"))
+    cli.add_argument(
+        "target",
+        nargs="?",
+        help="post: the file of a posting; approve: its id",
+    )
     cli.add_argument("--flow", action="store_true", help="walk the flow")
+    cli.add_argument(
+        "--approve",
+        action="store_true",
+        help="post: confirm the requirements as printed",
+    )
     args = cli.parse_args(argv)
     if args.command == "seed":
         seed()
         return 0
+    if args.command in ("post", "approve"):
+        return posting_command(args.command, args.target, args.approve)
     return check(args.flow)
 
 
