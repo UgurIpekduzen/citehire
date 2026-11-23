@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError, type Api, type CvSummary } from '../api/client'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
 import { CvDialog } from '../components/CvDialog'
+import { FileDrop } from '../components/FileDrop'
+import type { Picked } from '../lib/picked'
+import { UploadQueue, type QueueItem, type QueueState } from '../components/UploadQueue'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -21,10 +24,11 @@ export function Pool({ api: given }: { api?: Api }) {
   )
   const content = loaded !== null && loaded.pseudonym === selected ? loaded.content : null
   const [busy, setBusy] = useState(false)
-  // The file being read and for how long: a scanned page takes seconds.
-  const [reading, setReading] = useState<{ name: string; seconds: number } | null>(null)
+  // The files of the batch and for how long the one being read has been
+  // read: a scanned page takes seconds.
+  const [queue, setQueue] = useState<QueueItem[]>([])
+  const [seconds, setSeconds] = useState(0)
   const [notice, setNotice] = useState<Notice>(null)
-  const fileInput = useRef<HTMLInputElement>(null)
 
   const describe = useCallback(
     (error: unknown): string => {
@@ -77,26 +81,49 @@ export function Pool({ api: given }: { api?: Api }) {
     }
   }, [api, selected, describe])
 
+  function mark(id: number, state: QueueState, reason?: string) {
+    setQueue((items) => items.map((item) => (item.id === id ? { ...item, state, reason } : item)))
+  }
+
   // Send the files one after the other, so the order of the pool is the order
-  // they were given, and report what went in and what did not.
-  async function addAll(items: readonly File[]) {
+  // they were given, and report what went in and what did not. The loop stops
+  // when the pool is full (every file after it would be refused as well).
+  async function addAll({ files, skipped }: Picked) {
     setBusy(true)
     setNotice(null)
+    const items: QueueItem[] = files.map((file, index) => ({
+      id: index,
+      name: file.name,
+      state: 'waiting',
+    }))
+    setQueue(items)
     let done = 0
     let unchanged = 0
     let updated = 0
     let failed = 0
     let firstError: unknown = null
-    for (const file of items) {
-      const timer = startReading(file.name)
+    let stopped = false
+    for (const [index, file] of files.entries()) {
+      if (stopped) {
+        mark(index, 'skipped')
+        continue
+      }
+      mark(index, 'reading')
+      const timer = startReading()
       try {
         const created = await api.uploadCvFile(file)
         if (created.status === 'unchanged') unchanged += 1
         else if (created.status === 'updated') updated += 1
         else done += 1
+        mark(index, created.status === 'unchanged' ? 'known' : created.status)
       } catch (error) {
         failed += 1
         firstError ??= error
+        mark(index, 'failed', describe(error))
+        // 409: the pool is full. No answer at all: nothing will be read.
+        if (error instanceof ApiError && (error.status === 409 || error.unreachable)) {
+          stopped = true
+        }
       } finally {
         stopReading(timer)
       }
@@ -107,6 +134,8 @@ export function Pool({ api: given }: { api?: Api }) {
       firstError ??= error
     }
     setBusy(false)
+    const left =
+      skipped > 0 ? ' ' + t('pool.add.skippedFiles', { count: number(skipped) }) : ''
     if (failed === 0) {
       // What went in, what was already there and what was replaced.
       const parts = [
@@ -116,35 +145,36 @@ export function Pool({ api: given }: { api?: Api }) {
         updated > 0 ? t('pool.add.updated', { count: updated }) : null,
         unchanged > 0 ? t('pool.add.known', { count: unchanged }) : null,
       ].filter((part) => part !== null)
-      setNotice({ kind: 'ok', text: parts.join(' ') })
+      setNotice({ kind: 'ok', text: parts.join(' ') + left })
     } else if (done === 0) {
-      setNotice({ kind: 'error', text: describe(firstError) })
+      setNotice({ kind: 'error', text: describe(firstError) + left })
     } else {
-      setNotice({ kind: 'error', text: t('pool.add.partial', { done, failed }) })
+      setNotice({ kind: 'error', text: t('pool.add.partial', { done, failed }) + left })
     }
   }
 
   // Every file goes to the API as it is: the CV text comes from the reading
   // model alone (a few seconds a page), never from the browser.
-  async function onFiles(files: FileList | null) {
-    if (files === null || files.length === 0) return
-    const picked = Array.from(files)
-    if (fileInput.current) fileInput.current.value = ''
+  async function onPicked(picked: Picked) {
+    if (picked.files.length === 0) {
+      setNotice({
+        kind: 'error',
+        text: t('pool.add.skippedFiles', { count: number(picked.skipped) }),
+      })
+      return
+    }
     await addAll(picked)
   }
 
-  function startReading(name: string): number {
+  function startReading(): number {
     const started = Date.now()
-    setReading({ name, seconds: 0 })
-    return window.setInterval(
-      () => setReading({ name, seconds: Math.floor((Date.now() - started) / 1000) }),
-      1000,
-    )
+    setSeconds(0)
+    return window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
   }
 
-  function stopReading(timer: number | null) {
-    if (timer !== null) window.clearInterval(timer)
-    setReading(null)
+  function stopReading(timer: number) {
+    window.clearInterval(timer)
+    setSeconds(0)
   }
 
   return (
@@ -159,24 +189,13 @@ export function Pool({ api: given }: { api?: Api }) {
           {t('pool.add.title')}
         </h2>
         <p className="muted small">{t('pool.add.hint')}</p>
-        <div className="row">
-          <label className="btn primary" aria-disabled={busy}>
-            {reading !== null
-              ? t('pool.add.reading', { name: reading.name, seconds: reading.seconds })
-              : busy
-                ? t('pool.add.busy')
-                : t('pool.add.files')}
-            <input
-              ref={fileInput}
-              type="file"
-              accept=".pdf,application/pdf,.png,image/png,.jpg,.jpeg,image/jpeg"
-              multiple
-              className="visually-hidden"
-              disabled={busy}
-              onChange={(event) => void onFiles(event.target.files)}
-            />
-          </label>
-        </div>
+        <FileDrop disabled={busy} onPicked={(picked) => void onPicked(picked)} />
+        <UploadQueue
+          items={queue}
+          seconds={seconds}
+          busy={busy}
+          onClear={() => setQueue([])}
+        />
         <div role="status" aria-live="polite">
           {notice && (
             <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>

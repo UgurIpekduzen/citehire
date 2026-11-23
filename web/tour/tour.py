@@ -47,6 +47,7 @@ LANG = os.environ.get("TOUR_LANG", "tr")
 EN = {
     "Ana menü": "Main menu",
     "CV eklendi": "CVs added",
+    "Dosya seçin (.pdf, .png, .jpg)": "Choose files (.pdf, .png, .jpg)",
     "adayının çıktısını incele": "Inspect the output of candidate",
     "Yakınlaştırın": "Zoom in",
     "Özgün boyuta dönün": "Back to the original size",
@@ -237,7 +238,9 @@ def pool(page: Page) -> None:
     page.goto(f"{BASE_URL}/pool?lang={LANG}")
     pause(page)
     files = sorted(str(p) for p in CV_DIR.glob("*.pdf"))
-    page.locator("input[type=file]").set_input_files(files)
+    page.get_by_label(
+        t("Dosya seçin (.pdf, .png, .jpg)"), exact=True
+    ).set_input_files(files)
     page.get_by_text(t("CV eklendi")).wait_for(timeout=SLOW_MS)
     pause(page)
     # The output window: what the agent reads of one CV, zoomed in and back.

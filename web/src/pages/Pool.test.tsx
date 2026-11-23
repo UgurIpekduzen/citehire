@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { ApiError, MAX_TEXT_CHARS } from '../api/client'
@@ -326,7 +326,9 @@ describe('adding a CV as a file', () => {
     const { api, user } = setup()
     api.fileError = new ApiError(422, 'the PDF cannot be opened: it is broken or needs a password')
     await user.upload(screen.getByLabelText(FILES), pdf())
-    expect(await screen.findByText(/The PDF cannot be opened: it is broken or needs a password/)).toBeInTheDocument()
+    expect(
+      (await screen.findAllByText(/The PDF cannot be opened: it is broken or needs a password/)).length,
+    ).toBeGreaterThan(0)
   })
 
   it('says a file with no text, a file too big and a model that does not answer', async () => {
@@ -338,7 +340,7 @@ describe('adding a CV as a file', () => {
     ] as const) {
       api.fileError = new ApiError(422, detail)
       await user.upload(screen.getByLabelText(FILES), pdf())
-      expect(await screen.findByText(shown)).toBeInTheDocument()
+      expect((await screen.findAllByText(shown)).length).toBeGreaterThan(0)
     }
   })
 
@@ -351,3 +353,102 @@ describe('adding a CV as a file', () => {
   })
 })
 
+
+describe('adding many CVs at once', () => {
+  const FOLDER = 'Choose a folder of CV files'
+  const pdf = (name: string) => new File(['%PDF-1.4'], name, { type: 'application/pdf' })
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => pdf(`cv-${index + 1}.pdf`))
+
+  it('says that many files can be added, by drop, choice or folder', () => {
+    setup()
+    expect(screen.getByText('Drop CV files here')).toBeInTheDocument()
+    expect(screen.getByText(/You can add many CVs at once/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Choose files' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Choose a folder' })).toBeInTheDocument()
+    const input = screen.getByLabelText(FILES) as HTMLInputElement
+    expect(input.multiple).toBe(true)
+    expect(screen.getByLabelText(FOLDER)).toHaveAttribute('webkitdirectory')
+  })
+
+  it('shows every file of a batch with how far it has come', async () => {
+    const { api, user } = setup()
+    await user.upload(screen.getByLabelText(FILES), many(3))
+    expect(await screen.findByText('3 of 3 files')).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'Files of this batch' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(list).getAllByText('Added')).toHaveLength(3)
+    expect(api.fileUploads).toEqual(['cv-1.pdf', 'cv-2.pdf', 'cv-3.pdf'])
+    expect(await screen.findByText('3 CVs added.')).toBeInTheDocument()
+  })
+
+  it('keeps the list in its own box that scrolls and takes the keyboard', async () => {
+    const { user } = setup()
+    await user.upload(screen.getByLabelText(FILES), many(2))
+    const list = await screen.findByRole('list', { name: 'Files of this batch' })
+    expect(list).toHaveClass('scroll-y')
+    expect(list).toHaveAttribute('tabindex', '0')
+  })
+
+  it('takes files dropped on the area and leaves out the others', async () => {
+    const { api } = setup()
+    const zone = document.querySelector('.drop-zone') as HTMLElement
+    const notes = new File(['x'], 'notes.txt', { type: 'text/plain' })
+    fireEvent.drop(zone, { dataTransfer: { files: [pdf('a.pdf'), notes, pdf('b.pdf')] } })
+    expect(await screen.findByText(/2 CVs added\. 1 files were left out/)).toBeInTheDocument()
+    expect(api.fileUploads).toEqual(['a.pdf', 'b.pdf'])
+  })
+
+  it('says so when only unsupported files were dropped', async () => {
+    const { api } = setup()
+    const zone = document.querySelector('.drop-zone') as HTMLElement
+    const notes = new File(['x'], 'notes.txt', { type: 'text/plain' })
+    fireEvent.drop(zone, { dataTransfer: { files: [notes] } })
+    expect(await screen.findByText('1 files were left out (not a PDF, PNG or JPEG).')).toBeInTheDocument()
+    expect(api.fileUploads).toEqual([])
+  })
+
+  it('marks the file that failed and goes on with the others', async () => {
+    const { api, user } = setup()
+    const send = api.uploadCvFile.bind(api)
+    api.uploadCvFile = async (file: File) => {
+      if (file.name === 'cv-2.pdf') throw new ApiError(422, 'no text was found in the file')
+      return send(file)
+    }
+    await user.upload(screen.getByLabelText(FILES), many(3))
+    expect(await screen.findByText('2 CVs added, 1 could not be added.')).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'Files of this batch' })
+    expect(within(list).getByText('Failed')).toBeInTheDocument()
+    expect(within(list).getAllByText('Added')).toHaveLength(2)
+  })
+
+  it('stops when the pool is full and marks the rest as not tried', async () => {
+    const { api, user } = setup()
+    const send = api.uploadCvFile.bind(api)
+    api.uploadCvFile = async (file: File) => {
+      if (file.name === 'cv-2.pdf') throw new ApiError(409, 'the pool holds at most 500 CVs')
+      return send(file)
+    }
+    await user.upload(screen.getByLabelText(FILES), many(4))
+    await screen.findByText('1 CVs added, 1 could not be added.')
+    const list = screen.getByRole('list', { name: 'Files of this batch' })
+    expect(within(list).getAllByText('Not tried')).toHaveLength(2)
+  })
+
+  it('clears the list when the batch is done', async () => {
+    const { user } = setup()
+    await user.upload(screen.getByLabelText(FILES), many(2))
+    await screen.findByText('2 of 2 files')
+    await user.click(screen.getByRole('button', { name: 'Clear the list' }))
+    expect(screen.queryByRole('list', { name: 'Files of this batch' })).not.toBeInTheDocument()
+  })
+
+  it('chooses the files of a folder and keeps the CV files only', async () => {
+    const { api } = setup()
+    const folder = screen.getByLabelText(FOLDER)
+    const inside = [pdf('a.pdf'), new File(['x'], 'readme.md'), new File(['x'], 'b.png', { type: 'image/png' })]
+    fireEvent.change(folder, { target: { files: inside } })
+    expect(await screen.findByText(/2 CVs added\. 1 files were left out/)).toBeInTheDocument()
+    expect(api.fileUploads).toEqual(['a.pdf', 'b.png'])
+  })
+})
