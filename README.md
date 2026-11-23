@@ -147,6 +147,15 @@ task demo-api        # the demo API on 127.0.0.1:8001 (its own databases)
 task apply-sim       # the job site on http://127.0.0.1:8004
 ```
 
+A posting is added in the application, not in the simulation (the people who
+use the application, employers and recruiters, write and approve postings
+there). For the demo, run the interface against the demo API with
+`task web-demo` (the same interface on 127.0.0.1:5173, with `VITE_API_URL`
+pointing at the demo API on 8001): on the Job screen paste the posting, let
+the model read the requirements, correct them and approve them; the job site
+then lists the posting. Without the interface, `task demo-post -- posting.txt`
+and `task demo-approve -- ID` do the same from a file.
+
 It speaks Turkish and English (a TR | EN switch; the posting text is shown as
 written, not translated) and runs on the loopback only (no rate limit, no bot
 protection, no hosting).

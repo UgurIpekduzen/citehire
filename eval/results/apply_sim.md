@@ -46,6 +46,27 @@ test puts a marker in a requirement and looks for it).
 47 tests in `tests/test_apply_sim.py` with a stand-in API; `task check:offline`
 runs them.
 
+## Adding a posting
+
+The site has no page to add a posting: that is the work of the people who use
+the application (employers, recruiters), in the application. For the demo the
+interface runs against the demo API (`task web-demo`: the same interface with
+`VITE_API_URL` set to the demo API on 8001; checked on 2026-11-23: the Job
+screen then shows the 16 candidates of the demo pool, not the working pool), a
+posting is pasted, read, corrected and approved on the Job screen, and the site
+lists it. The posting was not pasted through that screen in this trial (no
+browser driver); the file route below was used instead. For a file,
+`task demo-post -- FILE` (`eval/demo.py post`) uploads the text through the
+same endpoints the interface uses, lets the model read its requirements and
+prints them; the posting stays a draft, which the site does not list, until a
+person has read the list and runs `task demo-approve -- ID`. Tried on
+2026-11-23 with the real model: a posting with headings and lists was read
+into 5 requirements (the model kept "SQL and Excel" as one item: the rule that
+splits two skills joined by "and" is for Turkish "ve" and "veya" only, which is
+what the person's reading before the approval is for), the draft was not on the
+site, and after the approval it was, with its headings and lists drawn. The
+demo data now holds that third posting.
+
 ## Turkish and English
 
 The site has a TR | EN switch in the header (`?lang=en` in the address, kept in
