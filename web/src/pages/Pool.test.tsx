@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { ApiError, MAX_TEXT_CHARS } from '../api/client'
-import { SAMPLE_CVS } from '../sample/sampleCvs'
+import { SAMPLE_CVS, sampleFiles } from '../test/sampleCvs'
 import { FakeApi, renderWithProviders } from '../test/render'
 import { Pool } from './Pool'
 
@@ -18,10 +18,14 @@ function setup() {
   return { api, user }
 }
 
+const FILES = 'Choose files (.pdf, .png, .jpg)'
+
+// A picture whose text the stand-in reading model gives back as it is.
+const picture = (text: string, name = 'cv.png') =>
+  new File([text], name, { type: 'image/png' })
+
 async function addCv(user: ReturnType<typeof userEvent.setup>, text = CV) {
-  await user.click(screen.getByLabelText('CV text'))
-  await user.paste(text)
-  await user.click(screen.getByRole('button', { name: 'Add to the pool' }))
+  await user.upload(screen.getByLabelText(FILES), picture(text))
 }
 
 async function inspect(user: ReturnType<typeof userEvent.setup>, pseudonym: string) {
@@ -56,8 +60,8 @@ describe('the CV pool screen', () => {
     for (const value of ['Ayşe', 'Örnek', 'ayse.ornek@example.com', '532 000 00 01']) {
       expect(page).not.toContain(value)
     }
-    // What was pasted is gone from the box as well.
-    expect(screen.getByLabelText('CV text')).toHaveValue('')
+    // The page has no box to paste a CV text into.
+    expect(screen.queryByLabelText('CV text')).not.toBeInTheDocument()
   })
 
   it('shows what the agent sees when a candidate is chosen', async () => {
@@ -75,20 +79,20 @@ describe('the CV pool screen', () => {
     expect(screen.getAllByText('••••••••')).toHaveLength(3)
   })
 
-  it('loads the sample pool of six made-up CVs', async () => {
+  it('adds six sample files as CVs', async () => {
     const { api, user } = setup()
-    await user.click(screen.getByRole('button', { name: 'Load the sample pool' }))
+    await user.upload(screen.getByLabelText(FILES), sampleFiles())
     expect(await screen.findByText('6 CVs added.')).toBeInTheDocument()
     expect(api.uploads).toHaveLength(6)
     expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(6)
   })
 
-  it('does not add the sample pool twice', async () => {
+  it('does not add the same six files twice', async () => {
     const { user } = setup()
-    const load = screen.getByRole('button', { name: 'Load the sample pool' })
-    await user.click(load)
+    const load = screen.getByLabelText(FILES)
+    await user.upload(load, sampleFiles())
     await screen.findByText('6 CVs added.')
-    await user.click(load)
+    await user.upload(load, sampleFiles())
     expect(
       await screen.findByText('6 CVs were already in the pool and were not added again.'),
     ).toBeInTheDocument()
@@ -100,11 +104,10 @@ describe('the CV pool screen', () => {
     const { user } = setup()
     await addCv(user, 'Ada Test\nPython developer.')
     await screen.findByText('1 CVs added.')
-    const file = (text: string) => new File([text], 'cv.txt', { type: 'text/plain' })
-    await user.upload(screen.getByLabelText('Choose files (.txt, .pdf, .png, .jpg)'), [
-      file('Ada Test\nPython and SQL developer.'),
-      file('Ada Test\nPython and SQL developer.'),
-      file('Bo New\nAnalyst.'),
+    await user.upload(screen.getByLabelText(FILES), [
+      picture('Ada Test\nPython and SQL developer.'),
+      picture('Ada Test\nPython and SQL developer.'),
+      picture('Bo New\nAnalyst.'),
     ])
     expect(
       await screen.findByText(
@@ -114,24 +117,10 @@ describe('the CV pool screen', () => {
     expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(2)
   })
 
-  it('asks for a text before sending anything', async () => {
-    const { api, user } = setup()
-    await user.click(screen.getByRole('button', { name: 'Add to the pool' }))
-    expect(await screen.findByText('Write a CV text or choose a file first.')).toBeInTheDocument()
-    expect(api.uploads).toHaveLength(0)
-  })
-
-  it('refuses a text the API would refuse', async () => {
-    const { api, user } = setup()
-    await addCv(user, 'x'.repeat(MAX_TEXT_CHARS + 1))
-    expect(await screen.findByText(/at most 20,000 characters/)).toBeInTheDocument()
-    expect(api.uploads).toHaveLength(0)
-  })
-
   it('reports what went in when some CVs fail', async () => {
     const { api, user } = setup()
     api.failFrom = 3
-    await user.click(screen.getByRole('button', { name: 'Load the sample pool' }))
+    await user.upload(screen.getByLabelText(FILES), sampleFiles())
     expect(await screen.findByText('2 CVs added, 4 could not be added.')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(2)
   })
@@ -277,7 +266,7 @@ describe('the CV pool screen', () => {
 
   it('does not open the window by itself when CVs are added', async () => {
     const { user } = setup()
-    await user.click(screen.getByRole('button', { name: 'Load the sample pool' }))
+    await user.upload(screen.getByLabelText(FILES), sampleFiles())
     await screen.findByText('6 CVs added.')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
@@ -301,7 +290,6 @@ describe('the CV pool screen', () => {
 })
 
 describe('adding a CV as a file', () => {
-  const FILES = 'Choose files (.txt, .pdf, .png, .jpg)'
   const pdf = (name = 'cv.pdf') => new File(['%PDF-1.4'], name, { type: 'application/pdf' })
 
   it('sends a PDF as a file, not as text, and reports it like any CV', async () => {
@@ -320,13 +308,18 @@ describe('adding a CV as a file', () => {
     expect(api.fileUploads).toEqual(['scan.png'])
   })
 
-  it('keeps the order of a text file and a PDF', async () => {
+  it('keeps the order of the files', async () => {
     const { api, user } = setup()
-    const text = new File(['Bo New\nAnalyst.'], 'bo.txt', { type: 'text/plain' })
-    await user.upload(screen.getByLabelText(FILES), [text, pdf()])
+    await user.upload(screen.getByLabelText(FILES), [picture('Bo New\nAnalyst.', 'bo.png'), pdf()])
     await screen.findByText('2 CVs added.')
-    expect(api.fileUploads).toEqual(['cv.pdf'])
-    expect(api.uploads[0]).toBe('Bo New\nAnalyst.')
+    expect(api.fileUploads).toEqual(['bo.png', 'cv.pdf'])
+  })
+
+  it('takes no text file: the CV text comes from the reading model', () => {
+    setup()
+    const input = screen.getByLabelText(FILES) as HTMLInputElement
+    expect(input.accept).not.toContain('text/plain')
+    expect(input.accept).not.toContain('.txt')
   })
 
   it('says a broken or protected PDF cannot be opened, in the screen language', async () => {

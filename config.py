@@ -139,6 +139,20 @@ HEALTH_TIMEOUT_SECONDS = 2.0
 
 # --- API ------------------------------------------------------------------
 
+
+# `POST /cvs` (a CV sent as text) is not part of the application: a CV
+# enters through `POST /cvs/file` and the OCR model only, so its text has
+# one source. The text route exists for the tests, the demo and the
+# evaluation, which need many CVs without drawing each as an image; it is
+# off unless this variable is 1 (the tests and `task demo-api` set it).
+TEXT_CVS_VARIABLE = "CITEHIRE_TEXT_CVS"
+
+
+def text_cvs_enabled() -> bool:
+    """Whether `POST /cvs` (a CV as text) is part of the API."""
+    return os.environ.get(TEXT_CVS_VARIABLE, "").strip() == "1"
+
+
 # Where the databases live. The demo sets CITEHIRE_DATA_DIR to its own folder
 # so that its made-up candidates never mix with the pool a person works in.
 DATA_DIR = Path(

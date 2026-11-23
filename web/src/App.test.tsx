@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { LANG_STORAGE_KEY } from './i18n/lang'
 import { dictionaries } from './locales'
+import { sampleFiles } from './test/sampleCvs'
 import { FakeApi, renderWithProviders } from './test/render'
 import { THEME_STORAGE_KEY } from './theme/theme'
 
@@ -17,7 +18,7 @@ function stubApi() {
       const json = (body: unknown) =>
         new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } })
       if (init?.method === 'POST') {
-        return json(await api.uploadCv(JSON.parse(init.body as string).text))
+        return json(await api.uploadCvFile(init.body as File))
       }
       if (path === '/cvs') return json(await api.listCvs())
       return json(await api.readCv(decodeURIComponent(path.split('/')[2])))
@@ -41,18 +42,8 @@ describe('the language switch', () => {
     expect(within(trMenu).getByText('CV havuzu')).toBeInTheDocument()
     expect(within(trMenu).getByText('İlan')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'CV havuzu' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Örnek havuzu yükleyin' })).toBeInTheDocument()
-    expect(screen.queryByText('Load the sample pool')).not.toBeInTheDocument()
-  })
-
-  it('keeps what was typed and the page it is on', async () => {
-    stubApi()
-    const user = userEvent.setup()
-    renderWithProviders(<App />, { lang: 'en' })
-    await user.click(screen.getByLabelText('CV text'))
-    await user.paste('half a CV')
-    await user.click(screen.getByRole('button', { name: 'TR' }))
-    expect(screen.getByLabelText('CV metni')).toHaveValue('half a CV')
+    expect(screen.getByLabelText('Dosya seçin (.pdf, .png, .jpg)')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Choose files (.pdf, .png, .jpg)')).not.toBeInTheDocument()
   })
 
   it('says which language is chosen, to everyone', async () => {
@@ -96,7 +87,7 @@ describe('the language switch', () => {
     stubApi()
     const user = userEvent.setup()
     renderWithProviders(<App />, { lang: 'en' })
-    await user.click(screen.getByRole('button', { name: 'Load the sample pool' }))
+    await user.upload(screen.getByLabelText('Choose files (.pdf, .png, .jpg)'), sampleFiles())
     await screen.findByText('6 CVs added.')
     // Sizes carry a thousands separator in English and a dot in Turkish.
     await user.click(screen.getByRole('button', { name: 'TR' }))

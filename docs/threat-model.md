@@ -162,13 +162,15 @@ an image loses its digest or an action is pinned by tag.
   image shows the name, e-mail and phone to that model (local, on the same
   machine, a reader of text from an image that writes no answer to anyone).
   The separation works on text, so it cannot come first. What keeps this
-  small: a PDF page with a text layer is not sent to the model at all, the
-  read text is not logged and is not put in an error, and the model is
-  unloaded after a batch. The rule that identity never reaches the language
+  small: the read text is not logged and is not put in an error, and the
+  model is unloaded after a batch. The rule that identity never reaches the language
   model, the scoring or a log holds for qwen3:8b, the scoring and the logs;
   it is not claimed for the OCR model.
-- The text of a PDF has no colour, so white-text attacks are tried only as
-  plain text.
+- The OCR model reads what is visible on the page, so text hidden in a PDF
+  (white on white, a layer under an image) is not read at all: the text layer
+  of a PDF is never used. The red team's white-text attacks are still tried
+  as plain text, which is what the model after the OCR would get from a
+  visible line.
 - Identity separation is rules. A small local name tagger can be switched on
   as a second filter (`IDENTITY_TAGGER`, off by default; `task tagger-install`,
   `task tagger`): on 240 made-up names in eight languages in contexts no rule knows it cut

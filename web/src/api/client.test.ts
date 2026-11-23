@@ -21,14 +21,16 @@ describe('the API client', () => {
     expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/cvs`, undefined)
   })
 
-  it('sends a CV as JSON text', async () => {
+  it('sends a CV file as the body with its type', async () => {
     const fetchMock = vi.fn().mockResolvedValue(reply({ pseudonym: 'C-2' }))
     vi.stubGlobal('fetch', fetchMock)
-    expect(await api.uploadCv('some text')).toEqual({ pseudonym: 'C-2' })
+    const file = new File(['%PDF-1.4'], 'cv.pdf', { type: 'application/pdf' })
+    expect(await api.uploadCvFile(file)).toEqual({ pseudonym: 'C-2' })
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe(`${API_URL}/cvs`)
+    expect(url).toBe(`${API_URL}/cvs/file`)
     expect(init.method).toBe('POST')
-    expect(JSON.parse(init.body as string)).toEqual({ text: 'some text' })
+    expect(init.body).toBe(file)
+    expect(init.headers).toEqual({ 'Content-Type': 'application/pdf' })
   })
 
   it('writes a pseudonym safely into the address', async () => {
@@ -40,7 +42,7 @@ describe('the API client', () => {
 
   it('reports an answer with an error as an ApiError with its detail', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply({ detail: 'too long' }, 413)))
-    const error = await api.uploadCv('x').catch((e: unknown) => e)
+    const error = await api.uploadCvFile(new File(['x'], 'a.pdf', { type: 'application/pdf' })).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 413, detail: 'too long', unreachable: false })
   })

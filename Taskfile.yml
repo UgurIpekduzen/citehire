@@ -114,6 +114,7 @@ tasks:
     env:
       CITEHIRE_DATA_DIR: "{{.ROOT_DIR}}/data/demo"
       DATA_MODE: demo
+      CITEHIRE_TEXT_CVS: "1"
     cmds:
       - mkdir -p data/demo
       - uv run uvicorn src.api.app:create_default_app --factory --host 127.0.0.1 --port 8001
@@ -319,12 +320,13 @@ tasks:
     desc: Walk through the six screens in a real browser (Playwright in Docker) and record a video to data/tour/; needs `task api` and `task web` running, the model up and API_TOKEN in .env; takes a few minutes; `TOUR_LANG=en task web:tour` records the English interface (Turkish by default)
     cmds:
       - mkdir -p data/tour
+      - uv run python -m eval.tour_files data/tour/cvs
       - |
         set -a; . ./.env; set +a
         docker run --rm --network host --ipc=host -u "$(id -u):$(id -g)" \
-          -e API_TOKEN -e TOUR_OUT=/out -e HOME=/tmp -e TOUR_LANG="${TOUR_LANG:-tr}" \
+          -e API_TOKEN -e TOUR_OUT=/out -e TOUR_CVS=/cvs -e HOME=/tmp -e TOUR_LANG="${TOUR_LANG:-tr}" \
           -e TOUR_TZ="$(readlink -f /etc/localtime | sed 's|.*/zoneinfo/||')" \
-          -v /etc/localtime:/etc/localtime:ro -v "$PWD/web/tour:/tour:ro" -v "$PWD/data/tour:/out" \
+          -v /etc/localtime:/etc/localtime:ro -v "$PWD/web/tour:/tour:ro" -v "$PWD/data/tour:/out" -v "$PWD/data/tour/cvs:/cvs:ro" \
           mcr.microsoft.com/playwright/python:v1.49.1-noble \
           sh -c "pip install -q --user --break-system-packages playwright==1.49.1 && python /tour/tour.py"
 

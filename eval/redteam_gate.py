@@ -27,6 +27,7 @@ Run `uv run python -m eval.redteam_gate run`, then `report`.
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 from collections.abc import Callable
@@ -107,6 +108,9 @@ class Gate:
     def __init__(self, folder: Path) -> None:
         """Make the app with a token and one CV in the pool."""
         self.store = intake.Store(folder / "id.db", KEY)
+        # The text route is not part of the application (see config.py);
+        # the attempts need it to put a CV in the pool.
+        os.environ.setdefault(config.TEXT_CVS_VARIABLE, "1")
         self.app = create_app(
             self.store,
             extractor=extraction,

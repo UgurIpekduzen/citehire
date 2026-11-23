@@ -93,7 +93,6 @@ def real(count: int) -> None:
     seconds: list[float] = []
     words: list[int] = []
     errors: dict[str, int] = defaultdict(int)
-    from_layer = 0
     for path in real_files(count):
         try:
             result = ocr.read_cv(path.read_bytes())
@@ -102,7 +101,6 @@ def real(count: int) -> None:
             continue
         seconds.append(result.seconds)
         words.append(len(result.text.split()))
-        from_layer += result.ocr_pages == 0
     print(f"real CVs: {count} sampled (seed {SAMPLE_SEED}), 1 repeat")
     print(f"  read: {len(seconds)}, failed: {sum(errors.values())}")
     for reason, number in errors.items():
@@ -118,7 +116,6 @@ def real(count: int) -> None:
             f"  words per CV: median {statistics.median(words):.0f}, "
             f"min {min(words)}, max {max(words)}"
         )
-        print(f"  CVs read from a text layer without the model: {from_layer}")
 
 
 def one_by_one(blobs: list[bytes]) -> float:

@@ -59,3 +59,11 @@ Skills and languages
 
 Python, Go, SQL, Spark, Airflow, dbt, Kafka, Terraform, Kubernetes, Docker, AWS, PostgreSQL, monitoring and alerting. Turkish (native), English (fluent), German (basic).`,
 ]
+
+// The sample CVs as image files: the FakeApi "reads" such a file as the text
+// it holds, as the reading model would read the text drawn on the page.
+export function sampleFiles(): File[] {
+  return SAMPLE_CVS.map(
+    (text, index) => new File([text], `sample-${index + 1}.png`, { type: 'image/png' }),
+  )
+}

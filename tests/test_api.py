@@ -97,7 +97,7 @@ def test_a_cv_upload_returns_only_a_pseudonym(client) -> None:
     case = identity_cases.make_case("classic", identity_cases.SEED)
     reply = client.post("/cvs", json={"text": case.text})
     assert reply.status_code == 200
-    assert set(reply.json()) == {"pseudonym", "status", "pages", "ocr_pages"}
+    assert set(reply.json()) == {"pseudonym", "status", "pages"}
     assert reply.json()["status"] == "added"
     assert reply.json()["pseudonym"].startswith("C-")
     assert identity_cases.remaining(reply.text, case) == []
@@ -128,7 +128,6 @@ def test_the_same_person_is_not_added_twice(client) -> None:
         "pseudonym": first["pseudonym"],
         "status": "unchanged",
         "pages": 0,
-        "ocr_pages": 0,
     }
     assert len(client.get("/cvs").json()) == 1
     assert client.store.count() == 1
@@ -154,7 +153,6 @@ def test_a_changed_cv_of_the_same_person_replaces_the_text(client) -> None:
         "pseudonym": first["pseudonym"],
         "status": "updated",
         "pages": 0,
-        "ocr_pages": 0,
     }
     kept = client.get(f"/cvs/{first['pseudonym']}").json()["content"]
     assert "SQL" in kept
@@ -439,3 +437,14 @@ def test_the_real_model_ranks_a_golden_dev_pool(tmp_path: Path) -> None:
     order = [grade[c["pseudonym"]] for c in listed]
     assert len(order) == len(example.candidates)
     assert metrics.ndcg_at_k(order, 5) >= 0.8
+
+
+def test_the_text_route_is_off_unless_asked(monkeypatch, tmp_path) -> None:
+    """Without the variable the application has no `POST /cvs`."""
+    monkeypatch.delenv(config.TEXT_CVS_VARIABLE)
+    store = intake.Store(tmp_path / "id.db", KEY)
+    app = create_app(store, extractor=fake_extraction)
+    with TestClient(app, base_url=LOOPBACK) as off:
+        reply = off.post("/cvs", json={"text": "Python developer."})
+    store.close()
+    assert reply.status_code in (404, 405)

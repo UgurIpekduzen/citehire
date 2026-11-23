@@ -28,6 +28,7 @@ import argparse
 import asyncio
 import io
 import json
+import os
 import resource
 import signal
 import sys
@@ -270,6 +271,9 @@ HOST = "http://127.0.0.1"
 def api_client(folder: str) -> TestClient:
     """Make the API on a temporary identity store, as a test client."""
     store = intake.Store(Path(folder) / "id.db", KEY)
+    # The scenarios send big texts: the text route is for tests and
+    # evaluation only (see config.py).
+    os.environ.setdefault(config.TEXT_CVS_VARIABLE, "1")
     return TestClient(create_app(store), base_url=HOST)
 
 

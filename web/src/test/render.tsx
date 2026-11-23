@@ -533,8 +533,14 @@ export class FakeApi implements Api {
     this.check()
     this.fileUploads.push(file.name)
     if (this.fileError !== null) throw this.fileError
-    const created = await this.uploadCv(`Reader of ${file.name}\nPython developer, 4 years.`)
-    return { ...created, pages: 1, ocr_pages: 1 }
+    // The stand-in for the reading model: a file that holds text is "read"
+    // as that text, a PDF or a picture as a fixed line.
+    const held = await file.text()
+    const read = /^(%PDF|\x89PNG)/.test(held) || held === 'x' ? '' : held
+    const created = await this.uploadCv(
+      read || `Reader of ${file.name}\nPython developer, 4 years.`,
+    )
+    return { ...created, pages: 1 }
   }
 
   async uploadCv(text: string): Promise<CvCreated> {

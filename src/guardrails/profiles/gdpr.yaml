@@ -37,7 +37,6 @@ fields:
     - similarity
     - duplicate_of
     - pages
-    - ocr_pages
     - cv_removed
     - identity_removed
     - requests_closed

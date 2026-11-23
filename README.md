@@ -113,15 +113,14 @@ question, an invitation that another person approves, the e-mail with its
 calendar file in MailDev (http://127.0.0.1:1080), a move, a cancel and the
 audit. The demo is a regression check and a way to see the flow; it is one
 author's judgement on 17 invented CVs, not a measurement, and the interface
-tour (`task web:tour`) still runs on its own sample pool.
+tour (`task web:tour`) adds six of its CVs as PDF files, read by the OCR model.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    FILE[CV file: PDF, PNG, JPEG] --> OCR[CV reading<br/>text layer, else DeepSeek-OCR]
+    FILE[CV file: PDF, PNG, JPEG] --> OCR[CV reading<br/>DeepSeek-OCR, every page]
     OCR --> SEP[Identity separation]
-    TEXT[CV text] --> SEP
     SEP -->|name, e-mail, phone, links| ID[(Encrypted<br/>identity store)]
     SEP -->|identity-free text| WORK[(Work database)]
     POST[Job posting] --> EXT[Requirement<br/>extraction]
@@ -134,12 +133,16 @@ flowchart LR
     APPR --> OUT[E-mail and<br/>calendar file]
 ```
 
-- **CV files and identity:** a CV file is read first (a PDF page with a text
-  layer gives its text with no model; a scan or an image goes to the OCR
-  model) and only then has its identity separated, because the separation
-  works on text. So the OCR model sees the name and contact lines of an image;
-  qwen3:8b, the scoring and the logs never do (`docs/threat-model.md`). Pasted
-  text skips the OCR.
+- **CV files and identity:** the text of a CV comes from one source, the OCR
+  model: every page of a PDF is drawn as an image (the PDF's own text layer is
+  never read, so text hidden in it cannot reach the pipeline) and a PNG or
+  JPEG is one page. Only then is the identity separated, because the
+  separation works on text. So the OCR model sees the name and contact lines
+  of an image; qwen3:8b, the scoring and the logs never do
+  (`docs/threat-model.md`). The application has no route that takes a CV as
+  text: `POST /cvs` exists only when `CITEHIRE_TEXT_CVS=1` (the tests, the
+  demo and the evaluation set it, because they need many CVs without drawing
+  each as an image).
 - **Model:** Ollama `qwen3:8b`, context window 8192, checked by `task preflight`.
 - **Agent:** LangGraph with a router, a ReAct agent and a critic; the tools are
   served by a FastMCP server. The ranking itself is computed in code from the
@@ -406,7 +409,7 @@ There is no separate threat model document yet.
   a mixed one (Turkish headings, mixed date forms) was measured: 138 to 142 of
   144 judgements as expected in each shape, and a ranking of 1.000 on one
   posting. It is small, the text is ours (the Kaggle CVs are made from a
-  template). The same CVs drawn as PDFs lose up to 10 more cells in the noisy shape (`format_pdf.md`); real PDFs (tables, headers, scans) are not measured, and a PDF with a text layer is taken as it is.
+  template). The same CVs drawn as PDFs lose up to 10 more cells in the noisy shape (`format_pdf.md`); real PDFs (tables, headers, scans) are not measured; a PDF with a text layer is read as an image like the rest.
 - The agent levels leave the ranking where the tool put it, and none of the
   three answers a "no" correctly on the held-out questions.
 - The years repair is measured on the dev side only, counts the years of the

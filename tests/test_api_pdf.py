@@ -76,7 +76,7 @@ def test_a_scanned_pdf_is_read_and_added(env: Env) -> None:
     assert reply.status_code == 200
     body = reply.json()
     assert body["status"] == "added" and body["pages"] == 2
-    assert body["ocr_pages"] == 2 and env.page.calls == 2
+    assert env.page.calls == 2
 
 
 def test_the_identity_of_a_file_is_separated(env: Env) -> None:
@@ -94,12 +94,12 @@ def test_the_same_file_twice_is_one_candidate(env: Env) -> None:
     assert len(env.client.get("/cvs").json()) == 1
 
 
-def test_a_pdf_with_a_text_layer_needs_no_model(tmp_path: Path) -> None:
+def test_a_pdf_with_a_text_layer_is_read_by_the_model(tmp_path: Path) -> None:
     env = Env(tmp_path, "unused")
     reply = env.send(text_pdf(CASE.text))
     env.close()
     assert reply.status_code == 200
-    assert reply.json()["ocr_pages"] == 0 and env.page.calls == 0
+    assert env.page.calls == 1
 
 
 @pytest.mark.parametrize("kind", FORMS)

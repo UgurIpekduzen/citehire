@@ -1,12 +1,12 @@
-"""Read a CV file (PDF or image) into text, with OCR only where needed.
+"""Read a CV file (PDF or image) into text with the OCR model, always.
 
-The file arrives as bytes. This module checks it and reads each page the
-cheapest way that works:
-
-- a PDF page that carries a text layer (a digital PDF) gives its text
-  directly: no model, no GPU, milliseconds;
-- a page without one (a scan, a photo, a PNG or JPEG) is drawn as an
-  image and read by the OCR model on the local Ollama server.
+The file arrives as bytes. This module checks it, draws every page as an
+image (a PDF page is rendered, a PNG or JPEG is one page) and reads each
+image with the OCR model on the local Ollama server. A PDF's own text
+layer is never read: the text of a CV comes from one source only, what
+the OCR model sees on the page, so a digital PDF, a scan and a photo are
+read the same way and a hidden layer (text that is not visible on the
+page) never reaches the pipeline.
 
 The text of the pages is joined and then goes to identity separation
 (src/identity/intake.py) like any other CV text.
@@ -46,10 +46,6 @@ from PIL import Image, UnidentifiedImageError
 
 import config
 
-# A PDF page with fewer letters than this in its text layer is treated as
-# a scan: a scanned page often has no layer, or a few stray characters.
-# A page of real CV text has hundreds.
-MIN_TEXT_LAYER_CHARS = 40
 # Pages are drawn at this scale (1.0 is 72 dpi). Chosen by
 # trial; see the comment at the call in `render_pdf`.
 PAGE_SCALE = 2.0
@@ -84,8 +80,6 @@ class OcrResult:
     text: str
     pages: int
     seconds: float
-    # How many of the pages needed the OCR model; the rest had text.
-    ocr_pages: int = 0
 
 
 # A page reader: PNG bytes of one page -> its text.
@@ -99,21 +93,8 @@ def to_png(image: Image.Image) -> bytes:
     return buffer.getvalue()
 
 
-@dataclass(frozen=True)
-class Page:
-    """One page: its text from the PDF layer, or an image for the model."""
-
-    text: str | None = None
-    png: bytes | None = None
-
-
-def letters(text: str) -> int:
-    """Count the non-space characters of a text."""
-    return sum(not c.isspace() for c in text)
-
-
-def read_pdf(data: bytes) -> list[Page]:
-    """Read every page of a PDF: its text layer, or a drawn image.
+def read_pdf(data: bytes) -> list[bytes]:
+    """Draw every page of a PDF as a PNG image.
 
     Raises:
         CvFileError: If the PDF is broken, protected by a password, has
@@ -134,24 +115,17 @@ def read_pdf(data: bytes) -> list[Page]:
                 f"the PDF has {count} pages; at most "
                 f"{config.OCR_MAX_PAGES} are read"
             )
-        return [read_pdf_page(document[i]) for i in range(count)]
+        return [draw_page(document[i]) for i in range(count)]
     finally:
         document.close()
 
 
-def read_pdf_page(page: pypdfium2.PdfPage) -> Page:
-    """Take the text layer of a page when it has one, else draw the page."""
-    textpage = page.get_textpage()
-    try:
-        text = textpage.get_text_range()
-    finally:
-        textpage.close()
-    if letters(text) >= MIN_TEXT_LAYER_CHARS:
-        return Page(text=text)
-    return Page(png=to_png(page.render(scale=PAGE_SCALE).to_pil()))
+def draw_page(page: pypdfium2.PdfPage) -> bytes:
+    """Draw a PDF page as a PNG; its text layer is not read."""
+    return to_png(page.render(scale=PAGE_SCALE).to_pil())
 
 
-def load_image(data: bytes) -> list[Page]:
+def load_image(data: bytes) -> list[bytes]:
     """Decode a PNG or JPEG and return it as the one page of a CV.
 
     Raises:
@@ -161,7 +135,7 @@ def load_image(data: bytes) -> list[Page]:
     try:
         with Image.open(io.BytesIO(data)) as image:
             image.load()
-            return [Page(png=to_png(image))]
+            return [to_png(image)]
     except (
         UnidentifiedImageError,
         Image.DecompressionBombError,
@@ -170,8 +144,8 @@ def load_image(data: bytes) -> list[Page]:
         raise CvFileError("the image cannot be decoded") from error
 
 
-def load_pages(data: bytes) -> list[Page]:
-    """Check a CV file and return its pages.
+def load_pages(data: bytes) -> list[bytes]:
+    """Check a CV file and return its pages as PNG images.
 
     Raises:
         CvFileError: If the file is empty, too big, of an unsupported
@@ -284,8 +258,8 @@ def read_many(
     A file that cannot be read gives an `Outcome` with its error; the
     other files are still read. When the batch is done the OCR model is
     unloaded so that the language model can load without a second model
-    in memory. If no page needed the model, nothing is unloaded and the
-    model server is not contacted.
+    in memory. If no page was read (every file was refused before the
+    model), nothing is unloaded and the model server is not contacted.
 
     Args:
         files: The bytes of each CV file.
@@ -320,16 +294,8 @@ def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
     """
     pages = load_pages(data)
     started = time.perf_counter()
-    texts = [
-        page.text if page.png is None else read_page(page.png)
-        for page in pages
-    ]
-    text = "\n\n".join(t.strip() for t in texts if t and t.strip())
+    texts = [read_page(png) for png in pages]
+    text = "\n\n".join(t.strip() for t in texts if t.strip())
     if not text:
         raise NoTextError("no text was found in the file")
-    return OcrResult(
-        text,
-        len(pages),
-        time.perf_counter() - started,
-        sum(page.png is not None for page in pages),
-    )
+    return OcrResult(text, len(pages), time.perf_counter() - started)

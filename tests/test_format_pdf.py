@@ -57,7 +57,7 @@ def test_the_two_layouts_draw_different_pages() -> None:
 def test_the_pdf_is_a_scan_the_pipeline_reads_with_the_model() -> None:
     data = pdf.make_pdf("Backend developer\nPython and SQL", "single")
     (page,) = ocr.load_pages(data)
-    assert page.text is None and page.png is not None
+    assert page.startswith(ocr.PNG_SIGNATURE)
 
 
 def test_the_items_are_the_standard_and_noisy_shapes() -> None:

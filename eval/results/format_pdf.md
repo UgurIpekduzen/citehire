@@ -57,5 +57,5 @@ By kind of cell (judgements as expected):
 ## Limits
 
 - Made-up CVs, one font family, plain pages and a clean render: real PDFs differ in fonts, tables, headers and scan quality.
-- A PDF with a text layer is not measured: its text is taken as it is.
+- A PDF with a text layer is read as an image like the rest (its layer is never used), so these image-only PDFs stand for it too.
 - The judgements of one cell are not independent, so the interval is wider than it looks. The expected statuses are those of the format set.

@@ -9,7 +9,9 @@ token and never a CV.
 
 It writes to the stores of the API it talks to: the postings, CVs and
 requests it makes stay there, as synthetic records. Needs `task api`
-running, `task up`, the GPU and `API_TOKEN` in `.env` (`task api-token`).
+running with `CITEHIRE_TEXT_CVS=1` (it adds CVs as text, a route the
+application does not have otherwise), `task up`, the GPU and `API_TOKEN`
+in `.env` (`task api-token`).
 Run `uv run python -m eval.smoke_api`.
 """
 

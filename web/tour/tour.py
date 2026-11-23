@@ -1,12 +1,12 @@
 """Walk through the seven screens of the interface and record a video.
 
-The bot drives a real browser like a person would: it loads the sample
-pool, extracts and approves the requirements of a synthetic posting, opens
-a candidate card and asks a question, proposes and approves one invitation
-(it goes to MailDev only), moves that interview and cancels it, each change
-approved as well, and looks at the system screen. It pauses
-PAUSE_SECONDS on every screen so the video can be followed, and scrolls a
-screen once, when the page changes (see `pause`).
+The bot drives a real browser like a person would: it adds six CV files
+(PDFs the OCR model reads), extracts and approves the requirements of a
+synthetic posting, opens a candidate card and asks a question, proposes
+and approves one invitation (it goes to MailDev only), moves that
+interview and cancels it, each change approved as well, and looks at the
+system screen. It pauses PAUSE_SECONDS on every screen so the video can be
+followed, and scrolls a screen once, when the page changes (see `pause`).
 
 What it does not do: judge whether a screen looks right. It reports only
 steps that failed to run; a person watches the video for the rest.
@@ -30,6 +30,8 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 BASE_URL = os.environ.get("TOUR_URL", "http://127.0.0.1:5173")
 API_URL = os.environ.get("TOUR_API", "http://127.0.0.1:8000")
 OUT_DIR = Path(os.environ.get("TOUR_OUT", "/out"))
+# The CV files the bot adds (`task web:tour` writes them first).
+CV_DIR = Path(os.environ.get("TOUR_CVS", "/cvs"))
 # The pause asked for between two screens.
 PAUSE_SECONDS = 5
 # Real model calls: requirement extraction takes seconds, the first
@@ -44,7 +46,7 @@ SLOW_MS = 300_000
 LANG = os.environ.get("TOUR_LANG", "tr")
 EN = {
     "Ana menü": "Main menu",
-    "Örnek havuzu yükleyin": "Load the sample pool",
+    "CV eklendi": "CVs added",
     "adayının çıktısını incele": "Inspect the output of candidate",
     "Yakınlaştırın": "Zoom in",
     "Özgün boyuta dönün": "Back to the original size",
@@ -229,14 +231,14 @@ def expect_started(page: Page, name: str) -> None:
 
 
 def pool(page: Page) -> None:
-    """Screen 1: load the sample pool."""
+    """Screen 1: add six CV files; the OCR model reads each page."""
     page.goto(f"{BASE_URL}/?lang={LANG}")
     pause(page)
-    page.get_by_role("button", name=t("Örnek havuzu yükleyin")).click()
-    page.wait_for_timeout(2000)
+    files = sorted(str(p) for p in CV_DIR.glob("*.pdf"))
+    page.locator("input[type=file]").set_input_files(files)
+    page.get_by_text(t("CV eklendi")).wait_for(timeout=SLOW_MS)
     pause(page)
     # The output window: what the agent reads of one CV, zoomed in and back.
-    # The last sample CV is the long one: its text scrolls and the zoom shows.
     page.get_by_role(
         "button", name=t("adayının çıktısını incele")
     ).last.click()

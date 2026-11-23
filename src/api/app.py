@@ -3,9 +3,11 @@
 - postings: `POST /postings` extracts the requirements with the local model
   and keeps the posting; `GET /postings` and `GET /postings/{id}` read
   them back;
-- CVs: `POST /cvs` separates a CV's identity into the encrypted store and
-  keeps the rest under a pseudonym; `GET /cvs` and `GET /cvs/{pseudonym}`
-  read the identity-free content;
+- CVs: `POST /cvs/file` reads a CV file with the OCR model, separates its
+  identity into the encrypted store and keeps the rest under a pseudonym;
+  `GET /cvs` and `GET /cvs/{pseudonym}` read the identity-free content;
+  `POST /cvs` (a CV as text) exists only when `config.text_cvs_enabled()`,
+  for tests, the demo and the evaluation;
 - progress: `GET /postings/{id}/progress` counts the CVs judged so far and
   names the best three among them;
 - ranking: `GET /postings/{id}/ranking` judges every CV against the
@@ -23,8 +25,7 @@
   /schedule/days` and `DELETE /schedule/days/{day}` keep the special days
   (holidays, short days); these three need the API token.
 - `POST /cvs/file`: a CV as a file (PDF, PNG or JPEG sent as the body with
-  its type): read directly when it has a text layer, else by the OCR model,
-  then added like a pasted CV;
+  its type), every page read by the OCR model;
 - approvals (these need the API token): `POST /approvals` asks to invite a
   candidate, `GET /approvals` lists the requests, `POST
   /approvals/{id}/decision` approves or rejects, `POST /approvals/{id}/send`
@@ -171,6 +172,8 @@ class PostingJudge:
 
 
 router = APIRouter()
+# Routes that are not part of the application (see config.TEXT_CVS_VARIABLE).
+text_router = APIRouter()
 
 # The tag of the routes whose replies are about candidates. Their replies
 # pass the field allow-list of the legal profile before they leave
@@ -634,8 +637,9 @@ RAW_CV_CHARS = int(2 * config.LLM_CONTEXT_LENGTH * ollama.CHARS_PER_TOKEN)
 def add_cv_text(text: str, services: Services) -> schemas.CvOut:
     """Check a CV's text, separate its identity and keep the rest.
 
-    The one path every CV takes, pasted or read from a file, so a file
-    meets the same length check, pool ceiling and identity separation.
+    The one path every CV takes, read from a file by the OCR model or (for
+    tests and the demo) sent as text, so both meet the same length check,
+    pool ceiling and identity separation.
     """
     # A cheap ceiling first, so the separation never reads a huge text; then
     # the exact check on the text the model will get. Identity lines and
@@ -662,9 +666,13 @@ def add_cv_text(text: str, services: Services) -> schemas.CvOut:
     return schemas.CvOut(pseudonym=taken.pseudonym, status=status)
 
 
-@router.post("/cvs", response_model=schemas.CvOut, tags=[CANDIDATE_DATA])
+@text_router.post("/cvs", response_model=schemas.CvOut, tags=[CANDIDATE_DATA])
 def upload_cv(body: schemas.TextIn, services: ServicesDep) -> schemas.CvOut:
-    """Separate a CV's identity, keep the rest and return the pseudonym.
+    """Separate the identity of a CV sent as text, keep the rest.
+
+    Not part of the application: only mounted for tests, the demo and the
+    evaluation, so that the CV text of a real pool comes from the OCR model
+    alone (`POST /cvs/file`).
 
     A person already in the pool (same e-mail or phone and the same
     identity values) keeps the pseudonym: the same CV is not added twice
@@ -698,12 +706,12 @@ async def read_limited(request: Request) -> bytes:
 async def upload_cv_file(
     request: Request, services: ServicesDep
 ) -> schemas.CvOut:
-    """Read a CV file (PDF, PNG or JPEG) and add it like a pasted CV.
+    """Read a CV file (PDF, PNG or JPEG) with the OCR model and add it.
 
-    The body is the file, sent with its type as the Content-Type. A page
-    with a text layer is read directly; a scan is read by the OCR model,
-    which takes a few seconds a page. The text then meets the same length
-    check, pool ceiling and identity separation as a pasted CV. Errors say
+    The body is the file, sent with its type as the Content-Type. Every
+    page is drawn as an image and read by the OCR model (a PDF's own text
+    layer is never used), which takes a few seconds a page. The text then
+    meets the length check, pool ceiling and identity separation. Errors say
     why and never hold the CV's text: 415 for another type, 413 for a file
     over the ceiling or a text too long, 422 for a broken, protected or too
     long PDF or an image with no text, 503 when the OCR model does not
@@ -724,7 +732,6 @@ async def upload_cv_file(
     return done.model_copy(
         update={
             "pages": outcome.result.pages,
-            "ocr_pages": outcome.result.ocr_pages,
         }
     )
 
@@ -1312,6 +1319,8 @@ def create_app(
         TrustedHostMiddleware, allowed_hosts=list(allowed_hosts)
     )
     app.include_router(router)
+    if config.text_cvs_enabled():
+        app.include_router(text_router)
     return app
 
 

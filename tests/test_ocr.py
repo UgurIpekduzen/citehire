@@ -195,31 +195,23 @@ def text_pdf(*page_texts: str | None) -> bytes:
     return out + b"startxref\n%d\n%%%%EOF\n" % xref
 
 
-def test_a_pdf_with_a_text_layer_needs_no_model() -> None:
-    reader = Reader("never used")
+def test_the_text_layer_of_a_pdf_is_never_read() -> None:
+    reader = Reader("what the model saw")
     result = ocr.read_cv(text_pdf(LONG_LINE), reader)
-    assert LONG_LINE in result.text
-    assert result.pages == 1 and result.ocr_pages == 0
-    assert reader.pages == []
+    assert result.text == "what the model saw"
+    assert LONG_LINE not in result.text
+    assert result.pages == 1 and len(reader.pages) == 1
 
 
-def test_only_the_page_without_text_goes_to_the_model() -> None:
-    reader = Reader("scanned page text")
+def test_every_page_goes_to_the_model() -> None:
+    reader = Reader("page text")
     result = ocr.read_cv(text_pdf(LONG_LINE, None), reader)
-    assert result.pages == 2 and result.ocr_pages == 1
-    assert len(reader.pages) == 1
-    assert result.text.startswith(LONG_LINE)
-    assert result.text.endswith("scanned page text")
+    assert result.pages == 2 and len(reader.pages) == 2
+    assert result.text == "page text\n\npage text"
 
 
-def test_a_page_with_only_a_few_stray_characters_is_a_scan() -> None:
-    reader = Reader("scanned")
-    result = ocr.read_cv(text_pdf("p. 1"), reader)
-    assert result.ocr_pages == 1 and result.text == "scanned"
-
-
-def test_a_batch_of_text_pdfs_never_touches_the_model_server() -> None:
+def test_a_batch_loads_and_unloads_the_model_once() -> None:
     unload = Unloader()
     outcomes = ocr.read_many([text_pdf(LONG_LINE)] * 2, Reader("x"), unload)
     assert all(o.result for o in outcomes)
-    assert unload.calls == 0
+    assert unload.calls == 1

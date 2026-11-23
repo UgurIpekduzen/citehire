@@ -12,6 +12,7 @@ import App from './App'
 import type { Judgement } from './api/client'
 import type { Lang } from './i18n/lang'
 import { dictionaries } from './locales'
+import { sampleFiles } from './test/sampleCvs'
 import { FakeApi, HEALTHY, renderWithProviders } from './test/render'
 
 const POSTING = 'We need a backend engineer. Required: Python, 3 years; SQL. Preferred: Docker.'
@@ -52,7 +53,7 @@ async function journey(lang: Lang) {
   // 1. The CV pool.
   expect(await screen.findByRole('heading', { level: 1, name: t('pool.title') })).toBeInTheDocument()
   expect(thumb()).toBe('0')
-  await user.click(screen.getByRole('button', { name: t('pool.add.sample') }))
+  await user.upload(screen.getByLabelText(t('pool.add.files')), sampleFiles())
   expect(await screen.findByText(t('pool.add.done', { count: 6 }))).toBeInTheDocument()
   const pool = await api.listCvs()
   expect(pool).toHaveLength(6)

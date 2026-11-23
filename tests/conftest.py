@@ -33,3 +33,9 @@ def no_meeting_server(monkeypatch: pytest.MonkeyPatch) -> None:
     """Start with online meetings off and no outside address."""
     monkeypatch.delenv(config.MEETING_SERVER_VARIABLE, raising=False)
     monkeypatch.delenv(config.PUBLIC_URL_VARIABLE, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def text_route_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Mount `POST /cvs`: the tests add CVs as text, not as images."""
+    monkeypatch.setenv(config.TEXT_CVS_VARIABLE, "1")

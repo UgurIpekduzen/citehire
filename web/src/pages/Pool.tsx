@@ -1,17 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { ApiError, MAX_TEXT_CHARS, type Api, type CvSummary } from '../api/client'
+import { ApiError, type Api, type CvSummary } from '../api/client'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
-import { SAMPLE_CVS } from '../sample/sampleCvs'
 import { shownDetail } from '../lib/detail'
 import { CvDialog } from '../components/CvDialog'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
-
-function isTextFile(file: File): boolean {
-  return file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt')
-}
 
 export function Pool({ api: given }: { api?: Api }) {
   const injected = useApi()
@@ -25,7 +20,6 @@ export function Pool({ api: given }: { api?: Api }) {
     null,
   )
   const content = loaded !== null && loaded.pseudonym === selected ? loaded.content : null
-  const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   // The file being read and for how long: a scanned page takes seconds.
   const [reading, setReading] = useState<{ name: string; seconds: number } | null>(null)
@@ -83,9 +77,9 @@ export function Pool({ api: given }: { api?: Api }) {
     }
   }, [api, selected, describe])
 
-  // Send the texts one after the other, so the order of the pool is the order
+  // Send the files one after the other, so the order of the pool is the order
   // they were given, and report what went in and what did not.
-  async function addAll(items: readonly (string | File)[]) {
+  async function addAll(items: readonly File[]) {
     setBusy(true)
     setNotice(null)
     let done = 0
@@ -93,11 +87,10 @@ export function Pool({ api: given }: { api?: Api }) {
     let updated = 0
     let failed = 0
     let firstError: unknown = null
-    for (const body of items) {
-      const timer = typeof body === 'string' ? null : startReading(body.name)
+    for (const file of items) {
+      const timer = startReading(file.name)
       try {
-        const created =
-          typeof body === 'string' ? await api.uploadCv(body) : await api.uploadCvFile(body)
+        const created = await api.uploadCvFile(file)
         if (created.status === 'unchanged') unchanged += 1
         else if (created.status === 'updated') updated += 1
         else done += 1
@@ -131,36 +124,13 @@ export function Pool({ api: given }: { api?: Api }) {
     }
   }
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault()
-    const body = text.trim()
-    if (body === '') {
-      setNotice({ kind: 'error', text: t('pool.add.empty') })
-      return
-    }
-    if (body.length > MAX_TEXT_CHARS) {
-      setNotice({
-        kind: 'error',
-        text: t('pool.add.tooLong', { max: number(MAX_TEXT_CHARS) }),
-      })
-      return
-    }
-    // The text is cleared once it has gone, so the identity lines the user
-    // pasted do not stay on the screen.
-    setText('')
-    await addAll([body])
-  }
-
-  // A text file is read here and sent as text; a PDF or an image goes to the
-  // API as it is, which reads it (a few seconds a scanned page).
+  // Every file goes to the API as it is: the CV text comes from the reading
+  // model alone (a few seconds a page), never from the browser.
   async function onFiles(files: FileList | null) {
     if (files === null || files.length === 0) return
     const picked = Array.from(files)
-    const items = await Promise.all(
-      picked.map((file) => (isTextFile(file) ? file.text() : Promise.resolve(file))),
-    )
     if (fileInput.current) fileInput.current.value = ''
-    await addAll(items)
+    await addAll(picked)
   }
 
   function startReading(name: string): number {
@@ -189,49 +159,24 @@ export function Pool({ api: given }: { api?: Api }) {
           {t('pool.add.title')}
         </h2>
         <p className="muted small">{t('pool.add.hint')}</p>
-        <form className="stack" onSubmit={onSubmit}>
-          <label className="field">
-            <span className="field-label">{t('pool.add.textLabel')}</span>
-            <textarea
-              value={text}
-              rows={6}
-              placeholder={t('pool.add.textPlaceholder')}
-              onChange={(event) => setText(event.target.value)}
+        <div className="row">
+          <label className="btn primary" aria-disabled={busy}>
+            {reading !== null
+              ? t('pool.add.reading', { name: reading.name, seconds: reading.seconds })
+              : busy
+                ? t('pool.add.busy')
+                : t('pool.add.files')}
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".pdf,application/pdf,.png,image/png,.jpg,.jpeg,image/jpeg"
+              multiple
+              className="visually-hidden"
               disabled={busy}
-              translate="no"
+              onChange={(event) => void onFiles(event.target.files)}
             />
           </label>
-          <div className="row">
-            <button type="submit" className="btn primary" disabled={busy}>
-              {reading !== null
-                ? t('pool.add.reading', { name: reading.name, seconds: reading.seconds })
-                : busy
-                  ? t('pool.add.busy')
-                  : t('pool.add.submit')}
-            </button>
-            <label className="btn ghost" aria-disabled={busy}>
-              {t('pool.add.files')}
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".txt,text/plain,.pdf,application/pdf,.png,image/png,.jpg,.jpeg,image/jpeg"
-                multiple
-                className="visually-hidden"
-                disabled={busy}
-                onChange={(event) => void onFiles(event.target.files)}
-              />
-            </label>
-            <button
-              type="button"
-              className="btn ghost"
-              disabled={busy}
-              onClick={() => void addAll(SAMPLE_CVS)}
-            >
-              {t('pool.add.sample')}
-            </button>
-          </div>
-          <p className="muted small">{t('pool.add.sampleNote')}</p>
-        </form>
+        </div>
         <div role="status" aria-live="polite">
           {notice && (
             <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>

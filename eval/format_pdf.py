@@ -18,8 +18,8 @@ expected statuses. Three things are compared:
 What this does not do: say how real PDFs read. These are made-up CVs drawn
 in one font family, on plain pages; the real PDFs of `data/raw` are measured
 for time only (`task eval-ocr -- --part real`), since they have no known
-text. A PDF with a text layer needs no OCR and is not measured here (it
-gives the text as it is).
+text. A PDF with a text layer is read the same way (its layer is never
+used), so these image-only PDFs stand for it too.
 
 Needs `task up`, the OCR model and the GPU (the OCR model and qwen3:8b swap
 once). Run `uv run python -m eval.format_pdf run`, then `report`.
@@ -336,8 +336,6 @@ def report() -> str:
         "",
         "- Made-up CVs, one font family, plain pages and a clean render: "
         "real PDFs differ in fonts, tables, headers and scan quality.",
-        "- A PDF with a text layer is not measured: its text is taken as it "
-        "is.",
         "- The judgements of one cell are not independent, so the interval "
         "is wider than it looks. The expected statuses are those of the "
         "format set.",
