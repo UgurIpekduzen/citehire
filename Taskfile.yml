@@ -124,6 +124,14 @@ tasks:
       - mkdir -p data/demo
       - uv run uvicorn src.api.app:create_default_app --factory --host 127.0.0.1 --port 8001
 
+  apply-sim:
+    desc: "A SIMULATION of a candidate applying to a job posting, NOT a part of the CiteHire application (`apply_sim/`): a small job site on 127.0.0.1:8004 that lists the approved postings of the demo API, takes a CV file with a consent box, gives a withdrawal code and erases on withdrawal; it calls only `GET /postings`, `POST /cvs/file` and `DELETE /cvs/{pseudonym}` of the demo API (`task demo-api` on 8001, `task demo-seed` for the postings) and keeps its own database in `data/apply-sim`; needs `task up` and the API token in .env"
+    env:
+      APPLY_SIM_API: "http://127.0.0.1:8001"
+    cmds:
+      - mkdir -p data/apply-sim
+      - uv run uvicorn apply_sim.app:create_default_app --factory --host 127.0.0.1 --port 8004
+
   demo-seed:
     desc: "Fill the demo through the API (needs `task up` and `task demo-api` running): two postings with confirmed requirements and 17 made-up candidates (Faker identities from a fixed seed); a second run adds nobody"
     env:

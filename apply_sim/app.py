@@ -1,0 +1,337 @@
+"""The simulated job site: a small server of its own, outside the product.
+
+This is a simulation of a candidate applying to a job posting. It is NOT a
+part of the CiteHire application: it changes nothing in `src/`, `web/` or the
+databases of the application, and it talks to the application's API only as
+any outside client would, through three endpoints that exist for other
+reasons: `GET /postings` (what is up), `POST /cvs/file` (a CV as a file, read
+by the OCR model, its identity separated) and `DELETE /cvs/{pseudonym}` (an
+erasure, with the API token). The applications themselves (a code, the
+posting, the pseudonym, the time, the consent version and language) live in a
+small database of the simulation's own (`store.py`).
+
+What a candidate can do: look at the postings the application has approved,
+read one, apply with a CV file after ticking the consent box, receive a code
+and withdraw with that code, in Turkish or in English (`texts.py`). What a
+candidate never sees: a score, a rank, another candidate, or a requirement the
+system read from a posting. The site sends no e-mail.
+
+What it is not: a public service. It listens on the loopback, has no rate
+limit and no bot protection, and says so; putting a site like this on the
+internet is a hosting decision the project has not made.
+"""
+
+import json
+import os
+import re
+from pathlib import Path
+
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from apply_sim import pages, render
+from apply_sim.store import Store
+from apply_sim.texts import COOKIE, LANGS, pick, t
+
+DEFAULT_API = "http://127.0.0.1:8001"
+API_VARIABLE = "APPLY_SIM_API"
+DATA_VARIABLE = "APPLY_SIM_DATA"
+TOKEN_VARIABLE = "API_TOKEN"
+ALLOWED_HOSTS = ("127.0.0.1", "localhost")
+FILE_TYPES = ("application/pdf", "image/png", "image/jpeg")
+# The same ceiling as the API's, so a file the API would refuse is refused
+# here before it is sent on.
+MAX_FILE_BYTES = 10 * 1024 * 1024
+# A page takes about 17 s on the OCR model and a CV may have five.
+API_TIMEOUT_SECONDS = 600
+POSTING_ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+CODE_MAX_CHARS = 40
+LANG_COOKIE_SECONDS = 365 * 24 * 3600
+STATIC = Path(__file__).parent / "static"
+STATIC_FILES = {"style.css": "text/css", "apply.js": "text/javascript"}
+# The page may load its own style and script and talk to its own server,
+# nothing else: no inline script, no frame, no form to another site.
+CSP = (
+    "default-src 'none'; style-src 'self'; script-src 'self'; "
+    "connect-src 'self'; img-src 'self'; base-uri 'none'; "
+    "form-action 'self'; frame-ancestors 'none'"
+)
+# The refusals of the API a candidate is told in plain words, by code.
+REFUSED_CODES = (409, 413, 415, 422, 503)
+
+
+class ApiDownError(Exception):
+    """The application's API did not answer."""
+
+
+def lang_of(request: Request) -> str:
+    """Return the language of a request: the address, the cookie, Turkish."""
+    asked = request.query_params.get("lang")
+    if asked in LANGS:
+        return asked
+    return pick(request.cookies.get(COOKIE))
+
+
+def page(request: Request, content: str, status: int = 200) -> HTMLResponse:
+    """Answer with a page; a language chosen in the address is remembered."""
+    reply = HTMLResponse(content, status)
+    asked = request.query_params.get("lang")
+    if asked in LANGS:
+        reply.set_cookie(
+            COOKIE,
+            asked,
+            max_age=LANG_COOKIE_SECONDS,
+            samesite="lax",
+            httponly=True,
+        )
+    return reply
+
+
+def message(text: str, status: int = 200) -> JSONResponse:
+    """Answer with a message a candidate can read."""
+    return JSONResponse({"message": text}, status_code=status)
+
+
+def posting_of(client: httpx.Client, posting_id: str) -> dict | None:
+    """Fetch a posting the application has approved, or None.
+
+    Raises:
+        ApiDownError: If the API does not answer.
+    """
+    if not POSTING_ID.match(posting_id):
+        return None
+    try:
+        reply = client.get(f"/postings/{posting_id}")
+    except httpx.TransportError as error:
+        raise ApiDownError from error
+    if reply.status_code != 200:
+        return None
+    found = reply.json()
+    # A draft whose requirements nobody confirmed is not up.
+    return found if found.get("approved") and found.get("title") else None
+
+
+def postings_up(client: httpx.Client) -> list[dict]:
+    """List the approved postings with their text.
+
+    Raises:
+        ApiDownError: If the API does not answer.
+    """
+    try:
+        listing = client.get("/postings")
+    except httpx.TransportError as error:
+        raise ApiDownError from error
+    if listing.status_code != 200:
+        raise ApiDownError
+    found = []
+    for item in listing.json():
+        if item.get("approved") and item.get("title"):
+            posting = posting_of(client, item["posting_id"])
+            if posting:
+                found.append(posting)
+    return found
+
+
+def home(request: Request) -> HTMLResponse:
+    """Show the list of postings."""
+    lang = lang_of(request)
+    try:
+        found = postings_up(request.app.state.client)
+    except ApiDownError:
+        return page(request, pages.jobs_page(lang, [], unreachable=True), 503)
+    cards = [
+        pages.job_card(
+            lang,
+            p["posting_id"],
+            p["title"],
+            render.excerpt(p.get("text", ""), p["title"]),
+        )
+        for p in found
+    ]
+    return page(request, pages.jobs_page(lang, cards))
+
+
+def job(request: Request, posting_id: str) -> HTMLResponse:
+    """Show one posting and its application form."""
+    lang = lang_of(request)
+    try:
+        found = posting_of(request.app.state.client, posting_id)
+    except ApiDownError:
+        content = pages.message_page(
+            lang, t(lang, "down_title"), t(lang, "down_text")
+        )
+        return page(request, content, 503)
+    if not found:
+        content = pages.message_page(
+            lang, t(lang, "gone_title"), t(lang, "gone_text")
+        )
+        return page(request, content, 404)
+    content = pages.job_page(
+        lang, posting_id, found["title"], found.get("text", "")
+    )
+    return page(request, content)
+
+
+async def read_limited(request: Request) -> bytes | None:
+    """Read the body of a request; None when it is over the file ceiling."""
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_FILE_BYTES:
+        return None
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > MAX_FILE_BYTES:
+            return None
+    return bytes(data)
+
+
+def forward(
+    client: httpx.Client, data: bytes, kind: str
+) -> httpx.Response | None:
+    """Send the file on to the API; None when the API does not answer."""
+    try:
+        return client.post(
+            "/cvs/file", content=data, headers={"Content-Type": kind}
+        )
+    except httpx.TransportError:
+        return None
+
+
+def refusal_of(lang: str, reply: httpx.Response | None) -> JSONResponse:
+    """Say in a candidate's words why the API took no CV."""
+    if reply is None:
+        return message(t(lang, "down_text"), 503)
+    if reply.status_code in REFUSED_CODES:
+        text = t(lang, f"r_{reply.status_code}")
+        return message(text, reply.status_code)
+    return message(t(lang, "r_other"), 502)
+
+
+async def apply(request: Request, posting_id: str) -> JSONResponse:
+    """Take an application: a CV file, with the consent in a header.
+
+    The header holds the version of the consent text and the language the
+    candidate read it in (`1-tr`, `1-en`); the answer is in that language.
+    """
+    state = request.app.state
+    consent = request.headers.get("x-consent", "")
+    lang = pages.consent_langs().get(consent) or lang_of(request)
+    kind = request.headers.get("content-type", "").split(";")[0].strip()
+    if kind not in FILE_TYPES:
+        return message(t(lang, "r_415"), 415)
+    if consent not in pages.consent_langs():
+        return message(t(lang, "m_no_consent"), 422)
+    try:
+        found = await run_in_threadpool(posting_of, state.client, posting_id)
+    except ApiDownError:
+        return message(t(lang, "down_text"), 503)
+    if not found:
+        return message(t(lang, "gone_text"), 404)
+    data = await read_limited(request)
+    if data is None:
+        return message(t(lang, "r_413"), 413)
+    reply = await run_in_threadpool(forward, state.client, data, kind)
+    if reply is None or reply.status_code != 200:
+        return refusal_of(lang, reply)
+    code = await run_in_threadpool(
+        state.store.record, posting_id, reply.json()["pseudonym"], consent
+    )
+    return JSONResponse({"code": code, "message": t(lang, "m_received")})
+
+
+def erase(client: httpx.Client, pseudonym: str, token: str) -> bool:
+    """Ask the API to erase a person; True when it did."""
+    try:
+        reply = client.delete(
+            f"/cvs/{pseudonym}",
+            params={"erased_by": "candidate (application simulation)"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    except httpx.TransportError:
+        return False
+    return reply.status_code == 200
+
+
+async def withdraw(request: Request) -> JSONResponse:
+    """Withdraw an application by its code: the API erases the person."""
+    state = request.app.state
+    lang = lang_of(request)
+    try:
+        body = json.loads((await request.body())[:1024] or b"{}")
+    except ValueError:
+        return message(t(lang, "m_no_code"), 404)
+    code = body.get("code") if isinstance(body, dict) else None
+    if not isinstance(code, str) or not 0 < len(code) <= CODE_MAX_CHARS:
+        return message(t(lang, "m_no_code"), 404)
+    found = await run_in_threadpool(state.store.find, code.strip())
+    if not found:
+        return message(t(lang, "m_no_code"), 404)
+    if not state.token:
+        return message(t(lang, "m_withdraw_off"), 503)
+    done = await run_in_threadpool(
+        erase, state.client, found.pseudonym, state.token
+    )
+    if not done:
+        return message(t(lang, "m_withdraw_failed"), 502)
+    await run_in_threadpool(state.store.withdraw_person, found.pseudonym)
+    return message(t(lang, "m_withdrawn"))
+
+
+def static(name: str) -> Response:
+    """Serve the style or the script of the site."""
+    kind = STATIC_FILES.get(name)
+    if kind is None:
+        return Response(status_code=404)
+    return Response((STATIC / name).read_bytes(), media_type=kind)
+
+
+async def secure(request: Request, call_next) -> Response:
+    """Add the headers that keep a page from being used by another site."""
+    reply = await call_next(request)
+    reply.headers["Content-Security-Policy"] = CSP
+    reply.headers["X-Content-Type-Options"] = "nosniff"
+    reply.headers["Referrer-Policy"] = "no-referrer"
+    reply.headers["Cache-Control"] = "no-store"
+    return reply
+
+
+def create_app(
+    client: httpx.Client, store: Store, token: str | None = None
+) -> FastAPI:
+    """Make the site over an API client and a store (stand-ins in tests)."""
+    app = FastAPI(
+        title="Application simulation (not CiteHire)",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+    app.state.client = client
+    app.state.store = store
+    app.state.token = token
+    app.middleware("http")(secure)
+    app.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=list(ALLOWED_HOSTS)
+    )
+    app.add_api_route("/", home, methods=["GET"], response_class=HTMLResponse)
+    app.add_api_route(
+        "/jobs/{posting_id}", job, methods=["GET"], response_class=HTMLResponse
+    )
+    app.add_api_route("/jobs/{posting_id}/apply", apply, methods=["POST"])
+    app.add_api_route("/withdraw", withdraw, methods=["POST"])
+    app.add_api_route("/static/{name}", static, methods=["GET"])
+    return app
+
+
+def create_default_app() -> FastAPI:
+    """Make the site over the demo API and a database of its own."""
+    root = Path(__file__).resolve().parent.parent
+    data = Path(os.environ.get(DATA_VARIABLE) or root / "data" / "apply-sim")
+    client = httpx.Client(
+        base_url=os.environ.get(API_VARIABLE, DEFAULT_API),
+        timeout=API_TIMEOUT_SECONDS,
+    )
+    token = os.environ.get(TOKEN_VARIABLE, "").strip() or None
+    return create_app(client, Store(data / "applications.db"), token)

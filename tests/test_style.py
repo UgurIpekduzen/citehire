@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE_DIRS = ("src", "tests", "eval", "data", "tagger")
+SOURCE_DIRS = ("src", "tests", "eval", "data", "tagger", "apply_sim")
 # Environments made by the project's tasks (the tagger's packages, a trial's)
 # are not the project's code.
 ENVIRONMENTS = (".venv", "site-packages")
@@ -97,6 +97,7 @@ CODE_DIRS = (
     "web/tour",
     ".github",
     "tagger",
+    "apply_sim",
 )
 
 

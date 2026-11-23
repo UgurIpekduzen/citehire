@@ -131,6 +131,27 @@ audit. The demo is a regression check and a way to see the flow; it is one
 author's judgement on 17 invented CVs, not a measurement, and the interface
 tour (`task web:tour`) adds six of its CVs as PDF files, read by the OCR model.
 
+## Application simulation (outside the product)
+
+`apply_sim/` is a **simulation, not a part of the CiteHire application**: a
+small job site that plays a candidate applying to a posting. It lists the
+approved postings of the demo API, shows one like a job site, takes a CV file
+after a consent box, gives a code and withdraws (erases) with it. It changes
+nothing in `src/` or `web/`, imports nothing of the product and keeps its own
+database; it only calls `GET /postings`, `POST /cvs/file` and
+`DELETE /cvs/{pseudonym}` of the demo API, as an outside client would. Every
+page says it is a simulation.
+
+```bash
+task demo-api        # the demo API on 127.0.0.1:8001 (its own databases)
+task apply-sim       # the job site on http://127.0.0.1:8004
+```
+
+It speaks Turkish and English (a TR | EN switch; the posting text is shown as
+written, not translated) and runs on the loopback only (no rate limit, no bot
+protection, no hosting).
+The trial and its limits are in `eval/results/apply_sim.md`.
+
 ## Architecture
 
 ```mermaid
