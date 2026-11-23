@@ -1,6 +1,7 @@
 export const common = {
   'common.app': 'CiteHire',
   'common.nav.label': 'Ana menü',
+  'common.info.label': 'Açıklama: {what}',
   'common.nav.pool': 'CV havuzu',
   'common.nav.job': 'İlan',
   'common.nav.shortlist': 'Kısa liste',

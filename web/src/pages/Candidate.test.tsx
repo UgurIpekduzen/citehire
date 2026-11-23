@@ -72,14 +72,51 @@ describe('the candidate card', () => {
     await setup()
     const part = (await screen.findByText('Requirements met')).parentElement as HTMLElement
     expect(within(part).getByText('0.86')).toBeInTheDocument()
-    expect(within(part).getByText('2 met · 1 partly · 1 not met · 1 unknown')).toBeInTheDocument()
+    // The counts are not repeated here: the list of evidence below holds them.
+    expect(within(part).queryByText(/partly/)).not.toBeInTheDocument()
     const similarity = screen.getByText('Text similarity').parentElement as HTMLElement
     expect(within(similarity).getByText('0.72')).toBeInTheDocument()
-    // The similarity does not count (its weight is 0): the card says so.
-    expect(
-      within(similarity).getByText('Shown for information; it does not count in the score'),
-    ).toBeInTheDocument()
-    expect(screen.getByText('The code computes the ranking')).toBeInTheDocument()
+    // The similarity does not count (its weight is 0): no share is shown, and
+    // the (i) note says why.
+    expect(within(similarity).queryByText(/of the score/)).not.toBeInTheDocument()
+  })
+
+  it('opens the explanation of a tile from its (i) button and closes it again', async () => {
+    const { user } = await setup()
+    const button = await screen.findByRole('button', { name: 'Explanation: Total' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('note')).toHaveTextContent('the same judgements always give the same order')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    await user.click(button)
+    await user.click(document.body)
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  })
+
+  it('shows the share of the similarity when it counts in the score', async () => {
+    const api = new FakeApi()
+    api.ranking = [RANKED]
+    const posting = await api.uploadPosting('text')
+    posting.weights.similarity = 0.25
+    api.readCv = async (pseudonym: string) => ({ pseudonym, content: CV })
+    renderWithProviders(
+      <Routes>
+        <Route path="/candidate/:pseudonym" element={<Candidate api={api} />} />
+      </Routes>,
+      { route: '/candidate/C-1001', posting: 'P-1' },
+    )
+    expect(await screen.findByText('25% of the score')).toBeInTheDocument()
+  })
+
+  it('opens the tile notes from the keyboard', async () => {
+    const { user } = await setup()
+    const coverage = await screen.findByRole('button', { name: 'Explanation: Requirements met' })
+    coverage.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('note')).toHaveTextContent('weighted by importance')
   })
 
   it('keeps the evidence in a box that scrolls and takes the keyboard', async () => {

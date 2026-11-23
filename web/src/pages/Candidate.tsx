@@ -7,6 +7,7 @@ import {
   type Card,
   type Posting,
 } from '../api/client'
+import { InfoTip } from '../components/InfoTip'
 import { Waiting } from '../components/Waiting'
 import { ScoreRing } from '../components/ScoreRing'
 import { visible } from '../lib/visible'
@@ -230,36 +231,42 @@ export function Candidate({ api: given }: { api?: Api }) {
             </h2>
             <div className="tiles">
               <div className="part">
-                <span className="part-label">{t('candidate.score.coverage')}</span>
+                <span className="part-label">
+                  {t('candidate.score.coverage')}
+                  <InfoTip label={t('candidate.score.coverage')}>
+                    {t('candidate.score.coverageInfo')}
+                  </InfoTip>
+                </span>
                 <span className="part-value">{number(card.coverage, 2)}</span>
                 <span className="bar-track">
                   <span className="bar-fill" style={{ width: `${card.coverage * 100}%` }} />
                 </span>
-                <span className="part-note">
-                  {t('candidate.score.coverageNote', {
-                    met: number(card.counts.met),
-                    partial: number(card.counts.partial),
-                    notMet: number(card.counts.not_met),
-                    unknown: number(card.counts.unknown),
-                  })}
-                </span>
               </div>
               <div className="part">
-                <span className="part-label">{t('candidate.score.similarity')}</span>
+                <span className="part-label">
+                  {t('candidate.score.similarity')}
+                  <InfoTip label={t('candidate.score.similarity')}>
+                    {t('candidate.score.similarityInfo')}
+                  </InfoTip>
+                </span>
                 <span className="part-value">{number(card.similarity, 2)}</span>
                 <span className="bar-track">
                   <span className="bar-fill" style={{ width: `${card.similarity * 100}%` }} />
                 </span>
-                <span className="part-note">
-                  {share === 0
-                    ? t('candidate.score.similarityOff')
-                    : t('candidate.score.similarityOn', { share: number(share) })}
-                </span>
+                {share !== 0 && (
+                  <span className="part-note">
+                    {t('candidate.score.similarityOn', { share: number(share) })}
+                  </span>
+                )}
               </div>
               <div className="part total">
-                <span className="part-label">{t('candidate.score.total')}</span>
+                <span className="part-label">
+                  {t('candidate.score.total')}
+                  <InfoTip label={t('candidate.score.total')}>
+                    {t('candidate.score.totalInfo')}
+                  </InfoTip>
+                </span>
                 <span className="part-value">{number(card.score, 2)}</span>
-                <span className="part-note">{t('candidate.score.totalNote')}</span>
               </div>
             </div>
           </section>

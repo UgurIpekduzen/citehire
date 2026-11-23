@@ -3,6 +3,7 @@ import type { common as tr } from '../tr/common'
 export const common: Record<keyof typeof tr, string> = {
   'common.app': 'CiteHire',
   'common.nav.label': 'Main menu',
+  'common.info.label': 'Explanation: {what}',
   'common.nav.pool': 'CV pool',
   'common.nav.job': 'Job',
   'common.nav.shortlist': 'Shortlist',
