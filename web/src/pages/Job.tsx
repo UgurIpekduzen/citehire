@@ -291,7 +291,11 @@ export function Job({ api: given }: { api?: Api }) {
               {approved ? t('job.req.approved') : t('job.req.notApproved')}
             </span>
           )}
-          <div className="req-list stack">
+          <div
+            className="req-list stack scroll-y scroll-req"
+            tabIndex={0}
+            aria-labelledby="req-title"
+          >
           {items.length === 0 ? (
             <p className="muted small">{t('job.req.empty')}</p>
           ) : (

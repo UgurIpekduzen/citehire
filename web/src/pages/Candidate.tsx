@@ -268,7 +268,11 @@ export function Candidate({ api: given }: { api?: Api }) {
             <h2 id="evidence-title" className="h2">
               {t('candidate.evidence.title')}
             </h2>
-            <ul className="evidence">
+            <ul
+              className="evidence scroll-y scroll-evidence"
+              tabIndex={0}
+              aria-labelledby="evidence-title"
+            >
               {card.items.map((item) => {
                 const status = shownStatus(item)
                 return (

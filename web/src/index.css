@@ -460,6 +460,29 @@ textarea.fixed {
 .scroll {
   overflow-x: auto;
 }
+/* A list that can grow without limit (the audit log, the evidence of a
+   card, the requirements of a posting) scrolls inside its own box instead of
+   stretching the page. A scroll that reaches the end stays in the box. The
+   height of each box is its own variable. */
+.scroll-y {
+  max-height: var(--scroll-max, 24rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.scroll-y:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.scroll-audit {
+  --scroll-max: 24rem;
+}
+.scroll-evidence {
+  --scroll-max: 19rem;
+}
+.scroll-req {
+  --scroll-max: 11rem;
+}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -1409,8 +1432,9 @@ span.cal-dayname { cursor: default; text-decoration: none; }
 
 /* The job screen: the two cards are always one height. The right card
    takes the height its content needs, up to a ceiling; past it the list of
-   requirements scrolls inside the card, under the status and above the form
-   to add one, so a long list does not stretch the page. The left card is
+   requirements scrolls inside the card (`.scroll-y`, at every width), under
+   the status and above the form to add one, so a long list does not stretch
+   the page. The left card is
    stretched to the same height and its text box takes the extra room.
    Narrow screens stack the cards and let each take the height it needs. */
 @media (min-width: 900px) {
@@ -1420,11 +1444,6 @@ span.cal-dayname { cursor: default; text-decoration: none; }
   .job-card > textarea.fixed {
     flex: 1 1 auto;
     min-height: 0;
-  }
-  .job-card > .req-list {
-    max-height: 22rem;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
   }
 }
 

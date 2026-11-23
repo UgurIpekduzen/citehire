@@ -82,6 +82,16 @@ describe('the candidate card', () => {
     expect(screen.getByText('The code computes the ranking')).toBeInTheDocument()
   })
 
+  it('keeps the evidence in a box that scrolls and takes the keyboard', async () => {
+    await setup()
+    const rows = (await screen.findAllByRole('listitem')).filter((row) =>
+      row.classList.contains('evidence-row'),
+    )
+    const list = rows[0].closest('ul') as HTMLElement
+    expect(list).toHaveClass('scroll-y')
+    expect(list).toHaveAttribute('tabindex', '0')
+  })
+
   it('shows a quote beside every claim and none for what is unknown', async () => {
     await setup()
     const rows = (await screen.findAllByRole('listitem')).filter((row) =>

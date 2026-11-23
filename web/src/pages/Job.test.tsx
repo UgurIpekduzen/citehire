@@ -43,6 +43,17 @@ describe('the job screen', () => {
     expect(screen.getByText('Not approved yet')).toBeInTheDocument()
   })
 
+  it('keeps the requirements in a box that scrolls and takes the keyboard', async () => {
+    const { user } = setup()
+    await extract(user)
+    const label = await screen.findByText('Python, at least 3 years')
+    const box = label.closest('.req-list') as HTMLElement
+    expect(box).toHaveClass('scroll-y')
+    expect(box).toHaveAttribute('tabindex', '0')
+    // The form to add a requirement stays outside the box.
+    expect(box.querySelector('form')).toBeNull()
+  })
+
   it('asks for a text before sending anything', async () => {
     const { api, user } = setup()
     await user.click(screen.getByRole('button', { name: 'Extract requirements' }))

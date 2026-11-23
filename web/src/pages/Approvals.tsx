@@ -605,7 +605,11 @@ export function Approvals({ api: given }: { api?: Api }) {
             {events.length === 0 ? (
               <p className="muted small">{t('approvals.audit.none')}</p>
             ) : (
-              <ol className="steps">
+              <ol
+                className="steps scroll-y scroll-audit"
+                tabIndex={0}
+                aria-label={t('approvals.audit.title')}
+              >
                 {events.map((event) => (
                   <li key={`${event.a.id}-${event.kind}`}>
                     <span className="mono muted">{clock.format(new Date(event.at))}</span>

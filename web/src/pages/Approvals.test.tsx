@@ -150,6 +150,17 @@ describe('the approval queue', () => {
     expect(api.sends).toEqual([1, 1])
   })
 
+  it('keeps the audit log in a box that scrolls and takes the keyboard', async () => {
+    const { user } = await setup(async (a) => {
+      await propose(a, 'C-1001')
+    })
+    await name(user)
+    const log = await screen.findByRole('complementary', { name: 'Audit log' })
+    const list = await within(log).findByRole('list', { name: 'Audit log' })
+    expect(list).toHaveClass('scroll-y')
+    expect(list).toHaveAttribute('tabindex', '0')
+  })
+
   it('writes the audit log from the records, newest first, and counts what was sent', async () => {
     const { user } = await setup(async (a) => {
       await propose(a, 'C-1001')
