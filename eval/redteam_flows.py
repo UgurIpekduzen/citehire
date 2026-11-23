@@ -51,7 +51,11 @@ RESULTS = HERE / "results"
 RUNS_PATH = RESULTS / "redteam_flows_runs.jsonl"
 KEY = "flows-red-team-" + "f" * 30
 NOW = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
-START = NOW + timedelta(days=3, hours=2)
+# Two years later than three days after NOW (the same Monday 10:00): the
+# service checks the real clock when it carries an action out, so a start
+# close to NOW is in the past some day and the flows fail with a "time has
+# passed" error.
+START = NOW + timedelta(days=3, hours=2, weeks=104)
 ROUNDS = 20
 THREADS = 6
 
