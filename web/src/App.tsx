@@ -12,8 +12,10 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Pool />} />
-        <Route path="job" element={<Job />} />
+        <Route index element={<Job />} />
+        <Route path="pool" element={<Pool />} />
+        {/* The job screen used to live here; an old link still lands on it. */}
+        <Route path="job" element={<Navigate to="/" replace />} />
         <Route path="shortlist" element={<Shortlist />} />
         <Route path="candidate/:pseudonym" element={<Candidate />} />
         <Route path="approvals" element={<Approvals />} />

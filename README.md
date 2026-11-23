@@ -198,7 +198,7 @@ flowchart LR
   legal profile, and the single gate for any cloud request.
 - **Observability:** OpenTelemetry spans to Phoenix; a span carries only the
   attributes this project writes and is scanned for identity before export.
-- **Interface:** React, in Turkish and English: pool, job, shortlist,
+- **Interface:** React, in Turkish and English: job, pool, shortlist,
   candidate card, approvals, interviews and system.
 
 ## Example questions

@@ -257,7 +257,7 @@ export function Pool({ api: given }: { api?: Api }) {
             </dl>
             <p className="small">{t('pool.locked.hint')}</p>
           </section>
-          <Link className="btn primary" to="/job">
+          <Link className="btn primary" to="/">
             {t('pool.next')}
           </Link>
         </aside>

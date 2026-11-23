@@ -109,13 +109,13 @@ describe('the shortlist screen', () => {
   it('says so when the requirements were not approved', async () => {
     await setup([candidate(1, 0.86, GOOD)], { approved: false })
     expect(await screen.findByText('The requirements are not approved yet')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Back to the job' })).toHaveAttribute('href', '/job')
+    expect(screen.getByRole('link', { name: 'Back to the job' })).toHaveAttribute('href', '/')
   })
 
   it('sends a visitor with no job to the job screen', async () => {
     await setup([], { posting: null })
     expect(screen.getByText('No job chosen yet')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Go to the job' })).toHaveAttribute('href', '/job')
+    expect(screen.getByRole('link', { name: 'Go to the job' })).toHaveAttribute('href', '/')
   })
 
   it('says the pool is empty', async () => {

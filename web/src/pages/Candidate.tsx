@@ -129,7 +129,7 @@ export function Candidate({ api: given }: { api?: Api }) {
         <h2 className="h2">{t('candidate.none.title')}</h2>
         <p className="muted">{t('candidate.none.text')}</p>
         <div>
-          <Link className="btn primary" to="/job">
+          <Link className="btn primary" to="/">
             {t('candidate.none.go')}
           </Link>
         </div>

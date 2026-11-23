@@ -41,7 +41,7 @@ async function journey(lang: Lang) {
   const api = new FakeApi()
   api.health = { ...HEALTHY, mode: { data: 'real', cloud_paused: false } }
   const user = userEvent.setup()
-  renderWithProviders(<App />, { lang, api, token: 'a-key' })
+  renderWithProviders(<App />, { lang, api, token: 'a-key', route: '/pool' })
   const nav = (key: string) =>
     user.click(
       within(screen.getByRole('navigation', { name: t('common.nav.label') })).getByRole('link', {
@@ -50,9 +50,9 @@ async function journey(lang: Lang) {
     )
   const thumb = () => document.querySelector('.nav-thumb')?.getAttribute('data-active')
 
-  // 1. The CV pool.
+  // 1. The CV pool (the second item of the menu; the job screen is the first).
   expect(await screen.findByRole('heading', { level: 1, name: t('pool.title') })).toBeInTheDocument()
-  expect(thumb()).toBe('0')
+  expect(thumb()).toBe('1')
   await user.upload(screen.getByLabelText(t('pool.add.files')), sampleFiles())
   expect(await screen.findByText(t('pool.add.done', { count: 6 }))).toBeInTheDocument()
   const pool = await api.listCvs()
@@ -72,7 +72,7 @@ async function journey(lang: Lang) {
   // 2. The job and its requirements.
   await nav('common.nav.job')
   expect(await screen.findByRole('heading', { level: 1, name: t('job.title') })).toBeInTheDocument()
-  expect(thumb()).toBe('1')
+  expect(thumb()).toBe('0')
   await user.click(screen.getByLabelText(t('job.text.label')))
   await user.paste(POSTING)
   await user.click(screen.getByRole('button', { name: t('job.extract') }))

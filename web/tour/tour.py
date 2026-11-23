@@ -232,7 +232,9 @@ def expect_started(page: Page, name: str) -> None:
 
 def pool(page: Page) -> None:
     """Screen 1: add six CV files; the OCR model reads each page."""
-    page.goto(f"{BASE_URL}/?lang={LANG}")
+    # The job screen is the first one of the menu and the page the app opens
+    # on; the CV pool is its own address.
+    page.goto(f"{BASE_URL}/pool?lang={LANG}")
     pause(page)
     files = sorted(str(p) for p in CV_DIR.glob("*.pdf"))
     page.locator("input[type=file]").set_input_files(files)

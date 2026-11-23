@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
@@ -31,7 +31,7 @@ describe('the language switch', () => {
   it('changes every text of the screen and the menu', async () => {
     stubApi()
     const user = userEvent.setup()
-    renderWithProviders(<App />, { lang: 'en' })
+    renderWithProviders(<App />, { lang: 'en', route: '/pool' })
     const menu = screen.getByRole('navigation', { name: 'Main menu' })
     expect(within(menu).getByText('CV pool')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'CV pool' })).toBeInTheDocument()
@@ -86,7 +86,7 @@ describe('the language switch', () => {
   it('formats numbers by the language', async () => {
     stubApi()
     const user = userEvent.setup()
-    renderWithProviders(<App />, { lang: 'en' })
+    renderWithProviders(<App />, { lang: 'en', route: '/pool' })
     await user.upload(screen.getByLabelText('Choose files (.pdf, .png, .jpg)'), sampleFiles())
     await screen.findByText('6 CVs added.')
     // Sizes carry a thousands separator in English and a dot in Turkish.
@@ -103,11 +103,13 @@ describe('the menu', () => {
     const user = userEvent.setup()
     renderWithProviders(<App />, { lang: 'en' })
     expect(thumb()).toHaveAttribute('aria-hidden', 'true')
+    // The job screen is the first one and the page the app opens on.
     expect(thumb()).toHaveAttribute('data-active', '0')
-    await user.click(screen.getByRole('link', { name: 'Job' }))
-    expect(thumb()).toHaveAttribute('data-active', '1')
     expect(screen.getByRole('link', { name: 'Job' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'CV pool' })).not.toHaveAttribute('aria-current')
+    await user.click(screen.getByRole('link', { name: 'CV pool' }))
+    expect(thumb()).toHaveAttribute('data-active', '1')
+    expect(screen.getByRole('link', { name: 'CV pool' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Job' })).not.toHaveAttribute('aria-current')
     await user.click(screen.getByRole('link', { name: 'Interviews' }))
     expect(thumb()).toHaveAttribute('data-active', '4')
     await user.click(screen.getByRole('link', { name: 'System' }))
@@ -121,7 +123,7 @@ describe('the menu', () => {
     expect(screen.getByRole('link', { name: 'Shortlist' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('puts the pill on the CV pool when an unknown address is sent there', () => {
+  it('puts the pill on the job screen when an unknown address is sent there', () => {
     stubApi()
     renderWithProviders(<App />, { route: '/nowhere' })
     expect(thumb()).toHaveAttribute('data-active', '0')
@@ -136,10 +138,19 @@ describe('the routes', () => {
     expect(await screen.findByText('Everything is running')).toBeInTheDocument()
   })
 
-  it('send an unknown address to the CV pool', () => {
+  it('send an unknown address to the job screen', () => {
     stubApi()
     renderWithProviders(<App />, { route: '/nowhere' })
+    expect(screen.getByRole('heading', { level: 1, name: 'Define the job' })).toBeInTheDocument()
+  })
+
+  it('keep the CV pool at /pool and an old /job link on the job screen', () => {
+    stubApi()
+    renderWithProviders(<App />, { route: '/pool' })
     expect(screen.getByRole('heading', { level: 1, name: 'CV pool' })).toBeInTheDocument()
+    cleanup()
+    renderWithProviders(<App />, { route: '/job' })
+    expect(screen.getByRole('heading', { level: 1, name: 'Define the job' })).toBeInTheDocument()
   })
 })
 

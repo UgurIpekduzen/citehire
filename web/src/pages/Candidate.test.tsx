@@ -333,7 +333,7 @@ describe('the candidate card', () => {
       </Routes>,
       { route: '/candidate/C-1001', posting: null },
     )
-    expect(screen.getByRole('link', { name: 'Go to the job' })).toHaveAttribute('href', '/job')
+    expect(screen.getByRole('link', { name: 'Go to the job' })).toHaveAttribute('href', '/')
   })
 
   it('is written in Turkish too', async () => {

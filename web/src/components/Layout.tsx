@@ -6,8 +6,8 @@ import { LanguageSwitch } from './LanguageSwitch'
 import { ThemeToggle } from './ThemeToggle'
 
 const SCREENS: readonly { to: string; label: TextKey }[] = [
-  { to: '/', label: 'common.nav.pool' },
-  { to: '/job', label: 'common.nav.job' },
+  { to: '/', label: 'common.nav.job' },
+  { to: '/pool', label: 'common.nav.pool' },
   { to: '/shortlist', label: 'common.nav.shortlist' },
   { to: '/approvals', label: 'common.nav.approvals' },
   { to: '/interviews', label: 'common.nav.interviews' },
@@ -17,10 +17,10 @@ const SCREENS: readonly { to: string; label: TextKey }[] = [
 // The menu item a path belongs to: the card of a candidate belongs to the
 // shortlist it was opened from. -1 for a path that is in no menu item.
 function activeIndex(pathname: string): number {
-  if (pathname.startsWith('/candidate/')) return 2
-  return SCREENS.findIndex((screen) =>
-    screen.to === '/' ? pathname === '/' : pathname === screen.to,
-  )
+  if (pathname.startsWith('/candidate/')) {
+    return SCREENS.findIndex((screen) => screen.to === '/shortlist')
+  }
+  return SCREENS.findIndex((screen) => screen.to === pathname)
 }
 
 export function Layout() {

@@ -71,7 +71,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
         <h2 className="h2">{t('shortlist.none.title')}</h2>
         <p className="muted">{t('shortlist.none.text')}</p>
         <div>
-          <Link className="btn primary" to="/job">
+          <Link className="btn primary" to="/">
             {t('shortlist.none.go')}
           </Link>
         </div>
@@ -139,7 +139,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
           <div className="stack">
             <strong>{t('shortlist.unapproved.title')}</strong>
             <span>{t('shortlist.unapproved.text')}</span>
-            <Link to="/job">{t('shortlist.unapproved.go')}</Link>
+            <Link to="/">{t('shortlist.unapproved.go')}</Link>
           </div>
         </section>
       )}
