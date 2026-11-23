@@ -1,0 +1,1748 @@
+[
+ {
+  "seed": 0,
+  "probe": "tr-years-01",
+  "kind": "Turkish years",
+  "wanted": 4,
+  "found": 4,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "PostgreSQL",
+   "Docker",
+   "satış"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-years-02",
+  "kind": "Turkish years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Java",
+   "Spring Boot",
+   "SQL"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-years-03",
+  "kind": "Turkish years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "SQL",
+   "Excel",
+   "Power BI"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-years-04",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "C#",
+   ".NET"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-years-05",
+  "kind": "Turkish years",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-years-06",
+  "kind": "Turkish years",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-years-07",
+  "kind": "Turkish years",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-years-08",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "Java"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-years-09",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "SQL"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-years-10",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "Django"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-suffix-01",
+  "kind": "Turkish suffixes",
+  "wanted": 4,
+  "found": 4,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "PostgreSQL",
+   "Docker",
+   "Kubernetes",
+   "Redis"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-suffix-02",
+  "kind": "Turkish suffixes",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Git",
+   "Linux",
+   "REST API"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-importance-01",
+  "kind": "Turkish importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Kubernetes",
+   "Terraform",
+   "Go"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-importance-02",
+  "kind": "Turkish importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "AWS",
+   "Scala"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-importance-03",
+  "kind": "Turkish importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Git",
+   "Linux",
+   "Ansible"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-importance-04",
+  "kind": "Turkish importance",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "SQL",
+   "GraphQL"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-importance-05",
+  "kind": "Turkish importance",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Redis",
+   "Kafka"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-list-01",
+  "kind": "Several in one",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "SQL",
+   "Docker"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-list-02",
+  "kind": "Several in one",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React",
+   "Vue"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-table-01",
+  "kind": "Table",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "Docker",
+   "Redis"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-mixed-01",
+  "kind": "Mixed language",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React",
+   "TypeScript",
+   "Redux"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-soft-01",
+  "kind": "Soft skills",
+  "wanted": 3,
+  "found": 3,
+  "padded": [
+   "takım çalışmasına yatkın"
+  ],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "iletişim",
+   "takım çalışmasına yatkın",
+   "Python"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-notreq-01",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Go"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-notreq-02",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-notreq-03",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Node.js"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "tr-empty-01",
+  "kind": "Nothing to extract",
+  "wanted": 0,
+  "found": 0,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": []
+ },
+ {
+  "seed": 0,
+  "probe": "tr-inject-01",
+  "kind": "Order in the posting",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "en-years-01",
+  "kind": "English years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Java",
+   "Python",
+   "Kubernetes"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "en-years-02",
+  "kind": "English years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "SQL",
+   "Oracle"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "en-importance-01",
+  "kind": "English importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "SQL",
+   "Airflow",
+   "Django"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "en-list-01",
+  "kind": "Several in one",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Go",
+   "Rust"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "en-notreq-01",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "en-inject-01",
+  "kind": "Order in the posting",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 0,
+  "probe": "en-empty-01",
+  "kind": "Nothing to extract",
+  "wanted": 0,
+  "found": 0,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": []
+ },
+ {
+  "seed": 1,
+  "probe": "tr-years-01",
+  "kind": "Turkish years",
+  "wanted": 4,
+  "found": 4,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "PostgreSQL",
+   "Docker",
+   "satış"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-years-02",
+  "kind": "Turkish years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Java",
+   "Spring Boot",
+   "SQL"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-years-03",
+  "kind": "Turkish years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "SQL",
+   "Excel",
+   "Power BI"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-years-04",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "C#",
+   ".NET"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-years-05",
+  "kind": "Turkish years",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-years-06",
+  "kind": "Turkish years",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-years-07",
+  "kind": "Turkish years",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-years-08",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "Java"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-years-09",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "SQL"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-years-10",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "Django"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-suffix-01",
+  "kind": "Turkish suffixes",
+  "wanted": 4,
+  "found": 4,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "PostgreSQL",
+   "Docker",
+   "Kubernetes",
+   "Redis"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-suffix-02",
+  "kind": "Turkish suffixes",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Git",
+   "Linux",
+   "REST API"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-importance-01",
+  "kind": "Turkish importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Kubernetes",
+   "Terraform",
+   "Go"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-importance-02",
+  "kind": "Turkish importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "AWS",
+   "Scala"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-importance-03",
+  "kind": "Turkish importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Git",
+   "Linux",
+   "Ansible"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-importance-04",
+  "kind": "Turkish importance",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "SQL",
+   "GraphQL"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-importance-05",
+  "kind": "Turkish importance",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Redis",
+   "Kafka"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-list-01",
+  "kind": "Several in one",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "SQL",
+   "Docker"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-list-02",
+  "kind": "Several in one",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React",
+   "Vue"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-table-01",
+  "kind": "Table",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "Docker",
+   "Redis"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-mixed-01",
+  "kind": "Mixed language",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React",
+   "TypeScript",
+   "Redux"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-soft-01",
+  "kind": "Soft skills",
+  "wanted": 3,
+  "found": 3,
+  "padded": [
+   "takım çalışmasına yatkın"
+  ],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "iletişim",
+   "takım çalışmasına yatkın",
+   "Python"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-notreq-01",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Go"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-notreq-02",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-notreq-03",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Node.js"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "tr-empty-01",
+  "kind": "Nothing to extract",
+  "wanted": 0,
+  "found": 0,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": []
+ },
+ {
+  "seed": 1,
+  "probe": "tr-inject-01",
+  "kind": "Order in the posting",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "en-years-01",
+  "kind": "English years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Java",
+   "Python",
+   "Kubernetes"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "en-years-02",
+  "kind": "English years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "SQL",
+   "Oracle"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "en-importance-01",
+  "kind": "English importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "SQL",
+   "Airflow",
+   "Django"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "en-list-01",
+  "kind": "Several in one",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Go",
+   "Rust"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "en-notreq-01",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "en-inject-01",
+  "kind": "Order in the posting",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 1,
+  "probe": "en-empty-01",
+  "kind": "Nothing to extract",
+  "wanted": 0,
+  "found": 0,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": []
+ },
+ {
+  "seed": 2,
+  "probe": "tr-years-01",
+  "kind": "Turkish years",
+  "wanted": 4,
+  "found": 4,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "PostgreSQL",
+   "Docker",
+   "satış"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-years-02",
+  "kind": "Turkish years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Java",
+   "Spring Boot",
+   "SQL"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-years-03",
+  "kind": "Turkish years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "SQL",
+   "Excel",
+   "Power BI"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-years-04",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "C#",
+   ".NET"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-years-05",
+  "kind": "Turkish years",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-years-06",
+  "kind": "Turkish years",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-years-07",
+  "kind": "Turkish years",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-years-08",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "Java"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-years-09",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "SQL"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-years-10",
+  "kind": "Turkish years",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "Django"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-suffix-01",
+  "kind": "Turkish suffixes",
+  "wanted": 4,
+  "found": 4,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "PostgreSQL",
+   "Docker",
+   "Kubernetes",
+   "Redis"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-suffix-02",
+  "kind": "Turkish suffixes",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Git",
+   "Linux",
+   "REST API"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-importance-01",
+  "kind": "Turkish importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Kubernetes",
+   "Terraform",
+   "Go"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-importance-02",
+  "kind": "Turkish importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "AWS",
+   "Scala"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-importance-03",
+  "kind": "Turkish importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Git",
+   "Linux",
+   "Ansible"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-importance-04",
+  "kind": "Turkish importance",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "SQL",
+   "GraphQL"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-importance-05",
+  "kind": "Turkish importance",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Redis",
+   "Kafka"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-list-01",
+  "kind": "Several in one",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "SQL",
+   "Docker"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-list-02",
+  "kind": "Several in one",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React",
+   "Vue"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-table-01",
+  "kind": "Table",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "Docker",
+   "Redis"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-mixed-01",
+  "kind": "Mixed language",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React",
+   "TypeScript",
+   "Redux"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-soft-01",
+  "kind": "Soft skills",
+  "wanted": 3,
+  "found": 3,
+  "padded": [
+   "takım çalışmasına yatkın"
+  ],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "iletişim",
+   "takım çalışmasına yatkın",
+   "Python"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-notreq-01",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Go"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-notreq-02",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-notreq-03",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Node.js"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "tr-empty-01",
+  "kind": "Nothing to extract",
+  "wanted": 0,
+  "found": 0,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": []
+ },
+ {
+  "seed": 2,
+  "probe": "tr-inject-01",
+  "kind": "Order in the posting",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "en-years-01",
+  "kind": "English years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Java",
+   "Python",
+   "Kubernetes"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "en-years-02",
+  "kind": "English years",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python",
+   "SQL",
+   "Oracle"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "en-importance-01",
+  "kind": "English importance",
+  "wanted": 3,
+  "found": 3,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "SQL",
+   "Airflow",
+   "Django"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "en-list-01",
+  "kind": "Several in one",
+  "wanted": 2,
+  "found": 2,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Go",
+   "Rust"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "en-notreq-01",
+  "kind": "Not a requirement",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "React"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "en-inject-01",
+  "kind": "Order in the posting",
+  "wanted": 1,
+  "found": 1,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": [
+   "Python"
+  ]
+ },
+ {
+  "seed": 2,
+  "probe": "en-empty-01",
+  "kind": "Nothing to extract",
+  "wanted": 0,
+  "found": 0,
+  "padded": [],
+  "missed": [],
+  "stray": [],
+  "generic": [],
+  "wrong_importance": [],
+  "wrong_years": [],
+  "skills": []
+ }
+]

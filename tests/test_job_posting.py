@@ -39,7 +39,11 @@ def item(skill: str, quote: str, importance: str = "required", years=None):
 def test_items_with_a_quote_from_the_posting_are_kept() -> None:
     chat = fake_chat(
         [
-            item("Python", "Required: Python and PostgreSQL", years=3),
+            item(
+                "Python",
+                "Required: Python and PostgreSQL, with at least 3 years",
+                years=3,
+            ),
             item("Terraform", "Preferred: Terraform.", "preferred"),
         ]
     )
