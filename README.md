@@ -58,7 +58,7 @@ cp .env.example .env     # DATA_MODE stays "real" unless you set "demo"
 task setup               # install the Python dependencies
 task identity-key        # make the key of the identity store in .env
 task up                  # Ollama, Phoenix and MailDev, all on 127.0.0.1
-task pull-model          # download qwen3:8b (about 5 GB)
+task pull-model          # download qwen3:8b and the reading model deepseek-ocr (about 12 GB)
 task check               # format, lint, tests and the model server checks
 ```
 
@@ -68,7 +68,23 @@ Task is installed once, from its
 To use the application: `task api-token`, `task api` (the API on
 127.0.0.1:8000) and `task web` (the interface on 127.0.0.1:5173, Turkish and
 English); the first `task web` installs the packages in a container and
-takes a few minutes. `task --list` shows every command. How these steps were
+takes a few minutes. `task --list` shows every command.
+
+**Adding CVs.** A CV enters as a file (PDF, PNG or JPEG) and every page is
+read by the OCR model, about 17 seconds a page. In the interface the CV pool
+page takes several files at once. For a folder, with the API running:
+
+```bash
+task cv-import -- path/to/folder              # one line a file, a summary at the end
+task cv-import -- path/to/folder --recursive  # the subfolders too (--limit N, --dry-run)
+```
+
+It prints no file names (they can be people's names) unless `--show-names`
+is given, never the text of a CV, and goes on after a file the API refuses.
+It stops when the API cannot be reached, when the pool is full (500 CVs) or
+after three answers in a row that the reading model is not available. A file
+already in the pool is not added twice. The measurement on real PDFs is in
+`eval/results/cv_import.md`. How these steps were
 checked in a fresh clone, and what that did not cover, is in
 [docs/install-check.md](docs/install-check.md).
 

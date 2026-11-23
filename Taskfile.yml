@@ -376,12 +376,20 @@ tasks:
       - uv run python data/download.py
 
   pull-model:
-    desc: Download the language model into Ollama (about 5 GB; needs `task up`)
+    desc: Download the two models into Ollama, the language model (qwen3:8b, about 5 GB) and the reading model that reads CV files (deepseek-ocr, about 6 GB); needs `task up`
     vars:
       MODEL:
         sh: uv run python -c "import config; print(config.LLM_MODEL)"
+      OCR_MODEL:
+        sh: uv run python -c "import config; print(config.OCR_MODEL)"
     cmds:
       - docker compose exec ollama ollama pull {{.MODEL}}
+      - docker compose exec ollama ollama pull {{.OCR_MODEL}}
+
+  cv-import:
+    desc: "Add a folder of CV files (PDF, PNG, JPEG) to the pool through the running API: `task cv-import -- FOLDER`; every page is read by the OCR model (about 17 s a page), a line for each file, no file names unless `--show-names`; `--recursive`, `--limit N`, `--dry-run`, `--url`; needs `task up` and `task api`; exit 1 when a file did not go in"
+    cmds:
+      - uv run python -m src.cv_import {{.CLI_ARGS}}
 
   preflight:
     desc: Check the model server (version, model build, context window; needs `task up`)
