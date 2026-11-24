@@ -40,6 +40,11 @@ fields:
     - coverage
     - similarity
     - duplicate_of
+    - applied
+    - applicants
+    - origins
+    - source
+    - added_at
     - pages
     - cv_removed
     - identity_removed

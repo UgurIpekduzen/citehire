@@ -121,6 +121,9 @@ class CandidateOut(BaseModel):
     similarity: float
     # The pseudonym of the candidate whose CV this one repeats, or "".
     duplicate_of: str = ""
+    # True when this person applied to the posting (a recruiter-added CV is
+    # ranked too, and is False).
+    applied: bool = False
     judgements: list[JudgementOut]
 
 
@@ -137,6 +140,9 @@ class RankingOut(BaseModel):
     """The ranked list for a posting, best candidate first."""
 
     posting_id: str
+    # How many people in the pool applied to this posting, whether or not
+    # the list is cut to them.
+    applicants: int = 0
     candidates: list[CandidateOut]
 
 
@@ -171,11 +177,24 @@ class PostingSummary(BaseModel):
     approved: bool = False
 
 
+class OriginOut(BaseModel):
+    """One way a CV came into the pool: by a recruiter or by an application.
+
+    `posting_id` is the posting the person applied to, or "" for a CV a
+    recruiter added.
+    """
+
+    source: Literal["recruiter", "application"]
+    posting_id: str = ""
+    added_at: str
+
+
 class CvSummary(BaseModel):
-    """One CV in the pool: its pseudonym and how long its content is."""
+    """One CV in the pool: its pseudonym, its length and where it came from."""
 
     pseudonym: str
     characters: int
+    origins: list[OriginOut] = []
 
 
 class CvContentOut(BaseModel):

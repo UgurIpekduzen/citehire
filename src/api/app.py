@@ -7,11 +7,15 @@
   identity into the encrypted store and keeps the rest under a pseudonym;
   `GET /cvs` and `GET /cvs/{pseudonym}` read the identity-free content;
   `POST /cvs` (a CV as text) exists only when `config.text_cvs_enabled()`,
-  for tests, the demo and the evaluation;
+  for tests, the demo and the evaluation; both take `source` and
+  `posting_id` (a recruiter's CV, or an application for an open posting) and
+  `GET /cvs` shows where each came from;
 - progress: `GET /postings/{id}/progress` counts the CVs judged so far and
   names the best three among them;
 - ranking: `GET /postings/{id}/ranking` judges every CV against the
-  requirements and ranks them, each with its quotes;
+  requirements and ranks them, each with its quotes (`applicants_only=true`
+  keeps the people who applied to the posting; the progress and the card
+  take the same query);
 - the card: `GET /postings/{id}/candidates/{pseudonym}/card` shows why a
   candidate has its score;
 - questions: `POST /postings/{id}/candidates/{pseudonym}/questions` asks
@@ -54,11 +58,11 @@ import hmac
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from email.message import EmailMessage
 from functools import partial
-from typing import Annotated
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import (
@@ -67,6 +71,7 @@ from fastapi import (
     FastAPI,
     Header,
     HTTPException,
+    Query,
     Request,
 )
 from fastapi.concurrency import run_in_threadpool
@@ -78,7 +83,12 @@ import config
 from src import tracing
 from src.agents import qa, session
 from src.api import health, schemas
-from src.api.repository import Repository, StoredPosting, hash_of
+from src.api.repository import (
+    SOURCE_RECRUITER,
+    Repository,
+    StoredPosting,
+    hash_of,
+)
 from src.approval import audit, invitation, meeting
 from src.approval.log import Request as ApprovalRequest
 from src.approval.schedule import (
@@ -265,15 +275,28 @@ def stored_posting(posting_id: str, services: Services) -> StoredPosting:
     return stored
 
 
+def pool_for(
+    posting_id: str, services: Services, applicants_only: bool
+) -> dict[str, str]:
+    """Return the CVs a ranking covers: all, or the applicants' only."""
+    cvs = services.repository.cvs()
+    if not applicants_only:
+        return cvs
+    applied = services.repository.applicants(posting_id)
+    return {p: c for p, c in cvs.items() if p in applied}
+
+
 def ranked_pool(
-    posting_id: str, services: Services
+    posting_id: str, services: Services, applicants_only: bool = False
 ) -> tuple[StoredPosting, list[Requirement], list[ranking.Ranked]]:
-    """Judge and rank the whole pool for a posting."""
+    """Judge and rank the pool for a posting (the whole pool by default)."""
     stored = stored_posting(posting_id, services)
     requirements = list(stored.extraction.requirements)
     candidates = [
         ranking.Candidate(pseudonym, content)
-        for pseudonym, content in services.repository.cvs().items()
+        for pseudonym, content in pool_for(
+            posting_id, services, applicants_only
+        ).items()
     ]
     try:
         ranked = ranking.rank_pool(
@@ -633,14 +656,46 @@ def confirm_requirements(
 # even with every identity line gone, so it is refused before it is read.
 RAW_CV_CHARS = int(2 * config.LLM_CONTEXT_LENGTH * ollama.CHARS_PER_TOKEN)
 
+# Where a CV came from, in the query of an upload. An unknown source is a 422
+# by itself; the posting is checked in `check_origin`.
+SourceQuery = Annotated[Literal["recruiter", "application"], Query()]
+PostingQuery = Annotated[str, Query(pattern=r"^[A-Za-z0-9_-]{0,40}$")]
 
-def add_cv_text(text: str, services: Services) -> schemas.CvOut:
+
+def check_origin(source: str, posting_id: str, services: Services) -> None:
+    """Refuse an origin that makes no sense before any work is done.
+
+    A recruiter's CV is tied to no posting; an application names a posting a
+    person has confirmed the requirements of (a draft is not open).
+    """
+    if source == SOURCE_RECRUITER:
+        if posting_id:
+            raise HTTPException(
+                422, "a CV a recruiter adds is not tied to a posting"
+            )
+        return
+    if not posting_id:
+        raise HTTPException(422, "an application names the posting")
+    stored = services.repository.get_posting(posting_id)
+    if stored is None or not stored.approved:
+        raise HTTPException(404, "no open posting with this id")
+
+
+def add_cv_text(
+    text: str,
+    services: Services,
+    source: str = SOURCE_RECRUITER,
+    posting_id: str = "",
+) -> schemas.CvOut:
     """Check a CV's text, separate its identity and keep the rest.
 
     The one path every CV takes, read from a file by the OCR model or (for
     tests and the demo) sent as text, so both meet the same length check,
-    pool ceiling and identity separation.
+    pool ceiling and identity separation. The way it came in (a recruiter
+    or an application for a posting) is noted for every outcome, so a
+    person who applies to a second posting gets a second note.
     """
+    check_origin(source, posting_id, services)
     # A cheap ceiling first, so the separation never reads a huge text; then
     # the exact check on the text the model will get. Identity lines and
     # links shrink to a placeholder, so the raw text is not the measure.
@@ -659,15 +714,22 @@ def add_cv_text(text: str, services: Services) -> schemas.CvOut:
         )
     taken = intake.take_in(text, services.identities, prepared)
     before = services.repository.get_cv(taken.pseudonym)
+    if before != taken.content:
+        services.repository.add_cv(taken.pseudonym, taken.content)
+    services.repository.add_origin(taken.pseudonym, source, posting_id)
     if before == taken.content:
         return schemas.CvOut(pseudonym=taken.pseudonym, status="unchanged")
-    services.repository.add_cv(taken.pseudonym, taken.content)
     status = "updated" if before is not None else "added"
     return schemas.CvOut(pseudonym=taken.pseudonym, status=status)
 
 
 @text_router.post("/cvs", response_model=schemas.CvOut, tags=[CANDIDATE_DATA])
-def upload_cv(body: schemas.TextIn, services: ServicesDep) -> schemas.CvOut:
+def upload_cv(
+    body: schemas.TextIn,
+    services: ServicesDep,
+    source: SourceQuery = SOURCE_RECRUITER,
+    posting_id: PostingQuery = "",
+) -> schemas.CvOut:
     """Separate the identity of a CV sent as text, keep the rest.
 
     Not part of the application: only mounted for tests, the demo and the
@@ -678,7 +740,7 @@ def upload_cv(body: schemas.TextIn, services: ServicesDep) -> schemas.CvOut:
     identity values) keeps the pseudonym: the same CV is not added twice
     and a changed CV replaces the old text.
     """
-    return add_cv_text(body.text, services)
+    return add_cv_text(body.text, services, source, posting_id)
 
 
 # The types a CV file may be sent as. The body is the file itself, not a
@@ -704,7 +766,10 @@ async def read_limited(request: Request) -> bytes:
 
 @router.post("/cvs/file", response_model=schemas.CvOut, tags=[CANDIDATE_DATA])
 async def upload_cv_file(
-    request: Request, services: ServicesDep
+    request: Request,
+    services: ServicesDep,
+    source: SourceQuery = SOURCE_RECRUITER,
+    posting_id: PostingQuery = "",
 ) -> schemas.CvOut:
     """Read a CV file (PDF, PNG or JPEG) with the OCR model and add it.
 
@@ -716,10 +781,18 @@ async def upload_cv_file(
     over the ceiling or a text too long, 422 for a broken, protected or too
     long PDF or an image with no text, 503 when the OCR model does not
     answer.
+
+    Where the CV came from is told in the query: `source=recruiter` (the
+    default, a CV a recruiter holds) or `source=application&posting_id=...`
+    (a candidate applying to an open posting; 404 when there is none, 422
+    when the posting is missing or a recruiter's CV names one). A person
+    who applies to a second posting gets a second note and no second CV.
     """
     kind = request.headers.get("content-type", "").split(";")[0].strip()
     if kind not in FILE_TYPES:
         raise HTTPException(415, f"send the file as one of {FILE_TYPES}")
+    # Before the OCR model spends seconds on a page: a nonsense origin.
+    check_origin(source, posting_id, services)
     data = await read_limited(request)
     (outcome,) = await run_in_threadpool(services.read_files, [data])
     if isinstance(outcome.error, ocr.OcrError) and not isinstance(
@@ -728,7 +801,9 @@ async def upload_cv_file(
         raise HTTPException(503, str(outcome.error))
     if outcome.error is not None or outcome.result is None:
         raise HTTPException(422, str(outcome.error))
-    done = await run_in_threadpool(add_cv_text, outcome.result.text, services)
+    done = await run_in_threadpool(
+        add_cv_text, outcome.result.text, services, source, posting_id
+    )
     return done.model_copy(
         update={
             "pages": outcome.result.pages,
@@ -740,9 +815,17 @@ async def upload_cv_file(
     "/cvs", response_model=list[schemas.CvSummary], tags=[CANDIDATE_DATA]
 )
 def list_cvs(services: ServicesDep) -> list[schemas.CvSummary]:
-    """List the CVs of the pool by pseudonym."""
+    """List the CVs of the pool by pseudonym, with where each came from."""
+    origins = services.repository.origins()
     return [
-        schemas.CvSummary(pseudonym=pseudonym, characters=len(content))
+        schemas.CvSummary(
+            pseudonym=pseudonym,
+            characters=len(content),
+            origins=[
+                schemas.OriginOut(**asdict(origin))
+                for origin in origins.get(pseudonym, [])
+            ],
+        )
         for pseudonym, content in services.repository.cvs().items()
     ]
 
@@ -824,7 +907,9 @@ BEST_SHOWN = 3
     tags=[CANDIDATE_DATA],
 )
 def read_progress(
-    posting_id: str, services: ServicesDep
+    posting_id: str,
+    services: ServicesDep,
+    applicants_only: bool = False,
 ) -> schemas.ProgressOut:
     """Say how far the judging goes and who is best so far.
 
@@ -836,7 +921,7 @@ def read_progress(
     """
     stored = stored_posting(posting_id, services)
     kept = services.repository.kept_judgements(posting_id)
-    cvs = services.repository.cvs()
+    cvs = pool_for(posting_id, services, applicants_only)
     judged = [
         ranking.Candidate(pseudonym, content)
         for pseudonym, content in cvs.items()
@@ -867,11 +952,23 @@ def read_progress(
     response_model=schemas.RankingOut,
     tags=[CANDIDATE_DATA],
 )
-def read_ranking(posting_id: str, services: ServicesDep) -> schemas.RankingOut:
-    """Judge every uploaded CV against a posting and return the ranking."""
-    _, requirements, ranked = ranked_pool(posting_id, services)
+def read_ranking(
+    posting_id: str,
+    services: ServicesDep,
+    applicants_only: bool = False,
+) -> schemas.RankingOut:
+    """Judge the CVs of the pool against a posting and return the ranking.
+
+    With `applicants_only=true` only the people who applied to this posting
+    are judged and ranked; a CV a recruiter added is left out of that list.
+    """
+    _, requirements, ranked = ranked_pool(
+        posting_id, services, applicants_only
+    )
+    applied = services.repository.applicants(posting_id)
     return schemas.RankingOut(
         posting_id=posting_id,
+        applicants=len(applied),
         candidates=[
             schemas.CandidateOut(
                 rank=place,
@@ -880,6 +977,7 @@ def read_ranking(posting_id: str, services: ServicesDep) -> schemas.RankingOut:
                 coverage=item.coverage,
                 similarity=item.similarity,
                 duplicate_of=item.duplicate_of,
+                applied=item.pseudonym in applied,
                 judgements=[
                     judgement_out(r, j)
                     for r, j in zip(requirements, item.judgements, strict=True)
@@ -896,10 +994,19 @@ def read_ranking(posting_id: str, services: ServicesDep) -> schemas.RankingOut:
     tags=[CANDIDATE_DATA],
 )
 def read_card(
-    posting_id: str, pseudonym: str, services: ServicesDep
+    posting_id: str,
+    pseudonym: str,
+    services: ServicesDep,
+    applicants_only: bool = False,
 ) -> schemas.CardOut:
-    """Return the card of one candidate: why the score is what it is."""
-    stored, requirements, ranked = ranked_pool(posting_id, services)
+    """Return the card of one candidate: why the score is what it is.
+
+    The rank on the card is the place in the same list the shortlist shows:
+    with `applicants_only=true`, among the people who applied.
+    """
+    stored, requirements, ranked = ranked_pool(
+        posting_id, services, applicants_only
+    )
     for place, item in enumerate(ranked, start=1):
         if item.pseudonym == pseudonym:
             return schemas.CardOut(

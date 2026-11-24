@@ -6,7 +6,8 @@ judgements already paid for in model time are not asked again. Without a
 path it keeps everything in memory, for tests.
 
 What is kept is pseudonymous: posting texts, the identity-free content of
-CVs under their pseudonym, and the model's judgements with their quotes.
+CVs under their pseudonym, how each CV came in (a recruiter added it, or the
+person applied to a posting) and the model's judgements with their quotes.
 Identity is not here; it lives in the identity store behind `src/identity`.
 The file is encrypted anyway, because content without a name can still
 point to a person when read together with other things.
@@ -23,6 +24,7 @@ import json
 import threading
 import uuid
 from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import sqlcipher3
@@ -39,11 +41,34 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS judgement ("
     "posting_id TEXT, content_hash TEXT, result TEXT, stamp TEXT, "
     "PRIMARY KEY (posting_id, content_hash))",
+    # Where a CV came from: one row for each way a person came in. The same
+    # person may be added by a recruiter and may apply to two postings, so
+    # this is not a column of the cv table. An empty posting_id means the
+    # CV is not tied to a posting.
+    "CREATE TABLE IF NOT EXISTS cv_origin ("
+    "pseudonym TEXT NOT NULL, source TEXT NOT NULL, "
+    "posting_id TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL, "
+    "PRIMARY KEY (pseudonym, source, posting_id))",
 )
+
+# The two ways a CV comes in. A recruiter adds a CV they hold; an
+# application is a candidate sending their own CV for one posting.
+SOURCE_RECRUITER = "recruiter"
+SOURCE_APPLICATION = "application"
+SOURCES = (SOURCE_RECRUITER, SOURCE_APPLICATION)
 
 
 class RepositoryError(Exception):
     """The repository file could not be opened."""
+
+
+@dataclass(frozen=True)
+class Origin:
+    """One way a CV came into the pool."""
+
+    source: str
+    posting_id: str
+    added_at: str
 
 
 @dataclass
@@ -319,8 +344,49 @@ class Repository:
             self.connection.execute(
                 "DELETE FROM cv WHERE pseudonym = ?", (pseudonym,)
             )
+            self.connection.execute(
+                "DELETE FROM cv_origin WHERE pseudonym = ?", (pseudonym,)
+            )
             self.connection.commit()
             return True
+
+    def add_origin(
+        self, pseudonym: str, source: str, posting_id: str = ""
+    ) -> None:
+        """Note how a CV came in; the same way twice is kept once."""
+        if source not in SOURCES:
+            raise ValueError(f"unknown source: {source}")
+        now = datetime.now(UTC).isoformat(timespec="seconds")
+        with self.lock:
+            self.connection.execute(
+                "INSERT OR IGNORE INTO cv_origin VALUES (?, ?, ?, ?)",
+                (pseudonym, source, posting_id, now),
+            )
+            self.connection.commit()
+
+    def origins(self) -> dict[str, list[Origin]]:
+        """Return the ways each CV came in, in the order they happened."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT pseudonym, source, posting_id, added_at "
+                "FROM cv_origin ORDER BY rowid"
+            ).fetchall()
+        found: dict[str, list[Origin]] = {}
+        for pseudonym, source, posting_id, added_at in rows:
+            found.setdefault(pseudonym, []).append(
+                Origin(source, posting_id, added_at)
+            )
+        return found
+
+    def applicants(self, posting_id: str) -> set[str]:
+        """Return the pseudonyms of the people who applied to a posting."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT pseudonym FROM cv_origin "
+                "WHERE source = ? AND posting_id = ?",
+                (SOURCE_APPLICATION, posting_id),
+            ).fetchall()
+        return {row[0] for row in rows}
 
     def cvs(self) -> dict[str, str]:
         """Return every CV, pseudonym to content, in the order added."""

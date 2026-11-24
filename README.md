@@ -142,6 +142,16 @@ database; it only calls `GET /postings`, `POST /cvs/file` and
 `DELETE /cvs/{pseudonym}` of the demo API, as an outside client would. Every
 page says it is a simulation.
 
+The product does know where a CV came from: `POST /cvs/file` takes
+`source=recruiter` (the default; a CV a recruiter adds) or
+`source=application&posting_id=...` (a person applying to an open posting,
+which is what the simulation sends). The pool page shows the source of each
+CV, the shortlist marks the people who applied and can be cut to them, and
+`GET /postings/{id}/ranking?applicants_only=true` ranks only them. The same
+person applying to two postings stays one CV with two notes. What the product
+does not have: a record of the consent text, or a way for a candidate to
+withdraw (only the token-protected erasure).
+
 ```bash
 task demo-api        # the demo API on 127.0.0.1:8001 (its own databases)
 task apply-sim       # the job site on http://127.0.0.1:8004
