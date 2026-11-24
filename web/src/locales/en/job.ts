@@ -1,7 +1,7 @@
 import type { job as tr } from '../tr/job'
 
 export const job: Record<keyof typeof tr, string> = {
-  'job.title': 'Define the job',
+  'job.title': 'Define the Job',
   'job.intro':
     'Paste the job description; we extract the requirements, you approve them. The list you approve becomes the single criterion for the whole evaluation.',
   'job.text.label': 'Job description',
@@ -15,7 +15,7 @@ export const job: Record<keyof typeof tr, string> = {
   'job.previous.none': 'Choose a job…',
   'job.previous.item': '{title} · {count} requirements',
   'job.previous.untitled': 'Untitled job',
-  'job.req.title': 'Extracted requirements',
+  'job.req.title': 'Extracted Requirements',
   'job.req.empty':
     'No requirements yet. Extract them from the job description or add them below.',
   'job.req.required': 'Required · weight {weight}',

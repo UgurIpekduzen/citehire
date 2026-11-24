@@ -69,7 +69,7 @@ describe('the wait of a long model call', () => {
     }
     renderWithProviders(<Waiting message="Ranking." postingId="P-1" />, { lang: 'en', api })
     await tick(10)
-    expect(screen.getByRole('region', { name: 'Best so far' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Best So Far' })).toBeInTheDocument()
     expect(screen.getByText('4/8 requirements')).toBeInTheDocument()
     expect(screen.getByText('50')).toBeInTheDocument()
     expect(screen.getByText(/the order can change/)).toBeInTheDocument()

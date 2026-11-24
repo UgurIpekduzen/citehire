@@ -1,7 +1,7 @@
 import type { status as tr } from '../tr/status'
 
 export const status: Record<keyof typeof tr, string> = {
-  'status.title': 'System status',
+  'status.title': 'System Status',
   'status.intro':
     'Everything runs on your computer. This page shows the application’s health check and the checks made at start-up.',
   'status.mode.demo': 'Demo mode · synthetic data',
@@ -56,7 +56,7 @@ export const status: Record<keyof typeof tr, string> = {
   'status.d.traces.ok': 'The trace viewer answers · {ms} ms',
   'status.d.traces.down': 'The core is not affected',
   'status.retry': 'Try again',
-  'status.startup.title': 'Start-up check',
+  'status.startup.title': 'Start-up Check',
   'status.startup.ollama_version': 'The Ollama version is pinned',
   'status.startup.model_digest': 'The model digest matches',
   'status.startup.context_window': 'The context window is the configured one',
@@ -66,7 +66,7 @@ export const status: Record<keyof typeof tr, string> = {
   'status.startup.unknown': 'Unknown',
   'status.startup.note':
     'These checks are read live from the server; the window check that runs a long prompt is made by `task check`.',
-  'status.run.title': 'Run mode',
+  'status.run.title': 'Run Mode',
   'status.run.demo':
     'Demo mode: synthetic data only. The application reads no cloud key; cloud calls come only from the measurement tools and pass one gate.',
   'status.run.real':

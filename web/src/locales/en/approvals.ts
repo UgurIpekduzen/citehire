@@ -1,10 +1,10 @@
 import type { approvals as tr } from '../tr/approvals'
 
 export const approvals: Record<keyof typeof tr, string> = {
-  'approvals.title': 'Approval queue',
+  'approvals.title': 'Approval Queue',
   'approvals.intro':
     'The agent proposes interviews; an invitation is sent only when you approve it. The candidate’s identity is opened only at that step.',
-  'approvals.token.title': 'The approval actions need the API key',
+  'approvals.token.title': 'API Key Required',
   'approvals.token.text':
     'Sending an invitation cannot be undone, so the approval endpoints are protected by a key. It is the API_TOKEN value in your `.env` file (make one with `task api-token` if there is none). It is kept in this browser (it stays when you reload the page or close the tab) until you forget it.',
   'approvals.token.label': 'API key',
@@ -17,7 +17,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.who.hint': 'Decisions are recorded under this name.',
   'approvals.who.placeholder': 'Your name',
   'approvals.new.open': 'New interview proposal',
-  'approvals.new.title': 'New interview proposal',
+  'approvals.new.title': 'New Interview Proposal',
   'approvals.new.candidate': 'Candidate',
   'approvals.new.reason': 'Kind of interview',
   'approvals.new.start': 'Start',
@@ -69,7 +69,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.failed.send':
     'Approved, but the invitation could not be sent: {detail}. You can try again with the same approval.',
   'approvals.failed.action': 'The action failed: {detail}',
-  'approvals.audit.title': 'Audit log',
+  'approvals.audit.title': 'Audit Log',
   'approvals.audit.requested': 'An interview was proposed for {pseudonym}',
   'approvals.audit.approved': '{pseudonym} approved · {who}',
   'approvals.audit.rejected': '{pseudonym} rejected · {who}',

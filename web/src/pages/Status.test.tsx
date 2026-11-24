@@ -93,7 +93,7 @@ describe('the status screen', () => {
         { id: 'data_mode', ok: true, detail: 'demo' },
       ],
     })
-    const checks = (await screen.findByRole('heading', { name: 'Start-up check' })).closest('section') as HTMLElement
+    const checks = (await screen.findByRole('heading', { name: 'Start-up Check' })).closest('section') as HTMLElement
     const version = within(checks).getByText('The Ollama version is pinned').closest('li') as HTMLElement
     expect(within(version).getByText('Failed')).toBeInTheDocument()
     expect(within(version).getByText('running 0.1.0, pinned 0.24.0')).toBeInTheDocument()
@@ -148,7 +148,7 @@ describe('the status screen', () => {
     expect(screen.getByRole('article', { name: 'Yerel model' })).toBeInTheDocument()
     expect(screen.getByText('qwen3:8b · bağlam 8.192 · GPU bellek 9,4 GB')).toBeInTheDocument()
     expect(screen.getByText('Kilitli')).toBeInTheDocument()
-    expect(screen.getByText('Başlangıç kontrolü')).toBeInTheDocument()
+    expect(screen.getByText('Başlangıç Kontrolü')).toBeInTheDocument()
     expect(screen.getByText('Demo modu · sentetik veri', { selector: '.chip' })).toBeInTheDocument()
   })
 })

@@ -75,7 +75,7 @@ describe('the CV pool screen', () => {
 
   it('keeps the identity fields locked', async () => {
     setup()
-    expect(await screen.findByText('Locked · the agent cannot access')).toBeInTheDocument()
+    expect(await screen.findByText('Locked · No Agent Access')).toBeInTheDocument()
     expect(screen.getAllByText('••••••••')).toHaveLength(3)
   })
 
@@ -160,7 +160,7 @@ describe('the CV pool screen', () => {
     await addCv(user)
     await screen.findByText('1 CVs added.')
     await inspect(user, 'C-1000')
-    const dialog = await screen.findByRole('dialog', { name: /C-1000 · What does the agent see\?/ })
+    const dialog = await screen.findByRole('dialog', { name: /C-1000 · Agent View/ })
     expect(dialog).toHaveAttribute('aria-modal', 'true')
     expect(within(dialog).getByText(/The agent and the scoring see only this text/)).toBeInTheDocument()
     expect(await within(dialog).findByText(/Backend developer, 5 years/)).toBeInTheDocument()

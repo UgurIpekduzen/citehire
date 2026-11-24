@@ -50,7 +50,7 @@ async function setup(
 describe('the interviews without a key', () => {
   it('asks for the API key and calls nothing', async () => {
     const { api } = await setup(undefined, { token: null })
-    expect(screen.getByText('The approval actions need the API key')).toBeInTheDocument()
+    expect(screen.getByText('API Key Required')).toBeInTheDocument()
     expect(api.approvals).toHaveLength(0)
   })
 
@@ -184,12 +184,12 @@ describe('the working hours', () => {
 describe('changing the working hours', () => {
   async function openEditor(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole('button', { name: 'Change' }))
-    return screen.getByRole('form', { name: 'Working hours' })
+    return screen.getByRole('form', { name: 'Working Hours' })
   }
 
   it('shows the hours of the day and the lunch break', async () => {
     await setup()
-    const card = await screen.findByRole('region', { name: 'Working hours' })
+    const card = await screen.findByRole('region', { name: 'Working Hours' })
     for (const [label, value] of [['Day starts', '09:00'], ['Day ends', '18:00'], ['Lunch starts', '12:00'], ['Lunch ends', '13:00']]) {
       expect(within(card).getByText(label).nextElementSibling).toHaveTextContent(value)
     }
@@ -204,8 +204,8 @@ describe('changing the working hours', () => {
     await user.click(within(form).getByRole('button', { name: 'Save the hours' }))
     expect(await screen.findByText('The working hours were saved.')).toBeInTheDocument()
     expect(api.schedule.work_end).toBe('16:30')
-    expect(within(screen.getByRole('region', { name: 'Working hours' })).getByText('16:30')).toBeInTheDocument()
-    expect(screen.queryByRole('form', { name: 'Working hours' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Working Hours' })).getByText('16:30')).toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Working Hours' })).not.toBeInTheDocument()
   })
 
   it('starts with the country of the server and saves a new one', async () => {
@@ -244,13 +244,13 @@ describe('changing the working hours', () => {
   it('keeps the form and says why when the server refuses the hours', async () => {
     const { api, user } = await setup(undefined, { lang: 'tr' })
     await user.click(await screen.findByRole('button', { name: 'Değiştirin' }))
-    const form = screen.getByRole('form', { name: 'Çalışma saatleri' })
+    const form = screen.getByRole('form', { name: 'Çalışma Saatleri' })
     const end = within(form).getByLabelText('Mesai bitişi')
     await user.clear(end)
     await user.type(end, '08:00')
     await user.click(within(form).getByRole('button', { name: 'Saatleri kaydedin' }))
     expect(await screen.findByText('İşlem başarısız oldu: Mesai, başladıktan sonra bitmeli.')).toBeInTheDocument()
-    expect(screen.getByRole('form', { name: 'Çalışma saatleri' })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: 'Çalışma Saatleri' })).toBeInTheDocument()
     expect(api.schedule.work_end).toBe('18:00')
   })
 
@@ -258,7 +258,7 @@ describe('changing the working hours', () => {
     const { api, user } = await setup()
     const form = await openEditor(user)
     await user.click(within(form).getByRole('button', { name: 'Back' }))
-    expect(screen.queryByRole('form', { name: 'Working hours' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Working Hours' })).not.toBeInTheDocument()
     expect(api.schedule.work_end).toBe('18:00')
   })
 })
@@ -296,7 +296,7 @@ describe('holidays, short days and working days', () => {
   it('adds a short day through the form and shows it on the calendar', async () => {
     const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', TUESDAY))
     await screen.findByRole('button', { name: /^C-1001,/ })
-    const card = screen.getByRole('region', { name: 'Holidays and short days' })
+    const card = screen.getByRole('region', { name: 'Holidays and Short Days' })
     await user.click(within(card).getByRole('button', { name: 'Add a holiday or short day' }))
     const form = within(card).getByRole('form', { name: 'Add the day' })
     await user.type(within(form).getByLabelText('Date'), key(addDays(NEXT_MONDAY, 3)))
@@ -405,7 +405,7 @@ describe('holidays, short days and working days', () => {
 
   it('hides the end time of a holiday and asks for it on a short day', async () => {
     const { user } = await setup()
-    const card = await screen.findByRole('region', { name: 'Holidays and short days' })
+    const card = await screen.findByRole('region', { name: 'Holidays and Short Days' })
     await user.click(within(card).getByRole('button', { name: 'Add a holiday or short day' }))
     expect(within(card).queryByLabelText('Ends at')).not.toBeInTheDocument()
     await user.selectOptions(within(card).getByLabelText('Kind'), 'short')
@@ -415,12 +415,12 @@ describe('holidays, short days and working days', () => {
 
   it('shows the working days and saves a changed week', async () => {
     const { api, user } = await setup()
-    const card = await screen.findByRole('region', { name: 'Working hours' })
-    const week = within(card).getByRole('group', { name: 'Working days' })
+    const card = await screen.findByRole('region', { name: 'Working Hours' })
+    const week = within(card).getByRole('group', { name: 'Working Days' })
     expect(within(week).getAllByLabelText(/: working day$/)).toHaveLength(5)
     expect(within(week).getAllByLabelText(/: day off$/)).toHaveLength(2)
     await user.click(within(card).getByRole('button', { name: 'Change' }))
-    const form = screen.getByRole('form', { name: 'Working hours' })
+    const form = screen.getByRole('form', { name: 'Working Hours' })
     await user.click(within(form).getByRole('checkbox', { name: 'Sat' }))
     await user.click(within(form).getByRole('button', { name: 'Save the hours' }))
     expect(await screen.findByText('The working hours were saved.')).toBeInTheDocument()
@@ -430,7 +430,7 @@ describe('holidays, short days and working days', () => {
   it('does not save a week with no working day, and says why', async () => {
     const { api, user } = await setup(undefined, { lang: 'tr' })
     await user.click(await screen.findByRole('button', { name: 'Değiştirin' }))
-    const form = screen.getByRole('form', { name: 'Çalışma saatleri' })
+    const form = screen.getByRole('form', { name: 'Çalışma Saatleri' })
     for (const box of within(form).getAllByRole('checkbox')) {
       if ((box as HTMLInputElement).checked) await user.click(box)
     }
@@ -470,7 +470,7 @@ describe('the official holidays', () => {
       },
       { lang: 'tr' },
     )
-    const card = await screen.findByRole('region', { name: 'Tatiller ve kısa günler' })
+    const card = await screen.findByRole('region', { name: 'Tatiller ve Kısa Günler' })
     await user.click(within(card).getByRole('button', { name: 'Tatil ya da kısa gün ekleyin' }))
     const form = within(card).getByRole('form', { name: 'Günü ekleyin' })
     await user.type(within(form).getByLabelText('Tarih'), FUTURE(20))

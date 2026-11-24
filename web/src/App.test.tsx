@@ -33,15 +33,15 @@ describe('the language switch', () => {
     const user = userEvent.setup()
     renderWithProviders(<App />, { lang: 'en', route: '/pool' })
     const menu = screen.getByRole('navigation', { name: 'Main menu' })
-    expect(within(menu).getByText('CV pool')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'CV pool' })).toBeInTheDocument()
+    expect(within(menu).getByText('CV Pool')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'CV Pool' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'TR' }))
 
     const trMenu = screen.getByRole('navigation', { name: 'Ana menü' })
-    expect(within(trMenu).getByText('CV havuzu')).toBeInTheDocument()
+    expect(within(trMenu).getByText('CV Havuzu')).toBeInTheDocument()
     expect(within(trMenu).getByText('İlan')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'CV havuzu' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'CV Havuzu' })).toBeInTheDocument()
     expect(screen.getByLabelText('Dosya seçin (.pdf, .png, .jpg)')).toBeInTheDocument()
     expect(screen.queryByLabelText('Choose files (.pdf, .png, .jpg)')).not.toBeInTheDocument()
   })
@@ -106,9 +106,9 @@ describe('the menu', () => {
     // The job screen is the first one and the page the app opens on.
     expect(thumb()).toHaveAttribute('data-active', '0')
     expect(screen.getByRole('link', { name: 'Job' })).toHaveAttribute('aria-current', 'page')
-    await user.click(screen.getByRole('link', { name: 'CV pool' }))
+    await user.click(screen.getByRole('link', { name: 'CV Pool' }))
     expect(thumb()).toHaveAttribute('data-active', '1')
-    expect(screen.getByRole('link', { name: 'CV pool' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'CV Pool' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Job' })).not.toHaveAttribute('aria-current')
     await user.click(screen.getByRole('link', { name: 'Interviews' }))
     expect(thumb()).toHaveAttribute('data-active', '4')
@@ -141,16 +141,16 @@ describe('the routes', () => {
   it('send an unknown address to the job screen', () => {
     stubApi()
     renderWithProviders(<App />, { route: '/nowhere' })
-    expect(screen.getByRole('heading', { level: 1, name: 'Define the job' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Define the Job' })).toBeInTheDocument()
   })
 
   it('keep the CV pool at /pool and an old /job link on the job screen', () => {
     stubApi()
     renderWithProviders(<App />, { route: '/pool' })
-    expect(screen.getByRole('heading', { level: 1, name: 'CV pool' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'CV Pool' })).toBeInTheDocument()
     cleanup()
     renderWithProviders(<App />, { route: '/job' })
-    expect(screen.getByRole('heading', { level: 1, name: 'Define the job' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Define the Job' })).toBeInTheDocument()
   })
 })
 

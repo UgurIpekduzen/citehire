@@ -56,7 +56,7 @@ EN = {
     "İş tanımı": "Job description",
     "Gereksinimleri çıkarın": "Extract requirements",
     "Onaylayın ve kısa listeyi oluşturun": "Approve and create the shortlist",
-    "Çıkarılan gereksinimler": "Extracted requirements",
+    "Çıkarılan Gereksinimler": "Extracted Requirements",
     "Soru": "Question",
     "Adayın AWS deneyimi var mı?": "Does the candidate have AWS experience?",
     "Sorun": "Ask",
@@ -266,7 +266,7 @@ def job(page: Page) -> None:
     approve = page.get_by_role(
         "button", name=t("Onaylayın ve kısa listeyi oluşturun")
     )
-    page.get_by_text(t("Çıkarılan gereksinimler")).wait_for(timeout=SLOW_MS)
+    page.get_by_text(t("Çıkarılan Gereksinimler")).wait_for(timeout=SLOW_MS)
     pause(page)
     # The extraction runs on the local model and can take more than the
     # 30 seconds a click waits by default when the model has to load first.
@@ -521,10 +521,10 @@ def main() -> int:
         page = context.new_page()
         page.set_default_timeout(30_000)
         for name, action in (
-            ("CV havuzu", pool),
+            ("CV Havuzu", pool),
             (t("İlan"), job),
-            ("Kısa liste", shortlist),
-            ("Aday kartı", candidate),
+            ("Kısa Liste", shortlist),
+            ("Aday Kartı", candidate),
             (t("Onay"), approvals),
             (t("Görüşmeler"), interviews),
             (t("Sistem"), status),

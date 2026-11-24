@@ -1,5 +1,5 @@
 export const job = {
-  'job.title': 'İlanı tanımlayın',
+  'job.title': 'İlanı Tanımlayın',
   'job.intro':
     'İş tanımını yapıştırın; gereksinimleri biz çıkaralım, siz onaylayın. Onayladığınız liste, tüm değerlendirmenin tek ölçütü olur.',
   'job.text.label': 'İş tanımı',
@@ -13,7 +13,7 @@ export const job = {
   'job.previous.none': 'Bir ilan seçin…',
   'job.previous.item': '{title} · {count} gereksinim',
   'job.previous.untitled': 'Başlıksız ilan',
-  'job.req.title': 'Çıkarılan gereksinimler',
+  'job.req.title': 'Çıkarılan Gereksinimler',
   'job.req.empty':
     'Henüz gereksinim yok. İş tanımından çıkarın ya da aşağıdan ekleyin.',
   'job.req.required': 'Zorunlu · ağırlık {weight}',

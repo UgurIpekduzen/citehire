@@ -235,7 +235,7 @@ describe('the candidate card', () => {
   it('enlarges the question panel and closes it with the button or Escape', async () => {
     const { user } = await setup()
     await screen.findByRole('heading', { level: 1, name: 'C-1001' })
-    const panel = screen.getByRole('region', { name: 'Ask about this candidate' })
+    const panel = screen.getByRole('region', { name: 'Candidate Questions' })
     expect(panel).not.toHaveClass('expanded')
     await user.click(screen.getByRole('button', { name: 'Enlarge' }))
     expect(panel).toHaveClass('expanded')
@@ -253,7 +253,7 @@ describe('the candidate card', () => {
     try {
       const { user } = await setup()
       await screen.findByRole('heading', { level: 1, name: 'C-1001' })
-      const panel = screen.getByRole('region', { name: 'Ask about this candidate' })
+      const panel = screen.getByRole('region', { name: 'Candidate Questions' })
       await user.click(screen.getByRole('button', { name: 'Enlarge' }))
       await user.click(screen.getByRole('button', { name: 'Shrink' }))
       expect(panel).toHaveClass('expanded', 'closing')
@@ -270,7 +270,7 @@ describe('the candidate card', () => {
     try {
       const { user } = await setup()
       await screen.findByRole('heading', { level: 1, name: 'C-1001' })
-      const panel = screen.getByRole('region', { name: 'Ask about this candidate' })
+      const panel = screen.getByRole('region', { name: 'Candidate Questions' })
       await user.click(screen.getByRole('button', { name: 'Enlarge' }))
       await user.click(screen.getByRole('button', { name: 'Shrink' }))
       expect(panel).not.toHaveClass('expanded')
@@ -339,7 +339,7 @@ describe('the candidate card', () => {
   it('is written in Turkish too', async () => {
     const { api, user } = await setup('tr')
     api.answer = { answer: 'no', evidence: 'Python and PostgreSQL', reason: null }
-    expect(await screen.findByText('Skor nasıl oluştu?')).toBeInTheDocument()
+    expect(await screen.findByText('Skorun Dökümü')).toBeInTheDocument()
     expect(screen.getByText('Sıra 1 / 1')).toBeInTheDocument()
     expect(screen.getAllByText('Karşılıyor', { selector: '.chip' })).toHaveLength(2)
     expect(screen.getByText('CV’de bilgi bulunamadı')).toBeInTheDocument()

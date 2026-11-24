@@ -1,5 +1,5 @@
 export const status = {
-  'status.title': 'Sistem durumu',
+  'status.title': 'Sistem Durumu',
   'status.intro':
     'Her şey sizin bilgisayarınızda çalışır. Bu sayfa, uygulamanın sağlık kontrolünü ve başlangıçta yapılan kontrolleri gösterir.',
   'status.mode.demo': 'Demo modu · sentetik veri',
@@ -55,7 +55,7 @@ export const status = {
   'status.d.traces.ok': 'İz görüntüleyici yanıt veriyor · {ms} ms',
   'status.d.traces.down': 'Çekirdek etkilenmez',
   'status.retry': 'Yeniden deneyin',
-  'status.startup.title': 'Başlangıç kontrolü',
+  'status.startup.title': 'Başlangıç Kontrolü',
   'status.startup.ollama_version': 'Ollama sürümü sabit',
   'status.startup.model_digest': 'Model özeti eşleşiyor',
   'status.startup.context_window': 'Bağlam penceresi yapılandırılan değerde',
@@ -65,7 +65,7 @@ export const status = {
   'status.startup.unknown': 'Bilinmiyor',
   'status.startup.note':
     'Bu kontroller sunucudan canlı okunur; uzun komutla ölçülen pencere kontrolü `task check` ile yapılır.',
-  'status.run.title': 'Çalışma modu',
+  'status.run.title': 'Çalışma Modu',
   'status.run.demo':
     'Demo modu: yalnızca sentetik veri. Uygulama bulut anahtarı okumaz; bulut çağrıları yalnızca ölçüm araçlarından ve tek bir kapıdan geçer.',
   'status.run.real':

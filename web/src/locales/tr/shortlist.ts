@@ -1,13 +1,13 @@
 export const shortlist = {
-  'shortlist.title': 'Kısa liste',
+  'shortlist.title': 'Kısa Liste',
   'shortlist.intro':
     'Havuzdaki {total} adayın hepsine baktık. Her sonucun yanında, CV’den nedenini gösteren bir alıntı var.',
-  'shortlist.top': 'İlk {count} aday',
+  'shortlist.top': 'İlk {count} Aday',
   'shortlist.showAll': 'Tümünü gösterin ({total})',
   'shortlist.showTop': 'Yalnızca ilk {count} adayı gösterin',
   'shortlist.loading':
     'Adaylar değerlendiriliyor. İlk seferde her CV için model çalışır, bu bir dakika kadar sürebilir.',
-  'shortlist.none.title': 'Henüz bir ilan seçilmedi',
+  'shortlist.none.title': 'İlan Seçilmedi',
   'shortlist.none.text':
     'Kısa liste, gereksinimlerini onayladığınız bir ilana göre oluşur.',
   'shortlist.none.go': 'İlana gidin',
@@ -26,7 +26,7 @@ export const shortlist = {
   'shortlist.card.label': '{pseudonym} kartını açın',
   'shortlist.refreshing': 'Önceki taramanın sonuçları gösteriliyor, güncelleniyor…',
   'shortlist.refreshFailed': 'Aşağıdaki sonuçlar önceki taramadan; yenilenemedi.',
-  'shortlist.how.title': 'Bunu nasıl bulduk?',
+  'shortlist.how.title': 'Yöntem',
   'shortlist.how.scan': 'Tarama · havuzda {count} aday',
   'shortlist.how.score':
     'Skorlama · {candidates} aday, {requirements} gereksinime göre puanlandı',

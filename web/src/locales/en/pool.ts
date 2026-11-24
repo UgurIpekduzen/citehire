@@ -1,7 +1,7 @@
 import type { pool as tr } from '../tr/pool'
 
 export const pool: Record<keyof typeof tr, string> = {
-  'pool.title': 'CV pool',
+  'pool.title': 'CV Pool',
   'pool.intro':
     'Each CV is read once. Identity details are stored in a separate, locked area; the agent sees only the anonymous content.',
   'pool.add.title': 'Add a CV',
@@ -38,7 +38,7 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.table.inspect': 'Inspect',
   'pool.table.inspectLabel': 'Inspect the output of candidate {pseudonym}',
   'pool.empty': 'The pool is empty. Add a CV file.',
-  'pool.agent.title': 'What does the agent see?',
+  'pool.agent.title': 'Agent View',
   'pool.agent.hint':
     'Placeholders ([NAME], [EMAIL], [PHONE], [LINK]) stand in for identity. The agent and the scoring see only this text; the CV text stays in its own language.',
   'pool.dialog.close': 'Close',
@@ -46,7 +46,7 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.zoom.out': 'Zoom out',
   'pool.zoom.reset': 'Back to the original size',
   'pool.zoom.value': '{percent}%',
-  'pool.locked.title': 'Locked · the agent cannot access',
+  'pool.locked.title': 'Locked · No Agent Access',
   'pool.locked.name': 'Full name',
   'pool.locked.email': 'Email',
   'pool.locked.phone': 'Phone',

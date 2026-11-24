@@ -1,8 +1,8 @@
 export const approvals = {
-  'approvals.title': 'Onay kuyruğu',
+  'approvals.title': 'Onay Kuyruğu',
   'approvals.intro':
     'Agent görüşme önerir; davet yalnızca siz onayladığınızda gönderilir. Adayın kimlik bilgileri de yalnızca bu adımda açılır.',
-  'approvals.token.title': 'Onay işlemleri için API anahtarı gerekli',
+  'approvals.token.title': 'API Anahtarı Gerekli',
   'approvals.token.text':
     'Davet göndermek geri alınamaz bir işlem olduğu için onay uçları bir anahtarla korunur. Anahtar, `.env` dosyanızdaki API_TOKEN değeridir (yoksa `task api-token` ile üretin). Bu tarayıcıda tutulur (sayfayı yenileseniz ya da sekmeyi kapatsanız da kalır); siz silene kadar durur.',
   'approvals.token.label': 'API anahtarı',
@@ -15,7 +15,7 @@ export const approvals = {
   'approvals.who.hint': 'Kararlar bu adla kayda geçer.',
   'approvals.who.placeholder': 'Adınız',
   'approvals.new.open': 'Yeni görüşme önerisi',
-  'approvals.new.title': 'Yeni görüşme önerisi',
+  'approvals.new.title': 'Yeni Görüşme Önerisi',
   'approvals.new.candidate': 'Aday',
   'approvals.new.reason': 'Görüşme türü',
   'approvals.new.auto': 'Bu zaman önerildi: en az {days} gün sonra, çalışma saatleri içinde ve boş. İsterseniz değiştirin.',
@@ -67,7 +67,7 @@ export const approvals = {
   'approvals.failed.send':
     'Onaylandı ama davet gönderilemedi: {detail}. Aynı onayla yeniden deneyebilirsiniz.',
   'approvals.failed.action': 'İşlem başarısız oldu: {detail}',
-  'approvals.audit.title': 'Denetim kaydı',
+  'approvals.audit.title': 'Denetim Kaydı',
   'approvals.audit.requested': '{pseudonym} için görüşme önerildi',
   'approvals.audit.approved': '{pseudonym} onaylandı · {who}',
   'approvals.audit.rejected': '{pseudonym} reddedildi · {who}',

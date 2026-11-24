@@ -24,12 +24,12 @@ test that runs with `task web:check`; none is done by eye.
 
 | Screen | Route | End to end in both languages | Page tests |
 |---|---|---|---|
-| CV pool | `/` | `flow.test.tsx` | `pages/Pool.test.tsx` |
-| Job | `/job` | `flow.test.tsx` | `pages/Job.test.tsx` (Turkish test included) |
+| CV Pool | `/pool` | `flow.test.tsx` | `pages/Pool.test.tsx` |
+| Job | `/` | `flow.test.tsx` | `pages/Job.test.tsx` (Turkish test included) |
 | Shortlist | `/shortlist` | `flow.test.tsx` | `pages/Shortlist.test.tsx` |
-| Candidate card | `/candidate/:pseudonym` | `flow.test.tsx` | `pages/Candidate.test.tsx` |
-| Approval queue | `/approvals` | `flow.test.tsx` | `pages/Approvals.test.tsx` |
-| System status | `/status` | `flow.test.tsx` | `pages/Status.test.tsx` |
+| Candidate Card | `/candidate/:pseudonym` | `flow.test.tsx` | `pages/Candidate.test.tsx` |
+| Approval Queue | `/approvals` | `flow.test.tsx` | `pages/Approvals.test.tsx` |
+| System Status | `/status` | `flow.test.tsx` | `pages/Status.test.tsx` |
 
 ## What the audit found and changed
 

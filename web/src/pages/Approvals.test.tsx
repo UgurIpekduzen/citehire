@@ -53,17 +53,17 @@ describe('the time of a request', () => {
 describe('the approval queue without a key', () => {
   it('asks for the API key and calls nothing', async () => {
     const { api } = await setup(undefined, { token: null })
-    expect(screen.getByText('The approval actions need the API key')).toBeInTheDocument()
+    expect(screen.getByText('API Key Required')).toBeInTheDocument()
     expect(screen.getByLabelText('API key')).toHaveAttribute('type', 'password')
     expect(api.approvals).toHaveLength(0)
-    expect(screen.queryByText('Audit log')).not.toBeInTheDocument()
+    expect(screen.queryByText('Audit Log')).not.toBeInTheDocument()
   })
 
   it('takes the key and then shows the queue', async () => {
     const { user } = await setup(propose, { token: null })
     await user.type(screen.getByLabelText('API key'), 'a-secret-key')
     await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByText('Audit log')).toBeInTheDocument()
+    expect(await screen.findByText('Audit Log')).toBeInTheDocument()
     // The key is not on the page.
     expect(document.body.textContent).not.toContain('a-secret-key')
   })
@@ -155,8 +155,8 @@ describe('the approval queue', () => {
       await propose(a, 'C-1001')
     })
     await name(user)
-    const log = await screen.findByRole('complementary', { name: 'Audit log' })
-    const list = await within(log).findByRole('list', { name: 'Audit log' })
+    const log = await screen.findByRole('complementary', { name: 'Audit Log' })
+    const list = await within(log).findByRole('list', { name: 'Audit Log' })
     expect(list).toHaveClass('scroll-y')
     expect(list).toHaveAttribute('tabindex', '0')
   })
@@ -169,7 +169,7 @@ describe('the approval queue', () => {
     await name(user)
     const first = await screen.findByRole('article', { name: 'C-1001' })
     await user.click(within(first).getByRole('button', { name: 'Approve and send' }))
-    const log = await screen.findByRole('complementary', { name: 'Audit log' })
+    const log = await screen.findByRole('complementary', { name: 'Audit Log' })
     expect(await within(log).findByText(/Invitation sent for C-1001 · identity opened/)).toBeInTheDocument()
     expect(within(log).getByText(/C-1001 approved · Reviewer/)).toBeInTheDocument()
     expect(within(log).getAllByText(/An interview was proposed for C-100\d/)).toHaveLength(2)
@@ -221,7 +221,7 @@ describe('a new proposal', () => {
       },
       { route: '/?candidate=C-1000' },
     )
-    expect(await screen.findByRole('heading', { name: 'New interview proposal' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'New Interview Proposal' })).toBeInTheDocument()
     await waitFor(() =>
       expect(screen.getByLabelText('Candidate')).toHaveValue('C-1000'),
     )
@@ -306,7 +306,7 @@ describe('the approval queue in Turkish', () => {
     expect(within(card).getByText('İlk görüşme')).toBeInTheDocument()
     expect(await within(card).findByText('Konu: ilk görüşme daveti')).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Onaylayın ve gönderin' })).toBeInTheDocument()
-    expect(screen.getByText('Denetim kaydı')).toBeInTheDocument()
+    expect(screen.getByText('Denetim Kaydı')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Onaylayan'), 'Ayşe')
     await user.click(within(card).getByRole('button', { name: 'Reddedin' }))
     expect(await within(card).findByText('Reddedildi', { selector: '.chip' })).toBeInTheDocument()
@@ -328,7 +328,7 @@ describe('the suggested time of a new proposal', () => {
 
   async function openForm(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole('button', { name: 'New interview proposal' }))
-    return screen.findByRole('form', { name: 'New interview proposal' })
+    return screen.findByRole('form', { name: 'New Interview Proposal' })
   }
 
   it('asks the server by itself when the form opens, for at least the notice, and fills the start', async () => {

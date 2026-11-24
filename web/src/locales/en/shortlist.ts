@@ -4,12 +4,12 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.title': 'Shortlist',
   'shortlist.intro':
     'We looked at all {total} candidates in the pool. Next to each result is a quote from the CV that shows why.',
-  'shortlist.top': 'Top {count} candidates',
+  'shortlist.top': 'Top {count} Candidates',
   'shortlist.showAll': 'Show all ({total})',
   'shortlist.showTop': 'Show only the top {count} candidates',
   'shortlist.loading':
     'Evaluating the candidates. The first time, the model runs for every CV; this can take about a minute.',
-  'shortlist.none.title': 'No job chosen yet',
+  'shortlist.none.title': 'No Job Selected',
   'shortlist.none.text':
     'The shortlist is made for a job whose requirements you approved.',
   'shortlist.none.go': 'Go to the job',
@@ -28,7 +28,7 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.card.label': 'Open the card of {pseudonym}',
   'shortlist.refreshing': 'Showing the results of the earlier scan, updating…',
   'shortlist.refreshFailed': 'The results below are from the earlier scan; they could not be refreshed.',
-  'shortlist.how.title': 'How did we find this?',
+  'shortlist.how.title': 'Method',
   'shortlist.how.scan': 'Scan · {count} candidates in the pool',
   'shortlist.how.score':
     'Scoring · {candidates} candidates scored against {requirements} requirements',

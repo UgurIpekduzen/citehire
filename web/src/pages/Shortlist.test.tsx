@@ -83,7 +83,7 @@ describe('the shortlist screen', () => {
   it('shows the top five and the rest on request', async () => {
     const many = Array.from({ length: 8 }, (_, i) => candidate(i + 1, 0.9 - i * 0.1, GOOD))
     const { user } = await setup(many)
-    await screen.findByText(`Top ${TOP} candidates`)
+    await screen.findByText(`Top ${TOP} Candidates`)
     expect(screen.getAllByText(/^C-100\d$/)).toHaveLength(TOP)
     await user.click(screen.getByRole('button', { name: 'Show all (8)' }))
     expect(screen.getAllByText(/^C-100\d$/)).toHaveLength(8)
@@ -114,7 +114,7 @@ describe('the shortlist screen', () => {
 
   it('sends a visitor with no job to the job screen', async () => {
     await setup([], { posting: null })
-    expect(screen.getByText('No job chosen yet')).toBeInTheDocument()
+    expect(screen.getByText('No Job Selected')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Go to the job' })).toHaveAttribute('href', '/')
   })
 
@@ -143,7 +143,7 @@ describe('the shortlist screen', () => {
     expect(screen.getByRole('img', { name: 'Skor 86' })).toBeInTheDocument()
     expect(screen.getByText('Karşılanan: Python, SQL')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'C-1001 kartını açın' })).toBeInTheDocument()
-    expect(screen.getByText('Bunu nasıl bulduk?')).toBeInTheDocument()
+    expect(screen.getByText('Yöntem')).toBeInTheDocument()
   })
 })
 

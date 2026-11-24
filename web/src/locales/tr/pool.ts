@@ -1,8 +1,8 @@
 export const pool = {
-  'pool.title': 'CV havuzu',
+  'pool.title': 'CV Havuzu',
   'pool.intro':
     'Her CV bir kez okunur. Kimlik bilgileri ayrı ve kilitli bir alanda saklanır; agent yalnızca anonim içeriği görür.',
-  'pool.add.title': 'CV ekleyin',
+  'pool.add.title': 'CV Ekleyin',
   'pool.add.hint':
     'Dosyalar bilgisayarınızda işlenir.',
   'pool.add.files': 'Dosya seçin (.pdf, .png, .jpg)',
@@ -36,7 +36,7 @@ export const pool = {
   'pool.table.inspect': 'İncele',
   'pool.table.inspectLabel': '{pseudonym} adayının çıktısını incele',
   'pool.empty': 'Havuz boş. Bir CV dosyası ekleyin.',
-  'pool.agent.title': 'Agent ne görüyor?',
+  'pool.agent.title': 'Agent Görünümü',
   'pool.agent.hint':
     'Kimlik yerine yer tutucular konur ([NAME], [EMAIL], [PHONE], [LINK]). Agent ve skorlama yalnızca bu metni görür; CV metni özgün dilinde kalır.',
   'pool.dialog.close': 'Kapatın',
@@ -44,7 +44,7 @@ export const pool = {
   'pool.zoom.out': 'Uzaklaştırın',
   'pool.zoom.reset': 'Özgün boyuta dönün',
   'pool.zoom.value': '%{percent}',
-  'pool.locked.title': 'Kilitli · agent erişemez',
+  'pool.locked.title': 'Kilitli · Agent Erişimi Yok',
   'pool.locked.name': 'Ad soyad',
   'pool.locked.email': 'E-posta',
   'pool.locked.phone': 'Telefon',
