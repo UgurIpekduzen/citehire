@@ -5,10 +5,12 @@ part of the CiteHire application: it changes nothing in `src/`, `web/` or the
 databases of the application, and it talks to the application's API only as
 any outside client would, through three endpoints that exist for other
 reasons: `GET /postings` (what is up), `POST /cvs/file` (a CV as a file, read
-by the OCR model, its identity separated) and `DELETE /cvs/{pseudonym}` (an
-erasure, with the API token). The applications themselves (a code, the
-posting, the pseudonym, the time, the consent version and language) live in a
-small database of the simulation's own (`store.py`).
+by the OCR model, its identity separated, sent with `source=application` and
+the posting so the API notes where the CV came from) and
+`DELETE /cvs/{pseudonym}` (an erasure, with the API token). The
+applications themselves (a code, the posting, the pseudonym, the time, the
+consent version and language) live in a small database of the simulation's
+own (`store.py`).
 
 What a candidate can do: look at the postings the application has approved,
 read one, apply with a CV file after ticking the consent box, receive a code
@@ -189,12 +191,19 @@ async def read_limited(request: Request) -> bytes | None:
 
 
 def forward(
-    client: httpx.Client, data: bytes, kind: str
+    client: httpx.Client, data: bytes, kind: str, posting_id: str
 ) -> httpx.Response | None:
-    """Send the file on to the API; None when the API does not answer."""
+    """Send the file on to the API as an application for a posting.
+
+    The API notes that the person applied to this posting, so the
+    application shows there too; None when the API does not answer.
+    """
     try:
         return client.post(
-            "/cvs/file", content=data, headers={"Content-Type": kind}
+            "/cvs/file",
+            params={"source": "application", "posting_id": posting_id},
+            content=data,
+            headers={"Content-Type": kind},
         )
     except httpx.TransportError:
         return None
@@ -204,6 +213,9 @@ def refusal_of(lang: str, reply: httpx.Response | None) -> JSONResponse:
     """Say in a candidate's words why the API took no CV."""
     if reply is None:
         return message(t(lang, "down_text"), 503)
+    if reply.status_code == 404:
+        # The posting was closed between the page and the file.
+        return message(t(lang, "gone_text"), 404)
     if reply.status_code in REFUSED_CODES:
         text = t(lang, f"r_{reply.status_code}")
         return message(text, reply.status_code)
@@ -233,7 +245,9 @@ async def apply(request: Request, posting_id: str) -> JSONResponse:
     data = await read_limited(request)
     if data is None:
         return message(t(lang, "r_413"), 413)
-    reply = await run_in_threadpool(forward, state.client, data, kind)
+    reply = await run_in_threadpool(
+        forward, state.client, data, kind, posting_id
+    )
     if reply is None or reply.status_code != 200:
         return refusal_of(lang, reply)
     code = await run_in_threadpool(

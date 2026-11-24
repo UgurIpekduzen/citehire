@@ -47,6 +47,7 @@ class FakeApi:
         self.erase_status = 200
         self.down = False
         self.uploads: list[tuple[str, int]] = []
+        self.queries: list[dict[str, str]] = []
         self.erased: list[tuple[str, str]] = []
         self.requests: list[tuple[str, str]] = []
 
@@ -77,6 +78,7 @@ class FakeApi:
         if request.method == "POST" and path == "/cvs/file":
             kind = request.headers["content-type"]
             self.uploads.append((kind, len(request.content)))
+            self.queries.append(dict(request.url.params))
             if self.cv_status != 200:
                 return httpx.Response(
                     self.cv_status, json={"detail": "refused"}
@@ -181,6 +183,18 @@ def test_an_application_gets_a_code_and_no_pseudonym(site) -> None:
     assert "C-1000" not in reply.text
     assert site.api.uploads == [("application/pdf", 6)]
     assert site.store.count() == 1
+
+
+def test_an_application_tells_the_api_where_it_came_from(site) -> None:
+    site.apply()
+    assert site.api.queries == [{"source": "application", "posting_id": "P-1"}]
+
+
+def test_a_posting_closed_meanwhile_is_told_as_gone(site) -> None:
+    site.api.cv_status = 404
+    reply = site.apply()
+    assert reply.status_code == 404
+    assert site.store.count() == 0
 
 
 def test_the_same_person_applying_again_keeps_the_code(site) -> None:
