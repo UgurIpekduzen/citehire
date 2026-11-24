@@ -132,7 +132,7 @@ describe('the CV pool screen', () => {
     expect(await screen.findByText(/The API cannot be reached/)).toBeInTheDocument()
   })
 
-  it('lists the size and the output of every candidate in one table', async () => {
+  it('lists the size, source and output of every candidate', async () => {
     const { user } = setup()
     await addCv(user)
     await screen.findByText('1 CVs added.')
@@ -141,7 +141,7 @@ describe('the CV pool screen', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Candidate', 'Size', 'Output'])
+    ).toEqual(['Candidate', 'Size', 'Source', 'Output'])
     expect(within(table).getByText(/characters/)).toBeInTheDocument()
   })
 
@@ -450,5 +450,48 @@ describe('adding many CVs at once', () => {
     fireEvent.change(folder, { target: { files: inside } })
     expect(await screen.findByText(/2 CVs added\. 1 files were left out/)).toBeInTheDocument()
     expect(api.fileUploads).toEqual(['a.pdf', 'b.png'])
+  })
+})
+
+describe('where a CV came from', () => {
+  it('says a CV the person added was added by them', async () => {
+    const { user } = setup()
+    await addCv(user)
+    await screen.findByText('1 CVs added.')
+    expect(await screen.findByText('Added by you')).toBeInTheDocument()
+  })
+
+  it('names the posting a person applied to', async () => {
+    const api = new FakeApi()
+    const made = await api.uploadPosting('text')
+    await api.uploadCv(CV)
+    api.origins.set('C-1000', [
+      { source: 'application', posting_id: made.posting_id, added_at: '2026-11-24T10:00:00+00:00' },
+    ])
+    renderWithProviders(<Pool api={api} />)
+    expect(await screen.findByText('Applied · Backend Engineer')).toBeInTheDocument()
+    expect(screen.queryByText('Added by you')).not.toBeInTheDocument()
+  })
+
+  it('falls back to the posting id when titles cannot be read', async () => {
+    const api = new FakeApi()
+    await api.uploadCv(CV)
+    api.origins.set('C-1000', [
+      { source: 'application', posting_id: 'P-9', added_at: '2026-11-24T10:00:00+00:00' },
+    ])
+    renderWithProviders(<Pool api={api} />)
+    expect(await screen.findByText('Applied · P-9')).toBeInTheDocument()
+  })
+
+  it('shows both when a person was added and also applied', async () => {
+    const api = new FakeApi()
+    await api.uploadCv(CV)
+    api.origins.set('C-1000', [
+      { source: 'recruiter', posting_id: '', added_at: '2026-11-24T10:00:00+00:00' },
+      { source: 'application', posting_id: 'P-9', added_at: '2026-11-24T11:00:00+00:00' },
+    ])
+    renderWithProviders(<Pool api={api} />, { lang: 'tr' })
+    expect(await screen.findByText('Siz eklediniz')).toBeInTheDocument()
+    expect(screen.getByText('Başvurdu · P-9')).toBeInTheDocument()
   })
 })

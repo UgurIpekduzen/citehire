@@ -64,6 +64,7 @@ async function journey(lang: Lang) {
     score: 0.9 - index * 0.1,
     coverage: 0.9 - index * 0.1,
     similarity: 0.5,
+    applied: false,
     judgements: [judgement('Python', 'required', 'Backend developer'), judgement('SQL', 'required', 'PostgreSQL')],
   }))
   api.answer = { answer: 'yes', evidence: 'Backend developer', reason: null }

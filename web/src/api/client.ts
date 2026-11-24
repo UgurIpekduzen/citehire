@@ -5,9 +5,18 @@
 export const API_URL: string =
   import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
 
+// One way a CV came into the pool: a recruiter added it, or the person
+// applied to a posting (posting_id; '' for a recruiter's CV).
+export interface Origin {
+  source: 'recruiter' | 'application'
+  posting_id: string
+  added_at: string
+}
+
 export interface CvSummary {
   pseudonym: string
   characters: number
+  origins: Origin[]
 }
 
 export interface CvContent {
@@ -255,6 +264,8 @@ export interface RankedCandidate {
   score: number
   coverage: number
   similarity: number
+  // True when this person applied to the posting.
+  applied: boolean
   judgements: Judgement[]
 }
 
@@ -292,6 +303,8 @@ export interface Answer {
 
 export interface Ranking {
   posting_id: string
+  // How many people in the pool applied to this posting.
+  applicants: number
   candidates: RankedCandidate[]
 }
 
@@ -390,13 +403,16 @@ export const api = {
       `/postings/${encodeURIComponent(id)}/requirements`,
       json('PUT', { requirements }),
     ),
-  readRanking: (id: string) =>
-    request<Ranking>(`/postings/${encodeURIComponent(id)}/ranking`),
+  // With applicantsOnly the list is cut to the people who applied.
+  readRanking: (id: string, applicantsOnly = false) =>
+    request<Ranking>(
+      `/postings/${encodeURIComponent(id)}/ranking${applicantsOnly ? '?applicants_only=true' : ''}`,
+    ),
   readProgress: (id: string) =>
     request<Progress>(`/postings/${encodeURIComponent(id)}/progress`),
-  readCard: (id: string, pseudonym: string) =>
+  readCard: (id: string, pseudonym: string, applicantsOnly = false) =>
     request<Card>(
-      `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/card`,
+      `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/card${applicantsOnly ? '?applicants_only=true' : ''}`,
     ),
   askQuestion: (id: string, pseudonym: string, question: string) =>
     request<Answer>(

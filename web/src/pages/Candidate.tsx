@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import {
   ApiError,
   type Answer,
@@ -58,6 +58,9 @@ export function Candidate({ api: given }: { api?: Api }) {
   const { t, number } = useI18n()
   const { postingId } = usePosting()
   const { pseudonym = '' } = useParams()
+  // Opened from the list cut to the applicants: the rank on the card is the
+  // place in that list.
+  const applicantsOnly = useSearchParams()[0].get('scope') === 'applicants'
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState<{ key: string; text: string } | null>(null)
   const [question, setQuestion] = useState('')
@@ -98,12 +101,12 @@ export function Candidate({ api: given }: { api?: Api }) {
   const [asked, setAsked] = useState<{ key: string; list: Exchange[] }>({ key: '', list: [] })
   const [problem, setProblem] = useState<string | null>(null)
 
-  const key = `${postingId}/${pseudonym}`
+  const key = `${postingId}/${pseudonym}/${applicantsOnly ? 'applicants' : 'all'}`
 
   useEffect(() => {
     if (postingId === null) return
     let current = true
-    Promise.all([api.readCard(postingId, pseudonym), api.readPosting(postingId), api.readCv(pseudonym)])
+    Promise.all([api.readCard(postingId, pseudonym, applicantsOnly), api.readPosting(postingId), api.readCv(pseudonym)])
       .then(([card, posting, cv]) => {
         if (current) setData({ key, card, posting, content: cv.content })
       })
@@ -120,7 +123,7 @@ export function Candidate({ api: given }: { api?: Api }) {
     return () => {
       current = false
     }
-  }, [api, postingId, pseudonym, key, t])
+  }, [api, postingId, pseudonym, applicantsOnly, key, t])
 
   if (postingId === null) {
     return (
@@ -138,7 +141,7 @@ export function Candidate({ api: given }: { api?: Api }) {
   }
 
   const back = (
-    <Link className="back" to="/shortlist">
+    <Link className="back" to={applicantsOnly ? '/shortlist?scope=applicants' : '/shortlist'}>
       {t('candidate.back')}
     </Link>
   )

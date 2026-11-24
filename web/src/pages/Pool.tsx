@@ -16,6 +16,9 @@ export function Pool({ api: given }: { api?: Api }) {
   const api = given ?? injected
   const { t, number } = useI18n()
   const [cvs, setCvs] = useState<CvSummary[] | null>(null)
+  // The titles of the postings people applied to; an id stands in for a
+  // title that cannot be read.
+  const [titles, setTitles] = useState<Map<string, string>>(new Map())
   const [selected, setSelected] = useState<string | null>(null)
   // What was read last, with the pseudonym it belongs to: showing it only
   // while that pseudonym is the chosen one needs no resetting.
@@ -45,6 +48,19 @@ export function Pool({ api: given }: { api?: Api }) {
     const list = await api.listCvs()
     setCvs(list)
     return list
+  }, [api])
+
+  useEffect(() => {
+    let current = true
+    api
+      .listPostings()
+      .then((list) => {
+        if (current) setTitles(new Map(list.map((p) => [p.posting_id, p.title ?? p.posting_id])))
+      })
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
   }, [api])
 
   // Reading the pool and the chosen CV is synchronizing with the API, which
@@ -218,6 +234,7 @@ export function Pool({ api: given }: { api?: Api }) {
                   <tr>
                     <th scope="col">{t('pool.table.candidate')}</th>
                     <th scope="col">{t('pool.table.size')}</th>
+                    <th scope="col">{t('pool.table.source')}</th>
                     <th scope="col">{t('pool.table.output')}</th>
                   </tr>
                 </thead>
@@ -229,6 +246,23 @@ export function Pool({ api: given }: { api?: Api }) {
                     >
                       <td className="mono">{cv.pseudonym}</td>
                       <td>{t('pool.table.sizeValue', { count: number(cv.characters) })}</td>
+                      <td>
+                        <span className="row">
+                          {cv.origins.map((origin) => (
+                            <span
+                              key={`${origin.source}/${origin.posting_id}`}
+                              className={origin.source === 'application' ? 'chip ok' : 'chip'}
+                              translate="no"
+                            >
+                              {origin.source === 'application'
+                                ? t('pool.table.applied', {
+                                    posting: titles.get(origin.posting_id) ?? origin.posting_id,
+                                  })
+                                : t('pool.table.addedByYou')}
+                            </span>
+                          ))}
+                        </span>
+                      </td>
                       <td>
                         <button
                           type="button"

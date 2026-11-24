@@ -20,6 +20,7 @@ import {
   type Health,
   type CvContent,
   type CvSummary,
+  type Origin,
   type Posting,
   type PostingSummary,
   type Preview,
@@ -189,13 +190,22 @@ export class FakeApi implements Api {
     return next
   }
 
-  async readRanking(id: string): Promise<Ranking> {
+  async readRanking(id: string, applicantsOnly = false): Promise<Ranking> {
     this.check()
     await this.readPosting(id)
-    return { posting_id: id, candidates: this.ranking }
+    const applicants = this.ranking.filter((c) => c.applied).length
+    const candidates = applicantsOnly ? this.ranking.filter((c) => c.applied) : this.ranking
+    this.rankingReads.push(applicantsOnly)
+    return { posting_id: id, applicants, candidates }
   }
 
+  // Whether each read of the ranking was cut to the applicants.
+  readonly rankingReads: boolean[] = []
+
   people = new Map<string, string>()
+
+  // How each CV came in; a CV with no entry here is a recruiter's.
+  origins = new Map<string, Origin[]>()
 
   progress: Omit<Progress, 'posting_id'> = { done: 0, total: 0, best: [] }
 
@@ -204,8 +214,12 @@ export class FakeApi implements Api {
     return { posting_id: id, ...this.progress }
   }
 
-  async readCard(id: string, pseudonym: string): Promise<Card> {
+  // Whether each read of a card was in the list cut to the applicants.
+  readonly cardReads: boolean[] = []
+
+  async readCard(id: string, pseudonym: string, applicantsOnly = false): Promise<Card> {
     this.check()
+    this.cardReads.push(applicantsOnly)
     await this.readPosting(id)
     const found = this.ranking.find((c) => c.pseudonym === pseudonym)
     if (found === undefined) throw new ApiError(404, 'no CV with this pseudonym')
@@ -514,6 +528,9 @@ export class FakeApi implements Api {
     return [...this.cvs].map(([pseudonym, content]) => ({
       pseudonym,
       characters: content.length,
+      origins: this.origins.get(pseudonym) ?? [
+        { source: 'recruiter', posting_id: '', added_at: '2026-11-24T10:00:00+00:00' },
+      ],
     }))
   }
 

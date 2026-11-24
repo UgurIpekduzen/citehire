@@ -22,6 +22,7 @@ function candidate(rank: number, score: number, judgements: Judgement[]): Ranked
     score,
     coverage: score,
     similarity: 0,
+    applied: false,
     judgements,
   }
 }
@@ -43,7 +44,8 @@ async function setup(
     approved = true,
     posting = 'P-1',
     lang = 'en',
-  }: { approved?: boolean; posting?: string | null; lang?: 'tr' | 'en' } = {},
+    route = '/',
+  }: { approved?: boolean; posting?: string | null; lang?: 'tr' | 'en'; route?: string } = {},
 ) {
   const api = new FakeApi()
   api.ranking = ranking
@@ -54,7 +56,7 @@ async function setup(
       made.requirements.map((r) => ({ ...r })),
     )
   }
-  renderWithProviders(<Shortlist api={api} />, { posting, lang })
+  renderWithProviders(<Shortlist api={api} />, { posting, lang, route })
   return { api, user: userEvent.setup() }
 }
 
@@ -228,5 +230,54 @@ describe('coming back to the shortlist', () => {
     expect(screen.queryByText(/Showing the results of the earlier scan/)).not.toBeInTheDocument()
     release()
     await waitFor(() => expect(screen.getByText('C-1001')).toBeInTheDocument())
+  })
+})
+
+describe('the shortlist cut to the applicants', () => {
+  const applied = { ...candidate(2, 0.5, GOOD), applied: true }
+  const pool = [candidate(1, 0.86, GOOD), applied, candidate(3, 0.2, WEAK)]
+
+  it('marks the people who applied and offers the cut', async () => {
+    await setup(pool)
+    expect(await screen.findByRole('button', { name: 'All CVs (3)' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'Applicants (1)' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    const row = screen.getAllByRole('listitem').find((i) => within(i).queryByText('C-1002'))
+    expect(within(row as HTMLElement).getByText('Applied')).toBeInTheDocument()
+    expect(screen.getAllByText('Applied')).toHaveLength(1)
+  })
+
+  it('shows only the applicants when the cut is chosen', async () => {
+    const { user } = await setup(pool)
+    await user.click(await screen.findByRole('button', { name: 'Applicants (1)' }))
+    expect(screen.getAllByText(/^C-100\d$/).map((e) => e.textContent)).toEqual(['C-1002'])
+    await user.click(screen.getByRole('button', { name: 'All CVs (3)' }))
+    expect(screen.getAllByText(/^C-100\d$/)).toHaveLength(3)
+  })
+
+  it('opens from the address and hands the cut to the card links', async () => {
+    await setup(pool, { route: '/shortlist?scope=applicants' })
+    const link = await screen.findByRole('link', { name: /C-1002/ })
+    expect(link).toHaveAttribute('href', '/candidate/C-1002?scope=applicants')
+    expect(screen.queryByText('C-1001')).not.toBeInTheDocument()
+  })
+
+  it('offers no cut when nobody applied', async () => {
+    await setup([candidate(1, 0.86, GOOD)])
+    await screen.findByText('C-1001')
+    expect(screen.queryByRole('button', { name: /Applicants/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Applied')).not.toBeInTheDocument()
+  })
+
+  it('writes the cut in Turkish', async () => {
+    await setup(pool, { lang: 'tr' })
+    expect(await screen.findByRole('button', { name: 'Başvuranlar (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tüm CV’ler (3)' })).toBeInTheDocument()
+    expect(screen.getByText('Başvurdu')).toBeInTheDocument()
   })
 })

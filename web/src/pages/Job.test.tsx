@@ -210,7 +210,7 @@ function Seed({ id }: { id: string }) {
     snapshots.set({
       postingId: id,
       posting: {} as Posting,
-      ranking: { posting_id: id, candidates: [] },
+      ranking: { posting_id: id, applicants: 0, candidates: [] },
       seconds: 1,
     })
   }, [snapshots, id])

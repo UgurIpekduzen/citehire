@@ -26,6 +26,7 @@ const RANKED: RankedCandidate = {
   score: 0.8,
   coverage: 0.8,
   similarity: 0.5,
+  applied: false,
   judgements: [item('Python', HTML), item('SQL', MARKDOWN), item('Docker', BIDI)],
 }
 

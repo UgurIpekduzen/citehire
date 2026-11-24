@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ApiError, type Api, type RankedCandidate } from '../api/client'
 import { Waiting } from '../components/Waiting'
 import { ScoreRing } from '../components/ScoreRing'
@@ -32,6 +32,10 @@ export function Shortlist({ api: given }: { api?: Api }) {
   const [data, setData] = useState<ShortlistSnapshot | null>(null)
   const [error, setError] = useState<{ postingId: string; text: string } | null>(null)
   const [showAll, setShowAll] = useState(false)
+  // Whose CVs are listed lives in the address (?scope=applicants), so the
+  // card of a candidate and the way back keep it.
+  const [params, setParams] = useSearchParams()
+  const applicantsOnly = params.get('scope') === 'applicants'
 
   useEffect(() => {
     if (postingId === null) return
@@ -105,7 +109,11 @@ export function Shortlist({ api: given }: { api?: Api }) {
   }
 
   const { posting, ranking, seconds } = loaded
-  const candidates = ranking.candidates
+  // The ranking is read for the whole pool; the cut keeps the same order.
+  const candidates = applicantsOnly
+    ? ranking.candidates.filter((c) => c.applied)
+    : ranking.candidates
+  const scopeSuffix = applicantsOnly ? '?scope=applicants' : ''
   const shown = showAll ? candidates : candidates.slice(0, TOP)
   const claims = candidates.flatMap((c) => c.judgements).filter((j) => j.status !== 'unknown')
   const quoted = claims.filter((j) => j.quote.trim() !== '')
@@ -118,6 +126,26 @@ export function Shortlist({ api: given }: { api?: Api }) {
           {candidates.length === 0 ? t('shortlist.title') : t('shortlist.top', { count: number(Math.min(TOP, candidates.length)) })}
         </h1>
         <p className="lead">{t('shortlist.intro', { total: number(candidates.length) })}</p>
+        {ranking.applicants > 0 && (
+          <div className="row" role="group" aria-label={t('shortlist.scope.label')}>
+            <button
+              type="button"
+              className={applicantsOnly ? 'btn ghost small' : 'btn primary small'}
+              aria-pressed={!applicantsOnly}
+              onClick={() => setParams({})}
+            >
+              {t('shortlist.scope.all', { count: number(ranking.candidates.length) })}
+            </button>
+            <button
+              type="button"
+              className={applicantsOnly ? 'btn primary small' : 'btn ghost small'}
+              aria-pressed={applicantsOnly}
+              onClick={() => setParams({ scope: 'applicants' })}
+            >
+              {t('shortlist.scope.applicants', { count: number(ranking.applicants) })}
+            </button>
+          </div>
+        )}
         {refreshing && !failed && (
           <p className="muted small" role="status">
             {t('shortlist.refreshing')}
@@ -162,6 +190,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
                     <div className="stack tight grow">
                       <div className="row">
                         <span className="mono strong">{candidate.pseudonym}</span>
+                        {candidate.applied && <span className="chip ok">{t('shortlist.applied')}</span>}
                         {required.length > 0 && (
                           <span className={metRequired === required.length ? 'chip ok' : 'chip warn'}>
                             {t('shortlist.required', {
@@ -189,7 +218,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
                     </div>
                     <Link
                       className="btn ghost small"
-                      to={`/candidate/${encodeURIComponent(candidate.pseudonym)}`}
+                      to={`/candidate/${encodeURIComponent(candidate.pseudonym)}${scopeSuffix}`}
                       aria-label={t('shortlist.card.label', { pseudonym: candidate.pseudonym })}
                     >
                       {t('shortlist.card')}

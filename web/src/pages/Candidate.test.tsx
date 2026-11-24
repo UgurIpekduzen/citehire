@@ -34,6 +34,7 @@ const RANKED: RankedCandidate = {
   score: 0.86,
   coverage: 0.86,
   similarity: 0.72,
+  applied: false,
   judgements: [
     item('Python', 'required', 'met', 'Python and PostgreSQL'),
     item('FastAPI', 'required', 'met', 'three services with FastAPI'),
@@ -43,7 +44,11 @@ const RANKED: RankedCandidate = {
   ],
 }
 
-async function setup(lang: 'tr' | 'en' = 'en', ranking: RankedCandidate[] = [RANKED]) {
+async function setup(
+  lang: 'tr' | 'en' = 'en',
+  ranking: RankedCandidate[] = [RANKED],
+  route = '/candidate/C-1001',
+) {
   const api = new FakeApi()
   api.ranking = ranking
   await api.uploadPosting('text')
@@ -54,7 +59,7 @@ async function setup(lang: 'tr' | 'en' = 'en', ranking: RankedCandidate[] = [RAN
       <Route path="/candidate/:pseudonym" element={<Candidate api={api} />} />
       <Route path="/shortlist" element={<p>the shortlist</p>} />
     </Routes>,
-    { lang, route: '/candidate/C-1001', posting: 'P-1' },
+    { lang, route, posting: 'P-1' },
   )
   return { api, user: userEvent.setup() }
 }
@@ -347,5 +352,27 @@ describe('the candidate card', () => {
     await user.click(screen.getByRole('button', { name: 'Sorun' }))
     expect(await screen.findByText('Hayır.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Görüşme önerin' })).toBeInTheDocument()
+  })
+})
+
+describe('the candidate card opened from the cut list', () => {
+  it('reads the card in the list of the applicants and goes back to it', async () => {
+    const { api } = await setup('en', [{ ...RANKED, applied: true }], '/candidate/C-1001?scope=applicants')
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(api.cardReads).toEqual([true])
+    expect(screen.getByRole('link', { name: /Back to the shortlist/ })).toHaveAttribute(
+      'href',
+      '/shortlist?scope=applicants',
+    )
+  })
+
+  it('reads the card in the whole pool when nothing was cut', async () => {
+    const { api } = await setup()
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(api.cardReads).toEqual([false])
+    expect(screen.getByRole('link', { name: /Back to the shortlist/ })).toHaveAttribute(
+      'href',
+      '/shortlist',
+    )
   })
 })
