@@ -150,6 +150,13 @@ an image loses its digest or an action is pinned by tag.
   security policy (the development server needs inline scripts; no hosting).
 - The API token is long-lived; the candidate routes need no token (loopback
   and CORS only). A stolen token approves and erases.
+- Plain HTTP is accepted on the loopback only: a CV and the API token cross
+  the machine's own loopback, never a network (`docs/decisions/0002-tls-and-hosting.md`,
+  `transit_leaks.md`, `transit_memory.md`). Making the API reachable from
+  another machine needs TLS **and** a credential on every route first; TLS
+  alone would still hand every CV to any client that can reach the port.
+  A CV also stays in the API process's memory until it restarts, an erasure
+  taking part of it away (`transit_memory.md`).
 - A name typed in the middle of a free-text note is not found by the scan.
 - An erasure does not reach backups (`data/backup-*`); retention and the right
   to erase are legal decisions.
