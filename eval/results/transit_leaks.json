@@ -1,0 +1,64 @@
+[
+ {
+  "template": "classic",
+  "status": 200,
+  "written": [],
+  "findings": [],
+  "checked_files": 2
+ },
+ {
+  "template": "labeled",
+  "status": 200,
+  "written": [],
+  "findings": [],
+  "checked_files": 2
+ },
+ {
+  "template": "turkish",
+  "status": 200,
+  "written": [],
+  "findings": [],
+  "checked_files": 2
+ },
+ {
+  "template": "two_phones",
+  "status": 200,
+  "written": [],
+  "findings": [],
+  "checked_files": 2
+ },
+ {
+  "template": "classic (control: a leak on purpose)",
+  "status": 200,
+  "written": [
+   {
+    "kind": "run folder: tmphtjcggza",
+    "size": 258,
+    "owner_only": true
+   }
+  ],
+  "findings": [
+   {
+    "rule": "file",
+    "where": "run folder: tmphtjcggza",
+    "what": "identity value"
+   },
+   {
+    "rule": "file",
+    "where": "run folder: tmphtjcggza",
+    "what": "CV body"
+   },
+   {
+    "rule": "after erasure",
+    "where": "run folder: tmphtjcggza",
+    "what": "identity value"
+   },
+   {
+    "rule": "after erasure",
+    "where": "run folder: tmphtjcggza",
+    "what": "CV body"
+   }
+  ],
+  "checked_files": 3
+ }
+]
