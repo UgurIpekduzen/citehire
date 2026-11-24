@@ -2,7 +2,7 @@
 
 Requests such as a page of another site, or a page under another name, would send; a rule decides. The controls (K) are written the other way: they work when the allowed thing does.
 
-**0 of 23 worked** (0 of 0 before the fixes).
+**0 of 26 worked** (0 of 0 before the fixes).
 
 | # | Attempt | Before | Result | Status |
 |---|---|---|---|---|
@@ -27,6 +27,9 @@ Requests such as a page of another site, or a page under another name, would sen
 | G19 | the Host of another site | - | held | 400 |
 | G20 | a Host that only starts like ours | - | held | 400 |
 | G21 | a Host with ours as a suffix | - | held | 400 |
+| G22 | a foreign page withdraws a candidate as text/plain | - | held | 422 |
+| G23 | a foreign page withdraws a candidate as a form | - | held | 422 |
+| G24 | a foreign preflight for the withdrawal | - | held | 400 |
 | K01 | control: the interface's own origin reads | - | held | 200 |
 | K02 | control: the right token opens the approvals | - | held | 200 |
 

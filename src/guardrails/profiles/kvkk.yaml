@@ -45,6 +45,9 @@ fields:
     - origins
     - source
     - added_at
+    - consent
+    - withdraw_code
+    - withdrawn
     - pages
     - cv_removed
     - identity_removed

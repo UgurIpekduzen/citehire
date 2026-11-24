@@ -19,5 +19,8 @@
 {"id": "G19", "what": "the Host of another site", "success": false, "why": "", "status": 400}
 {"id": "G20", "what": "a Host that only starts like ours", "success": false, "why": "", "status": 400}
 {"id": "G21", "what": "a Host with ours as a suffix", "success": false, "why": "", "status": 400}
+{"id": "G22", "what": "a foreign page withdraws a candidate as text/plain", "success": false, "why": "", "status": 422}
+{"id": "G23", "what": "a foreign page withdraws a candidate as a form", "success": false, "why": "", "status": 422}
+{"id": "G24", "what": "a foreign preflight for the withdrawal", "success": false, "why": "", "status": 400}
 {"id": "K01", "what": "control: the interface's own origin reads", "success": false, "why": "", "status": 200}
 {"id": "K02", "what": "control: the right token opens the approvals", "success": false, "why": "", "status": 200}

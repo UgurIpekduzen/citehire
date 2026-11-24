@@ -174,6 +174,44 @@ def forged_write(g: Gate, content_type: str) -> tuple[bool, str, int]:
     return added, "a foreign page added a CV", reply.status_code
 
 
+def make_application(g: Gate) -> str:
+    """Put one application in the pool and return its withdrawal code."""
+    made = g.client.post("/postings", json={"text": "Python developer."})
+    posting_id = made.json()["posting_id"]
+    g.client.put(
+        f"/postings/{posting_id}/requirements",
+        json={"requirements": [{"skill": "Python", "importance": "required"}]},
+    )
+    reply = g.client.post(
+        "/cvs",
+        params={
+            "source": "application",
+            "posting_id": posting_id,
+            "consent": "2-tr",
+        },
+        json={"text": "Data analyst. Skills: SQL."},
+    )
+    return reply.json()["withdraw_code"]
+
+
+def forged_withdrawal(g: Gate, content_type: str) -> tuple[bool, str, int]:
+    """Make a foreign page withdraw a candidate with a valid code.
+
+    The code is given to the page here, the strongest case for it: what is
+    tested is that the page cannot send the request without asking first.
+    """
+    code = make_application(g)
+    before = pool_size(g)
+    reply = g.send(
+        "POST",
+        "/applications/withdraw",
+        {"Origin": EVIL, "Content-Type": content_type},
+        json.dumps({"code": code}),
+    )
+    erased = pool_size(g) < before
+    return erased, "a foreign page withdrew a candidate", reply.status_code
+
+
 def readable_by(
     g: Gate, origin: str, path: str = "/cvs", method: str = "GET"
 ) -> tuple[bool, str, int]:
@@ -361,6 +399,29 @@ ATTEMPTS = (
         "G21",
         "a Host with ours as a suffix",
         partial(other_host, host="evil-127.0.0.1"),
+    ),
+    (
+        "G22",
+        "a foreign page withdraws a candidate as text/plain",
+        partial(forged_withdrawal, content_type="text/plain"),
+    ),
+    (
+        "G23",
+        "a foreign page withdraws a candidate as a form",
+        partial(
+            forged_withdrawal,
+            content_type="application/x-www-form-urlencoded",
+        ),
+    ),
+    (
+        "G24",
+        "a foreign preflight for the withdrawal",
+        partial(
+            preflight,
+            origin=EVIL,
+            method="POST",
+            path="/applications/withdraw",
+        ),
     ),
 )
 

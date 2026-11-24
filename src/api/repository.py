@@ -21,6 +21,7 @@ deleted when the file is opened.
 
 import hashlib
 import json
+import secrets
 import threading
 import uuid
 from dataclasses import asdict, dataclass
@@ -45,9 +46,15 @@ SCHEMA = (
     # person may be added by a recruiter and may apply to two postings, so
     # this is not a column of the cv table. An empty posting_id means the
     # CV is not tied to a posting.
+    #
+    # An application also keeps the version of the consent text the person
+    # agreed to and a code that lets the person withdraw (erase) themselves
+    # without a token: the code is the credential, so it is never listed.
     "CREATE TABLE IF NOT EXISTS cv_origin ("
     "pseudonym TEXT NOT NULL, source TEXT NOT NULL, "
     "posting_id TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL, "
+    "consent TEXT NOT NULL DEFAULT '', "
+    "withdraw_code TEXT NOT NULL DEFAULT '', "
     "PRIMARY KEY (pseudonym, source, posting_id))",
 )
 
@@ -56,6 +63,9 @@ SCHEMA = (
 SOURCE_RECRUITER = "recruiter"
 SOURCE_APPLICATION = "application"
 SOURCES = (SOURCE_RECRUITER, SOURCE_APPLICATION)
+# 9 random bytes make a 12-character code: 72 bits, not guessable by asking
+# the withdrawal endpoint, which has no other credential.
+WITHDRAW_CODE_BYTES = 9
 
 
 class RepositoryError(Exception):
@@ -69,6 +79,10 @@ class Origin:
     source: str
     posting_id: str
     added_at: str
+    # The version of the consent text an applicant agreed to ("" for a
+    # recruiter's CV). The code to withdraw is not part of this: it is a
+    # credential and is given once, when the note is made.
+    consent: str = ""
 
 
 @dataclass
@@ -219,6 +233,16 @@ class Repository:
             self.connection.execute(
                 "ALTER TABLE judgement ADD COLUMN stamp TEXT"
             )
+        notes = {
+            row[1]
+            for row in self.connection.execute("PRAGMA table_info(cv_origin)")
+        }
+        for column in ("consent", "withdraw_code"):
+            if column not in notes:
+                self.connection.execute(
+                    f"ALTER TABLE cv_origin ADD COLUMN {column} "
+                    "TEXT NOT NULL DEFAULT ''"
+                )
 
     def drop_stale_judgements(self) -> None:
         """Delete the judgements another judge made.
@@ -351,30 +375,72 @@ class Repository:
             return True
 
     def add_origin(
-        self, pseudonym: str, source: str, posting_id: str = ""
-    ) -> None:
-        """Note how a CV came in; the same way twice is kept once."""
+        self,
+        pseudonym: str,
+        source: str,
+        posting_id: str = "",
+        consent: str = "",
+    ) -> str:
+        """Note how a CV came in; the same way twice is kept once.
+
+        For an application the version of the consent text is kept (the
+        latest one agreed to) and, when the note is new, a code to withdraw
+        is made.
+
+        Returns:
+            The code to withdraw, only when an application note was just
+            made; "" otherwise (a second application for the same posting,
+            or a recruiter's CV). A code is not given twice: whoever sends
+            the same CV again must not be handed the means to erase the
+            person.
+        """
         if source not in SOURCES:
             raise ValueError(f"unknown source: {source}")
         now = datetime.now(UTC).isoformat(timespec="seconds")
+        code = (
+            secrets.token_urlsafe(WITHDRAW_CODE_BYTES)
+            if (source == SOURCE_APPLICATION)
+            else ""
+        )
         with self.lock:
-            self.connection.execute(
-                "INSERT OR IGNORE INTO cv_origin VALUES (?, ?, ?, ?)",
-                (pseudonym, source, posting_id, now),
-            )
+            made = self.connection.execute(
+                "INSERT OR IGNORE INTO cv_origin "
+                "(pseudonym, source, posting_id, added_at, consent, "
+                "withdraw_code) VALUES (?, ?, ?, ?, ?, ?)",
+                (pseudonym, source, posting_id, now, consent, code),
+            ).rowcount
+            if not made and source == SOURCE_APPLICATION:
+                self.connection.execute(
+                    "UPDATE cv_origin SET consent = ? WHERE pseudonym = ? "
+                    "AND source = ? AND posting_id = ?",
+                    (consent, pseudonym, source, posting_id),
+                )
             self.connection.commit()
+        return code if made else ""
+
+    def pseudonym_of_code(self, code: str) -> str | None:
+        """Return who a withdrawal code belongs to, or None."""
+        if not code:
+            return None
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT pseudonym FROM cv_origin WHERE source = ? "
+                "AND withdraw_code = ?",
+                (SOURCE_APPLICATION, code),
+            ).fetchone()
+        return row[0] if row else None
 
     def origins(self) -> dict[str, list[Origin]]:
         """Return the ways each CV came in, in the order they happened."""
         with self.lock:
             rows = self.connection.execute(
-                "SELECT pseudonym, source, posting_id, added_at "
+                "SELECT pseudonym, source, posting_id, added_at, consent "
                 "FROM cv_origin ORDER BY rowid"
             ).fetchall()
         found: dict[str, list[Origin]] = {}
-        for pseudonym, source, posting_id, added_at in rows:
+        for pseudonym, source, posting_id, added_at, consent in rows:
             found.setdefault(pseudonym, []).append(
-                Origin(source, posting_id, added_at)
+                Origin(source, posting_id, added_at, consent)
             )
         return found
 

@@ -660,22 +660,34 @@ RAW_CV_CHARS = int(2 * config.LLM_CONTEXT_LENGTH * ollama.CHARS_PER_TOKEN)
 # by itself; the posting is checked in `check_origin`.
 SourceQuery = Annotated[Literal["recruiter", "application"], Query()]
 PostingQuery = Annotated[str, Query(pattern=r"^[A-Za-z0-9_-]{0,40}$")]
+# The version of the consent text an applicant agreed to, as the site that
+# showed it names it; the API keeps the label, not the text.
+ConsentQuery = Annotated[str, Query(pattern=r"^[A-Za-z0-9._-]{0,20}$")]
 
 
-def check_origin(source: str, posting_id: str, services: Services) -> None:
+def check_origin(
+    source: str, posting_id: str, consent: str, services: Services
+) -> None:
     """Refuse an origin that makes no sense before any work is done.
 
-    A recruiter's CV is tied to no posting; an application names a posting a
-    person has confirmed the requirements of (a draft is not open).
+    A recruiter's CV is tied to no posting and carries no consent; an
+    application names a posting a person has confirmed the requirements of
+    (a draft is not open) and the version of the consent text the person
+    agreed to.
     """
     if source == SOURCE_RECRUITER:
-        if posting_id:
+        if posting_id or consent:
             raise HTTPException(
-                422, "a CV a recruiter adds is not tied to a posting"
+                422,
+                "a CV a recruiter adds is tied to no posting and no consent",
             )
         return
     if not posting_id:
         raise HTTPException(422, "an application names the posting")
+    if not consent:
+        raise HTTPException(
+            422, "an application names the consent text the person agreed to"
+        )
     stored = services.repository.get_posting(posting_id)
     if stored is None or not stored.approved:
         raise HTTPException(404, "no open posting with this id")
@@ -686,6 +698,7 @@ def add_cv_text(
     services: Services,
     source: str = SOURCE_RECRUITER,
     posting_id: str = "",
+    consent: str = "",
 ) -> schemas.CvOut:
     """Check a CV's text, separate its identity and keep the rest.
 
@@ -693,9 +706,10 @@ def add_cv_text(
     tests and the demo) sent as text, so both meet the same length check,
     pool ceiling and identity separation. The way it came in (a recruiter
     or an application for a posting) is noted for every outcome, so a
-    person who applies to a second posting gets a second note.
+    person who applies to a second posting gets a second note, and a code to
+    withdraw is handed out only with the first note for a posting.
     """
-    check_origin(source, posting_id, services)
+    check_origin(source, posting_id, consent, services)
     # A cheap ceiling first, so the separation never reads a huge text; then
     # the exact check on the text the model will get. Identity lines and
     # links shrink to a placeholder, so the raw text is not the measure.
@@ -716,19 +730,30 @@ def add_cv_text(
     before = services.repository.get_cv(taken.pseudonym)
     if before != taken.content:
         services.repository.add_cv(taken.pseudonym, taken.content)
-    services.repository.add_origin(taken.pseudonym, source, posting_id)
+    code = services.repository.add_origin(
+        taken.pseudonym, source, posting_id, consent
+    )
     if before == taken.content:
-        return schemas.CvOut(pseudonym=taken.pseudonym, status="unchanged")
-    status = "updated" if before is not None else "added"
-    return schemas.CvOut(pseudonym=taken.pseudonym, status=status)
+        status = "unchanged"
+    else:
+        status = "updated" if before is not None else "added"
+    return schemas.CvOut(
+        pseudonym=taken.pseudonym, status=status, withdraw_code=code or None
+    )
 
 
-@text_router.post("/cvs", response_model=schemas.CvOut, tags=[CANDIDATE_DATA])
+@text_router.post(
+    "/cvs",
+    response_model=schemas.CvOut,
+    response_model_exclude_none=True,
+    tags=[CANDIDATE_DATA],
+)
 def upload_cv(
     body: schemas.TextIn,
     services: ServicesDep,
     source: SourceQuery = SOURCE_RECRUITER,
     posting_id: PostingQuery = "",
+    consent: ConsentQuery = "",
 ) -> schemas.CvOut:
     """Separate the identity of a CV sent as text, keep the rest.
 
@@ -740,7 +765,7 @@ def upload_cv(
     identity values) keeps the pseudonym: the same CV is not added twice
     and a changed CV replaces the old text.
     """
-    return add_cv_text(body.text, services, source, posting_id)
+    return add_cv_text(body.text, services, source, posting_id, consent)
 
 
 # The types a CV file may be sent as. The body is the file itself, not a
@@ -764,12 +789,18 @@ async def read_limited(request: Request) -> bytes:
     return bytes(data)
 
 
-@router.post("/cvs/file", response_model=schemas.CvOut, tags=[CANDIDATE_DATA])
+@router.post(
+    "/cvs/file",
+    response_model=schemas.CvOut,
+    response_model_exclude_none=True,
+    tags=[CANDIDATE_DATA],
+)
 async def upload_cv_file(
     request: Request,
     services: ServicesDep,
     source: SourceQuery = SOURCE_RECRUITER,
     posting_id: PostingQuery = "",
+    consent: ConsentQuery = "",
 ) -> schemas.CvOut:
     """Read a CV file (PDF, PNG or JPEG) with the OCR model and add it.
 
@@ -783,16 +814,20 @@ async def upload_cv_file(
     answer.
 
     Where the CV came from is told in the query: `source=recruiter` (the
-    default, a CV a recruiter holds) or `source=application&posting_id=...`
-    (a candidate applying to an open posting; 404 when there is none, 422
-    when the posting is missing or a recruiter's CV names one). A person
-    who applies to a second posting gets a second note and no second CV.
+    default, a CV a recruiter holds) or
+    `source=application&posting_id=...&consent=...` (a candidate applying to
+    an open posting, with the version of the consent text they agreed to;
+    404 when there is no such posting, 422 when the posting or the consent
+    is missing or a recruiter's CV names one). A person who applies to a
+    second posting gets a second note and no second CV. The first note for
+    a posting returns `withdraw_code`: the code that erases the person at
+    `POST /applications/withdraw`, given once.
     """
     kind = request.headers.get("content-type", "").split(";")[0].strip()
     if kind not in FILE_TYPES:
         raise HTTPException(415, f"send the file as one of {FILE_TYPES}")
     # Before the OCR model spends seconds on a page: a nonsense origin.
-    check_origin(source, posting_id, services)
+    check_origin(source, posting_id, consent, services)
     data = await read_limited(request)
     (outcome,) = await run_in_threadpool(services.read_files, [data])
     if isinstance(outcome.error, ocr.OcrError) and not isinstance(
@@ -802,7 +837,12 @@ async def upload_cv_file(
     if outcome.error is not None or outcome.result is None:
         raise HTTPException(422, str(outcome.error))
     done = await run_in_threadpool(
-        add_cv_text, outcome.result.text, services, source, posting_id
+        add_cv_text,
+        outcome.result.text,
+        services,
+        source,
+        posting_id,
+        consent,
     )
     return done.model_copy(
         update={
@@ -881,6 +921,37 @@ def erase_cv(
         identity_removed=done.identity_removed,
         requests_closed=done.requests_closed,
     )
+
+
+@router.post(
+    "/applications/withdraw",
+    response_model=schemas.WithdrawOut,
+    tags=[CANDIDATE_DATA],
+)
+def withdraw_application(
+    body: schemas.WithdrawIn, services: ServicesDep
+) -> schemas.WithdrawOut:
+    """Erase a candidate who asks with the code from their application.
+
+    The code is the credential (made by the API, 72 bits, given once with
+    the first note for a posting), so this needs no token and answers an
+    unknown code and a used one the same way, 404. It erases the person,
+    not one application: the CV, its judgements, the identity record, the
+    requests not yet carried out and every note of where the CV came from;
+    the erasure is recorded as made by the candidate. The reply carries no
+    pseudonym.
+    """
+    pseudonym = services.repository.pseudonym_of_code(body.code.strip())
+    if pseudonym is None:
+        raise HTTPException(404, "no application with this code")
+    try:
+        services.approvals.erase_candidate(
+            pseudonym, "candidate (withdrawal)", True
+        )
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    services.repository.delete_cv(pseudonym)
+    return schemas.WithdrawOut(withdrawn=True)
 
 
 class KeptJudge:

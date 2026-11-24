@@ -99,6 +99,22 @@ class CvOut(BaseModel):
     # For a CV that came as a file: the pages the OCR model read. 0 for a
     # CV added as text (tests and the demo only).
     pages: int = 0
+    # For an application: the code to withdraw, given once, when the note
+    # is made. Left out of the reply (None) for a recruiter's CV and when
+    # the person had already applied to the posting.
+    withdraw_code: str | None = None
+
+
+class WithdrawIn(BaseModel):
+    """A candidate's request to be erased: the code from the application."""
+
+    code: str = Field(min_length=1, max_length=40)
+
+
+class WithdrawOut(BaseModel):
+    """The answer to a withdrawal: that it was done, and nothing more."""
+
+    withdrawn: bool
 
 
 class JudgementOut(BaseModel):
@@ -187,6 +203,8 @@ class OriginOut(BaseModel):
     source: Literal["recruiter", "application"]
     posting_id: str = ""
     added_at: str
+    # The version of the consent text an applicant agreed to.
+    consent: str = ""
 
 
 class CvSummary(BaseModel):
