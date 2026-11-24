@@ -13,6 +13,6 @@ def test_a_cv_leaves_no_trace_in_files_or_logs() -> None:
 
 def test_a_leak_on_purpose_is_caught() -> None:
     """The control writes the text to a temporary file; the trial sees it."""
-    run = transit_leaks.one_run("classic", leak=True)
+    run = transit_leaks.one_run("classic", transit_leaks.plain_leak)
     assert run.findings
     assert run.written

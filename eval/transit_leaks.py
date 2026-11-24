@@ -34,6 +34,7 @@ import logging
 import os
 import sys
 import tempfile
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from functools import partial
 from pathlib import Path
@@ -57,6 +58,19 @@ WRITE_FLAGS = ("w", "a", "x", "+")
 # Paths the interpreter writes by itself (bytecode, the audit of the
 # runner's own files) say nothing about a CV.
 IGNORED_PARTS = ("__pycache__", "/proc/", "/dev/")
+# A request that only reads a CV and stores it has no business opening a
+# connection, looking up a name or starting another program: the text of a
+# CV could leave that way, past every file and log.
+WATCHED_EVENTS = (
+    "socket.connect",
+    "socket.getaddrinfo",
+    "subprocess.Popen",
+    "os.system",
+    "os.exec",
+    "os.posix_spawn",
+    "os.spawn",
+    "ctypes.dlopen",
+)
 
 
 @dataclass
@@ -95,10 +109,16 @@ class AuditWrites:
         """Start switched off with nothing collected."""
         self.on = False
         self.paths: list[str] = []
+        self.events: list[str] = []
 
     def __call__(self, event: str, args: tuple) -> None:
-        """Audit hook: note a path opened for writing."""
-        if not self.on or event != "open" or len(args) < 2:
+        """Audit hook: note a path opened for writing, or a watched event."""
+        if not self.on:
+            return
+        if event in WATCHED_EVENTS:
+            self.events.append(event)
+            return
+        if event != "open" or len(args) < 2:
             return
         path, mode, flags = args[0], args[1], args[2] if len(args) > 2 else 0
         if not isinstance(path, str):
@@ -128,24 +148,29 @@ def image_pdf(text: str) -> bytes:
     return buffer.getvalue()
 
 
+def plain_leak(text: str) -> None:
+    """The fault the control run must catch: the text into a temp file."""
+    handle, _ = tempfile.mkstemp()
+    with open(handle, "w", encoding="utf-8") as stray:
+        stray.write(text)
+
+
 class Page:
     """A page reader that gives the CV's text; no model is called.
 
-    With `leak` it also writes the text to a temporary file, the fault the
-    control run must catch.
+    A `leak` function, when given, is called with the text first: it stands
+    for a fault in the code that reads or keeps the CV.
     """
 
-    def __init__(self, text: str, leak: bool = False) -> None:
-        """Keep the text to give back and whether to leak it."""
+    def __init__(self, text: str, leak: Callable[[str], None] | None = None):
+        """Keep the text to give back and the fault to carry out."""
         self.text = text
         self.leak = leak
 
     def __call__(self, png: bytes) -> str:
         """Return the text for any page image."""
         if self.leak:
-            handle, name = tempfile.mkstemp()
-            with open(handle, "w", encoding="utf-8") as stray:
-                stray.write(self.text)
+            self.leak(self.text)
         return self.text
 
 
@@ -212,11 +237,98 @@ def modes_of(root: Path) -> list[Finding]:
     return found
 
 
-def one_run(template: str, leak: bool = False) -> Run:
+class FdCapture:
+    """Hold what is written to descriptors 1 and 2, past the Python streams.
+
+    A write by `os.write` or by a library in C does not pass `sys.stdout`,
+    so the capture of the Python streams alone would not see it.
+    """
+
+    def __enter__(self) -> "FdCapture":
+        """Point descriptors 1 and 2 at files of our own."""
+        sys.stdout.flush()
+        sys.stderr.flush()
+        self.files = {n: tempfile.TemporaryFile() for n in (1, 2)}
+        self.saved = {n: os.dup(n) for n in (1, 2)}
+        for number, file in self.files.items():
+            os.dup2(file.fileno(), number)
+        self.text = ""
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        """Put the descriptors back and read what was written."""
+        sys.stdout.flush()
+        sys.stderr.flush()
+        for number, keep in self.saved.items():
+            os.dup2(keep, number)
+            os.close(keep)
+        parts = []
+        for file in self.files.values():
+            file.seek(0)
+            parts.append(file.read().decode("utf-8", "ignore"))
+            file.close()
+        self.text = "\n".join(parts)
+
+
+class RecordTap:
+    """Collect the message of every log record made, wherever it goes.
+
+    A handler on the root logger misses a logger that does not propagate;
+    the record factory sees each record when it is made.
+    """
+
+    def __init__(self) -> None:
+        """Keep the factory that is in place now."""
+        self.old = logging.getLogRecordFactory()
+        self.messages: list[str] = []
+
+    def __call__(self, *args: object, **kwargs: object) -> logging.LogRecord:
+        """Make the record as before and keep its message."""
+        record = self.old(*args, **kwargs)
+        try:
+            self.messages.append(record.getMessage())
+        except (TypeError, ValueError):
+            self.messages.append(str(record.msg))
+        return record
+
+    def __enter__(self) -> "RecordTap":
+        """Start collecting."""
+        logging.setLogRecordFactory(self)
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        """Put the old factory back."""
+        logging.setLogRecordFactory(self.old)
+
+
+def trace_findings(root: Path) -> list[Finding]:
+    """Turn what the audit hook saw into findings.
+
+    A request that takes a CV in has no reason to write a file with Python
+    (the databases are written by the SQLCipher library and are not seen
+    here), so any write is a finding, wherever it went and whatever it was
+    made of: a hidden or compressed copy, or a file deleted again.
+    """
+    found = [
+        Finding("write", kind_of(Path(name), root), "opened for writing")
+        for name in sorted(set(AUDIT.paths))
+    ]
+    found += [
+        Finding("event", name, "watched call during the request")
+        for name in sorted(set(AUDIT.events))
+    ]
+    return found
+
+
+def one_run(
+    template: str,
+    leak: Callable[[str], None] | None = None,
+    label: str = "",
+) -> Run:
     """Send one made-up CV, then look at what is left; erase and look."""
     case = identity_cases.make_case(template, identity_cases.SEED)
     pdf = image_pdf(case.text)
-    run = Run(template + (" (control: a leak on purpose)" if leak else ""))
+    run = Run(template + (f" ({label})" if label else ""))
     logs = io.StringIO()
     handler = logging.StreamHandler(logs)
     handler.setLevel(logging.DEBUG)
@@ -225,6 +337,7 @@ def one_run(template: str, leak: bool = False) -> Run:
     root_logger.addHandler(handler)
     root_logger.setLevel(logging.DEBUG)
     out, err = io.StringIO(), io.StringIO()
+    tap = RecordTap()
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         (root / "tmp").mkdir()
@@ -245,17 +358,21 @@ def one_run(template: str, leak: bool = False) -> Run:
             ),
             token=TOKEN,
         )
-        client = TestClient(app, base_url=LOOPBACK)
+        client = TestClient(
+            app, base_url=LOOPBACK, raise_server_exceptions=False
+        )
         groups = needles(case, pdf)
         AUDIT.paths.clear()
-        AUDIT.on = True
+        AUDIT.events.clear()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            reply = client.post(
-                "/cvs/file",
-                content=pdf,
-                headers={"Content-Type": "application/pdf"},
-            )
-        AUDIT.on = False
+            with FdCapture() as fds, tap:
+                AUDIT.on = True
+                reply = client.post(
+                    "/cvs/file",
+                    content=pdf,
+                    headers={"Content-Type": "application/pdf"},
+                )
+                AUDIT.on = False
         run.status = reply.status_code
         seen = sorted(set(AUDIT.paths))
         for name in seen:
@@ -270,6 +387,14 @@ def one_run(template: str, leak: bool = False) -> Run:
             )
         found, run.checked_files = scan_files(root, groups)
         run.findings += found
+        run.findings += trace_findings(root)
+        run.findings += scan_text("descriptors 1 and 2", fds.text, groups)
+        run.findings += scan_text(
+            "log record messages", "\n".join(tap.messages), groups
+        )
+        run.findings += scan_text(
+            "answer headers", str(dict(reply.headers)), groups
+        )
         run.findings += scan_text("log records", logs.getvalue(), groups)
         run.findings += scan_text("stdout and stderr", out.getvalue(), groups)
         run.findings += scan_text("stdout and stderr", err.getvalue(), groups)
@@ -298,7 +423,13 @@ def one_run(template: str, leak: bool = False) -> Run:
 def run_all() -> list[Run]:
     """Run every template and keep the result."""
     runs = [one_run(t) for t in TEMPLATES]
-    runs.append(one_run(TEMPLATES[0], leak=True))
+    runs.append(
+        one_run(
+            TEMPLATES[0],
+            plain_leak,
+            "control: a leak on purpose",
+        )
+    )
     RESULTS.mkdir(exist_ok=True)
     RUNS.write_text(
         json.dumps([asdict(r) for r in runs], indent=1), encoding="utf-8"

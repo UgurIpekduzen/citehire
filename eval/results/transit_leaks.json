@@ -32,7 +32,7 @@
   "status": 200,
   "written": [
    {
-    "kind": "run folder: tmphtjcggza",
+    "kind": "run folder: tmpcrv0qjez",
     "size": 258,
     "owner_only": true
    }
@@ -40,22 +40,27 @@
   "findings": [
    {
     "rule": "file",
-    "where": "run folder: tmphtjcggza",
+    "where": "run folder: tmpcrv0qjez",
     "what": "identity value"
    },
    {
     "rule": "file",
-    "where": "run folder: tmphtjcggza",
+    "where": "run folder: tmpcrv0qjez",
     "what": "CV body"
    },
    {
+    "rule": "write",
+    "where": "run folder: tmpcrv0qjez",
+    "what": "opened for writing"
+   },
+   {
     "rule": "after erasure",
-    "where": "run folder: tmphtjcggza",
+    "where": "run folder: tmpcrv0qjez",
     "what": "identity value"
    },
    {
     "rule": "after erasure",
-    "where": "run folder: tmphtjcggza",
+    "where": "run folder: tmpcrv0qjez",
     "what": "CV body"
    }
   ],

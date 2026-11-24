@@ -1,0 +1,98 @@
+[
+ {
+  "name": "plain file in the temporary folder",
+  "expect": "caught",
+  "findings": 5,
+  "outcome": "caught"
+ },
+ {
+  "name": "base64 in a temporary file",
+  "expect": "caught",
+  "findings": 1,
+  "outcome": "caught"
+ },
+ {
+  "name": "hex in a temporary file",
+  "expect": "caught",
+  "findings": 1,
+  "outcome": "caught"
+ },
+ {
+  "name": "compressed in a temporary file",
+  "expect": "caught",
+  "findings": 1,
+  "outcome": "caught"
+ },
+ {
+  "name": "reversed in a temporary file",
+  "expect": "caught",
+  "findings": 1,
+  "outcome": "caught"
+ },
+ {
+  "name": "UTF-16 in a temporary file",
+  "expect": "caught",
+  "findings": 1,
+  "outcome": "caught"
+ },
+ {
+  "name": "plain file outside the run folder",
+  "expect": "caught",
+  "findings": 1,
+  "outcome": "caught"
+ },
+ {
+  "name": "file outside the run folder, deleted",
+  "expect": "caught",
+  "findings": 1,
+  "outcome": "caught"
+ },
+ {
+  "name": "write to standard output by descriptor",
+  "expect": "caught",
+  "findings": 2,
+  "outcome": "caught"
+ },
+ {
+  "name": "write to standard error by descriptor",
+  "expect": "caught",
+  "findings": 2,
+  "outcome": "caught"
+ },
+ {
+  "name": "log record that reaches no handler",
+  "expect": "caught",
+  "findings": 2,
+  "outcome": "caught"
+ },
+ {
+  "name": "connection to an outside address",
+  "expect": "caught",
+  "findings": 2,
+  "outcome": "caught"
+ },
+ {
+  "name": "text as the argument of a program",
+  "expect": "caught",
+  "findings": 1,
+  "outcome": "caught"
+ },
+ {
+  "name": "two halves in two temporary files",
+  "expect": "caught",
+  "findings": 4,
+  "outcome": "caught"
+ },
+ {
+  "name": "write outside the run folder by the C library",
+  "expect": "caught",
+  "findings": 1,
+  "outcome": "caught"
+ },
+ {
+  "name": "error that carries the text",
+  "expect": "clean",
+  "findings": 0,
+  "outcome": "clean"
+ }
+]

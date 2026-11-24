@@ -8,7 +8,7 @@ Made-up CVs (Faker identity values) sent to `POST /cvs/file` over stores in a te
 | labeled | 200 | 0 | 2 | 0 |
 | turkish | 200 | 0 | 2 | 0 |
 | two_phones | 200 | 0 | 2 | 0 |
-| classic (control: a leak on purpose) | 200 | 1 | 3 | 4 |
+| classic (control: a leak on purpose) | 200 | 1 | 3 | 5 |
 
 ## Files opened for writing during the request
 
@@ -16,14 +16,15 @@ Seen by an audit hook of the interpreter, so only writes made by Python code. Th
 
 | file kind | owner only |
 |---|---|
-| run folder: tmphtjcggza | yes |
+| run folder: tmpcrv0qjez | yes |
 
 ## Findings
 
-- classic (control: a leak on purpose): file, run folder: tmphtjcggza: identity value
-- classic (control: a leak on purpose): file, run folder: tmphtjcggza: CV body
-- classic (control: a leak on purpose): after erasure, run folder: tmphtjcggza: identity value
-- classic (control: a leak on purpose): after erasure, run folder: tmphtjcggza: CV body
+- classic (control: a leak on purpose): file, run folder: tmpcrv0qjez: identity value
+- classic (control: a leak on purpose): file, run folder: tmpcrv0qjez: CV body
+- classic (control: a leak on purpose): write, run folder: tmpcrv0qjez: opened for writing
+- classic (control: a leak on purpose): after erasure, run folder: tmpcrv0qjez: identity value
+- classic (control: a leak on purpose): after erasure, run folder: tmpcrv0qjez: CV body
 
 ## The OCR server, looked at by hand (2026-11-24)
 
