@@ -1,0 +1,207 @@
+[
+ {
+  "template": "classic",
+  "counts": [
+   {
+    "step": "start",
+    "found": {
+     "identity values": 0,
+     "CV body": 0,
+     "uploaded bytes": 0,
+     "control": 0
+    }
+   },
+   {
+    "step": "uploaded",
+    "found": {
+     "identity values": 28,
+     "CV body": 5,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   },
+   {
+    "step": "collected",
+    "found": {
+     "identity values": 28,
+     "CV body": 5,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   },
+   {
+    "step": "erased",
+    "found": {
+     "identity values": 12,
+     "CV body": 3,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   }
+  ]
+ },
+ {
+  "template": "labeled",
+  "counts": [
+   {
+    "step": "start",
+    "found": {
+     "identity values": 0,
+     "CV body": 0,
+     "uploaded bytes": 0,
+     "control": 0
+    }
+   },
+   {
+    "step": "uploaded",
+    "found": {
+     "identity values": 28,
+     "CV body": 7,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   },
+   {
+    "step": "collected",
+    "found": {
+     "identity values": 28,
+     "CV body": 7,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   },
+   {
+    "step": "erased",
+    "found": {
+     "identity values": 13,
+     "CV body": 4,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   }
+  ]
+ },
+ {
+  "template": "turkish",
+  "counts": [
+   {
+    "step": "start",
+    "found": {
+     "identity values": 0,
+     "CV body": 0,
+     "uploaded bytes": 0,
+     "control": 0
+    }
+   },
+   {
+    "step": "uploaded",
+    "found": {
+     "identity values": 33,
+     "CV body": 10,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   },
+   {
+    "step": "collected",
+    "found": {
+     "identity values": 33,
+     "CV body": 10,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   },
+   {
+    "step": "erased",
+    "found": {
+     "identity values": 19,
+     "CV body": 8,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   }
+  ]
+ },
+ {
+  "template": "two_phones",
+  "counts": [
+   {
+    "step": "start",
+    "found": {
+     "identity values": 0,
+     "CV body": 0,
+     "uploaded bytes": 0,
+     "control": 0
+    }
+   },
+   {
+    "step": "uploaded",
+    "found": {
+     "identity values": 39,
+     "CV body": 6,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   },
+   {
+    "step": "collected",
+    "found": {
+     "identity values": 39,
+     "CV body": 6,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   },
+   {
+    "step": "erased",
+    "found": {
+     "identity values": 22,
+     "CV body": 5,
+     "uploaded bytes": 2,
+     "control": 0
+    }
+   }
+  ]
+ },
+ {
+  "template": "classic (control)",
+  "counts": [
+   {
+    "step": "start",
+    "found": {
+     "identity values": 0,
+     "CV body": 0,
+     "uploaded bytes": 0,
+     "control": 0
+    }
+   },
+   {
+    "step": "uploaded",
+    "found": {
+     "identity values": 28,
+     "CV body": 5,
+     "uploaded bytes": 2,
+     "control": 1
+    }
+   },
+   {
+    "step": "collected",
+    "found": {
+     "identity values": 28,
+     "CV body": 5,
+     "uploaded bytes": 2,
+     "control": 1
+    }
+   },
+   {
+    "step": "erased",
+    "found": {
+     "identity values": 12,
+     "CV body": 3,
+     "uploaded bytes": 2,
+     "control": 1
+    }
+   }
+  ]
+ }
+]
