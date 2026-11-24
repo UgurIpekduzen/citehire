@@ -255,6 +255,7 @@ export function Pool({ api: given }: { api?: Api }) {
                             const note = applicant
                               ? t('pool.table.fromApplicantNote', {
                                   posting: titles.get(origin.posting_id) ?? origin.posting_id,
+                                  consent: origin.consent,
                                 })
                               : t('pool.table.fromRecruiterNote')
                             return (

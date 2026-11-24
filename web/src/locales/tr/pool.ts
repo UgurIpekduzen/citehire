@@ -37,7 +37,7 @@ export const pool = {
   'pool.table.fromRecruiter': 'İK',
   'pool.table.fromRecruiterNote': 'İK ekledi',
   'pool.table.fromApplicant': 'Aday',
-  'pool.table.fromApplicantNote': '{posting} ilanına başvurdu',
+  'pool.table.fromApplicantNote': '{posting} ilanına başvurdu · onam {consent}',
   'pool.table.inspect': 'İncele',
   'pool.table.inspectLabel': '{pseudonym} adayının çıktısını incele',
   'pool.empty': 'Havuz boş. Bir CV dosyası ekleyin.',

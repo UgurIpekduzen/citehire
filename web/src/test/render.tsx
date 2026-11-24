@@ -529,7 +529,7 @@ export class FakeApi implements Api {
       pseudonym,
       characters: content.length,
       origins: this.origins.get(pseudonym) ?? [
-        { source: 'recruiter', posting_id: '', added_at: '2026-11-24T10:00:00+00:00' },
+        { source: 'recruiter', posting_id: '', added_at: '2026-11-24T10:00:00+00:00', consent: '' },
       ],
     }))
   }

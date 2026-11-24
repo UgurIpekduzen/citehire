@@ -39,7 +39,7 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.table.fromRecruiter': 'HR',
   'pool.table.fromRecruiterNote': 'Added by HR',
   'pool.table.fromApplicant': 'Candidate',
-  'pool.table.fromApplicantNote': 'Applied to {posting}',
+  'pool.table.fromApplicantNote': 'Applied to {posting} · consent {consent}',
   'pool.table.inspect': 'Inspect',
   'pool.table.inspectLabel': 'Inspect the output of candidate {pseudonym}',
   'pool.empty': 'The pool is empty. Add a CV file.',

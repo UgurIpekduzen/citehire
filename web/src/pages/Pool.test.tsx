@@ -466,10 +466,15 @@ describe('where a CV came from', () => {
     const made = await api.uploadPosting('text')
     await api.uploadCv(CV)
     api.origins.set('C-1000', [
-      { source: 'application', posting_id: made.posting_id, added_at: '2026-11-24T10:00:00+00:00' },
+      {
+        source: 'application',
+        posting_id: made.posting_id,
+        added_at: '2026-11-24T10:00:00+00:00',
+        consent: '2-tr',
+      },
     ])
     renderWithProviders(<Pool api={api} />)
-    const chip = await screen.findByTitle('Applied to Backend Engineer')
+    const chip = await screen.findByTitle('Applied to Backend Engineer · consent 2-tr')
     expect(chip).toHaveTextContent('Candidate')
     expect(screen.queryByText('HR')).not.toBeInTheDocument()
   })
@@ -478,21 +483,31 @@ describe('where a CV came from', () => {
     const api = new FakeApi()
     await api.uploadCv(CV)
     api.origins.set('C-1000', [
-      { source: 'application', posting_id: 'P-9', added_at: '2026-11-24T10:00:00+00:00' },
+      {
+        source: 'application',
+        posting_id: 'P-9',
+        added_at: '2026-11-24T10:00:00+00:00',
+        consent: '2-en',
+      },
     ])
     renderWithProviders(<Pool api={api} />)
-    expect(await screen.findByTitle('Applied to P-9')).toHaveTextContent('Candidate')
+    expect(await screen.findByTitle('Applied to P-9 · consent 2-en')).toHaveTextContent('Candidate')
   })
 
   it('shows both when a person was added and also applied', async () => {
     const api = new FakeApi()
     await api.uploadCv(CV)
     api.origins.set('C-1000', [
-      { source: 'recruiter', posting_id: '', added_at: '2026-11-24T10:00:00+00:00' },
-      { source: 'application', posting_id: 'P-9', added_at: '2026-11-24T11:00:00+00:00' },
+      { source: 'recruiter', posting_id: '', added_at: '2026-11-24T10:00:00+00:00', consent: '' },
+      {
+        source: 'application',
+        posting_id: 'P-9',
+        added_at: '2026-11-24T11:00:00+00:00',
+        consent: '2-tr',
+      },
     ])
     renderWithProviders(<Pool api={api} />, { lang: 'tr' })
     expect(await screen.findByText('İK')).toHaveAttribute('title', 'İK ekledi')
-    expect(screen.getByTitle('P-9 ilanına başvurdu')).toHaveTextContent('Aday')
+    expect(screen.getByTitle('P-9 ilanına başvurdu · onam 2-tr')).toHaveTextContent('Aday')
   })
 })

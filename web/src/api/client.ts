@@ -11,6 +11,9 @@ export interface Origin {
   source: 'recruiter' | 'application'
   posting_id: string
   added_at: string
+  // The version of the consent text an applicant agreed to ('' for a
+  // recruiter's CV).
+  consent: string
 }
 
 export interface CvSummary {
