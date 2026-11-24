@@ -248,19 +248,28 @@ export function Pool({ api: given }: { api?: Api }) {
                       <td>{t('pool.table.sizeValue', { count: number(cv.characters) })}</td>
                       <td>
                         <span className="row">
-                          {cv.origins.map((origin) => (
-                            <span
-                              key={`${origin.source}/${origin.posting_id}`}
-                              className={origin.source === 'application' ? 'chip ok' : 'chip'}
-                              translate="no"
-                            >
-                              {origin.source === 'application'
-                                ? t('pool.table.applied', {
-                                    posting: titles.get(origin.posting_id) ?? origin.posting_id,
-                                  })
-                                : t('pool.table.addedByYou')}
-                            </span>
-                          ))}
+                          {cv.origins.map((origin) => {
+                            const applicant = origin.source === 'application'
+                            // The chip is short; the posting is in its tooltip and
+                            // its label for a screen reader.
+                            const note = applicant
+                              ? t('pool.table.fromApplicantNote', {
+                                  posting: titles.get(origin.posting_id) ?? origin.posting_id,
+                                })
+                              : t('pool.table.fromRecruiterNote')
+                            return (
+                              <span
+                                key={`${origin.source}/${origin.posting_id}`}
+                                className={applicant ? 'chip ok' : 'chip neutral'}
+                                title={note}
+                                aria-label={note}
+                              >
+                                {applicant
+                                  ? t('pool.table.fromApplicant')
+                                  : t('pool.table.fromRecruiter')}
+                              </span>
+                            )
+                          })}
                         </span>
                       </td>
                       <td>

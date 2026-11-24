@@ -115,7 +115,10 @@ export function Shortlist({ api: given }: { api?: Api }) {
     : ranking.candidates
   const scopeSuffix = applicantsOnly ? '?scope=applicants' : ''
   const shown = showAll ? candidates : candidates.slice(0, TOP)
-  const claims = candidates.flatMap((c) => c.judgements).filter((j) => j.status !== 'unknown')
+  // The method box tells how the whole list was made: every CV of the pool
+  // was read, also when the list is cut to the applicants.
+  const pool = ranking.candidates
+  const claims = pool.flatMap((c) => c.judgements).filter((j) => j.status !== 'unknown')
   const quoted = claims.filter((j) => j.quote.trim() !== '')
 
   return (
@@ -125,7 +128,14 @@ export function Shortlist({ api: given }: { api?: Api }) {
         <h1 className="h1">
           {candidates.length === 0 ? t('shortlist.title') : t('shortlist.top', { count: number(Math.min(TOP, candidates.length)) })}
         </h1>
-        <p className="lead">{t('shortlist.intro', { total: number(candidates.length) })}</p>
+        <p className="lead">
+          {applicantsOnly
+            ? t('shortlist.introApplicants', {
+                count: number(candidates.length),
+                total: number(pool.length),
+              })
+            : t('shortlist.intro', { total: number(pool.length) })}
+        </p>
         {ranking.applicants > 0 && (
           <div className="row" role="group" aria-label={t('shortlist.scope.label')}>
             <button
@@ -243,10 +253,10 @@ export function Shortlist({ api: given }: { api?: Api }) {
           <aside className="card stack side" aria-label={t('shortlist.how.title')}>
             <h2 className="h2">{t('shortlist.how.title')}</h2>
             <ol className="steps">
-              <li>{t('shortlist.how.scan', { count: number(candidates.length) })}</li>
+              <li>{t('shortlist.how.scan', { count: number(pool.length) })}</li>
               <li>
                 {t('shortlist.how.score', {
-                  candidates: number(candidates.length),
+                  candidates: number(pool.length),
                   requirements: number(posting.requirements.length),
                 })}
               </li>

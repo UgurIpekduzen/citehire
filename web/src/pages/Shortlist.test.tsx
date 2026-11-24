@@ -267,6 +267,16 @@ describe('the shortlist cut to the applicants', () => {
     expect(screen.queryByText('C-1001')).not.toBeInTheDocument()
   })
 
+  it('still says the whole pool was read when the list is cut', async () => {
+    const { user } = await setup(pool)
+    await user.click(await screen.findByRole('button', { name: 'Applicants (1)' }))
+    expect(
+      screen.getByText(/Showing the 1 applicants among the 3 CVs in the pool/),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/Scan · 3 candidates in the pool/)).toBeInTheDocument()
+    expect(screen.getByText(/3 candidates scored against/)).toBeInTheDocument()
+  })
+
   it('offers no cut when nobody applied', async () => {
     await setup([candidate(1, 0.86, GOOD)])
     await screen.findByText('C-1001')

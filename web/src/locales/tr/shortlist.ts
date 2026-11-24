@@ -2,6 +2,8 @@ export const shortlist = {
   'shortlist.title': 'Kısa Liste',
   'shortlist.intro':
     'Havuzdaki {total} adayın hepsine baktık. Her sonucun yanında, CV’den nedenini gösteren bir alıntı var.',
+  'shortlist.introApplicants':
+    'Havuzdaki {total} CV içinden {count} başvuranı gösteriyoruz. Her sonucun yanında, CV’den nedenini gösteren bir alıntı var.',
   'shortlist.top': 'İlk {count} Aday',
   'shortlist.scope.label': 'Hangi CV’ler gösterilsin',
   'shortlist.scope.all': 'Tüm CV’ler ({count})',

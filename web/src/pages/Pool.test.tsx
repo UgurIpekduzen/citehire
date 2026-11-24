@@ -454,14 +454,14 @@ describe('adding many CVs at once', () => {
 })
 
 describe('where a CV came from', () => {
-  it('says a CV the person added was added by them', async () => {
+  it('marks a CV the recruiter added as HR', async () => {
     const { user } = setup()
     await addCv(user)
     await screen.findByText('1 CVs added.')
-    expect(await screen.findByText('Added by you')).toBeInTheDocument()
+    expect(await screen.findByText('HR')).toHaveAttribute('title', 'Added by HR')
   })
 
-  it('names the posting a person applied to', async () => {
+  it('marks an application and names the posting on hover', async () => {
     const api = new FakeApi()
     const made = await api.uploadPosting('text')
     await api.uploadCv(CV)
@@ -469,8 +469,9 @@ describe('where a CV came from', () => {
       { source: 'application', posting_id: made.posting_id, added_at: '2026-11-24T10:00:00+00:00' },
     ])
     renderWithProviders(<Pool api={api} />)
-    expect(await screen.findByText('Applied · Backend Engineer')).toBeInTheDocument()
-    expect(screen.queryByText('Added by you')).not.toBeInTheDocument()
+    const chip = await screen.findByTitle('Applied to Backend Engineer')
+    expect(chip).toHaveTextContent('Candidate')
+    expect(screen.queryByText('HR')).not.toBeInTheDocument()
   })
 
   it('falls back to the posting id when titles cannot be read', async () => {
@@ -480,7 +481,7 @@ describe('where a CV came from', () => {
       { source: 'application', posting_id: 'P-9', added_at: '2026-11-24T10:00:00+00:00' },
     ])
     renderWithProviders(<Pool api={api} />)
-    expect(await screen.findByText('Applied · P-9')).toBeInTheDocument()
+    expect(await screen.findByTitle('Applied to P-9')).toHaveTextContent('Candidate')
   })
 
   it('shows both when a person was added and also applied', async () => {
@@ -491,7 +492,7 @@ describe('where a CV came from', () => {
       { source: 'application', posting_id: 'P-9', added_at: '2026-11-24T11:00:00+00:00' },
     ])
     renderWithProviders(<Pool api={api} />, { lang: 'tr' })
-    expect(await screen.findByText('Siz eklediniz')).toBeInTheDocument()
-    expect(screen.getByText('Başvurdu · P-9')).toBeInTheDocument()
+    expect(await screen.findByText('İK')).toHaveAttribute('title', 'İK ekledi')
+    expect(screen.getByTitle('P-9 ilanına başvurdu')).toHaveTextContent('Aday')
   })
 })

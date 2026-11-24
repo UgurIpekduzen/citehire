@@ -4,6 +4,8 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.title': 'Shortlist',
   'shortlist.intro':
     'We looked at all {total} candidates in the pool. Next to each result is a quote from the CV that shows why.',
+  'shortlist.introApplicants':
+    'Showing the {count} applicants among the {total} CVs in the pool. Next to each result is a quote from the CV that shows why.',
   'shortlist.top': 'Top {count} Candidates',
   'shortlist.scope.label': 'Whose CVs to show',
   'shortlist.scope.all': 'All CVs ({count})',
