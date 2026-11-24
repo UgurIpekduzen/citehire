@@ -5,9 +5,11 @@ postings of the demo API, shows one like a job site, takes a CV file after a
 consent box, gives a code and withdraws with it. It is a simulation and not a
 part of the CiteHire application: it imports nothing of `src/`, `config.py` or
 `eval/` (a test checks this), changes nothing in `src/`, `web/` or the
-databases of the application, and uses three endpoints of the demo API that
-exist for other reasons (`GET /postings`, `POST /cvs/file`,
-`DELETE /cvs/{pseudonym}`). Its own database is `data/apply-sim`.
+databases of the application, and uses three endpoints of the demo API
+(`GET /postings`, `POST /cvs/file` and, since 2026-11-25,
+`POST /applications/withdraw`; the first run of 2026-11-23 below withdrew
+through `DELETE /cvs/{pseudonym}` with the API token, which the site no longer
+holds). Its own database is `data/apply-sim`.
 
 Run on 2026-11-23 with the demo API (port 8001, `data/demo`) and the real OCR
 model, in a real Chrome for the pictures and with `curl` for the requests.

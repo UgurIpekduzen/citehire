@@ -141,10 +141,14 @@
         if (!reply.ok) {
           show(status, body.message || MESSAGES.js_network)
         } else {
-          status.hidden = true
-          byId('receipt-code').textContent = body.code
-          byId('receipt').hidden = false
-          form.hidden = true
+          if (body.code) {
+            status.hidden = true
+            byId('receipt-code').textContent = body.code
+            byId('receipt').hidden = false
+            form.hidden = true
+          } else {
+            show(status, body.message)
+          }
         }
       } catch (error) {
         show(status, MESSAGES.js_network)

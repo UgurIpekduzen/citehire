@@ -103,7 +103,9 @@ TR = {
     "m_no_consent": "Başvurmak için onam kutusunu işaretlemelisiniz.",
     "m_no_code": "Bu kodla açık bir başvuru bulunamadı.",
     "m_withdrawn": "Başvurunuz geri çekildi; verileriniz silindi.",
-    "m_withdraw_off": "Geri çekme şu an kullanılamıyor.",
+    "m_again": (
+        "Bu ilana daha önce başvurmuştunuz; ilk başvurunuzun kodu geçerli."
+    ),
     "m_withdraw_failed": "Başvurunuz şu an geri çekilemedi. Yeniden deneyin.",
     "r_413": "Dosya çok büyük ya da CV çok uzun (en fazla 10 MB ve 5 sayfa).",
     "r_415": "Bu dosya türü desteklenmiyor. PDF, PNG veya JPEG yükleyin.",
@@ -208,7 +210,10 @@ EN = {
     "m_no_consent": "You must tick the consent box to apply.",
     "m_no_code": "No open application was found for this code.",
     "m_withdrawn": "Your application was withdrawn; your data was erased.",
-    "m_withdraw_off": "Withdrawal is not available now.",
+    "m_again": (
+        "You had already applied to this job; the code of your first "
+        "application still works."
+    ),
     "m_withdraw_failed": (
         "Your application could not be withdrawn now. Try again."
     ),

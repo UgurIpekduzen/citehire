@@ -3,14 +3,14 @@
 This is a simulation of a candidate applying to a job posting. It is NOT a
 part of the CiteHire application: it changes nothing in `src/`, `web/` or the
 databases of the application, and it talks to the application's API only as
-any outside client would, through three endpoints that exist for other
-reasons: `GET /postings` (what is up), `POST /cvs/file` (a CV as a file, read
-by the OCR model, its identity separated, sent with `source=application` and
-the posting so the API notes where the CV came from) and
-`DELETE /cvs/{pseudonym}` (an erasure, with the API token). The
-applications themselves (a code, the posting, the pseudonym, the time, the
-consent version and language) live in a small database of the simulation's
-own (`store.py`).
+any outside client would, through three endpoints: `GET /postings` (what is
+up), `POST /cvs/file` (a CV as a file, read by the OCR model, its identity
+separated, sent as an application: the posting and the version of the
+consent text the person agreed to) and `POST /applications/withdraw` (the
+code the API gave erases the person). The site holds no token of the
+application. What it keeps in a small database of its own (`store.py`) is
+the note of each application it took: the code, the posting, the pseudonym,
+the time, the consent version and language.
 
 What a candidate can do: look at the postings the application has approved,
 read one, apply with a CV file after ticking the consent box, receive a code
@@ -41,7 +41,6 @@ from apply_sim.texts import COOKIE, LANGS, pick, t
 DEFAULT_API = "http://127.0.0.1:8001"
 API_VARIABLE = "APPLY_SIM_API"
 DATA_VARIABLE = "APPLY_SIM_DATA"
-TOKEN_VARIABLE = "API_TOKEN"
 ALLOWED_HOSTS = ("127.0.0.1", "localhost")
 FILE_TYPES = ("application/pdf", "image/png", "image/jpeg")
 # The same ceiling as the API's, so a file the API would refuse is refused
@@ -191,17 +190,26 @@ async def read_limited(request: Request) -> bytes | None:
 
 
 def forward(
-    client: httpx.Client, data: bytes, kind: str, posting_id: str
+    client: httpx.Client,
+    data: bytes,
+    kind: str,
+    posting_id: str,
+    consent: str,
 ) -> httpx.Response | None:
     """Send the file on to the API as an application for a posting.
 
-    The API notes that the person applied to this posting, so the
-    application shows there too; None when the API does not answer.
+    The API notes that the person applied to this posting and which version
+    of the consent text they agreed to, and gives back the code to withdraw;
+    None when the API does not answer.
     """
     try:
         return client.post(
             "/cvs/file",
-            params={"source": "application", "posting_id": posting_id},
+            params={
+                "source": "application",
+                "posting_id": posting_id,
+                "consent": consent,
+            },
             content=data,
             headers={"Content-Type": kind},
         )
@@ -246,31 +254,38 @@ async def apply(request: Request, posting_id: str) -> JSONResponse:
     if data is None:
         return message(t(lang, "r_413"), 413)
     reply = await run_in_threadpool(
-        forward, state.client, data, kind, posting_id
+        forward, state.client, data, kind, posting_id, consent
     )
     if reply is None or reply.status_code != 200:
         return refusal_of(lang, reply)
+    body = reply.json()
     code = await run_in_threadpool(
-        state.store.record, posting_id, reply.json()["pseudonym"], consent
+        state.store.record,
+        posting_id,
+        body["pseudonym"],
+        consent,
+        body.get("withdraw_code", ""),
     )
+    if not code:
+        # The API had already a note for this person and posting and gives
+        # a code only once; the first code still withdraws.
+        return JSONResponse({"code": "", "message": t(lang, "m_again")})
     return JSONResponse({"code": code, "message": t(lang, "m_received")})
 
 
-def erase(client: httpx.Client, pseudonym: str, token: str) -> bool:
-    """Ask the API to erase a person; True when it did."""
+def ask_withdrawal(client: httpx.Client, code: str) -> httpx.Response | None:
+    """Ask the API to erase the person of a code; None when it is down."""
     try:
-        reply = client.delete(
-            f"/cvs/{pseudonym}",
-            params={"erased_by": "candidate (application simulation)"},
-            headers={"Authorization": f"Bearer {token}"},
-        )
+        return client.post("/applications/withdraw", json={"code": code})
     except httpx.TransportError:
-        return False
-    return reply.status_code == 200
+        return None
 
 
 async def withdraw(request: Request) -> JSONResponse:
-    """Withdraw an application by its code: the API erases the person."""
+    """Withdraw an application by its code: the API erases the person.
+
+    The code is the credential the API made; the site holds no token.
+    """
     state = request.app.state
     lang = lang_of(request)
     try:
@@ -278,19 +293,22 @@ async def withdraw(request: Request) -> JSONResponse:
     except ValueError:
         return message(t(lang, "m_no_code"), 404)
     code = body.get("code") if isinstance(body, dict) else None
-    if not isinstance(code, str) or not 0 < len(code) <= CODE_MAX_CHARS:
+    if (
+        not isinstance(code, str)
+        or not 0 < len(code.strip()) <= CODE_MAX_CHARS
+    ):
         return message(t(lang, "m_no_code"), 404)
-    found = await run_in_threadpool(state.store.find, code.strip())
-    if not found:
+    code = code.strip()
+    reply = await run_in_threadpool(ask_withdrawal, state.client, code)
+    if reply is None:
+        return message(t(lang, "down_text"), 503)
+    if reply.status_code == 404:
         return message(t(lang, "m_no_code"), 404)
-    if not state.token:
-        return message(t(lang, "m_withdraw_off"), 503)
-    done = await run_in_threadpool(
-        erase, state.client, found.pseudonym, state.token
-    )
-    if not done:
+    if reply.status_code != 200:
         return message(t(lang, "m_withdraw_failed"), 502)
-    await run_in_threadpool(state.store.withdraw_person, found.pseudonym)
+    found = await run_in_threadpool(state.store.find, code)
+    if found:
+        await run_in_threadpool(state.store.withdraw_person, found.pseudonym)
     return message(t(lang, "m_withdrawn"))
 
 
@@ -312,9 +330,7 @@ async def secure(request: Request, call_next) -> Response:
     return reply
 
 
-def create_app(
-    client: httpx.Client, store: Store, token: str | None = None
-) -> FastAPI:
+def create_app(client: httpx.Client, store: Store) -> FastAPI:
     """Make the site over an API client and a store (stand-ins in tests)."""
     app = FastAPI(
         title="Application simulation (not CiteHire)",
@@ -324,7 +340,6 @@ def create_app(
     )
     app.state.client = client
     app.state.store = store
-    app.state.token = token
     app.middleware("http")(secure)
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=list(ALLOWED_HOSTS)
@@ -347,5 +362,4 @@ def create_default_app() -> FastAPI:
         base_url=os.environ.get(API_VARIABLE, DEFAULT_API),
         timeout=API_TIMEOUT_SECONDS,
     )
-    token = os.environ.get(TOKEN_VARIABLE, "").strip() or None
-    return create_app(client, Store(data / "applications.db"), token)
+    return create_app(client, Store(data / "applications.db"))

@@ -1,15 +1,15 @@
 """The small database of the application simulation: one table of its own.
 
-It keeps what the simulated job site needs to give a candidate a code and to
-withdraw an application: a random code, the posting, the pseudonym the API
-gave the CV, the time and the version of the consent text. It holds no name,
-no contact detail and no CV text (the API keeps the CV and the identity in
-its own stores), and it is not the database of the CiteHire application.
+It keeps what the simulated job site needs to show a candidate their code
+and to mark an application withdrawn: the code the API gave, the posting, the
+pseudonym the API gave the CV, the time and the version of the consent
+text. It holds no name, no contact detail and no CV text (the API keeps the
+CV and the identity in its own stores), and it is not the database of the
+CiteHire application.
 
 What it does not do: judge or rank anything, or know who a pseudonym is.
 """
 
-import secrets
 import sqlite3
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -21,8 +21,6 @@ SCHEMA = (
     "pseudonym TEXT NOT NULL, received_at TEXT NOT NULL, "
     "consent_version TEXT NOT NULL, withdrawn_at TEXT)"
 )
-# 12 characters from 9 random bytes: not guessable in a simulation's life.
-CODE_BYTES = 9
 
 
 @dataclass(frozen=True)
@@ -53,13 +51,21 @@ class Store:
         self.db.close()
 
     def record(
-        self, posting_id: str, pseudonym: str, consent_version: str
+        self,
+        posting_id: str,
+        pseudonym: str,
+        consent_version: str,
+        code: str = "",
     ) -> str:
         """Keep an application and return its code.
 
-        The same person (the same pseudonym) applying to the same posting
-        again keeps the code of the application that is still open and only
-        gets a new time; a withdrawn application starts a new one.
+        The code is the one the API made (it withdraws the person there);
+        this site makes none. The same person (the same pseudonym) applying
+        to the same posting again keeps the code of the application that is
+        still open and only gets a new time; a withdrawn application starts
+        a new one. With no code given and no open application nothing is
+        kept and "" comes back: the API gives a code once, and there is
+        nothing to hand out.
         """
         now = datetime.now(UTC).isoformat(timespec="seconds")
         found = self.db.execute(
@@ -75,7 +81,8 @@ class Store:
             )
             self.db.commit()
             return found[0]
-        code = secrets.token_urlsafe(CODE_BYTES)
+        if not code:
+            return ""
         self.db.execute(
             "INSERT INTO application VALUES (?, ?, ?, ?, ?, NULL)",
             (code, posting_id, pseudonym, now, consent_version),

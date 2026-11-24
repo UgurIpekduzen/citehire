@@ -14,7 +14,6 @@ from apply_sim import pages, render, texts
 from apply_sim.store import Store
 
 ROOT = Path(__file__).resolve().parent.parent
-TOKEN = "t" * 40
 POSTING_TEXT = (
     "Backend Developer\n\nAbout the job:\nWe build <b>APIs</b>.\n\n"
     "Requirements:\n- Python\n- SQL\n"
@@ -44,12 +43,16 @@ class FakeApi:
         }
         self.pseudonym = "C-1000"
         self.cv_status = 200
-        self.erase_status = 200
+        self.withdraw_status = 200
         self.down = False
         self.uploads: list[tuple[str, int]] = []
         self.queries: list[dict[str, str]] = []
-        self.erased: list[tuple[str, str]] = []
+        self.withdrawn: list[str] = []
         self.requests: list[tuple[str, str]] = []
+        # The codes the API gave, to the person they belong to.
+        self.codes: dict[str, str] = {}
+        self.noted: set[tuple[str, str]] = set()
+        self.credentials: list[str] = []
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         """Answer one request of the simulation."""
@@ -57,6 +60,8 @@ class FakeApi:
             raise httpx.ConnectError("down", request=request)
         path = request.url.path
         self.requests.append((request.method, path))
+        if "authorization" in request.headers:
+            self.credentials.append(request.headers["authorization"])
         if request.method == "GET" and path == "/postings":
             return httpx.Response(
                 200,
@@ -83,26 +88,38 @@ class FakeApi:
                 return httpx.Response(
                     self.cv_status, json={"detail": "refused"}
                 )
+            key = (self.pseudonym, request.url.params["posting_id"])
+            code = ""
+            if key not in self.noted:
+                self.noted.add(key)
+                code = f"CODE{len(self.codes) + 1:08d}"
+                self.codes[code] = self.pseudonym
             return httpx.Response(
                 200,
                 json={
                     "pseudonym": self.pseudonym,
                     "status": "added",
                     "pages": 1,
+                    "withdraw_code": code,
                 },
             )
-        if request.method == "DELETE" and path.startswith("/cvs/"):
-            self.erased.append(
-                (path.rsplit("/", 1)[1], request.headers["authorization"])
-            )
-            return httpx.Response(self.erase_status, json={})
+        if request.method == "POST" and path == "/applications/withdraw":
+            code = json.loads(request.content)["code"]
+            if self.withdraw_status != 200:
+                return httpx.Response(self.withdraw_status, json={})
+            if code not in self.codes:
+                return httpx.Response(404, json={"detail": "no"})
+            person = self.codes[code]
+            self.withdrawn.append(code)
+            self.codes = {c: p for c, p in self.codes.items() if p != person}
+            return httpx.Response(200, json={"withdrawn": True})
         return httpx.Response(404, json={"detail": "unknown"})
 
 
 class Site:
     """The simulated site over a fake API and a store in memory."""
 
-    def __init__(self, token: str | None = TOKEN) -> None:
+    def __init__(self) -> None:
         self.api = FakeApi()
         self.store = Store(":memory:")
         client = httpx.Client(
@@ -110,7 +127,7 @@ class Site:
             transport=httpx.MockTransport(self.api.handle),
         )
         self.http = TestClient(
-            sim.create_app(client, self.store, token),
+            sim.create_app(client, self.store),
             base_url="http://127.0.0.1",
         )
 
@@ -187,7 +204,9 @@ def test_an_application_gets_a_code_and_no_pseudonym(site) -> None:
 
 def test_an_application_tells_the_api_where_it_came_from(site) -> None:
     site.apply()
-    assert site.api.queries == [{"source": "application", "posting_id": "P-1"}]
+    assert site.api.queries == [
+        {"source": "application", "posting_id": "P-1", "consent": "2-tr"}
+    ]
 
 
 def test_a_posting_closed_meanwhile_is_told_as_gone(site) -> None:
@@ -235,7 +254,7 @@ def test_a_withdrawal_erases_through_the_api(site) -> None:
     code = site.apply().json()["code"]
     reply = site.withdraw(code)
     assert reply.status_code == 200 and "silindi" in reply.json()["message"]
-    assert site.api.erased == [("C-1000", f"Bearer {TOKEN}")]
+    assert site.api.withdrawn == [code]
     assert site.store.count() == 0
     assert site.withdraw(code).status_code == 404
 
@@ -253,21 +272,44 @@ def test_a_withdrawal_ends_every_application_of_the_person(site) -> None:
 @pytest.mark.parametrize("bad", ["", "x" * 100, "nope", None, 5])
 def test_a_bad_code_finds_nothing(site, bad) -> None:
     assert site.withdraw(bad).status_code == 404
-    assert site.api.erased == []
+    assert site.api.withdrawn == []
 
 
 def test_a_failed_erasure_keeps_the_application_open(site) -> None:
     code = site.apply().json()["code"]
-    site.api.erase_status = 500
+    site.api.withdraw_status = 500
     assert site.withdraw(code).status_code == 502
     assert site.store.count() == 1
 
 
-def test_without_a_token_the_withdrawal_is_off() -> None:
-    off = Site(token=None)
-    code = off.apply().json()["code"]
-    assert off.withdraw(code).status_code == 503
-    assert off.api.erased == []
+def test_a_withdrawal_with_the_api_down_is_a_503(site) -> None:
+    code = site.apply().json()["code"]
+    site.api.down = True
+    assert site.withdraw(code).status_code == 503
+    assert site.store.count() == 1
+
+
+def test_the_site_never_sends_a_token(site) -> None:
+    code = site.apply().json()["code"]
+    site.withdraw(code)
+    assert site.api.credentials == []
+
+
+def test_the_code_is_the_one_the_api_gave(site) -> None:
+    code = site.apply().json()["code"]
+    assert code in site.api.codes
+    assert site.store.find(code) is not None
+
+
+def test_an_application_the_api_knew_but_the_site_lost(site) -> None:
+    """The API gives a code once; with no note here there is none to show."""
+    site.apply()
+    site.store.db.execute("DELETE FROM application")
+    again = site.apply()
+    assert again.status_code == 200
+    assert again.json()["code"] == ""
+    assert "ilk başvurunuzun kodu" in again.json()["message"]
+    assert site.store.count() == 0
 
 
 def test_a_withdrawal_with_a_broken_body_finds_nothing(site) -> None:
