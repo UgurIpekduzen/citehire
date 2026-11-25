@@ -139,7 +139,7 @@
   }
 
   // The chip and the note of a posting this browser applied to.
-  function appliedMarks() {
+  function appliedMarks(noteToo) {
     var applied = load(KEYS.applied)
     document.querySelectorAll('[data-id]').forEach(function (owner) {
       var chip = owner.querySelector('[data-applied-chip]')
@@ -148,7 +148,9 @@
     var note = byId('applied-note')
     var posting = byId('posting')
     var mine = posting && find(applied, posting.dataset.id)
-    if (note && mine) {
+    // The note is for a visit after the application, not for the moment of
+    // applying, when the receipt already says it.
+    if (note && mine && noteToo) {
       show(note, MESSAGES.js_applied_note)
     }
   }
@@ -161,7 +163,7 @@
     var entry = entryOf(posting)
     entry.at = new Date().toISOString()
     save(KEYS.applied, [entry].concat(list))
-    appliedMarks()
+    appliedMarks(false)
   }
 
   function rememberView() {
@@ -511,7 +513,7 @@
   picker()
   apply()
   saving()
-  appliedMarks()
+  appliedMarks(true)
   badge()
   rememberView()
   showRecent()
