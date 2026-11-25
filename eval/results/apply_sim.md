@@ -85,6 +85,38 @@ value `1` (no language) is refused with 422. The posting text is shown in the
 language it was written in (the demo postings are English): it is not
 translated.
 
+## Job-site features (2026-11-25)
+
+To read like a job site, the pages gained (all in `apply_sim/`, nothing in the
+product):
+
+- The facts of a card, made up the same way every time from the posting's id
+  (`apply_sim/facts.py`): company, city, work style, level (read from the
+  years the text asks for when it names any) and how long ago. They are
+  sample data like the postings; no company is real.
+- Search by title or company, three filters (work style, city, level), a sort
+  (newest, oldest, title) and a count; the cards come from the server whole
+  and the script only hides and reorders them.
+- Save a posting, recently viewed and the applications of this browser, kept
+  in the browser's own storage (`localStorage`), never sent to a server; the
+  pages `/saved` and `/applications` hold only a skeleton the script fills.
+  The application list shows when the browser applied, not what became of it.
+- The list runs down the page, one posting to a row, with pages of
+  `pages.JOBS_PER_PAGE` postings (2 on purpose: the demo holds three) and a
+  row of page links; the page is kept in the address (`?page=2`) and a new
+  search or filter returns to page 1.
+- A company page (`/companies/{slug}`), similar postings under a posting, a
+  button that copies the link, a long text cut with "read more", grey
+  skeleton cards, a layout for a phone (390 px).
+
+The site still calls only `GET /postings` and `POST /cvs/file`, holds no
+token and shows no score, rank or requirement. Checked in a real Chrome (TR
+and EN, light and dark, 1280 and 390 px) with no console error and no
+horizontal overflow; the upload was stubbed in the browser trial (no CV and
+no OCR), so the click through the form with a real CV was not repeated.
+Not done on purpose: a status of the application, accounts, quick apply and
+real e-mail alerts.
+
 ## Limits
 
 - It is a simulation on the loopback: no rate limit, no bot protection, no

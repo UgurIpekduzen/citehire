@@ -1,5 +1,7 @@
-// The script of the simulated job site: the search box of the list, the
-// application form. No library, no inline script.
+// The script of the simulated job site: the search, the filters and the sort
+// of the list, the postings kept in this browser (saved, recently viewed,
+// applied to), the link copy and the application form. No library, no inline
+// script. What the browser keeps never goes to the server.
 (function () {
   'use strict'
 
@@ -19,20 +21,366 @@
     element.hidden = false
   }
 
+  var KEYS = {
+    saved: 'apply-sim.saved',
+    applied: 'apply-sim.applied',
+    recent: 'apply-sim.recent',
+  }
+  var RECENT_MAX = 5
+  var SAFE_ID = /^[A-Za-z0-9_-]{1,40}$/
+
+  // The browser may refuse storage (a private window, blocked site data): the
+  // site then works without keeping anything.
+  function load(key) {
+    try {
+      var list = JSON.parse(window.localStorage.getItem(key) || '[]')
+      return Array.isArray(list) ? list.filter(valid) : []
+    } catch (error) {
+      return []
+    }
+  }
+
+  function save(key, list) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(list))
+    } catch (error) {
+      return
+    }
+  }
+
+  function valid(entry) {
+    return (
+      entry &&
+      typeof entry.id === 'string' &&
+      SAFE_ID.test(entry.id) &&
+      typeof entry.title === 'string'
+    )
+  }
+
+  function find(list, id) {
+    return list.filter(function (entry) {
+      return entry.id === id
+    })[0]
+  }
+
+  function entryOf(element) {
+    return {
+      id: element.dataset.id,
+      title: element.dataset.title,
+      company: element.dataset.company,
+      city: element.dataset.city,
+    }
+  }
+
+  function make(tag, className, text) {
+    var element = document.createElement(tag)
+    if (className) element.className = className
+    if (text !== undefined) element.textContent = text
+    return element
+  }
+
+  function dateText(iso) {
+    var when = new Date(iso)
+    if (isNaN(when.getTime())) return ''
+    return when.toLocaleDateString(document.documentElement.lang)
+  }
+
+  // A small card built from a kept entry; every value is set as text.
+  function miniCard(entry, note) {
+    var card = make('article', 'job')
+    card.dataset.id = entry.id
+    var heading = make('h2')
+    var link = make('a', '', entry.title)
+    link.href = '/jobs/' + entry.id
+    heading.appendChild(link)
+    card.appendChild(heading)
+    card.appendChild(make('p', 'meta', [entry.company, entry.city].join(' · ')))
+    if (note) card.appendChild(make('p', 'chips')).appendChild(note)
+    return card
+  }
+
+  function badge() {
+    var element = byId('saved-count')
+    if (!element) return
+    var count = load(KEYS.saved).length
+    element.textContent = String(count)
+    element.hidden = count === 0
+  }
+
+  function reflect(button, on) {
+    button.setAttribute('aria-pressed', on ? 'true' : 'false')
+    button.querySelector('span').textContent = on
+      ? button.dataset.on
+      : button.dataset.off
+  }
+
+  function saving() {
+    var buttons = document.querySelectorAll('[data-save]')
+    var saved = load(KEYS.saved)
+    buttons.forEach(function (button) {
+      var owner = button.closest('[data-id]')
+      reflect(button, !!find(saved, owner.dataset.id))
+      button.addEventListener('click', function () {
+        var list = load(KEYS.saved)
+        var id = owner.dataset.id
+        var now = !find(list, id)
+        list = now
+          ? [entryOf(owner)].concat(list)
+          : list.filter(function (entry) {
+              return entry.id !== id
+            })
+        save(KEYS.saved, list)
+        document.querySelectorAll('[data-id="' + id + '"] [data-save]').forEach(function (other) {
+          reflect(other, now)
+        })
+        badge()
+      })
+    })
+  }
+
+  // The chip and the note of a posting this browser applied to.
+  function appliedMarks() {
+    var applied = load(KEYS.applied)
+    document.querySelectorAll('[data-id]').forEach(function (owner) {
+      var chip = owner.querySelector('[data-applied-chip]')
+      if (chip) chip.hidden = !find(applied, owner.dataset.id)
+    })
+    var note = byId('applied-note')
+    var posting = byId('posting')
+    var mine = posting && find(applied, posting.dataset.id)
+    if (note && mine) {
+      show(note, MESSAGES.js_applied_note)
+    }
+  }
+
+  function rememberApplication(job) {
+    var posting = byId('posting')
+    if (!posting || posting.dataset.id !== job) return
+    var list = load(KEYS.applied)
+    if (find(list, job)) return
+    var entry = entryOf(posting)
+    entry.at = new Date().toISOString()
+    save(KEYS.applied, [entry].concat(list))
+    appliedMarks()
+  }
+
+  function rememberView() {
+    var posting = byId('posting')
+    if (!posting) return
+    var list = load(KEYS.recent).filter(function (entry) {
+      return entry.id !== posting.dataset.id
+    })
+    save(KEYS.recent, [entryOf(posting)].concat(list).slice(0, RECENT_MAX))
+  }
+
+  function showRecent() {
+    var section = byId('recent')
+    if (!section) return
+    var list = load(KEYS.recent)
+    if (!list.length) return
+    var holder = byId('recent-list')
+    list.forEach(function (entry) {
+      holder.appendChild(miniCard(entry))
+    })
+    section.hidden = false
+  }
+
+  function stored() {
+    var holder = byId('stored-list')
+    if (!holder) return
+    var applied = holder.dataset.kind === 'applications'
+    var list = load(applied ? KEYS.applied : KEYS.saved)
+    byId('skeleton').hidden = true
+    if (!list.length) {
+      show(byId('stored-empty'), applied ? MESSAGES.js_apps_empty : MESSAGES.js_saved_empty)
+      return
+    }
+    list.forEach(function (entry) {
+      var note = null
+      if (applied) {
+        note = make('span', 'chip applied')
+        note.textContent = MESSAGES.js_applied_on.replace('{date}', dateText(entry.at))
+      }
+      var card = miniCard(entry, note)
+      if (!applied) card.appendChild(removeButton(entry.id))
+      holder.appendChild(card)
+    })
+    holder.hidden = false
+  }
+
+  function removeButton(id) {
+    var button = make('button', 'link-button', MESSAGES.js_remove)
+    button.type = 'button'
+    button.addEventListener('click', function () {
+      save(KEYS.saved, load(KEYS.saved).filter(function (entry) {
+        return entry.id !== id
+      }))
+      window.location.reload()
+    })
+    return button
+  }
+
+  function sharing() {
+    var button = byId('share')
+    if (!button) return
+    button.addEventListener('click', async function () {
+      var label = button.querySelector('span')
+      var before = label.textContent
+      var link = window.location.origin + window.location.pathname
+      try {
+        await navigator.clipboard.writeText(link)
+        label.textContent = button.dataset.done
+      } catch (error) {
+        label.textContent = button.dataset.fail
+      }
+      window.setTimeout(function () {
+        label.textContent = before
+      }, 2000)
+    })
+  }
+
+  // A long posting is cut short with a button; a short one is left whole.
+  function clamping() {
+    var box = byId('clamp')
+    if (!box) return
+    box.classList.add('clamped')
+    if (box.scrollHeight <= box.clientHeight + 2) {
+      box.classList.remove('clamped')
+      return
+    }
+    var button = make('button', 'link-button', box.dataset.more)
+    button.type = 'button'
+    button.setAttribute('aria-expanded', 'false')
+    button.addEventListener('click', function () {
+      var open = box.classList.toggle('clamped') === false
+      button.textContent = open ? box.dataset.less : box.dataset.more
+      button.setAttribute('aria-expanded', open ? 'true' : 'false')
+    })
+    box.insertAdjacentElement('afterend', button)
+  }
+
+  function valueOf(id) {
+    var element = byId(id)
+    return element ? element.value : ''
+  }
+
+  function sortKey(order, lang) {
+    if (order === 'old') {
+      return function (a, b) {
+        return Number(b.dataset.days) - Number(a.dataset.days)
+      }
+    }
+    if (order === 'title') {
+      return function (a, b) {
+        return a.dataset.title.localeCompare(b.dataset.title, lang)
+      }
+    }
+    return function (a, b) {
+      return Number(a.dataset.days) - Number(b.dataset.days)
+    }
+  }
+
+  function matches(card, wanted) {
+    return (
+      (wanted.text === '' || card.dataset.search.indexOf(wanted.text) !== -1) &&
+      (!wanted.work || card.dataset.work === wanted.work) &&
+      (!wanted.city || card.dataset.where === wanted.city) &&
+      (!wanted.level || card.dataset.level === wanted.level)
+    )
+  }
+
+  function pageFromAddress() {
+    var number = parseInt(new URLSearchParams(window.location.search).get('page'), 10)
+    return number > 0 ? number : 1
+  }
+
+  function rememberPage(number) {
+    var address = new URL(window.location.href)
+    if (number > 1) address.searchParams.set('page', String(number))
+    else address.searchParams.delete('page')
+    window.history.replaceState(null, '', address)
+  }
+
+  function pageButton(label, number, className) {
+    var button = make('button', className, label)
+    button.type = 'button'
+    button.dataset.page = String(number)
+    return button
+  }
+
+  // The links of the pages: previous, the numbers, next. The current one is
+  // marked and the ends of the row are disabled.
+  function drawPager(pager, current, last) {
+    pager.textContent = ''
+    if (last < 2) {
+      pager.hidden = true
+      return
+    }
+    var back = pageButton(MESSAGES.js_prev, current - 1, 'page-btn')
+    back.disabled = current === 1
+    pager.appendChild(back)
+    for (var number = 1; number <= last; number += 1) {
+      var button = pageButton(String(number), number, 'page-btn')
+      button.setAttribute('aria-label', MESSAGES.js_page.replace('{n}', number))
+      if (number === current) button.setAttribute('aria-current', 'page')
+      pager.appendChild(button)
+    }
+    var forward = pageButton(MESSAGES.js_next, current + 1, 'page-btn')
+    forward.disabled = current === last
+    pager.appendChild(forward)
+    pager.hidden = false
+  }
+
+  // The search box, the three filters, the sort and the pages of the list.
+  // The cards come from the server whole; this only hides and reorders them.
   function search() {
     var box = byId('search')
     var jobs = byId('jobs')
     if (!box || !jobs) return
-    box.addEventListener('input', function () {
-      var wanted = box.value.trim().toLowerCase()
-      var seen = 0
-      jobs.querySelectorAll('.job').forEach(function (card) {
-        var match = wanted === '' || card.dataset.title.indexOf(wanted) !== -1
-        card.hidden = !match
-        if (match) seen += 1
+    var lang = document.documentElement.lang
+    var perPage = parseInt(jobs.dataset.perPage, 10) || 10
+    var pager = byId('pager')
+    var current = pageFromAddress()
+    function update() {
+      var wanted = {
+        text: box.value.trim().toLowerCase(),
+        work: valueOf('filter-work'),
+        city: valueOf('filter-city'),
+        level: valueOf('filter-level'),
+      }
+      var cards = Array.prototype.slice.call(jobs.querySelectorAll('.job'))
+      cards.sort(sortKey(valueOf('sort') || 'new', lang))
+      var found = cards.filter(function (card) {
+        return matches(card, wanted)
       })
-      byId('no-match').hidden = seen > 0
+      var last = Math.max(1, Math.ceil(found.length / perPage))
+      current = Math.min(Math.max(current, 1), last)
+      cards.forEach(function (card) {
+        var at = found.indexOf(card)
+        card.hidden = at < (current - 1) * perPage || at >= current * perPage
+        jobs.appendChild(card)
+      })
+      byId('no-match').hidden = found.length > 0
+      byId('result-count').textContent = MESSAGES.js_count.replace('{n}', found.length)
+      drawPager(pager, current, last)
+      rememberPage(current)
+    }
+    function restart() {
+      current = 1
+      update()
+    }
+    box.addEventListener('input', restart)
+    document.querySelectorAll('.filters select').forEach(function (select) {
+      select.addEventListener('change', restart)
     })
+    pager.addEventListener('click', function (event) {
+      var button = event.target.closest('button[data-page]')
+      if (!button || button.disabled) return
+      current = parseInt(button.dataset.page, 10)
+      update()
+      byId('result-count').scrollIntoView({ block: 'start' })
+    })
+    update()
   }
 
   function sizeText(bytes) {
@@ -142,6 +490,7 @@
           show(status, body.message || MESSAGES.js_network)
         } else {
           if (body.received) {
+            rememberApplication(form.dataset.job)
             status.hidden = true
             byId('receipt').hidden = false
             form.hidden = true
@@ -161,4 +510,12 @@
   search()
   picker()
   apply()
+  saving()
+  appliedMarks()
+  badge()
+  rememberView()
+  showRecent()
+  stored()
+  sharing()
+  clamping()
 })()

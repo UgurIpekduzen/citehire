@@ -12,8 +12,10 @@ candidate or a requirement the system read out of a posting.
 """
 
 import html
+from dataclasses import dataclass
 
 from apply_sim import render
+from apply_sim.facts import CITIES, LEVELS, WORK_KINDS, Facts
 from apply_sim.texts import LANGS, pick, script_json, t
 
 # The version of the consent and notice texts: a change of a text raises it
@@ -21,6 +23,9 @@ from apply_sim.texts import LANGS, pick, script_json, t
 # The value an application records also holds the language the candidate read
 # it in.
 CONSENT_VERSION = "2"
+# Postings on a page of the list. Small on purpose: the demo holds only a
+# few postings, and a page size bigger than the list would hide the paging.
+JOBS_PER_PAGE = 2
 
 
 def consent_value(lang: str) -> str:
@@ -96,6 +101,9 @@ def layout(lang: str, title: str, body: str) -> str:
 <a class="brand" href="/">
 <span class="logo" aria-hidden="true">{site[0]}</span> {site}</a>
 <nav><a href="/">{html.escape(t(lang, "nav_jobs"))}</a>
+<a href="/saved">{html.escape(t(lang, "nav_saved"))}<span class="badge"
+id="saved-count" hidden></span></a>
+<a href="/applications">{html.escape(t(lang, "nav_applications"))}</a>
 {switcher(lang)}{theme_button(lang)}</nav>
 </header>
 <main>
@@ -109,16 +117,101 @@ def layout(lang: str, title: str, body: str) -> str:
 """
 
 
-def job_card(lang: str, posting_id: str, title: str, excerpt: str) -> str:
-    """Write one posting of the list."""
-    safe_id = html.escape(posting_id, quote=True)
-    return f"""<article class="job" data-title="{html.escape(title.lower())}">
-<h2><a href="/jobs/{safe_id}">{html.escape(title)}</a></h2>
-<p class="meta">{html.escape(t(lang, "card_meta"))}</p>
-<p>{html.escape(excerpt)}</p>
+@dataclass(frozen=True)
+class Card:
+    """A posting as the pages show it: the API's fields and the facts."""
+
+    posting_id: str
+    title: str
+    excerpt: str
+    facts: Facts
+
+
+def attr(value: object) -> str:
+    """Escape a value for an attribute in double quotes."""
+    return html.escape(str(value), quote=True)
+
+
+def identity_attrs(card: Card) -> str:
+    """Write the data attributes the script keeps a saved posting by."""
+    return (
+        f'data-id="{attr(card.posting_id)}" data-title="{attr(card.title)}" '
+        f'data-company="{attr(card.facts.company)}" '
+        f'data-city="{attr(card.facts.city)}"'
+    )
+
+
+def posted_text(lang: str, days: int) -> str:
+    """Write how long ago a posting went up."""
+    if days == 1:
+        return t(lang, "posted_one")
+    return t(lang, "posted").replace("{n}", str(days))
+
+
+def facts_chips(lang: str, facts: Facts) -> str:
+    """Write the chips of a posting: work style, level, time, how long ago."""
+    chips = [
+        t(lang, "full_time"),
+        t(lang, f"work_{facts.work}"),
+        t(lang, f"level_{facts.level}"),
+        posted_text(lang, facts.days_ago),
+    ]
+    inner = "".join(
+        f'<span class="chip">{html.escape(c)}</span>' for c in chips
+    )
+    applied = html.escape(t(lang, "js_applied_chip"))
+    return (
+        f'<p class="chips">{inner}'
+        f'<span class="chip applied" data-applied-chip hidden>{applied}</span>'
+        "</p>"
+    )
+
+
+def save_button(lang: str) -> str:
+    """Write the button that keeps a posting in this browser."""
+    saved = html.escape(t(lang, "js_saved"), quote=True)
+    label = html.escape(t(lang, "js_save"), quote=True)
+    return (
+        '<button type="button" class="ghost-btn" data-save '
+        f'aria-pressed="false" data-on="{saved}" data-off="{label}">'
+        f"{BOOKMARK}<span>{html.escape(t(lang, 'js_save'))}</span></button>"
+    )
+
+
+BOOKMARK = (
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+    'stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M6 3h12v18l-6-4-6 4z"/></svg>'
+)
+
+
+def company_link(card: Card) -> str:
+    """Write the company name as a link to its page."""
+    return (
+        f'<a href="/companies/{attr(card.facts.slug)}">'
+        f"{html.escape(card.facts.company)}</a>"
+    )
+
+
+def job_card(lang: str, card: Card) -> str:
+    """Write one posting of the list, with the facts the filters read."""
+    f = card.facts
+    safe_id = attr(card.posting_id)
+    searchable = f"{card.title} {f.company}".lower()
+    return f"""<article class="job" {identity_attrs(card)}
+data-search="{attr(searchable)}" data-work="{f.work}" data-level="{f.level}"
+data-where="{attr(f.city)}" data-days="{f.days_ago}">
+<h2><a href="/jobs/{safe_id}">{html.escape(card.title)}</a></h2>
+<p class="meta">{company_link(card)} · {html.escape(f.city)}</p>
+{facts_chips(lang, f)}
+<p>{html.escape(card.excerpt)}</p>
+<div class="actions">
 <a class="button ghost" href="/jobs/{safe_id}">{
         html.escape(t(lang, "card_button"))
     }</a>
+{save_button(lang)}
+</div>
 </article>"""
 
 
@@ -160,14 +253,65 @@ stroke-linejoin="round" aria-hidden="true">
 </div>"""
 
 
+def select(lang: str, name: str, options: list[tuple[str, str]]) -> str:
+    """Write a labelled drop-down with an "all" choice first."""
+    label = html.escape(t(lang, f"filter_{name}"))
+    rows = [f'<option value="">{html.escape(t(lang, "filter_all"))}</option>']
+    rows += [
+        f'<option value="{attr(v)}">{html.escape(text)}</option>'
+        for v, text in options
+    ]
+    return (
+        f'<label class="filter">{label}'
+        f'<select id="filter-{name}">{"".join(rows)}</select></label>'
+    )
+
+
+def filter_bar(lang: str) -> str:
+    """Write the filters and the sort order of the list."""
+    work = [(k, t(lang, f"work_{k}")) for k in WORK_KINDS]
+    level = [(k, t(lang, f"level_{k}")) for k in LEVELS]
+    city = [(c, c) for c in CITIES]
+    order = "".join(
+        f'<option value="{k}">{html.escape(t(lang, f"sort_{k}"))}</option>'
+        for k in ("new", "old", "title")
+    )
+    return f"""<div class="filters" role="group" aria-label="{
+        attr(t(lang, "filter_label"))
+    }">
+{select(lang, "work", work)}
+{select(lang, "city", city)}
+{select(lang, "level", level)}
+<label class="filter">{html.escape(t(lang, "sort_label"))}
+<select id="sort">{order}</select></label>
+</div>"""
+
+
+def count_text(lang: str, number: int) -> str:
+    """Write how many postings a list holds."""
+    return t(lang, "js_count").replace("{n}", str(number))
+
+
+def pager(lang: str) -> str:
+    """Write the empty place of the page links; the script fills it."""
+    label = html.escape(t(lang, "pager_label"), quote=True)
+    return f'<nav class="pager" id="pager" aria-label="{label}" hidden></nav>'
+
+
 def jobs_page(lang: str, cards: list[str], unreachable: bool = False) -> str:
-    """Write the list of postings with a search box."""
+    """Write the list of postings with a search box, filters and a sort."""
     if unreachable:
         listing = f'<p class="notice">{html.escape(t(lang, "list_down"))}</p>'
     elif not cards:
         listing = f'<p class="notice">{html.escape(t(lang, "no_jobs"))}</p>'
     else:
-        listing = '<div class="jobs" id="jobs">' + "\n".join(cards) + "</div>"
+        listing = (
+            f'<div class="jobs" id="jobs" data-per-page="{JOBS_PER_PAGE}">'
+            + "\n".join(cards)
+            + "</div>"
+            + pager(lang)
+        )
+    shown = "" if cards and not unreachable else " hidden"
     body = f"""<section class="hero">
 <h1>{html.escape(t(lang, "hero_title"))}</h1>
 <p class="muted">{html.escape(t(lang, "hero_sub"))}</p>
@@ -177,25 +321,107 @@ def jobs_page(lang: str, cards: list[str], unreachable: bool = False) -> str:
 <input id="search" type="search"
 placeholder="{html.escape(t(lang, "search_placeholder"), quote=True)}"
 autocomplete="off">
+{filter_bar(lang) if cards and not unreachable else ""}
 </section>
+<p class="count" id="result-count" role="status" aria-live="polite"{shown}>{
+        html.escape(count_text(lang, len(cards)))
+    }</p>
 {listing}
-<p id="no-match" class="notice" hidden>{
-        html.escape(t(lang, "no_match"))
-    }</p>"""
+<p id="no-match" class="notice" hidden>{html.escape(t(lang, "no_match"))}</p>
+<section id="recent" class="block" hidden>
+<h2>{html.escape(t(lang, "recent_title"))}</h2>
+<div class="jobs mini" id="recent-list"></div>
+</section>"""
     return layout(lang, t(lang, "title_jobs"), body)
 
 
-def job_page(lang: str, posting_id: str, title: str, text: str) -> str:
+def skeleton(lang: str) -> str:
+    """Write grey placeholder cards, shown until the script fills the list."""
+    label = html.escape(t(lang, "loading"), quote=True)
+    one = (
+        '<div class="job skeleton" aria-hidden="true"><span class="bar wide">'
+        '</span><span class="bar"></span><span class="bar short"></span></div>'
+    )
+    return (
+        f'<div class="jobs" id="skeleton" role="status" aria-label="{label}">'
+        + one * 3
+        + "</div>"
+    )
+
+
+def stored_page(lang: str, kind: str) -> str:
+    """Write the page of saved postings or of applications of this browser.
+
+    The lists live in the browser (`apply.js`), so the page holds only the
+    skeleton, the place the script fills and the sentence that says so.
+    """
+    title = t(lang, "saved_title" if kind == "saved" else "apps_title")
+    sub = t(lang, "saved_sub" if kind == "saved" else "apps_sub")
+    body = f"""<section class="hero">
+<h1>{html.escape(title)}</h1>
+<p class="muted">{html.escape(sub)}</p>
+</section>
+{skeleton(lang)}
+<div class="jobs" id="stored-list" data-kind="{kind}" hidden></div>
+<p class="notice" id="stored-empty" hidden></p>"""
+    return layout(lang, title, body)
+
+
+def company_page(lang: str, company: str, cards: list[str]) -> str:
+    """Write the open postings of one company."""
+    if cards:
+        listing = '<div class="jobs">' + "\n".join(cards) + "</div>"
+    else:
+        listing = (
+            f'<p class="notice">{html.escape(t(lang, "company_none"))}</p>'
+        )
+    body = f"""<p class="crumb"><a href="/">{
+        html.escape(t(lang, "back_all"))
+    }</a></p>
+<section class="hero">
+<h1>{html.escape(company)}</h1>
+<p class="muted">{html.escape(t(lang, "company_title"))}</p>
+</section>
+{listing}"""
+    return layout(lang, company, body)
+
+
+def similar_block(lang: str, cards: list[str]) -> str:
+    """Write the postings that look like the one on the page."""
+    if not cards:
+        return ""
+    return f"""<section class="block">
+<h2>{html.escape(t(lang, "similar_title"))}</h2>
+<div class="jobs mini">{"".join(cards)}</div>
+</section>"""
+
+
+def job_page(lang: str, card: Card, text: str, similar: list[str]) -> str:
     """Write one posting with the application form beside it."""
-    safe_id = html.escape(posting_id, quote=True)
+    safe_id = attr(card.posting_id)
+    f = card.facts
     body = f"""<p class="crumb"><a href="/">{
         html.escape(t(lang, "back_all"))
     }</a></p>
 <div class="layout">
-<article class="posting">
-<h1>{html.escape(title)}</h1>
-<p class="meta">{html.escape(t(lang, "card_meta"))}</p>
-{render.posting_html(text, title)}
+<article class="posting" id="posting" {identity_attrs(card)}>
+<h1>{html.escape(card.title)}</h1>
+<p class="meta">{company_link(card)} · {html.escape(f.city)}</p>
+{facts_chips(lang, f)}
+<div class="actions">
+{save_button(lang)}
+<button type="button" class="ghost-btn" id="share" data-done="{
+        attr(t(lang, "js_copied"))
+    }" data-fail="{attr(t(lang, "js_copy_failed"))}">{SHARE}<span>{
+        html.escape(t(lang, "js_share"))
+    }</span></button>
+</div>
+<p class="notice" id="applied-note" hidden></p>
+<div class="clamp" id="clamp" data-more="{
+        attr(t(lang, "js_read_more"))
+    }" data-less="{attr(t(lang, "js_read_less"))}">
+{render.posting_html(text, card.title)}
+</div>
 </article>
 <aside class="card apply" id="basvuru">
 <h2>{html.escape(t(lang, "apply_title"))}</h2>
@@ -220,8 +446,18 @@ hidden></p>
 <p class="muted small">{html.escape(t(lang, "receipt_note"))}</p>
 </div>
 </aside>
-</div>"""
-    return layout(lang, title, body)
+</div>
+{similar_block(lang, similar)}"""
+    return layout(lang, card.title, body)
+
+
+SHARE = (
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+    'stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/>'
+    '<path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'
+)
 
 
 def notice(lang: str) -> str:

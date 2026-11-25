@@ -35,6 +35,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from apply_sim import pages, render
+from apply_sim.facts import facts_of
 from apply_sim.store import Store
 from apply_sim.texts import COOKIE, LANGS, pick, t
 
@@ -49,6 +50,8 @@ MAX_FILE_BYTES = 10 * 1024 * 1024
 # A page takes about 17 s on the OCR model and a CV may have five.
 API_TIMEOUT_SECONDS = 600
 POSTING_ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+# How many similar postings a posting page shows.
+SIMILAR_MAX = 3
 LANG_COOKIE_SECONDS = 365 * 24 * 3600
 STATIC = Path(__file__).parent / "static"
 STATIC_FILES = {
@@ -149,6 +152,44 @@ def postings_up(client: httpx.Client) -> list[dict]:
     return found
 
 
+def card_of(posting: dict) -> pages.Card:
+    """Make the card of a posting: its fields and the site's facts."""
+    text = posting.get("text", "")
+    return pages.Card(
+        posting["posting_id"],
+        posting["title"],
+        render.excerpt(text, posting["title"]),
+        facts_of(posting["posting_id"], text),
+    )
+
+
+def cards_of(found: list[dict]) -> list[pages.Card]:
+    """Make the cards of postings, the newest first."""
+    return sorted(
+        (card_of(p) for p in found), key=lambda c: (c.facts.days_ago, c.title)
+    )
+
+
+def likeness(card: pages.Card, other: pages.Card) -> int:
+    """Count what two postings share: company, work style, level, city."""
+    a, b = card.facts, other.facts
+    return sum(
+        (
+            a.company == b.company,
+            a.work == b.work,
+            a.level == b.level,
+            a.city == b.city,
+        )
+    )
+
+
+def similar_to(card: pages.Card, cards: list[pages.Card]) -> list[pages.Card]:
+    """Return up to three other postings that share the most with one."""
+    others = [c for c in cards if c.posting_id != card.posting_id]
+    ranked = sorted(others, key=lambda c: -likeness(card, c))
+    return [c for c in ranked if likeness(card, c) > 0][:SIMILAR_MAX]
+
+
 def home(request: Request) -> HTMLResponse:
     """Show the list of postings."""
     lang = lang_of(request)
@@ -156,23 +197,54 @@ def home(request: Request) -> HTMLResponse:
         found = postings_up(request.app.state.client)
     except ApiDownError:
         return page(request, pages.jobs_page(lang, [], unreachable=True), 503)
-    cards = [
-        pages.job_card(
-            lang,
-            p["posting_id"],
-            p["title"],
-            render.excerpt(p.get("text", ""), p["title"]),
-        )
-        for p in found
-    ]
+    cards = [pages.job_card(lang, c) for c in cards_of(found)]
     return page(request, pages.jobs_page(lang, cards))
+
+
+def company(request: Request, slug: str) -> HTMLResponse:
+    """Show the open postings of one company."""
+    lang = lang_of(request)
+    try:
+        found = postings_up(request.app.state.client)
+    except ApiDownError:
+        content = pages.message_page(
+            lang, t(lang, "down_title"), t(lang, "down_text")
+        )
+        return page(request, content, 503)
+    mine = [c for c in cards_of(found) if c.facts.slug == slug]
+    if not mine:
+        content = pages.message_page(
+            lang, t(lang, "gone_title"), t(lang, "company_none")
+        )
+        return page(request, content, 404)
+    cards = [pages.job_card(lang, c) for c in mine]
+    return page(
+        request, pages.company_page(lang, mine[0].facts.company, cards)
+    )
+
+
+def stored(request: Request, kind: str) -> HTMLResponse:
+    """Show a page whose list is kept in the browser."""
+    return page(request, pages.stored_page(lang_of(request), kind))
+
+
+def saved(request: Request) -> HTMLResponse:
+    """Show the postings this browser saved."""
+    return stored(request, "saved")
+
+
+def applications(request: Request) -> HTMLResponse:
+    """Show the applications made from this browser."""
+    return stored(request, "applications")
 
 
 def job(request: Request, posting_id: str) -> HTMLResponse:
     """Show one posting and its application form."""
     lang = lang_of(request)
+    client = request.app.state.client
     try:
-        found = posting_of(request.app.state.client, posting_id)
+        found = posting_of(client, posting_id)
+        others = postings_up(client) if found else []
     except ApiDownError:
         content = pages.message_page(
             lang, t(lang, "down_title"), t(lang, "down_text")
@@ -183,9 +255,11 @@ def job(request: Request, posting_id: str) -> HTMLResponse:
             lang, t(lang, "gone_title"), t(lang, "gone_text")
         )
         return page(request, content, 404)
-    content = pages.job_page(
-        lang, posting_id, found["title"], found.get("text", "")
-    )
+    card = card_of(found)
+    similar = [
+        pages.job_card(lang, c) for c in similar_to(card, cards_of(others))
+    ]
+    content = pages.job_page(lang, card, found.get("text", ""), similar)
     return page(request, content)
 
 
@@ -333,6 +407,21 @@ def create_app(client: httpx.Client, store: Store) -> FastAPI:
         "/jobs/{posting_id}", job, methods=["GET"], response_class=HTMLResponse
     )
     app.add_api_route("/jobs/{posting_id}/apply", apply, methods=["POST"])
+    app.add_api_route(
+        "/companies/{slug}",
+        company,
+        methods=["GET"],
+        response_class=HTMLResponse,
+    )
+    app.add_api_route(
+        "/saved", saved, methods=["GET"], response_class=HTMLResponse
+    )
+    app.add_api_route(
+        "/applications",
+        applications,
+        methods=["GET"],
+        response_class=HTMLResponse,
+    )
     app.add_api_route("/static/fonts/{name}", font, methods=["GET"])
     app.add_api_route("/static/{name}", static, methods=["GET"])
     return app
