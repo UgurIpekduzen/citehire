@@ -260,13 +260,52 @@ def repair_quote(quote: str, cv: str) -> str | None:
     return span
 
 
+# The note of a quote kept as one of its sentences. The critic does not ask
+# again about it: the sentence is in the CV word for word, and a second
+# answer replaces the first whatever it is, so it could only make a good
+# judgement worse (a test asks the critic with a second answer that invents
+# its quote).
+LIMITED_NOTE = "the quote was limited to one of its pieces"
+
+
+def one_piece(requirement: Requirement, quote: str, cv: str) -> str | None:
+    """Keep the one sentence of a stitched quote that names the requirement.
+
+    A model that reads a CV with the same skill in two jobs sometimes quotes
+    a sentence of each, one after the other: every sentence is in the CV,
+    but the two do not stand together, and `repair_quote` refuses a stretch
+    that long (the demo CV of a Turkish developer with Python in two jobs
+    lost its status in a rerun of 2026-11-25). When every sentence of the
+    quote is in the CV word for word (a bare "..." between them is allowed),
+    the first one that names the requirement is the quote, as the CV writes
+    it. Returns None when a sentence is not in the CV (an invented piece
+    keeps the answer unknown) or none of them names the requirement.
+    """
+    pieces = [
+        " ".join(piece.split())
+        for piece in re.split(r"(?<=[.!?])\s+", quote.strip())
+        if piece.strip() and piece.strip(" .") != ""
+    ]
+    text = " ".join(cv.split())
+    lower = text.lower()
+    found = []
+    for piece in pieces:
+        at = lower.find(piece.lower())
+        if at < 0:
+            return None
+        found.append(text[at : at + len(piece)])
+    return next((p for p in found if mentions(requirement, p)), None)
+
+
 def check(requirement: Requirement, raw: RawJudgement, cv: str) -> Judgement:
     """Check a judgement's quote against the CV; distrust one that fails.
 
     A met, partial or not_met answer needs a quote that is in the CV. If
     it has none, or an invented one, the answer becomes unknown with a
     note; a quote that only left out a sentence between its pieces is
-    completed (`repair_quote`). An unknown answer keeps no quote.
+    completed (`repair_quote`), and a met or partial one whose sentences
+    are all in the CV but far apart is limited to the sentence that names
+    the requirement (`one_piece`). An unknown answer keeps no quote.
     """
     if raw.status == "unknown":
         return Judgement(requirement.skill, "unknown", "")
@@ -276,6 +315,15 @@ def check(requirement: Requirement, raw: RawJudgement, cv: str) -> Judgement:
         )
     if normalise(raw.quote) not in normalise(cv):
         repaired = repair_quote(raw.quote, cv)
+        if repaired is None and raw.status in ("met", "partial"):
+            piece = one_piece(requirement, raw.quote, cv)
+            if piece:
+                return Judgement(
+                    requirement.skill,
+                    raw.status,
+                    piece,
+                    LIMITED_NOTE,
+                )
         if repaired is None:
             return Judgement(
                 requirement.skill,
@@ -567,7 +615,7 @@ def judge_each(
             judgements.append(unusable(requirement, "answer not valid"))
             continue
         judgement = check(requirement, raw, cv)
-        if review and judgement.note:
+        if review and judgement.note and judgement.note != LIMITED_NOTE:
             again = chat(
                 review_messages(requirement, cv, raw, judgement.note, years),
                 EACH_SCHEMA,

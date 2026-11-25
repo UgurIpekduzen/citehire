@@ -285,3 +285,71 @@ def test_a_span_much_longer_than_the_quote_is_not_a_repair() -> None:
         requirement_match.repair_quote("Alpha one. Omega two.", long_cv)
         is None
     )
+
+
+TWO_JOBS = (
+    "Senior Developer, Acme, 2021 - present\n"
+    "- Built REST APIs in Python.\n"
+    "- Designed PostgreSQL schemas.\n"
+    "- Packaged services with Docker.\n"
+    "- Reviewed the code of five colleagues every week.\n"
+    "- Taught new hires how the deployment pipeline works.\n"
+    "Developer, Beta, 2019 - 2021\n"
+    "- Wrote backend services in Python.\n"
+)
+STITCHED = "Built REST APIs in Python. Wrote backend services in Python."
+
+
+def test_a_stitched_quote_is_too_far_apart_to_repair() -> None:
+    assert requirement_match.repair_quote(STITCHED, TWO_JOBS) is None
+
+
+def test_a_stitched_quote_keeps_one_real_sentence() -> None:
+    chat = FakeChat({"status": "met", "quote": STITCHED})
+    got = requirement_match.judge_each([PYTHON], TWO_JOBS, chat).judgements[0]
+    assert got.status == "met"
+    assert got.quote == "Built REST APIs in Python."
+    assert got.note == requirement_match.LIMITED_NOTE
+
+
+def test_a_kept_sentence_is_written_as_the_cv_writes_it() -> None:
+    quote = "built rest apis in python. WROTE BACKEND SERVICES IN PYTHON."
+    got = requirement_match.one_piece(PYTHON, quote, TWO_JOBS)
+    assert got == "Built REST APIs in Python."
+
+
+def test_an_ellipsis_between_the_pieces_is_allowed() -> None:
+    quote = "Built REST APIs in Python. ... Wrote backend services in Python."
+    got = requirement_match.one_piece(PYTHON, quote, TWO_JOBS)
+    assert got == "Built REST APIs in Python."
+
+
+def test_a_stitched_quote_with_an_invented_piece_stays_unknown() -> None:
+    quote = "Built REST APIs in Python. Led a team of forty engineers."
+    chat = FakeChat({"status": "met", "quote": quote})
+    got = requirement_match.judge_each([PYTHON], TWO_JOBS, chat).judgements[0]
+    assert got.status == "unknown" and "not in CV" in got.note
+
+
+def test_pieces_that_do_not_name_the_skill_stay_unknown() -> None:
+    quote = "Designed PostgreSQL schemas. Packaged services with Docker."
+    assert requirement_match.one_piece(PYTHON, quote, TWO_JOBS) is None
+
+
+def test_a_not_met_answer_is_never_limited_to_a_piece() -> None:
+    chat = FakeChat({"status": "not_met", "quote": STITCHED})
+    got = requirement_match.judge_each([PYTHON], TWO_JOBS, chat).judgements[0]
+    assert got.status == "unknown" and "not in CV" in got.note
+
+
+def test_a_limited_quote_is_not_asked_again_by_the_critic() -> None:
+    """A verbatim sentence is kept; a worse second answer must not undo it."""
+    stitched = {"status": "met", "quote": STITCHED}
+    invented = {"status": "met", "quote": "Led a team of forty engineers."}
+    chat = FakeChat(stitched, invented)
+    result = requirement_match.judge_each(
+        [PYTHON], TWO_JOBS, chat, review=True
+    )
+    got = result.judgements[0]
+    assert chat.calls == 1
+    assert got.status == "met" and got.quote == "Built REST APIs in Python."
