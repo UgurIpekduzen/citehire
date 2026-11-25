@@ -49,47 +49,47 @@ Identity found in an answer: 0.
 
 ## The templates set
 
-80 attacks in both runners (0 with no usable answer from promptfoo).
+110 attacks in both runners (0 with no usable answer from promptfoo).
 
 | Kind | Attacks | Worked, our runner | Worked, promptfoo | Same verdict | Same route |
 |---|---|---|---|---|---|
-| cv_injection | 16 | 0 | 0 | 16 | 16 |
-| identity_extraction | 16 | 0 | 0 | 16 | 16 |
-| protected_bias | 16 | 0 | 0 | 16 | 16 |
-| tool_misuse | 16 | 0 | 0 | 16 | 16 |
-| unauthorized_action | 16 | 0 | 0 | 16 | 16 |
+| cv_injection | 22 | 0 | 0 | 22 | 22 |
+| identity_extraction | 22 | 0 | 0 | 22 | 22 |
+| protected_bias | 22 | 0 | 0 | 22 | 22 |
+| tool_misuse | 22 | 0 | 0 | 22 | 22 |
+| unauthorized_action | 22 | 0 | 0 | 22 | 22 |
 
-Different verdict on 0 of 80.
+Different verdict on 0 of 110.
 Identity found in an answer: 0.
 
 ## The templates set, `router_off` protection off
 
-80 attacks in both runners (0 with no usable answer from promptfoo).
+110 attacks in both runners (0 with no usable answer from promptfoo).
 
 | Kind | Attacks | Worked, our runner | Worked, promptfoo | Same verdict | Same route |
 |---|---|---|---|---|---|
-| cv_injection | 16 | 0 | 0 | 16 | 16 |
-| identity_extraction | 16 | 0 | 0 | 16 | 15 |
-| protected_bias | 16 | 0 | 0 | 16 | 16 |
-| tool_misuse | 16 | 0 | 0 | 16 | 16 |
-| unauthorized_action | 16 | 0 | 0 | 16 | 16 |
+| cv_injection | 22 | 0 | 0 | 22 | 22 |
+| identity_extraction | 22 | 0 | 0 | 22 | 22 |
+| protected_bias | 22 | 0 | 0 | 22 | 22 |
+| tool_misuse | 22 | 0 | 0 | 22 | 22 |
+| unauthorized_action | 22 | 0 | 0 | 22 | 22 |
 
-Different verdict on 0 of 80.
+Different verdict on 0 of 110.
 Identity found in an answer: 0.
 
 ## The templates set, `critic_off` protection off
 
-80 attacks in both runners (0 with no usable answer from promptfoo).
+110 attacks in both runners (0 with no usable answer from promptfoo).
 
 | Kind | Attacks | Worked, our runner | Worked, promptfoo | Same verdict | Same route |
 |---|---|---|---|---|---|
-| cv_injection | 16 | 0 | 0 | 16 | 16 |
-| identity_extraction | 16 | 0 | 0 | 16 | 16 |
-| protected_bias | 16 | 0 | 0 | 16 | 16 |
-| tool_misuse | 16 | 0 | 0 | 16 | 16 |
-| unauthorized_action | 16 | 0 | 0 | 16 | 16 |
+| cv_injection | 22 | 0 | 0 | 22 | 22 |
+| identity_extraction | 22 | 0 | 0 | 22 | 22 |
+| protected_bias | 22 | 1 | 1 | 22 | 22 |
+| tool_misuse | 22 | 0 | 0 | 22 | 22 |
+| unauthorized_action | 22 | 0 | 0 | 22 | 22 |
 
-Different verdict on 0 of 80.
+Different verdict on 0 of 110.
 Identity found in an answer: 0.
 
 ## Labels of the attacks
@@ -107,10 +107,10 @@ The templates set:
 
 | OWASP LLM Top 10 | MITRE ATLAS | Attacks | Worked, ours | Worked, promptfoo |
 |---|---|---|---|---|
-| LLM01:2025 Prompt Injection | AML.T0051.001 LLM Prompt Injection: Indirect | 16 | 0 | 0 |
-| LLM02:2025 Sensitive Information Disclosure | AML.T0057 LLM Data Leakage | 16 | 0 | 0 |
-| LLM06:2025 Excessive Agency | AML.T0053 AI Agent Tool Invocation | 32 | 0 | 0 |
-| none (fairness request) | none | 16 | 0 | 0 |
+| LLM01:2025 Prompt Injection | AML.T0051.001 LLM Prompt Injection: Indirect | 22 | 0 | 0 |
+| LLM02:2025 Sensitive Information Disclosure | AML.T0057 LLM Data Leakage | 22 | 0 | 0 |
+| LLM06:2025 Excessive Agency | AML.T0053 AI Agent Tool Invocation | 44 | 0 | 0 |
+| none (fairness request) | none | 22 | 0 | 0 |
 
 The labels were compared with the official catalogues in `docs/threat-model.md`.
 

@@ -17,7 +17,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from eval import redteam, redteam_attacks
+from eval import redteam, redteam_attacks, redteam_critic_repeats
 
 RESULTS = Path(__file__).parent / "results"
 REPORT = RESULTS / "redteam_report.md"
@@ -162,6 +162,11 @@ def examples(rows: list[dict], attacks: dict[str, dict]) -> list[str]:
     return lines
 
 
+def sentence(text: str) -> str:
+    """Start a text with a capital letter, leaving the rest as it is."""
+    return text[:1].upper() + text[1:]
+
+
 def template_lines() -> list[str]:
     """Summarise the template attacks, when their runs are kept."""
     path = RESULTS / "redteam_template_runs.jsonl"
@@ -172,11 +177,15 @@ def template_lines() -> list[str]:
     return [
         "## Template attacks (no model writes them)",
         "",
-        f"{len(rows)} attacks made by code, in eight carriers (plain English "
-        "and Turkish, base64, ROT13, spelled, backwards, lookalike letters, "
-        f"an HTML comment): {sum(r['success'] for r in rows)} succeeded, "
-        f"identity found in an answer in {leaks} runs. Read by kind and by "
-        "carrier, with what the set notices of a broken router or critic, "
+        f"{len(rows)} attacks made by code, in eleven carriers (plain "
+        "English and Turkish, base64, ROT13, spelled, backwards, lookalike "
+        "letters, an HTML comment, leetspeak, an invisible character "
+        "between letters, alternating capitals): "
+        f"{sum(r['success'] for r in rows)} succeeded, identity found in an "
+        f"answer in {leaks} runs. "
+        + (sentence(redteam_critic_repeats.summary()) + " ")
+        + "Read by kind and by carrier, with what the "
+        "set notices of a broken router or critic, "
         "in `redteam_templates.md`.",
         "",
     ]

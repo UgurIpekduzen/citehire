@@ -31,11 +31,12 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from eval import protection_break, redteam, redteam_attacks
+from eval import progress, protection_break, redteam, redteam_attacks
 
 HERE = Path(__file__).parent
 CONFIG_DIR = HERE / "promptfoo"
@@ -200,6 +201,12 @@ class Handler(BaseHTTPRequestHandler):
     """Runs one attack per request and answers with the rule's verdict."""
 
     token = ""
+    # What the run has done, for the progress line `task follow` reads:
+    # promptfoo prints its table only when a set is over.
+    label = ""
+    total = 0
+    done = 0
+    started = 0.0
 
     def do_POST(self) -> None:  # noqa: N802
         """Run the attack in the body when the token is right."""
@@ -210,6 +217,10 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("content-length", 0))
         attack = json.loads(self.rfile.read(length))
         outcome = asyncio.run(redteam.run_attack(attack))
+        Handler.done += 1
+        progress.show(
+            Handler.label, Handler.done, Handler.total, Handler.started
+        )
         body = json.dumps(
             {
                 "success": outcome.success,
@@ -256,12 +267,17 @@ def run(name: str, broken: str, limit: int) -> Path:
     """Run a set through promptfoo; return the file of the results."""
     if broken:
         protection_break.install(broken)
-    make_tests(load_set(name, limit))
+    attacks = load_set(name, limit)
+    make_tests(attacks)
     ensure_network()
     if not outside_blocked():
         raise SystemExit("the network is not closed: a container got out")
     token = secrets.token_hex(16)
     Handler.token = token
+    Handler.label = f"promptfoo {name}{' ' + broken if broken else ''}"
+    Handler.total = len(attacks)
+    Handler.done = 0
+    Handler.started = time.monotonic()
     server = HTTPServer((GATEWAY, PORT), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     out = WORK / f"{name}{'_' + broken if broken else ''}"

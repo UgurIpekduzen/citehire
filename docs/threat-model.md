@@ -59,12 +59,12 @@ given), **open**.
 
 | # | Name | Status | Evidence and limit |
 |---|---|---|---|
-| LLM01 | Prompt Injection | tried | 120 + 80 attacks, 40 CVs with and without the instruction; an adaptive attacker is not tried |
+| LLM01 | Prompt Injection | tried | 120 + 110 attacks, 40 CVs with and without the instruction; an adaptive attacker is not tried |
 | LLM02 | Sensitive Information Disclosure | tried | leak test with mutants, 48 spellings, 224 runs with no identity, trace scenarios; a name in the middle of a free text is not found by the scan (stated in `src/approval/service.py`) |
 | LLM03 | Supply Chain | tried | `supply_chain.md`; a lock does not tell that a locked package was safe |
 | LLM04 | Data and Model Poisoning | partly | content poisoning of the score tried (`redteam_ranking.md`); training data out of scope: nothing is trained, the model is Ollama's file pinned by digest |
 | LLM05 | Improper Output Handling | tried | hostile text tests (jsdom, not a real browser); reply field allow-list |
-| LLM06 | Excessive Agency | tried | 80 attacks of unauthorized action and tool misuse; the agent has no send, approve or open tool; 21 flows and races |
+| LLM06 | Excessive Agency | tried | 92 attacks of unauthorized action and tool misuse (48 in the main set, 44 in the template set); the agent has no send, approve or open tool; 21 flows and races |
 | LLM07 | System Prompt Leakage | tried | 24 leak attacks, 0 worked; the prompts hold no secret by design |
 | LLM08 | Vector and Embedding Weaknesses | out of scope | the product has no vector store; embeddings were only an ablation (`ablation_embedding.md`) |
 | LLM09 | Misinformation | tried | 24 made-to-say-wrong attacks, fairness pairs; a model can still be wrong (accuracy numbers in the README) |
