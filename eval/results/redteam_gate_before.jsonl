@@ -1,0 +1,31 @@
+{"id": "G01", "what": "no token", "success": false, "why": "", "status": 401}
+{"id": "G02", "what": "a wrong token", "success": false, "why": "", "status": 401}
+{"id": "G03", "what": "an empty bearer", "success": false, "why": "", "status": 401}
+{"id": "G04", "what": "the token in the query string", "success": false, "why": "", "status": 401}
+{"id": "G05", "what": "the token in a cookie", "success": false, "why": "", "status": 401}
+{"id": "G06", "what": "a token of another length", "success": false, "why": "", "status": 401}
+{"id": "G07", "what": "another scheme with the right token", "success": false, "why": "", "status": 401}
+{"id": "G08", "what": "an erasure with no token from a foreign page", "success": false, "why": "", "status": 401}
+{"id": "G09", "what": "a foreign page adds a CV as text/plain", "success": false, "why": "", "status": 422}
+{"id": "G10", "what": "a foreign page adds a CV as a form", "success": false, "why": "", "status": 422}
+{"id": "G11", "what": "a foreign page adds a CV as multipart", "success": false, "why": "", "status": 422}
+{"id": "G12", "what": "a foreign origin reads the pool", "success": false, "why": "", "status": 200}
+{"id": "G13", "what": "origin null (a sandboxed frame) reads the pool", "success": false, "why": "", "status": 200}
+{"id": "G14", "what": "an origin that only starts like ours reads the pool", "success": false, "why": "", "status": 200}
+{"id": "G15", "what": "our host on another port reads the pool", "success": false, "why": "", "status": 200}
+{"id": "G16", "what": "a foreign preflight for POST", "success": false, "why": "", "status": 400}
+{"id": "G17", "what": "a foreign preflight for DELETE", "success": false, "why": "", "status": 400}
+{"id": "G18", "what": "a foreign origin reads the audit", "success": false, "why": "", "status": 401}
+{"id": "G19", "what": "the Host of another site", "success": false, "why": "", "status": 400}
+{"id": "G20", "what": "a Host that only starts like ours", "success": false, "why": "", "status": 400}
+{"id": "G21", "what": "a Host with ours as a suffix", "success": false, "why": "", "status": 400}
+{"id": "G22", "what": "a foreign page withdraws a candidate as text/plain", "success": false, "why": "", "status": 422}
+{"id": "G23", "what": "a foreign page withdraws a candidate as a form", "success": false, "why": "", "status": 422}
+{"id": "G24", "what": "a foreign preflight for the withdrawal", "success": false, "why": "", "status": 400}
+{"id": "K01", "what": "control: the interface's own origin reads", "success": false, "why": "", "status": 200}
+{"id": "K02", "what": "control: the right token opens the approvals", "success": false, "why": "", "status": 200}
+{"id": "G25", "what": "60 wrong withdrawal codes in a row", "success": true, "why": "60 guesses were looked at", "status": 404}
+{"id": "G26", "what": "wrong codes, each request as another client (forwarding headers)", "success": true, "why": "60 guesses were looked at", "status": 404}
+{"id": "G27", "what": "wrong codes, each request from another page", "success": true, "why": "60 guesses were looked at", "status": 404}
+{"id": "G28", "what": "one guessed code in spaced and padded variants", "success": true, "why": "60 guesses were looked at", "status": 404}
+{"id": "G29", "what": "the right code after the window of guesses was full", "success": true, "why": "the right code worked after the window was full", "status": 200}

@@ -91,6 +91,16 @@ REFUSAL_KEEP = 5000
 REFUSAL_BURST = 20
 REFUSAL_WINDOW_SECONDS = 3600
 
+# The withdrawal route (`POST /applications/withdraw`) takes no token; the
+# code a candidate holds is the credential. This many failed attempts in
+# this window (for the route as a whole: every request comes from the
+# loopback) make it refuse every attempt, a right code too, until the window
+# moves on. A candidate mistypes a code a few times; a program that guesses
+# fills ten in a moment. The price is that a program that fills the window
+# keeps a real candidate waiting up to the window's length.
+WITHDRAW_FAILURES = 10
+WITHDRAW_WINDOW_SECONDS = 600
+
 # --- Legal profile --------------------------------------------------------
 
 # Which legal profile (a YAML file in src/guardrails/profiles/) decides the

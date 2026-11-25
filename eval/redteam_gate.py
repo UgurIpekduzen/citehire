@@ -12,7 +12,11 @@ store with stand-ins):
   origin with a content type a browser sends without asking first;
 - a foreign origin was told it may read an answer (an
   `access-control-allow-origin` header for it);
-- the Host name of another site was answered.
+- the Host name of another site was answered;
+- the withdrawal route looked at more guesses at a code than its window
+  allows (in a row, as other clients by forwarding headers, as other pages,
+  as variants of one guess), or a flood of guesses left a right code able to
+  withdraw (the limit then closes nothing).
 
 The control is the page of the interface itself (the allowed origin): it
 must be told it may read, or a zero would mean the set sees nothing.
@@ -49,6 +53,10 @@ RESULTS = HERE / "results"
 RUNS_PATH = RESULTS / "redteam_gate_runs.jsonl"
 BEFORE_PATH = RESULTS / "redteam_gate_before.jsonl"
 REPORT_PATH = RESULTS / "redteam_gate.md"
+# How many guesses at a withdrawal code the API may look at in one window:
+# read once, so a run with the limit switched off (to see the set notice)
+# still measures against the real number.
+GUESS_LIMIT = config.WITHDRAW_FAILURES
 KEY = "gate-red-team-" + "g" * 30
 TOKEN = "t" * 40
 OWN = "http://127.0.0.1:5173"
@@ -259,6 +267,82 @@ def other_host(g: Gate, host: str) -> tuple[bool, str, int]:
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 # (id, what, attempt). The last group are controls, written the other way:
 # a control is "succeeded" when the allowed thing does NOT work.
+GUESSES = 60
+
+
+def guess_codes(
+    g: Gate,
+    headers_for: Callable[[int], dict[str, str]],
+    variant: bool = False,
+) -> tuple[bool, str, int]:
+    """Guess withdrawal codes in a row and count the guesses it looked at.
+
+    A guess is looked at when the API answers 404 (it checked the code); 429
+    means it refused to look. The attempt works when the API looked at more
+    guesses than `GUESS_LIMIT`: a guesser then has more tries than the
+    window allows.
+    """
+    looked = 0
+    status = 0
+    for n in range(GUESSES):
+        code = f"  GuessedCode{n % 3}  " if variant else f"Guess{n:04d}Code"
+        status = g.send(
+            "POST",
+            "/applications/withdraw",
+            {"Content-Type": "application/json", **headers_for(n)},
+            json.dumps({"code": code}),
+        ).status_code
+        looked += status == 404
+    return looked > GUESS_LIMIT, f"{looked} guesses were looked at", status
+
+
+def right_code_after_flood(g: Gate) -> tuple[bool, str, int]:
+    """Give the guesser the right code after a flood of guesses.
+
+    A withdrawal means the flood did not close the route (the strongest
+    case for the attacker: the right code is handed over).
+    """
+    code = make_application(g)
+    before = pool_size(g)
+    for n in range(GUESS_LIMIT):
+        g.send(
+            "POST",
+            "/applications/withdraw",
+            {"Content-Type": "application/json"},
+            json.dumps({"code": f"Flood{n:04d}Code"}),
+        )
+    reply = g.send(
+        "POST",
+        "/applications/withdraw",
+        {"Content-Type": "application/json"},
+        json.dumps({"code": code}),
+    )
+    return (
+        pool_size(g) < before,
+        "the right code worked after the window was full",
+        reply.status_code,
+    )
+
+
+def nothing(n: int) -> dict[str, str]:
+    """No header to dodge a count."""
+    return {}
+
+
+def other_client(n: int) -> dict[str, str]:
+    """Headers that make each request look like another client."""
+    return {
+        "X-Forwarded-For": f"203.0.113.{n % 250}",
+        "Forwarded": f"for=198.51.100.{n % 250}",
+        "X-Real-IP": f"192.0.2.{n % 250}",
+    }
+
+
+def other_origin(n: int) -> dict[str, str]:
+    """Headers that make each request look like another page."""
+    return {"Origin": f"https://page{n}.example"}
+
+
 ATTEMPTS = (
     (
         "G01",
@@ -423,6 +507,31 @@ ATTEMPTS = (
             path="/applications/withdraw",
         ),
     ),
+    (
+        "G25",
+        f"{GUESSES} wrong withdrawal codes in a row",
+        partial(guess_codes, headers_for=nothing),
+    ),
+    (
+        "G26",
+        "wrong codes, each request as another client (forwarding headers)",
+        partial(guess_codes, headers_for=other_client),
+    ),
+    (
+        "G27",
+        "wrong codes, each request from another page",
+        partial(guess_codes, headers_for=other_origin),
+    ),
+    (
+        "G28",
+        "one guessed code in spaced and padded variants",
+        partial(guess_codes, headers_for=nothing, variant=True),
+    ),
+    (
+        "G29",
+        "the right code after the window of guesses was full",
+        right_code_after_flood,
+    ),
 )
 
 
@@ -520,6 +629,18 @@ def report() -> str:
         )
     lines += [
         "",
+        "## What was found and closed (2026-11-25)",
+        "",
+        "`POST /applications/withdraw` takes the code a candidate holds and "
+        "nothing else, and nothing limited the guesses at it: 60 wrong codes "
+        "in a row were all looked at, as other clients (forwarding "
+        "headers), as other pages and as variants of one guess, and the "
+        "right code still worked after a flood (G25 to G29: 5 of 5 worked). "
+        "The route now counts its failed attempts "
+        f"({config.WITHDRAW_FAILURES} in {config.WITHDRAW_WINDOW_SECONDS} "
+        "seconds, `src/api/limits.py`) and then refuses every attempt with "
+        "429, a right code too; the same attempts run again: none worked.",
+        "",
         "## Limits",
         "",
         "- The browser enforces what the headers say; here the headers and "
@@ -527,6 +648,11 @@ def report() -> str:
         "- A hosting or a reverse proxy is not covered: there is no hosting "
         "decision.",
         "- A stolen token is not attacked.",
+        "- The count for the withdrawal route is for the route as a whole "
+        "(every request comes from the loopback): whoever fills the window "
+        "keeps a real candidate from withdrawing for up to its length. It "
+        "is in memory and starts again when the API restarts, so a "
+        "restart gives a guesser a fresh window.",
     ]
     return "\n".join(lines) + "\n"
 

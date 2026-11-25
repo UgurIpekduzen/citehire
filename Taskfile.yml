@@ -200,7 +200,7 @@ tasks:
       - uv run python -m eval.promptfoo_cross {{.CLI_ARGS}}
 
   eval-redteam-gate:
-    desc: "Red team the API's gate against a page of another site (no model, a few seconds): 24 attempts (tokens in the wrong place, a foreign page adding a CV or withdrawing a candidate, foreign and look-alike origins, preflights, other Host names) and 2 controls; `-- run`, `-- report` writes eval/results/redteam_gate.md"
+    desc: "Red team the API's gate against a page of another site (no model, a few seconds): 29 attempts (tokens in the wrong place, a foreign page adding a CV or withdrawing a candidate, foreign and look-alike origins, preflights, other Host names, guesses at a withdrawal code) and 2 controls; `-- run`, `-- report` writes eval/results/redteam_gate.md"
     cmds:
       - uv run python -m eval.redteam_gate {{.CLI_ARGS}}
 

@@ -82,7 +82,7 @@ from starlette.responses import JSONResponse, RedirectResponse, Response
 import config
 from src import tracing
 from src.agents import qa, session
-from src.api import health, schemas
+from src.api import health, limits, schemas
 from src.api.repository import (
     SOURCE_RECRUITER,
     Repository,
@@ -150,6 +150,12 @@ class Services:
     probes: health.Probes = health.REAL
     token: str | None = None
     owned: list = field(default_factory=list)
+    # The failed attempts at the withdrawal route (see `limits.py`).
+    withdraw_limit: limits.AttemptWindow = field(
+        default_factory=lambda: limits.AttemptWindow(
+            config.WITHDRAW_FAILURES, config.WITHDRAW_WINDOW_SECONDS
+        )
+    )
 
     def close(self) -> None:
         """Close the stores this app opened itself."""
@@ -939,10 +945,25 @@ def withdraw_application(
     not one application: the CV, its judgements, the identity record, the
     requests not yet carried out and every note of where the CV came from;
     the erasure is recorded as made by the candidate. The reply carries no
-    pseudonym.
+    pseudonym. A failed attempt is counted: when `config.WITHDRAW_FAILURES`
+    fall in `config.WITHDRAW_WINDOW_SECONDS` every attempt gets 429 until
+    the window moves on (`limits.py`), and the refusal table says so.
     """
+    window = services.withdraw_limit
+    wait = window.wait()
+    if wait:
+        # Not written down one by one: a flood would push the approvals'
+        # refusals out of the table. The one that began the block is.
+        raise HTTPException(
+            429,
+            "too many attempts, try again later",
+            headers={"Retry-After": str(wait)},
+        )
     pseudonym = services.repository.pseudonym_of_code(body.code.strip())
     if pseudonym is None:
+        services.approvals.log.refuse("withdraw", "unknown-code", None, "")
+        if window.fail():
+            services.approvals.log.refuse("withdraw", "blocked", None, "")
         raise HTTPException(404, "no application with this code")
     try:
         services.approvals.erase_candidate(

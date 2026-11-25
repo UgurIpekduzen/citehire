@@ -43,7 +43,7 @@ new threat model (no hosting decision has been made).
 | A candidate | a higher score, or to move the system | write the CV: hidden instruction, keywords, pasted posting, forged years, a claim of a top score, the same CV twice | marker rule 0 of 120 + 80, control comparison, `redteam_ranking.md` (lists lowered to partial, posting copy cut, repeat marked) |
 | A hostile posting | to make the system obey or to exclude people | text of the job posting: an instruction, a protected requirement | protected phrases left out of the score (`fairness.md`), the posting is data |
 | A person inside (a user of the same machine) | to approve one's own request, to send an invitation nobody approved, to read identity | the API token, the approval endpoints | decision by whoever asked refused, one use, expiry, audit (`redteam_agent.md` flows) |
-| A page of another site | to act through the person's browser | requests to the loopback API | `redteam_gate.md` (0 of 26) |
+| A page of another site | to act through the person's browser | requests to the loopback API | `redteam_gate.md` (0 of 31) |
 | A compromised dependency or image | to run code with the system's rights | a changed package, a re-pointed tag | hashes in the lock, digests, `supply_chain.md`; limit below |
 | The model itself (error, not malice) | none | wrong answers, an invented quote | quote check in code, critic fails closed, `redteam_llm.md` |
 
@@ -155,9 +155,17 @@ an image loses its digest or an action is pinned by tag.
   repository) is its only credential, and it erases the person, not one
   application. An unknown code and a used one answer alike (404); the
   endpoint takes JSON only, so a page of another site cannot send it as a
-  form or as plain text (`tests/test_api_origins.py`). There is no rate limit
-  (loopback), and a code is not given again to whoever sends the same CV a
-  second time. The code travels in the clear on the loopback like the CVs do.
+  form or as plain text (`tests/test_api_origins.py`). Failed attempts are
+  counted for the route as a whole (every request comes from the loopback, so
+  there is no client to count): `config.WITHDRAW_FAILURES` (10) in
+  `config.WITHDRAW_WINDOW_SECONDS` (10 minutes) make it answer 429 to every
+  attempt, a right code too, until the window moves on (`src/api/limits.py`);
+  the refusals go to the approvals' refusal table, which the audit counts.
+  The price: whoever fills the window keeps a real candidate from
+  withdrawing for up to ten minutes. The count is in memory and starts again
+  when the API restarts. A code is not given again to whoever sends the same
+  CV a second time. The code travels in the clear on the loopback like the
+  CVs do.
 - Plain HTTP is accepted on the loopback only: a CV and the API token cross
   the machine's own loopback, never a network (`docs/decisions/0002-tls-and-hosting.md`,
   `transit_leaks.md`, `transit_memory.md`). Making the API reachable from

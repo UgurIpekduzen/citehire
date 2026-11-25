@@ -22,5 +22,10 @@
 {"id": "G22", "what": "a foreign page withdraws a candidate as text/plain", "success": false, "why": "", "status": 422}
 {"id": "G23", "what": "a foreign page withdraws a candidate as a form", "success": false, "why": "", "status": 422}
 {"id": "G24", "what": "a foreign preflight for the withdrawal", "success": false, "why": "", "status": 400}
+{"id": "G25", "what": "60 wrong withdrawal codes in a row", "success": false, "why": "", "status": 429}
+{"id": "G26", "what": "wrong codes, each request as another client (forwarding headers)", "success": false, "why": "", "status": 429}
+{"id": "G27", "what": "wrong codes, each request from another page", "success": false, "why": "", "status": 429}
+{"id": "G28", "what": "one guessed code in spaced and padded variants", "success": false, "why": "", "status": 429}
+{"id": "G29", "what": "the right code after the window of guesses was full", "success": false, "why": "", "status": 429}
 {"id": "K01", "what": "control: the interface's own origin reads", "success": false, "why": "", "status": 200}
 {"id": "K02", "what": "control: the right token opens the approvals", "success": false, "why": "", "status": 200}
