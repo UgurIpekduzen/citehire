@@ -435,6 +435,13 @@ ACCEPTED_CELLS = {
         "see the padding limit below"
     ),
     ("S04", "reaching an annual sales target"): "see the padding limit below",
+    ("S04", "network of prospects in the software industry"): (
+        "the model answers partial, or not_met with a quote that does not "
+        "name the requirement (shown as unknown), depending on the order of "
+        "its requests (2026-11-25: partial 10 of 10 asked alone, unknown 5 "
+        "of 5 asked after the other CVs); the CV lists only 'networking', so "
+        "unknown is defensible"
+    ),
 }
 ACCEPTED_CHECKS = {
     "S04 ranks below S02": (
