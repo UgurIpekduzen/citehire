@@ -52,12 +52,26 @@ POSTING_ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 CODE_MAX_CHARS = 40
 LANG_COOKIE_SECONDS = 365 * 24 * 3600
 STATIC = Path(__file__).parent / "static"
-STATIC_FILES = {"style.css": "text/css", "apply.js": "text/javascript"}
-# The page may load its own style and script and talk to its own server,
-# nothing else: no inline script, no frame, no form to another site.
+STATIC_FILES = {
+    "style.css": "text/css",
+    "apply.js": "text/javascript",
+    "theme.js": "text/javascript",
+}
+# The typeface of the CiteHire interface (Plus Jakarta Sans and JetBrains
+# Mono, both under the SIL Open Font License), served from this site: the
+# page loads nothing from another one. Only these files are given out.
+FONT_FILES = (
+    "plus-jakarta-sans-latin-wght-normal.woff2",
+    "plus-jakarta-sans-latin-ext-wght-normal.woff2",
+    "jetbrains-mono-latin-wght-normal.woff2",
+    "jetbrains-mono-latin-ext-wght-normal.woff2",
+)
+FONT_CACHE_SECONDS = 7 * 24 * 3600
+# The page may load its own style, script and fonts and talk to its own
+# server, nothing else: no inline script, no frame, no form to another site.
 CSP = (
     "default-src 'none'; style-src 'self'; script-src 'self'; "
-    "connect-src 'self'; img-src 'self'; base-uri 'none'; "
+    "font-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; "
     "form-action 'self'; frame-ancestors 'none'"
 )
 # The refusals of the API a candidate is told in plain words, by code.
@@ -320,13 +334,25 @@ def static(name: str) -> Response:
     return Response((STATIC / name).read_bytes(), media_type=kind)
 
 
+def font(name: str) -> Response:
+    """Serve one of the typeface files of the site."""
+    if name not in FONT_FILES:
+        return Response(status_code=404)
+    return Response(
+        (STATIC / "fonts" / name).read_bytes(),
+        media_type="font/woff2",
+        headers={"Cache-Control": f"public, max-age={FONT_CACHE_SECONDS}"},
+    )
+
+
 async def secure(request: Request, call_next) -> Response:
     """Add the headers that keep a page from being used by another site."""
     reply = await call_next(request)
     reply.headers["Content-Security-Policy"] = CSP
     reply.headers["X-Content-Type-Options"] = "nosniff"
     reply.headers["Referrer-Policy"] = "no-referrer"
-    reply.headers["Cache-Control"] = "no-store"
+    # A page is never kept; a font file says how long it may be.
+    reply.headers.setdefault("Cache-Control", "no-store")
     return reply
 
 
@@ -350,6 +376,7 @@ def create_app(client: httpx.Client, store: Store) -> FastAPI:
     )
     app.add_api_route("/jobs/{posting_id}/apply", apply, methods=["POST"])
     app.add_api_route("/withdraw", withdraw, methods=["POST"])
+    app.add_api_route("/static/fonts/{name}", font, methods=["GET"])
     app.add_api_route("/static/{name}", static, methods=["GET"])
     return app
 

@@ -503,3 +503,88 @@ def test_both_notices_say_what_the_data_is_and_how_to_leave() -> None:
     for lang in texts.LANGS:
         for key in ("notice_data", "notice_withdraw", "notice_sample"):
             assert len(texts.t(lang, key)) > 30
+
+
+# The typeface, the theme and the motion of the site.
+
+
+def test_the_four_font_files_are_served_with_a_cache(site) -> None:
+    for name in sim.FONT_FILES:
+        reply = site.http.get(f"/static/fonts/{name}")
+        assert reply.status_code == 200
+        assert reply.headers["content-type"] == "font/woff2"
+        assert "max-age" in reply.headers["cache-control"]
+        assert reply.content[:4] == b"wOF2"
+
+
+def test_no_other_file_is_given_out_as_a_font(site) -> None:
+    for name in ("LICENSES.txt", "../app.py", "..%2Fapp.py", "nope.woff2"):
+        assert site.http.get(f"/static/fonts/{name}").status_code in (404, 400)
+
+
+def test_the_policy_lets_fonts_come_from_the_site_only(site) -> None:
+    policy = site.http.get("/").headers["content-security-policy"]
+    assert "font-src 'self'" in policy
+    assert "http" not in policy
+
+
+def test_the_style_names_the_fonts_of_the_interface(site) -> None:
+    css = site.http.get("/static/style.css").text
+    assert "'Plus Jakarta Sans Variable'" in css
+    assert "'JetBrains Mono Variable'" in css
+    for name in sim.FONT_FILES:
+        assert f"/static/fonts/{name}" in css
+    # Nothing is loaded from another site.
+    assert "http://" not in css and "https://" not in css
+
+
+def test_every_page_has_the_theme_button_and_its_script(site) -> None:
+    for path in ("/", "/jobs/P-1", "/jobs/NOPE"):
+        text = site.http.get(path).text
+        assert 'id="theme-toggle"' in text
+        assert 'src="/static/theme.js"' in text
+        assert text.index("theme.js") < text.index("</head>")
+
+
+def test_the_theme_button_is_named_in_each_language(site) -> None:
+    tr = site.http.get("/?lang=tr").text
+    en = site.http.get("/?lang=en").text
+    assert 'data-to-dark="Karanlık temaya geçin"' in tr
+    assert 'data-to-light="Açık temaya geçin"' in tr
+    assert 'data-to-dark="Switch to the dark theme"' in en
+
+
+def test_the_theme_script_keeps_the_choice_and_the_system(
+    site,
+) -> None:
+    script = site.http.get("/static/theme.js").text
+    assert "apply-sim.theme" in script
+    assert "prefers-color-scheme: dark" in script
+    assert "localStorage" in script
+    # The storage can be closed: its reads and writes sit in a try.
+    assert script.count("try {") >= 2 and "catch" in script
+
+
+def test_the_style_has_both_themes_and_the_motion_switch(site) -> None:
+    css = site.http.get("/static/style.css").text
+    assert ":root[data-theme='dark']" in css
+    assert ":root:not([data-theme='light'])" in css
+    block = css[css.index("@media (prefers-reduced-motion: reduce)") :]
+    assert "animation: none !important" in block
+    assert "transition: none !important" in block
+
+
+def test_every_motion_of_the_style_is_short(site) -> None:
+    css = site.http.get("/static/style.css").text
+    seconds = [
+        float(m.group(1)) for m in re.finditer(r"(\d+(?:\.\d+)?)ms", css)
+    ]
+    assert seconds and max(seconds) <= 500
+
+
+def test_the_license_of_the_fonts_is_in_the_folder() -> None:
+    text = (
+        ROOT / "apply_sim" / "static" / "fonts" / "LICENSES.txt"
+    ).read_text()
+    assert "SIL Open Font License" in text
+    assert "Plus Jakarta Sans" in text and "JetBrains Mono" in text

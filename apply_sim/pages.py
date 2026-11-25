@@ -47,6 +47,37 @@ def switcher(lang: str) -> str:
     )
 
 
+SUN = (
+    '<svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+    'stroke-linejoin="round" aria-hidden="true">'
+    '<circle cx="12" cy="12" r="4"/>'
+    '<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2'
+    'M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+)
+MOON = (
+    '<svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+    'stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+)
+
+
+def theme_button(lang: str) -> str:
+    """Write the button that switches the light and the dark theme.
+
+    The icon shows the theme the page is in; `theme.js` names the click from
+    the two texts here and keeps the choice in the browser.
+    """
+    to_dark = html.escape(t(lang, "theme_to_dark"), quote=True)
+    to_light = html.escape(t(lang, "theme_to_light"), quote=True)
+    return (
+        '<button type="button" class="icon-btn" id="theme-toggle" '
+        f'data-to-dark="{to_dark}" data-to-light="{to_light}" '
+        f'aria-label="{to_dark}" title="{to_dark}">{SUN}{MOON}</button>'
+    )
+
+
 def layout(lang: str, title: str, body: str) -> str:
     """Wrap a page body in the site's head, banner and header."""
     site = html.escape(t(lang, "site"))
@@ -57,6 +88,7 @@ def layout(lang: str, title: str, body: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)} · {site}</title>
 <link rel="stylesheet" href="/static/style.css">
+<script src="/static/theme.js"></script>
 </head>
 <body>
 <div class="banner" role="note">{html.escape(t(lang, "banner"))}</div>
@@ -65,7 +97,7 @@ def layout(lang: str, title: str, body: str) -> str:
 <span class="logo" aria-hidden="true">{site[0]}</span> {site}</a>
 <nav><a href="/">{html.escape(t(lang, "nav_jobs"))}</a>
 <a href="/#geri-cek">{html.escape(t(lang, "nav_withdraw"))}</a>
-{switcher(lang)}</nav>
+{switcher(lang)}{theme_button(lang)}</nav>
 </header>
 <main>
 {body}

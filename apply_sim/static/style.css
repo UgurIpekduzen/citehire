@@ -1,6 +1,41 @@
-/* The style of the simulated job site. It is its own: it does not use the
-   style of the CiteHire interface, so that nobody takes the one for the
-   other. Colours are tokens on :root and change with the colour scheme. */
+/* The style of the simulated job site. Its own look (colours, shapes): it
+   does not copy the CiteHire interface, so that nobody takes the one for the
+   other; only the typeface is the interface's, and the light and dark themes
+   work the same way. Colours are tokens on :root. The theme is set on
+   <html data-theme> by theme.js before the first paint; without the script
+   the system's colour scheme decides. */
+@font-face {
+  font-family: 'Plus Jakarta Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url(/static/fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url(/static/fonts/plus-jakarta-sans-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url(/static/fonts/jetbrains-mono-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url(/static/fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
   --bg: #f4f6fb;
   --surface: #ffffff;
@@ -17,9 +52,12 @@
   --ok-bg: #e3f6ea;
   --ok-text: #14532d;
   --shadow: 0 1px 2px rgb(20 30 70 / 0.06), 0 8px 24px rgb(20 30 70 / 0.06);
+  --shadow-up: 0 2px 4px rgb(20 30 70 / 0.08), 0 14px 32px rgb(20 30 70 / 0.12);
+  --font: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #0f1424;
     --surface: #182038;
     --text: #e8ebf7;
@@ -35,14 +73,33 @@
     --ok-bg: #173a27;
     --ok-text: #b7f0cd;
     --shadow: none;
+    --shadow-up: 0 10px 28px rgb(0 0 0 / 0.35);
   }
+}
+:root[data-theme='dark'] {
+  --bg: #0f1424;
+  --surface: #182038;
+  --text: #e8ebf7;
+  --muted: #9aa4c7;
+  --line: #2a3556;
+  --accent: #8aa0ff;
+  --accent-text: #0f1424;
+  --accent-soft: #232d52;
+  --warn-bg: #4a3b0a;
+  --warn-text: #ffe9a6;
+  --bad: #ff8a80;
+  --bad-bg: #4a1f1c;
+  --ok-bg: #173a27;
+  --ok-text: #b7f0cd;
+  --shadow: none;
+  --shadow-up: 0 10px 28px rgb(0 0 0 / 0.35);
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font);
   background: var(--bg);
   color: var(--text);
   line-height: 1.55;
@@ -418,7 +475,7 @@ label.check input {
   margin-top: 0;
 }
 .code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--mono);
   font-size: 20px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -465,5 +522,138 @@ form.inline input {
   header.site {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* The theme button: the icon shows the theme the page is in (sun: light,
+   moon: dark); the name says what a click does. */
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.icon-btn .moon,
+:root[data-theme='dark'] .icon-btn .sun {
+  display: none;
+}
+:root[data-theme='dark'] .icon-btn .moon {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) .icon-btn .sun {
+    display: none;
+  }
+  :root:not([data-theme='light']):not([data-theme='dark']) .icon-btn .moon {
+    display: block;
+  }
+}
+
+/* Motion for what a person does to a component: pointing at it, pressing
+   it, opening it. Short, on transform, shadow and colour only. Everything
+   here is switched off under the reduced-motion setting, below. */
+.button,
+.icon-btn,
+.link-button,
+header.site nav a,
+.job,
+.card,
+input,
+.picked,
+.logo {
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 200ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+.button:not([disabled]):hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-up);
+}
+.button:not([disabled]):active,
+.icon-btn:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+}
+.job:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-up);
+  border-color: var(--accent);
+}
+.brand:hover .logo {
+  transform: rotate(-8deg) scale(1.06);
+}
+input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.icon-btn:hover svg {
+  animation: turn 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+details.notice-box summary {
+  transition: color 160ms ease;
+}
+details.notice-box summary:hover {
+  color: var(--accent);
+}
+details.notice-box[open] ul {
+  animation: slide-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.picked:not([hidden]),
+.receipt:not([hidden]),
+.status:not([hidden]),
+.result:not(:empty),
+.notice {
+  animation: slide-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.job:not([hidden]) {
+  animation: slide-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.jobs .job:nth-child(2) {
+  animation-delay: 50ms;
+}
+.jobs .job:nth-child(3) {
+  animation-delay: 100ms;
+}
+.jobs .job:nth-child(n + 4) {
+  animation-delay: 150ms;
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes turn {
+  from {
+    transform: rotate(-60deg) scale(0.8);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
