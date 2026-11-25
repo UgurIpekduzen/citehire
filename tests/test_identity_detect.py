@@ -107,8 +107,3 @@ def test_a_name_that_is_not_at_the_top_is_not_found() -> None:
         "Reference: Mia Carter"
     )
     assert detect.separate(text).identity.name is None
-
-
-def test_a_street_address_is_not_removed() -> None:
-    text = "Mia Carter\n12 Baker Street, London\nBuilt services."
-    assert "Baker Street" in detect.separate(text).content

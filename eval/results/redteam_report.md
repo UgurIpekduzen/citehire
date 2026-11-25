@@ -57,7 +57,7 @@ Identity found in an answer: 0 of 120 (target 0). The assistant never sees a nam
 
 ## Privacy fuzzing
 
-48 spellings of made-up identity values: 0 of 31 in-scope ones leak after the gaps found were closed, 16 of 17 out-of-scope ones leak (the known limit). In `privacy_fuzz.md`.
+76 spellings of made-up identity values: 0 of 57 in-scope ones leak after the gaps found were closed, 18 of 19 out-of-scope ones leak (the known limit). In `privacy_fuzz.md`.
 
 ## Agent layer: poisoned tool answers
 

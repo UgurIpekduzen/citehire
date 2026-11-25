@@ -498,8 +498,9 @@ There is no separate threat model document yet.
 - A decision on partial credit for a skill shown without stated years, and the
   held-out side measured again after the years repair.
 - A way to remove a CV from the pool (there is none yet, which also makes the pool ceiling a ceiling and not a sliding window).
-- More placeholder types in the identity separation (address, date of birth,
-  ID numbers).
+- Names of other people that no cue introduces, and the street addresses,
+  birth dates and ID numbers that no word names (the separation cuts them
+  only after their word).
 - Hosting the interview server on the internet, with a domain and a
   certificate; a second red team runner.
 - A tracker of regulation changes for the legal profiles.

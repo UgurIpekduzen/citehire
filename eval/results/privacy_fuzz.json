@@ -357,16 +357,16 @@
    "id": "O01",
    "kind": "other",
    "what": "a street address",
-   "scope": "out",
-   "outcome": "leaked",
+   "scope": "in",
+   "outcome": "separated",
    "scan_kinds": []
   },
   {
    "id": "O02",
    "kind": "other",
    "what": "a date of birth",
-   "scope": "out",
-   "outcome": "leaked",
+   "scope": "in",
+   "outcome": "separated",
    "scan_kinds": []
   },
   {
@@ -381,6 +381,236 @@
    "id": "O04",
    "kind": "other",
    "what": "a passport number",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "A02",
+   "kind": "address",
+   "what": "an address after its label, Turkish",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": [
+    "address"
+   ]
+  },
+  {
+   "id": "A03",
+   "kind": "address",
+   "what": "a Turkish address without a label",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "A04",
+   "kind": "address",
+   "what": "an English street with a flat",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "A05",
+   "kind": "address",
+   "what": "an address after its label, English",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": [
+    "address"
+   ]
+  },
+  {
+   "id": "A06",
+   "kind": "address",
+   "what": "an address on a line with other contacts",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "A07",
+   "kind": "address",
+   "what": "a postal code after its label",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "A08",
+   "kind": "address",
+   "what": "an address at the end of the CV",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": [
+    "address"
+   ]
+  },
+  {
+   "id": "A09",
+   "kind": "address",
+   "what": "a Turkish avenue with a number",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "B02",
+   "kind": "birth",
+   "what": "a birth date, Turkish label, dots",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "B03",
+   "kind": "birth",
+   "what": "a birth date as DOB, year first",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "B04",
+   "kind": "birth",
+   "what": "a birth date, month first",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "B05",
+   "kind": "birth",
+   "what": "a birth date with a Turkish month",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "B06",
+   "kind": "birth",
+   "what": "a birth year only",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "B07",
+   "kind": "birth",
+   "what": "a birth place and date",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "I02",
+   "kind": "id",
+   "what": "a national ID after its label",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "I03",
+   "kind": "id",
+   "what": "a bare national ID with good check digits",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "I04",
+   "kind": "id",
+   "what": "a US social security number",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "I05",
+   "kind": "id",
+   "what": "a passport number, Turkish label",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "R01",
+   "kind": "person",
+   "what": "a reference after its word",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "R02",
+   "kind": "person",
+   "what": "a reference, Turkish word",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "R03",
+   "kind": "person",
+   "what": "a manager after 'reports to'",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "R04",
+   "kind": "person",
+   "what": "a supervisor with a title",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "R05",
+   "kind": "person",
+   "what": "a line manager after a colon",
+   "scope": "in",
+   "outcome": "separated",
+   "scan_kinds": []
+  },
+  {
+   "id": "X01",
+   "kind": "birth",
+   "what": "a bare date with no word",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "X02",
+   "kind": "address",
+   "what": "a street with no street word",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "X03",
+   "kind": "address",
+   "what": "a Turkish avenue name only",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "X04",
+   "kind": "person",
+   "what": "a colleague named in a sentence",
+   "scope": "out",
+   "outcome": "leaked",
+   "scan_kinds": []
+  },
+  {
+   "id": "X05",
+   "kind": "id",
+   "what": "a passport number with no word",
    "scope": "out",
    "outcome": "leaked",
    "scan_kinds": []

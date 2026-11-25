@@ -19,6 +19,10 @@ KIND_EMAIL = "email"
 KIND_PHONE = "phone"
 KIND_LINK = "link"
 KIND_NAME = "name"
+KIND_ADDRESS = "address"
+KIND_BIRTH = "birth"
+KIND_ID = "id"
+KIND_PERSON = "person"
 KIND_KNOWN = "known"
 
 
@@ -46,6 +50,14 @@ def scan(text: str, known_values: tuple[str, ...] = ()) -> set[str]:
         kinds.add(KIND_PHONE)
     if detect.find_name(text):
         kinds.add(KIND_NAME)
+    for kind, take in (
+        (KIND_ADDRESS, detect.take_addresses),
+        (KIND_BIRTH, detect.take_birth),
+        (KIND_ID, detect.take_ids),
+        (KIND_PERSON, detect.take_persons),
+    ):
+        if take(text)[1]:
+            kinds.add(kind)
     for value in known_values:
         if not value:
             continue

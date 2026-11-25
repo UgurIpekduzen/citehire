@@ -18,15 +18,29 @@ What is found:
   "name at host dot com", spaces around the sign) and a link with the dot
   spelled out ("linkedin dot com/in/name");
 - a name after a cue phrase anywhere in the CV ("my name is", "signed",
-  "regards", "reference"): that stretch only is replaced.
+  "regards"): that stretch only is replaced;
+- what else identifies a person without being a contact value, cut after
+  the word that names it and not kept (the store holds name, e-mail, phone
+  and links only): a street address ("Address: ...", a Turkish "Atatürk
+  Mah. Gül Sok. No: 5", an English "221 Baker Street, London"), a birth
+  date or year after "Doğum tarihi", "date of birth", "DOB" or "born", an
+  identity number (a T.C. kimlik no found bare by its check digits, a
+  passport, social security or licence number after its word), and the name
+  of another person after "reference", "referans", "manager:",
+  "supervisor:" or "reports to".
 
 What is not found, and the caller must not rely on this module for it:
-street addresses, dates of birth, a name not at the top that no cue
+a bare date of birth, a street with no street word, a city or a district
+(left on purpose: where a candidate lives is part of what a match is read
+on), a colleague named in a sentence, an identity number with no word
+before it (a bare passport number), a name not at the top that no cue
 introduces, a name in lower case, with spaced letters or in "Last, First"
-order on a bare line (it cannot be told from a location), a bare user name,
-a personal domain or a self-hosted address, digits written as words. The
-leak test with known values is the safety net; this module is the first
-filter, not the only one.
+order on a bare line (it cannot be told from a location), a bare user
+name, a personal domain or a self-hosted address, digits written as words.
+What follows a street is cut only after a comma ("12 Elm Road, Apt 4,
+Austin"), so a city written with no comma stays. The leak test with known
+values is the safety net; this module is the first filter, not the only
+one.
 
 Rule-based on purpose: it needs no model and no GPU, behaves the same
 every time, and its misses can be listed and tested. A second filter that
@@ -45,6 +59,14 @@ NAME = "[NAME]"
 EMAIL = "[EMAIL]"
 PHONE = "[PHONE]"
 LINK = "[LINK]"
+# The same names the optional tagger uses (`tagger.py`) for what it cuts.
+ADDRESS = "[ADDRESS]"
+BIRTH = "[BIRTH]"
+# An identity number: a national ID, a passport, a licence, a social security
+# number.
+ID_NUMBER = "[ID]"
+# A person other than the candidate: a reference, a manager.
+PERSON = "[PERSON]"
 
 # The usual address, and the ways a person hides one from a machine: spaces
 # around the sign, "[at]" and "(at)" with "[dot]" and "(dot)", and the words
@@ -85,6 +107,12 @@ MIN_PHONE_DIGITS = 10
 MAX_PHONE_DIGITS = 15
 # "2019 - 2023" and "2019-2023, 2024" are date ranges, not phone numbers.
 YEAR_GROUP = re.compile(r"(?:19|20)\d\d")
+# "01.2019 - 03.2023" and "01/2019-03/2023" are job dates written as month
+# and year; twelve digits made the phone pattern take them for a number and
+# the dates were lost (found 2026-11-25 by a test of the date kinds).
+MONTH_RANGE = re.compile(
+    r"\(?\d{1,2}[./]\d{4}\)?\s*[-–—]\s*\(?\d{1,2}[./]\d{4}\)?"
+)
 
 # The name is looked for among this many non-empty lines at the top.
 HEADER_LINES = 6
@@ -102,9 +130,112 @@ LABELED_NAME = re.compile(
 # because a sign-off such as "Regards, Data Team" would otherwise take
 # ordinary words with it.
 CUE_NAME = re.compile(
-    r"(?i:my name is|signed|sincerely|best regards|kind regards|regards"
-    r"|reference)[ \t]*[:,]?[ \t]+"
+    r"(?i:my name is|signed|sincerely|best regards|kind regards|regards)"
+    r"[ \t]*[:,]?[ \t]+"
     r"(?P<name>[A-ZÇĞİÖŞÜ][^\W\d_]*(?:[ \t]+[A-ZÇĞİÖŞÜ][^\W\d_]*){1,2})"
+)
+# What a CV says about the candidate that is not a contact value but still
+# identifies them. None of it is kept: the identity store holds name, e-mail,
+# phone and links (what a recruiter needs to reach the person), and an
+# address, a birth date, an identity number or the name of a reference is
+# cut and counted, not stored (the same rule as for the tagger's cuts).
+_MONTHS = (
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?"
+    r"|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?"
+    r"|dec(?:ember)?|ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos"
+    r"|eylül|ekim|kasım|aralık)"
+)
+FULL_DATE = (
+    r"\d{1,2}[./-]\d{1,2}[./-](?:19|20)?\d{2}"
+    r"|(?:19|20)\d{2}[./-]\d{1,2}[./-]\d{1,2}"
+    rf"|\d{{1,2}}(?:st|nd|rd|th)?[ \t]+{_MONTHS}\.?,?[ \t]+(?:19|20)\d{{2}}"
+    rf"|{_MONTHS}\.?[ \t]+\d{{1,2}}(?:st|nd|rd|th)?,?[ \t]+(?:19|20)\d{{2}}"
+)
+BIRTH_CUE = (
+    r"\b(?:doğum(?:[ \t]+(?:yeri|tarihi|tarihim|günü|yılı))*"
+    r"|date[ \t]+of[ \t]+birth|d\.?o\.?b\.?|born|birth(?:[ \t]*date)?)"
+)
+# Only after a cue: a bare date is as often a job's start as a birthday.
+BIRTH_DATE = re.compile(
+    rf"{BIRTH_CUE}[^\n\d]{{0,40}}?(?:{FULL_DATE})", re.IGNORECASE
+)
+BIRTH_YEAR = re.compile(
+    rf"{BIRTH_CUE}[ \t:.,/–-]{{0,6}}(?:in[ \t]+)?(?:19|20)\d{{2}}\b",
+    re.IGNORECASE,
+)
+# A national identity number (T.C. kimlik no: 11 digits with two check
+# digits) is found bare, by its check digits; the other numbers need the
+# word that names them.
+TCKN = re.compile(r"(?<!\d)[1-9]\d{10}(?!\d)")
+SSN = re.compile(r"(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)")
+ID_CUE = re.compile(
+    r"\b(?:t\.?c\.?[ \t]*(?:kimlik)?[ \t]*(?:no|numarası)?|tckn"
+    r"|kimlik[ \t]*(?:no|numarası)|passport(?:[ \t]*(?:no|number|#))?"
+    r"|pasaport(?:[ \t]*(?:no|numarası))?|ssn"
+    r"|social[ \t]+security(?:[ \t]*(?:no|number|#))?"
+    r"|driver'?s?[ \t]+licen[cs]e(?:[ \t]*(?:no|number|#))?"
+    r"|ehliyet(?:[ \t]*(?:no|numarası))?)\.?[ \t]*[:#-]?[ \t]*"
+    r"(?P<value>[A-Z]{1,2}[ -]?\d{6,9}|\d(?:[ -]?\d){5,13})(?!\w)",
+    re.IGNORECASE,
+)
+# An address after its own label takes the rest of the line.
+ADDRESS_LABEL = re.compile(
+    r"^(?P<label>[ \t]*(?:home[ \t]+|mailing[ \t]+|ev[ \t]+)?"
+    r"(?:address|adres|adresi|ikametgah|ikamet adresi)[ \t]*[:–-][ \t]*)"
+    r"(?P<rest>[^\n]+)",
+    re.IGNORECASE | re.MULTILINE,
+)
+POSTAL_CODE = re.compile(
+    r"\b(?:posta[ \t]*kodu|postal[ \t]*code|zip(?:[ \t]*code)?)"
+    r"[ \t]*[:#]?[ \t]*\d{4,6}\b",
+    re.IGNORECASE,
+)
+# The words of a Turkish street address. Two of them in one stretch of a
+# line, or one beside "No: 12", make it an address.
+TURKISH_ADDRESS_WORDS = re.compile(
+    r"\b(?:mah(?:allesi|\.)?|sok(?:ak|ağı|\.)?|cad(?:desi|\.)?|bulvar[ıi]?"
+    r"|blv\.?|apt\.?|apartman[ıi]?|daire)(?=\W|$)",
+    re.IGNORECASE,
+)
+HOUSE_NUMBER = re.compile(r"\b(?:no|d|kat)[ \t]*[:.][ \t]*\d+", re.IGNORECASE)
+_STREET_TYPE = (
+    r"(?i:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|drive|dr"
+    r"|court|ct|way|place|pl)"
+)
+# "221 Baker Street": a number, one to three capitalised words, a street
+# type. A flat, a city, a state and a postcode that follow it, as short
+# comma-separated parts that start with a letter, go with it; a part that
+# starts with a digit (the dates of a job written after the address) does
+# not, so a line "12 Elm Road, 03/2019 - 05/2021" keeps its dates.
+ENGLISH_STREET = re.compile(
+    rf"\b\d{{1,5}}[ \t]+(?:[A-Z][\w.'-]*[ \t]+){{1,3}}{_STREET_TYPE}\b\.?"
+    r"(?:,?[ \t]*[A-Za-z][\w.'#-]*(?:[ \t]+[\w.'#-]+){0,2}(?=,|$|[ \t]*\d{5}))"
+    r"{0,4}(?:,?[ \t]*\d{5}(?:-\d{4})?)?"
+)
+# Another person's name after a word that introduces one. A colon is needed
+# for the words that are also job titles ("Manager"), so "Project Manager
+# Backend Team" is left alone.
+_PERSON_NAME = (
+    r"(?P<name>(?:(?i:mr|mrs|ms|dr|prof|sayın)\.?[ \t]+)?"
+    r"[A-ZÇĞİÖŞÜ][^\W\d_]*(?:[ \t]+[A-ZÇĞİÖŞÜ][^\W\d_]*){1,2})"
+)
+# "Manager" and "supervisor" are also job titles, so they need a colon
+# ("Product Manager - Associate Director" is a title, not a person); a
+# reference word may take a dash too.
+PERSON_COLON_CUE = re.compile(
+    r"(?i:(?P<title>\b(?:line[ \t]+)?manager|\bsupervisor|\byönetici|\bamir"
+    r"|\bmentor|\bcontact[ \t]+person|\bilgili[ \t]+kişi)[ \t]*:"
+    r"|\b(?:references?|referee|referans)[ \t]*[:–-])"
+    rf"[ \t]*{_PERSON_NAME}"
+)
+# "Reports to Mark Twain" opens a clause (the start of a line, or after a
+# comma, a semicolon, a bar, a bullet or a dash); "Preparation of Reports to
+# Higher Authorities" is a noun and a phrase, not a boss.
+PERSON_PHRASE_CUE = re.compile(
+    r"(?:^|[,;(|•·–-])[ \t]*(?i:reports?[ \t]+to|reporting[ \t]+to"
+    r"|worked[ \t]+under|under[ \t]+the[ \t]+supervision[ \t]+of)[ \t]+"
+    + _PERSON_NAME,
+    re.MULTILINE,
 )
 # Lower-case parts inside a surname ("van der Berg", "bin Salman").
 PARTICLES = frozenset(
@@ -154,6 +285,9 @@ class Separated:
 
     content: str
     identity: IdentityRecord = field(default_factory=IdentityRecord)
+    # What was cut and not kept (an address, a birth date, an identity
+    # number, another person's name), as (placeholder, count) pairs.
+    cut: tuple[tuple[str, int], ...] = ()
 
 
 def is_phone(candidate: str) -> bool:
@@ -163,6 +297,8 @@ def is_phone(candidate: str) -> bool:
     extension after the number ("x8093") is not counted.
     """
     candidate = EXTENSION.sub("", candidate)
+    if MONTH_RANGE.fullmatch(candidate.strip()):
+        return False
     digits = sum(ch.isdigit() for ch in candidate)
     if not MIN_PHONE_DIGITS <= digits <= MAX_PHONE_DIGITS:
         return False
@@ -255,6 +391,146 @@ def take_cue_names(text: str) -> str:
     return CUE_NAME.sub(cue_replacement, text)
 
 
+PERSON_TITLE = re.compile(r"^(?:mr|mrs|ms|dr|prof|sayın)\.?[ \t]+", re.I)
+
+
+def valid_tckn(number: str) -> bool:
+    """Tell whether 11 digits pass the two check digits of a T.C. number.
+
+    The tenth digit is ((d1+d3+d5+d7+d9)*7 - (d2+d4+d6+d8)) mod 10 and the
+    eleventh is the sum of the first ten mod 10; the first digit is not 0.
+    """
+    if len(number) != 11 or not number.isdigit() or number[0] == "0":
+        return False
+    d = [int(ch) for ch in number]
+    tenth = ((sum(d[0:9:2]) * 7) - sum(d[1:8:2])) % 10
+    return d[9] == tenth and d[10] == sum(d[:10]) % 10
+
+
+def take_ids(text: str) -> tuple[str, int]:
+    """Replace identity numbers; return the text and how many were cut.
+
+    A number after the word that names it (passport, T.C. kimlik no, SSN,
+    licence) goes whatever its form; a bare 11-digit number goes when its
+    check digits pass, and a bare nnn-nn-nnnn is a US social security number.
+    """
+    pieces = []
+    last = 0
+    count = 0
+    for match in ID_CUE.finditer(text):
+        pieces += [text[last : match.start("value")], ID_NUMBER]
+        last = match.end("value")
+        count += 1
+    pieces.append(text[last:])
+    text = "".join(pieces)
+    pieces = []
+    last = 0
+    for match in TCKN.finditer(text):
+        if valid_tckn(match.group(0)):
+            pieces += [text[last : match.start()], ID_NUMBER]
+            last = match.end()
+            count += 1
+    pieces.append(text[last:])
+    text, social = SSN.subn(ID_NUMBER, "".join(pieces))
+    return text, count + social
+
+
+def take_birth(text: str) -> tuple[str, int]:
+    """Replace a birth date or year that follows a word naming it."""
+    text, dates = BIRTH_DATE.subn(BIRTH, text)
+    text, years = BIRTH_YEAR.subn(BIRTH, text)
+    return text, dates + years
+
+
+def address_span(segment: str) -> tuple[int, int] | None:
+    """Find the address in a stretch of a line, as a start and an end."""
+    english = ENGLISH_STREET.search(segment)
+    if english:
+        return english.start(), english.start() + len(
+            english.group(0).rstrip()
+        )
+    words = {
+        w.lower().rstrip(".") for w in TURKISH_ADDRESS_WORDS.findall(segment)
+    }
+    if len(words) >= 2 or (words and HOUSE_NUMBER.search(segment)):
+        return len(segment) - len(segment.lstrip()), len(segment.rstrip())
+    return None
+
+
+def address_line(line: str) -> tuple[str, int]:
+    """Cut the addresses out of one line, stretch by stretch.
+
+    A header line that holds an address beside other contacts is split where
+    `find_name` splits it (a run of spaces, a tab, a bar, a bullet), so only
+    the stretch with the address goes.
+    """
+    pieces = []
+    last = 0
+    count = 0
+    stops = [(m.start(), m.end()) for m in HEADER_SPLIT.finditer(line)]
+    for start, end in [*stops, (len(line), len(line))]:
+        segment = line[last:start]
+        span = address_span(segment)
+        if span:
+            segment = segment[: span[0]] + ADDRESS + segment[span[1] :]
+            count += 1
+        pieces += [segment, line[start:end]]
+        last = end
+    return "".join(pieces), count
+
+
+def take_addresses(text: str) -> tuple[str, int]:
+    """Replace street addresses; return the text and how many were cut.
+
+    An address after its label ("Address:", "Adres:") takes the rest of the
+    line; a postal code after its label goes; a line is read for a Turkish
+    street address (two of mah., sok., cad., bulvar, apt., daire, or one
+    beside "No: 12") and an English one ("221 Baker Street, London"). A
+    city or a district alone is left, because where a candidate lives is
+    part of the content a match is read on.
+    """
+    text, labeled = ADDRESS_LABEL.subn(rf"\g<label>{ADDRESS}", text)
+    text, postal = POSTAL_CODE.subn(ADDRESS, text)
+    lines = []
+    found = labeled + postal
+    for line in text.split("\n"):
+        cut, count = address_line(line)
+        lines.append(cut)
+        found += count
+    return "\n".join(lines), found
+
+
+def take_persons(text: str) -> tuple[str, int]:
+    """Replace the names of other people: a reference, a manager.
+
+    Only a stretch of two or three capitalised words that is a name by the
+    same test as the candidate's (`looks_like_name`) goes; the word that
+    introduced it stays.
+    """
+    matches = sorted(
+        [*PERSON_COLON_CUE.finditer(text), *PERSON_PHRASE_CUE.finditer(text)],
+        key=lambda m: m.start("name"),
+    )
+    pieces = []
+    last = 0
+    count = 0
+    for match in matches:
+        bare = PERSON_TITLE.sub("", match.group("name"))
+        if match.start("name") < last or not looks_like_name(bare):
+            continue
+        if "title" in match.groupdict() and match.group("title"):
+            # "Program Manager: ..." is a job title with a colon, not a
+            # person: a word before the cue makes it one.
+            before = text[: match.start("title")].split("\n")[-1]
+            if re.search(r"[^\W\d_]\.?[ \t]*$", before):
+                continue
+        pieces += [text[last : match.start("name")], PERSON]
+        last = match.end("name")
+        count += 1
+    pieces.append(text[last:])
+    return "".join(pieces), count
+
+
 def take_phones(text: str) -> tuple[str, list[str]]:
     """Replace the phone numbers in a text; return the text and the numbers."""
     found: list[str] = []
@@ -322,14 +598,32 @@ def separate(text: str) -> Separated:
     name = find_name(text)
     body, emails = take_pattern(text, EMAIL_PATTERN, EMAIL)
     body, links = take_pattern(body, LINK_PATTERN, LINK)
+    # The identity numbers come before the phones: a national ID is eleven
+    # digits, which the phone pattern would take for a number.
+    body, ids = take_ids(body)
     body, phones = take_phones(body)
+    body, births = take_birth(body)
+    # The address before the name words: a street named after the candidate
+    # would otherwise lose its capital word to the name placeholder.
+    body, addresses = take_addresses(body)
     if name:
         body = remove_name_words(body, name)
     body = take_cue_names(body)
+    body, persons = take_persons(body)
+    cut = tuple(
+        (mark, count)
+        for mark, count in (
+            (ADDRESS, addresses),
+            (BIRTH, births),
+            (ID_NUMBER, ids),
+            (PERSON, persons),
+        )
+        if count
+    )
     record = IdentityRecord(
         name=name,
         emails=tuple(emails),
         phones=tuple(phones),
         links=tuple(links),
     )
-    return Separated(body, record)
+    return Separated(body, record, cut)

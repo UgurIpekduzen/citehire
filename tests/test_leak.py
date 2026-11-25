@@ -228,6 +228,7 @@ def kinds_in(text: str, case: identity_cases.Case) -> set[str]:
         "email": [case.email],
         "phone": list(case.phones),
         "link": [case.link],
+        "extra": list(case.extras),
     }
     return {
         kind

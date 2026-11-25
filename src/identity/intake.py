@@ -38,7 +38,7 @@ def prepare(cv_text: str) -> Separated:
         tagger.TaggerError: If the tagger is on and does not answer.
     """
     result = separate(cv_text)
-    return Separated(tagger.apply(result.content), result.identity)
+    return Separated(tagger.apply(result.content), result.identity, result.cut)
 
 
 def content_of(cv_text: str) -> str:

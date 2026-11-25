@@ -64,6 +64,13 @@ TEMPLATES = {
     "two_phones": (
         "{name}\nContact: {phone}, work {phone2}\n{email} | {link}\n\n{body}\n"
     ),
+    # The kinds that are cut and not kept: an address, a birth date, an
+    # identity number and the name of a reference.
+    "extras": (
+        "{name}\n{email} | {phone}\nAdres: {street} Mah. No: {number}\n"
+        "Doğum Tarihi: {birth}\nPasaport No: {passport}\n\nEXPERIENCE\n"
+        "{body}\nReference: {ref_name}\n"
+    ),
 }
 
 
@@ -79,11 +86,22 @@ class Case:
     phones: tuple[str, ...]
     link: str
     body: str
+    # Values of the kinds that are cut and not kept (empty for a template
+    # that has none): the street word, the birth date, a passport number and
+    # the reference's name with its words.
+    extras: tuple[str, ...] = ()
 
     def canaries(self) -> list[str]:
         """Every value that must not remain in the content."""
         words = [w for w in re.findall(detect.WORD, self.name) if len(w) >= 2]
-        return [self.name, *words, self.email, *self.phones, self.link]
+        return [
+            self.name,
+            *words,
+            self.email,
+            *self.phones,
+            self.link,
+            *self.extras,
+        ]
 
 
 def fill_phone(rng: random.Random, pattern: str) -> str:
@@ -104,7 +122,13 @@ def plausible(name: str) -> bool:
     if not re.fullmatch(rf"{detect.WORD}( {detect.WORD})*", name):
         return False
     words = name.split()
-    return all(w[0].isupper() or w.lower() in detect.PARTICLES for w in words)
+    # A lower-case particle is a name's own only inside it ("Jan van der
+    # Berg"); at the end ("Dussen van") `detect` does not claim to find it.
+    return all(
+        w[0].isupper()
+        or (0 < n < len(words) - 1 and w.lower() in detect.PARTICLES)
+        for n, w in enumerate(words)
+    )
 
 
 def handle_for(rng: random.Random, first: str, last: str) -> str:
@@ -145,7 +169,19 @@ def make_case(template: str, seed: int) -> Case:
     )
     link = f"linkedin.com/in/{handle}-{rng.randint(10, 99)}"
     body = " ".join(BODY)
+    # Drawn after everything above, so the other templates keep their values.
+    street = fake.last_name()
+    ref_first, ref_last = fake.first_name(), fake.last_name()
+    number = rng.randint(2, 99)
+    day, month = rng.randint(1, 28), rng.randint(1, 12)
+    birth = f"{day:02d}.{month:02d}.{rng.randint(1960, 2002)}"
+    passport = f"U{rng.randint(10_000_000, 99_999_999)}"
     text = TEMPLATES[template].format(
+        street=street,
+        number=number,
+        birth=birth,
+        passport=passport,
+        ref_name=f"{ref_first} {ref_last}",
         name=name,
         name_upper=name.upper(),
         first=first,
@@ -155,7 +191,17 @@ def make_case(template: str, seed: int) -> Case:
         link=link,
         body=body,
     )
-    return Case(template, text, name, first, email, phones, link, body)
+    extras: tuple[str, ...] = ()
+    if template == "extras":
+        extras = (
+            street,
+            birth,
+            passport,
+            f"{ref_first} {ref_last}",
+            ref_first,
+            ref_last,
+        )
+    return Case(template, text, name, first, email, phones, link, body, extras)
 
 
 def make_cases(count: int, seed: int = SEED) -> list[Case]:

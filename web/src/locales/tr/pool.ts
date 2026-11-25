@@ -43,7 +43,7 @@ export const pool = {
   'pool.empty': 'Havuz boş. Bir CV dosyası ekleyin.',
   'pool.agent.title': 'Agent Görünümü',
   'pool.agent.hint':
-    'Kimlik yerine yer tutucular konur ([NAME], [EMAIL], [PHONE], [LINK]). Agent ve skorlama yalnızca bu metni görür; CV metni özgün dilinde kalır.',
+    'Kimlik yerine yer tutucular konur ([NAME], [EMAIL], [PHONE], [LINK], [ADDRESS], [BIRTH], [ID], [PERSON]). Agent ve skorlama yalnızca bu metni görür; CV metni özgün dilinde kalır.',
   'pool.dialog.close': 'Kapatın',
   'pool.zoom.in': 'Yakınlaştırın',
   'pool.zoom.out': 'Uzaklaştırın',

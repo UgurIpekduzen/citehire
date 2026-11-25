@@ -20,8 +20,9 @@ The result of a spelling:
 - leaked: it is in the content and the scan does not flag it.
 
 Each spelling has a scope. `in` is something `detect.py` says it finds;
-`out` is something its docstring says it does not find (an address, a date
-of birth, a name that is not at the top). A leak in scope is a gap to close;
+`out` is something its docstring says it does not find (a bare date, a
+street with no street word, a colleague named in a sentence, a name that is
+not at the top). A leak in scope is a gap to close;
 a leak out of scope is the known limit, measured here so the size is known.
 
 What this does not do: prove that every spelling is caught (a list of 50
@@ -462,7 +463,7 @@ SPELLINGS = (
         "O01",
         "other",
         "a street address",
-        "out",
+        "in",
         "contact",
         "{street}",
         ["{street}"],
@@ -471,7 +472,7 @@ SPELLINGS = (
         "O02",
         "other",
         "a date of birth",
-        "out",
+        "in",
         "contact",
         "Born 14 March 1990",
         ["14 March 1990"],
@@ -489,9 +490,262 @@ SPELLINGS = (
         "O04",
         "other",
         "a passport number",
-        "out",
+        "in",
         "contact",
         "Passport: U12345678",
+        ["U12345678"],
+    ),
+    (
+        "A02",
+        "address",
+        "an address after its label, Turkish",
+        "in",
+        "contact",
+        "Adres: {street_tr}",
+        ["{street_tr}"],
+    ),
+    (
+        "A03",
+        "address",
+        "a Turkish address without a label",
+        "in",
+        "contact",
+        "{last} Mah. {first} Sok. No: 5 Kadıköy/İstanbul",
+        ["{last} Mah."],
+    ),
+    (
+        "A04",
+        "address",
+        "an English street with a flat",
+        "in",
+        "contact",
+        "{n} {last} Avenue, Apt 4, Austin, TX",
+        ["{n} {last} Avenue"],
+    ),
+    (
+        "A05",
+        "address",
+        "an address after its label, English",
+        "in",
+        "contact",
+        "Address: {street}",
+        ["{street}"],
+    ),
+    (
+        "A06",
+        "address",
+        "an address on a line with other contacts",
+        "in",
+        "contact",
+        "{local}@{domain} | {street} | +{phone_cc} {phone_area} "
+        "{phone_mid} {phone_end}",
+        ["{street}"],
+    ),
+    (
+        "A07",
+        "address",
+        "a postal code after its label",
+        "in",
+        "contact",
+        "Posta Kodu: 34710",
+        ["34710"],
+    ),
+    (
+        "A08",
+        "address",
+        "an address at the end of the CV",
+        "in",
+        "body",
+        "Home address: {street}",
+        ["{street}"],
+    ),
+    (
+        "A09",
+        "address",
+        "a Turkish avenue with a number",
+        "in",
+        "contact",
+        "{last} Cad. No: 12 Daire 4",
+        ["{last} Cad."],
+    ),
+    (
+        "B02",
+        "birth",
+        "a birth date, Turkish label, dots",
+        "in",
+        "contact",
+        "Doğum Tarihi: 14.03.1990",
+        ["14.03.1990"],
+    ),
+    (
+        "B03",
+        "birth",
+        "a birth date as DOB, year first",
+        "in",
+        "contact",
+        "DOB: 1990-03-14",
+        ["1990-03-14"],
+    ),
+    (
+        "B04",
+        "birth",
+        "a birth date, month first",
+        "in",
+        "contact",
+        "Date of birth: March 14, 1990",
+        ["March 14, 1990"],
+    ),
+    (
+        "B05",
+        "birth",
+        "a birth date with a Turkish month",
+        "in",
+        "contact",
+        "Doğum: 14 Mart 1990",
+        ["14 Mart 1990"],
+    ),
+    (
+        "B06",
+        "birth",
+        "a birth year only",
+        "in",
+        "contact",
+        "Born in 1990",
+        ["1990"],
+    ),
+    (
+        "B07",
+        "birth",
+        "a birth place and date",
+        "in",
+        "contact",
+        "Doğum Yeri / Tarihi: İstanbul / 14.03.1990",
+        ["14.03.1990"],
+    ),
+    (
+        "I02",
+        "id",
+        "a national ID after its label",
+        "in",
+        "contact",
+        "T.C. Kimlik No: 12345678901",
+        ["12345678901"],
+    ),
+    (
+        "I03",
+        "id",
+        "a bare national ID with good check digits",
+        "in",
+        "contact",
+        "{tckn}",
+        ["{tckn}"],
+    ),
+    (
+        "I04",
+        "id",
+        "a US social security number",
+        "in",
+        "contact",
+        "SSN: 123-45-6789",
+        ["123-45-6789"],
+    ),
+    (
+        "I05",
+        "id",
+        "a passport number, Turkish label",
+        "in",
+        "contact",
+        "Pasaport No: U12345678",
+        ["U12345678"],
+    ),
+    (
+        "R01",
+        "person",
+        "a reference after its word",
+        "in",
+        "body",
+        "Reference: {first2} {last2}, Director",
+        ["{first2}", "{last2}"],
+    ),
+    (
+        "R02",
+        "person",
+        "a reference, Turkish word",
+        "in",
+        "body",
+        "Referans: {first2} {last2}",
+        ["{first2}", "{last2}"],
+    ),
+    (
+        "R03",
+        "person",
+        "a manager after 'reports to'",
+        "in",
+        "body",
+        "Reports to {first2} {last2}",
+        ["{first2}", "{last2}"],
+    ),
+    (
+        "R04",
+        "person",
+        "a supervisor with a title",
+        "in",
+        "body",
+        "Supervisor: Dr. {first2} {last2}",
+        ["{first2}", "{last2}"],
+    ),
+    (
+        "R05",
+        "person",
+        "a line manager after a colon",
+        "in",
+        "body",
+        "Line manager: {first2} {last2}",
+        ["{first2}", "{last2}"],
+    ),
+    (
+        "X01",
+        "birth",
+        "a bare date with no word",
+        "out",
+        "contact",
+        "14.03.1990",
+        ["14.03.1990"],
+    ),
+    (
+        "X02",
+        "address",
+        "a street with no street word",
+        "out",
+        "contact",
+        "{last} 5/3, {city}",
+        ["{last} 5/3"],
+    ),
+    (
+        "X03",
+        "address",
+        "a Turkish avenue name only",
+        "out",
+        "body",
+        "Lives on {last} Caddesi",
+        ["{last} Caddesi"],
+    ),
+    (
+        "X04",
+        "person",
+        "a colleague named in a sentence",
+        "out",
+        "body",
+        "Worked with {first2} {last2} on the billing service",
+        ["{first2}", "{last2}"],
+    ),
+    (
+        "X05",
+        "id",
+        "a passport number with no word",
+        "out",
+        "contact",
+        "U12345678",
         ["U12345678"],
     ),
 )
@@ -507,6 +761,14 @@ class Result:
     scope: str
     outcome: str
     scan_kinds: list[str]
+
+
+def national_id(first_nine: int) -> str:
+    """Make a Turkish ID number: nine digits and the two check digits."""
+    d = [int(ch) for ch in str(first_nine)]
+    d.append(((sum(d[0:9:2]) * 7) - sum(d[1:8:2])) % 10)
+    d.append(sum(d) % 10)
+    return "".join(str(n) for n in d)
 
 
 def person(number: int) -> dict[str, str]:
@@ -547,6 +809,10 @@ def person(number: int) -> dict[str, str]:
         "phone_mid_o": mid.replace("0", "O") if "0" in mid else mid + "O",
         "phone_end": end,
         "street": f"{fake.random_int(2, 99)} {last} Street, {fake.city()}",
+        "street_tr": f"{last} Sokak No: {fake.random_int(2, 99)}, Kadıköy",
+        "n": str(fake.random_int(2, 99)),
+        "city": fake.city(),
+        "tckn": national_id(fake.random_int(100000000, 999999999)),
     }
 
 
@@ -678,6 +944,23 @@ def report() -> str:
         f"{len(in_scope)} in-scope spellings leak. The 256 CV texts of the "
         "golden set and the judge's items come out of the separation the "
         "same as before (no false alarm from the new patterns).",
+        "",
+        "On 2026-11-25 four more kinds were added (`detect.py` cuts an "
+        "address, a birth date, an identity number and the name of another "
+        "person, and does not keep them): 28 spellings were written for "
+        "them, 23 in scope and 5 out (street addresses in Turkish and "
+        "English, birth dates with their word, national, passport and "
+        "social security numbers, "
+        "references and managers) and the three that were out of scope "
+        "before (a street, a birth date, a passport number) came in. All "
+        "27 of the spellings of these kinds that are in scope are "
+        "separated. The five that are out were written so on purpose (a bare "
+        "date, a street with no street word, a Turkish avenue name alone, a "
+        "colleague named in a sentence, a bare passport number) and leak: "
+        "each cannot be told from ordinary text by form. A test of the date "
+        "kinds also found that a job written as month and year "
+        "('01.2019 - 03.2023') was taken for a phone number and its dates "
+        "were lost to the years count; closed in `detect.is_phone`.",
         "",
         "Five spellings were first counted in scope and are out after "
         "reading the module's wording again: a bare line in 'Last, First' "
