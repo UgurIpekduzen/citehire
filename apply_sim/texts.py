@@ -25,7 +25,6 @@ TR = {
     ),
     "footer": "Simülasyon · CiteHire'ın ana uygulamasının parçası değildir",
     "nav_jobs": "İlanlar",
-    "nav_withdraw": "Başvurumu geri çek",
     "lang_label": "Dil",
     "theme_to_dark": "Karanlık temaya geçin",
     "theme_to_light": "Açık temaya geçin",
@@ -69,14 +68,12 @@ TR = {
         "bir görüşme daveti için açılır."
     ),
     "notice_keep": (
-        "Ne kadar kalır: Bu simülasyonda bir saklama süresi tanımlı "
-        "değildir; verileriniz siz geri çekene kadar demo veritabanında "
-        "kalır."
+        "Ne kadar kalır: Bu simülasyonda bir saklama süresi tanımlı değildir; "
+        "verileriniz demo veritabanında kalır."
     ),
     "notice_withdraw": (
-        "Geri çekme: Başvuru kodunuzla başvurunuzu istediğiniz zaman geri "
-        "çekebilir ve verilerinizin silinmesini isteyebilirsiniz. Silinen "
-        "veri geri getirilemez."
+        "Geri çekme: Verilerinizin silinmesini işe alım ekibine yazarak "
+        "isteyebilirsiniz; silinen veri geri getirilemez."
     ),
     "notice_sample": (
         "Bu metin simülasyon için yazılmış bir örnektir; hukuki bir metin "
@@ -84,18 +81,9 @@ TR = {
     ),
     "apply_button": "Başvur",
     "receipt_title": "Başvurunuz alındı",
-    "receipt_code": "Başvuru kodunuz:",
     "receipt_note": (
-        "Bu kodu saklayın: başvurunuzu geri çekmek için gerekir. Bu sitede "
-        "size e-posta gönderilmez."
+        "Başvurunuz için teşekkürler. Bu sitede size e-posta gönderilmez."
     ),
-    "withdraw_title": "Başvurumu geri çek",
-    "withdraw_note": (
-        "Geri çekmek, CV'nizin, kimlik bilgilerinizin ve bu kodla bağlı tüm "
-        "başvurularınızın silinmesi demektir."
-    ),
-    "withdraw_code": "Başvuru kodu",
-    "withdraw_button": "Geri çek",
     "gone_title": "İlan bulunamadı",
     "gone_text": "Bu ilan bulunamadı ya da artık yayında değil.",
     "down_title": "Ulaşılamadı",
@@ -103,12 +91,7 @@ TR = {
     "back_jobs": "İlanlara dön",
     "m_received": "Başvurunuz alındı.",
     "m_no_consent": "Başvurmak için onam kutusunu işaretlemelisiniz.",
-    "m_no_code": "Bu kodla açık bir başvuru bulunamadı.",
-    "m_withdrawn": "Başvurunuz geri çekildi; verileriniz silindi.",
-    "m_again": (
-        "Bu ilana daha önce başvurmuştunuz; ilk başvurunuzun kodu geçerli."
-    ),
-    "m_withdraw_failed": "Başvurunuz şu an geri çekilemedi. Yeniden deneyin.",
+    "m_again": "Bu ilana daha önce başvurmuştunuz.",
     "r_413": "Dosya çok büyük ya da CV çok uzun (en fazla 10 MB ve 5 sayfa).",
     "r_415": "Bu dosya türü desteklenmiyor. PDF, PNG veya JPEG yükleyin.",
     "r_422": "Dosya okunamadı: bozuk, parolalı ya da içinde metin yok.",
@@ -119,7 +102,6 @@ TR = {
     "r_other": "Başvurunuz alınamadı. Biraz sonra yeniden deneyin.",
     "js_no_file": "Önce bir CV dosyası seçin.",
     "js_no_consent": "Başvurmak için onam kutusunu işaretleyin.",
-    "js_no_code": "Başvuru kodunu yazın.",
     "js_network": "Sunucuya ulaşılamadı. Biraz sonra yeniden deneyin.",
     "js_type": "Bu dosya türü desteklenmiyor. PDF, PNG veya JPEG seçin.",
     "js_big": "Dosya çok büyük (en fazla 10 MB).",
@@ -134,7 +116,6 @@ EN = {
     ),
     "footer": "Simulation · not a part of the CiteHire application",
     "nav_jobs": "Jobs",
-    "nav_withdraw": "Withdraw my application",
     "lang_label": "Language",
     "theme_to_dark": "Switch to the dark theme",
     "theme_to_light": "Switch to the light theme",
@@ -178,12 +159,11 @@ EN = {
     ),
     "notice_keep": (
         "How long: this simulation has no retention period; your data stays "
-        "in the demo database until you withdraw."
+        "in the demo database."
     ),
     "notice_withdraw": (
-        "Withdrawal: with your application code you can withdraw your "
-        "application at any time and ask for your data to be erased. Erased "
-        "data cannot be brought back."
+        "Withdrawal: you can ask the hiring team to erase your data by "
+        "writing to them; erased data cannot be brought back."
     ),
     "notice_sample": (
         "This text is a sample written for the simulation; it is not a legal "
@@ -191,18 +171,7 @@ EN = {
     ),
     "apply_button": "Apply",
     "receipt_title": "Your application was received",
-    "receipt_code": "Your application code:",
-    "receipt_note": (
-        "Keep this code: you need it to withdraw your application. This "
-        "site sends you no e-mail."
-    ),
-    "withdraw_title": "Withdraw my application",
-    "withdraw_note": (
-        "Withdrawing means your CV, your identity details and every "
-        "application linked to this code are erased."
-    ),
-    "withdraw_code": "Application code",
-    "withdraw_button": "Withdraw",
+    "receipt_note": ("Thank you for applying. This site sends you no e-mail."),
     "gone_title": "Posting not found",
     "gone_text": "This posting was not found or is no longer open.",
     "down_title": "Unavailable",
@@ -212,15 +181,7 @@ EN = {
     "back_jobs": "Back to the jobs",
     "m_received": "Your application was received.",
     "m_no_consent": "You must tick the consent box to apply.",
-    "m_no_code": "No open application was found for this code.",
-    "m_withdrawn": "Your application was withdrawn; your data was erased.",
-    "m_again": (
-        "You had already applied to this job; the code of your first "
-        "application still works."
-    ),
-    "m_withdraw_failed": (
-        "Your application could not be withdrawn now. Try again."
-    ),
+    "m_again": "You had already applied to this job.",
     "r_413": (
         "The file is too big or the CV is too long (at most 10 MB and "
         "5 pages)."
@@ -236,7 +197,6 @@ EN = {
     "r_other": ("Your application could not be taken. Try again in a moment."),
     "js_no_file": "Choose a CV file first.",
     "js_no_consent": "Tick the consent box to apply.",
-    "js_no_code": "Type the application code.",
     "js_network": "The server cannot be reached. Try again in a moment.",
     "js_type": "This file type is not supported. Choose a PDF, PNG or JPEG.",
     "js_big": "The file is too big (at most 10 MB).",

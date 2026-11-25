@@ -482,9 +482,6 @@ label.check input {
   word-break: break-all;
   margin: 4px 0 10px;
 }
-#geri-cek {
-  margin-top: 32px;
-}
 form.inline {
   display: flex;
   flex-wrap: wrap;

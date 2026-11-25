@@ -43,11 +43,9 @@ class FakeApi:
         }
         self.pseudonym = "C-1000"
         self.cv_status = 200
-        self.withdraw_status = 200
         self.down = False
         self.uploads: list[tuple[str, int]] = []
         self.queries: list[dict[str, str]] = []
-        self.withdrawn: list[str] = []
         self.requests: list[tuple[str, str]] = []
         # The codes the API gave, to the person they belong to.
         self.codes: dict[str, str] = {}
@@ -103,16 +101,6 @@ class FakeApi:
                     "withdraw_code": code,
                 },
             )
-        if request.method == "POST" and path == "/applications/withdraw":
-            code = json.loads(request.content)["code"]
-            if self.withdraw_status != 200:
-                return httpx.Response(self.withdraw_status, json={})
-            if code not in self.codes:
-                return httpx.Response(404, json={"detail": "no"})
-            person = self.codes[code]
-            self.withdrawn.append(code)
-            self.codes = {c: p for c, p in self.codes.items() if p != person}
-            return httpx.Response(200, json={"withdrawn": True})
         return httpx.Response(404, json={"detail": "unknown"})
 
 
@@ -141,10 +129,6 @@ class Site:
             content=kwargs.pop("data", b"%PDF-1"),
             headers=headers,
         )
-
-    def withdraw(self, code: str):
-        """Withdraw with a code."""
-        return self.http.post("/withdraw", json={"code": code})
 
 
 @pytest.fixture
@@ -192,12 +176,12 @@ def test_an_api_that_is_down_gives_a_page_not_a_crash(site) -> None:
     assert site.apply().status_code == 503
 
 
-def test_an_application_gets_a_code_and_no_pseudonym(site) -> None:
+def test_an_application_shows_no_code_and_no_pseudonym(site) -> None:
     reply = site.apply()
     assert reply.status_code == 200
     body = reply.json()
-    assert set(body) == {"code", "message"} and len(body["code"]) >= 12
-    assert "C-1000" not in reply.text
+    assert set(body) == {"received", "message"} and body["received"]
+    assert "C-1000" not in reply.text and "CODE" not in reply.text
     assert site.api.uploads == [("application/pdf", 6)]
     assert site.store.count() == 1
 
@@ -216,10 +200,10 @@ def test_a_posting_closed_meanwhile_is_told_as_gone(site) -> None:
     assert site.store.count() == 0
 
 
-def test_the_same_person_applying_again_keeps_the_code(site) -> None:
-    first = site.apply().json()["code"]
-    again = site.apply().json()["code"]
-    assert first == again and site.store.count() == 1
+def test_the_same_person_applying_again_keeps_one_note(site) -> None:
+    assert site.apply().json()["received"]
+    assert site.apply().json()["received"]
+    assert site.store.count() == 1
 
 
 def test_an_application_without_consent_is_refused(site) -> None:
@@ -250,71 +234,20 @@ def test_a_refusal_of_the_api_is_said_in_plain_words(site, code) -> None:
     assert site.store.count() == 0
 
 
-def test_a_withdrawal_erases_through_the_api(site) -> None:
-    code = site.apply().json()["code"]
-    reply = site.withdraw(code)
-    assert reply.status_code == 200 and "silindi" in reply.json()["message"]
-    assert site.api.withdrawn == [code]
-    assert site.store.count() == 0
-    assert site.withdraw(code).status_code == 404
-
-
-def test_a_withdrawal_ends_every_application_of_the_person(site) -> None:
-    first = site.apply(job="P-1").json()["code"]
-    site.api.postings["P-3"] = dict(site.api.postings["P-1"], posting_id="P-3")
-    second = site.apply(job="P-3").json()["code"]
-    assert first != second and site.store.count() == 2
-    site.withdraw(first)
-    assert site.store.count() == 0
-    assert site.withdraw(second).status_code == 404
-
-
-@pytest.mark.parametrize("bad", ["", "x" * 100, "nope", None, 5])
-def test_a_bad_code_finds_nothing(site, bad) -> None:
-    assert site.withdraw(bad).status_code == 404
-    assert site.api.withdrawn == []
-
-
-def test_a_failed_erasure_keeps_the_application_open(site) -> None:
-    code = site.apply().json()["code"]
-    site.api.withdraw_status = 500
-    assert site.withdraw(code).status_code == 502
-    assert site.store.count() == 1
-
-
-def test_a_withdrawal_with_the_api_down_is_a_503(site) -> None:
-    code = site.apply().json()["code"]
-    site.api.down = True
-    assert site.withdraw(code).status_code == 503
-    assert site.store.count() == 1
-
-
 def test_the_site_never_sends_a_token(site) -> None:
-    code = site.apply().json()["code"]
-    site.withdraw(code)
+    site.apply()
     assert site.api.credentials == []
 
 
-def test_the_code_is_the_one_the_api_gave(site) -> None:
-    code = site.apply().json()["code"]
-    assert code in site.api.codes
-    assert site.store.find(code) is not None
-
-
 def test_an_application_the_api_knew_but_the_site_lost(site) -> None:
-    """The API gives a code once; with no note here there is none to show."""
+    """The API gives a code once; with no note here nothing is kept."""
     site.apply()
     site.store.db.execute("DELETE FROM application")
     again = site.apply()
     assert again.status_code == 200
-    assert again.json()["code"] == ""
-    assert "ilk başvurunuzun kodu" in again.json()["message"]
+    assert again.json()["received"] is False
+    assert "daha önce başvurmuştunuz" in again.json()["message"]
     assert site.store.count() == 0
-
-
-def test_a_withdrawal_with_a_broken_body_finds_nothing(site) -> None:
-    reply = site.http.post("/withdraw", content=b"{not json")
-    assert reply.status_code == 404
 
 
 def test_pages_carry_the_security_headers(site) -> None:
@@ -392,14 +325,6 @@ def test_the_store_keeps_no_identity_column() -> None:
     ]
 
 
-def test_a_json_body_of_the_page_script_is_what_withdraw_reads(site) -> None:
-    code = site.apply().json()["code"]
-    reply = site.http.post(
-        "/withdraw", content=json.dumps({"code": f"  {code} "}).encode()
-    )
-    assert reply.status_code == 200
-
-
 def test_the_consent_value_holds_the_version_and_the_language() -> None:
     assert pages.consent_value("tr") == "2-tr"
     assert pages.consent_value("en") == "2-en"
@@ -475,13 +400,6 @@ def test_a_consent_without_a_language_is_refused(site) -> None:
     # The first version of the text (one long consent) is no longer taken.
     assert site.apply(consent="1-tr").status_code == 422
     assert site.api.uploads == []
-
-
-def test_the_withdrawal_answers_in_the_language_of_the_cookie(site) -> None:
-    code = site.apply().json()["code"]
-    site.http.cookies.set("lang", "en")
-    reply = site.withdraw(code)
-    assert reply.json()["message"].startswith("Your application was withdrawn")
 
 
 def test_the_consent_is_one_sentence_and_the_notice_folds_out(site) -> None:
@@ -588,3 +506,14 @@ def test_the_license_of_the_fonts_is_in_the_folder() -> None:
     ).read_text()
     assert "SIL Open Font License" in text
     assert "Plus Jakarta Sans" in text and "JetBrains Mono" in text
+
+
+def test_the_site_has_no_withdrawal(site) -> None:
+    """A real job site gives no code; the route and the form are gone."""
+    assert site.http.post("/withdraw", json={"code": "x"}).status_code in (
+        404,
+        405,
+    )
+    for lang in ("tr", "en"):
+        page = site.http.get(f"/?lang={lang}").text
+        assert "withdraw-form" not in page and "geri-cek" not in page

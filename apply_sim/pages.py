@@ -96,7 +96,6 @@ def layout(lang: str, title: str, body: str) -> str:
 <a class="brand" href="/">
 <span class="logo" aria-hidden="true">{site[0]}</span> {site}</a>
 <nav><a href="/">{html.escape(t(lang, "nav_jobs"))}</a>
-<a href="/#geri-cek">{html.escape(t(lang, "nav_withdraw"))}</a>
 {switcher(lang)}{theme_button(lang)}</nav>
 </header>
 <main>
@@ -121,22 +120,6 @@ def job_card(lang: str, posting_id: str, title: str, excerpt: str) -> str:
         html.escape(t(lang, "card_button"))
     }</a>
 </article>"""
-
-
-def withdraw_form(lang: str) -> str:
-    """Write the form that withdraws an application with its code."""
-    return f"""<section class="card" id="geri-cek">
-<h2>{html.escape(t(lang, "withdraw_title"))}</h2>
-<p class="muted">{html.escape(t(lang, "withdraw_note"))}</p>
-<form id="withdraw-form" class="inline" novalidate>
-<label for="withdraw-code">{html.escape(t(lang, "withdraw_code"))}</label>
-<input id="withdraw-code" name="code" autocomplete="off" required>
-<button type="submit" class="button danger">{
-        html.escape(t(lang, "withdraw_button"))
-    }</button>
-</form>
-<p id="withdraw-result" class="result" role="status" aria-live="polite"></p>
-</section>"""
 
 
 def file_picker(lang: str) -> str:
@@ -196,8 +179,9 @@ placeholder="{html.escape(t(lang, "search_placeholder"), quote=True)}"
 autocomplete="off">
 </section>
 {listing}
-<p id="no-match" class="notice" hidden>{html.escape(t(lang, "no_match"))}</p>
-{withdraw_form(lang)}"""
+<p id="no-match" class="notice" hidden>{
+        html.escape(t(lang, "no_match"))
+    }</p>"""
     return layout(lang, t(lang, "title_jobs"), body)
 
 
@@ -233,14 +217,10 @@ data-version="{consent_value(lang)}" required>
 hidden></p>
 <div id="receipt" class="receipt" hidden>
 <h3>{html.escape(t(lang, "receipt_title"))}</h3>
-<p>{html.escape(t(lang, "receipt_code"))}</p>
-<p class="code" id="receipt-code"></p>
-<p class="muted small">{html.escape(t(lang, "receipt_note"))}
-{html.escape(t(lang, "withdraw_note"))}</p>
+<p class="muted small">{html.escape(t(lang, "receipt_note"))}</p>
 </div>
 </aside>
-</div>
-{withdraw_form(lang)}"""
+</div>"""
     return layout(lang, title, body)
 
 

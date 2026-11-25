@@ -2,11 +2,11 @@
 
 A small job site that plays the candidate's side: it lists the approved
 postings of the demo API, shows one like a job site, takes a CV file after a
-consent box, gives a code and withdraws with it. It is a simulation and not a
+consent box and gives a receipt. Since 2026-11-25 it has no withdrawal (a real job site gives no code; the rows below that withdraw describe the earlier version). It is a simulation and not a
 part of the CiteHire application: it imports nothing of `src/`, `config.py` or
 `eval/` (a test checks this), changes nothing in `src/`, `web/` or the
-databases of the application, and uses three endpoints of the demo API
-(`GET /postings`, `POST /cvs/file` and, since 2026-11-25,
+databases of the application, and uses two endpoints of the demo API
+(`GET /postings`, `POST /cvs/file`; the earlier version also used
 `POST /applications/withdraw`; the first run of 2026-11-23 below withdrew
 through `DELETE /cvs/{pseudonym}` with the API token, which the site no longer
 holds). Its own database is `data/apply-sim`.

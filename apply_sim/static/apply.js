@@ -1,5 +1,5 @@
 // The script of the simulated job site: the search box of the list, the
-// application form and the withdrawal form. No library, no inline script.
+// application form. No library, no inline script.
 (function () {
   'use strict'
 
@@ -141,9 +141,8 @@
         if (!reply.ok) {
           show(status, body.message || MESSAGES.js_network)
         } else {
-          if (body.code) {
+          if (body.received) {
             status.hidden = true
-            byId('receipt-code').textContent = body.code
             byId('receipt').hidden = false
             form.hidden = true
           } else {
@@ -159,30 +158,7 @@
     })
   }
 
-  function withdraw() {
-    var form = byId('withdraw-form')
-    if (!form) return
-    form.addEventListener('submit', async function (event) {
-      event.preventDefault()
-      var result = byId('withdraw-result')
-      var code = byId('withdraw-code').value.trim()
-      if (!code) return show(result, MESSAGES.js_no_code)
-      try {
-        var reply = await fetch('/withdraw', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code: code }),
-        })
-        var body = await reply.json()
-        show(result, body.message || MESSAGES.js_network)
-      } catch (error) {
-        show(result, MESSAGES.js_network)
-      }
-    })
-  }
-
   search()
   picker()
   apply()
-  withdraw()
 })()

@@ -3,27 +3,27 @@
 This is a simulation of a candidate applying to a job posting. It is NOT a
 part of the CiteHire application: it changes nothing in `src/`, `web/` or the
 databases of the application, and it talks to the application's API only as
-any outside client would, through three endpoints: `GET /postings` (what is
-up), `POST /cvs/file` (a CV as a file, read by the OCR model, its identity
+any outside client would, through two endpoints: `GET /postings` (what is
+up) and `POST /cvs/file` (a CV as a file, read by the OCR model, its identity
 separated, sent as an application: the posting and the version of the
-consent text the person agreed to) and `POST /applications/withdraw` (the
-code the API gave erases the person). The site holds no token of the
+consent text the person agreed to). The site holds no token of the
 application. What it keeps in a small database of its own (`store.py`) is
-the note of each application it took: the code, the posting, the pseudonym,
-the time, the consent version and language.
+the note of each application it took: the posting, the pseudonym, the time
+and the consent version. A real job site gives no code to withdraw with, so
+this one has no withdrawal either: a candidate asks the hiring team, who
+erase the person in the application.
 
 What a candidate can do: look at the postings the application has approved,
-read one, apply with a CV file after ticking the consent box, receive a code
-and withdraw with that code, in Turkish or in English (`texts.py`). What a
-candidate never sees: a score, a rank, another candidate, or a requirement the
-system read from a posting. The site sends no e-mail.
+read one and apply with a CV file after ticking the consent box, in Turkish
+or in English (`texts.py`). What a candidate never sees: a score, a rank,
+another candidate, or a requirement the system read from a posting. The
+site sends no e-mail.
 
 What it is not: a public service. It listens on the loopback, has no rate
 limit and no bot protection, and says so; putting a site like this on the
 internet is a hosting decision the project has not made.
 """
 
-import json
 import os
 import re
 from pathlib import Path
@@ -49,7 +49,6 @@ MAX_FILE_BYTES = 10 * 1024 * 1024
 # A page takes about 17 s on the OCR model and a CV may have five.
 API_TIMEOUT_SECONDS = 600
 POSTING_ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
-CODE_MAX_CHARS = 40
 LANG_COOKIE_SECONDS = 365 * 24 * 3600
 STATIC = Path(__file__).parent / "static"
 STATIC_FILES = {
@@ -213,8 +212,7 @@ def forward(
     """Send the file on to the API as an application for a posting.
 
     The API notes that the person applied to this posting and which version
-    of the consent text they agreed to, and gives back the code to withdraw;
-    None when the API does not answer.
+    of the consent text they agreed to; None when the API does not answer.
     """
     try:
         return client.post(
@@ -281,49 +279,9 @@ async def apply(request: Request, posting_id: str) -> JSONResponse:
         body.get("withdraw_code", ""),
     )
     if not code:
-        # The API had already a note for this person and posting and gives
-        # a code only once; the first code still withdraws.
-        return JSONResponse({"code": "", "message": t(lang, "m_again")})
-    return JSONResponse({"code": code, "message": t(lang, "m_received")})
-
-
-def ask_withdrawal(client: httpx.Client, code: str) -> httpx.Response | None:
-    """Ask the API to erase the person of a code; None when it is down."""
-    try:
-        return client.post("/applications/withdraw", json={"code": code})
-    except httpx.TransportError:
-        return None
-
-
-async def withdraw(request: Request) -> JSONResponse:
-    """Withdraw an application by its code: the API erases the person.
-
-    The code is the credential the API made; the site holds no token.
-    """
-    state = request.app.state
-    lang = lang_of(request)
-    try:
-        body = json.loads((await request.body())[:1024] or b"{}")
-    except ValueError:
-        return message(t(lang, "m_no_code"), 404)
-    code = body.get("code") if isinstance(body, dict) else None
-    if (
-        not isinstance(code, str)
-        or not 0 < len(code.strip()) <= CODE_MAX_CHARS
-    ):
-        return message(t(lang, "m_no_code"), 404)
-    code = code.strip()
-    reply = await run_in_threadpool(ask_withdrawal, state.client, code)
-    if reply is None:
-        return message(t(lang, "down_text"), 503)
-    if reply.status_code == 404:
-        return message(t(lang, "m_no_code"), 404)
-    if reply.status_code != 200:
-        return message(t(lang, "m_withdraw_failed"), 502)
-    found = await run_in_threadpool(state.store.find, code)
-    if found:
-        await run_in_threadpool(state.store.withdraw_person, found.pseudonym)
-    return message(t(lang, "m_withdrawn"))
+        # The API had already a note for this person and posting.
+        return JSONResponse({"received": False, "message": t(lang, "m_again")})
+    return JSONResponse({"received": True, "message": t(lang, "m_received")})
 
 
 def static(name: str) -> Response:
@@ -375,7 +333,6 @@ def create_app(client: httpx.Client, store: Store) -> FastAPI:
         "/jobs/{posting_id}", job, methods=["GET"], response_class=HTMLResponse
     )
     app.add_api_route("/jobs/{posting_id}/apply", apply, methods=["POST"])
-    app.add_api_route("/withdraw", withdraw, methods=["POST"])
     app.add_api_route("/static/fonts/{name}", font, methods=["GET"])
     app.add_api_route("/static/{name}", static, methods=["GET"])
     return app

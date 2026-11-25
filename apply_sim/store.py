@@ -1,11 +1,11 @@
 """The small database of the application simulation: one table of its own.
 
-It keeps what the simulated job site needs to show a candidate their code
-and to mark an application withdrawn: the code the API gave, the posting, the
-pseudonym the API gave the CV, the time and the version of the consent
-text. It holds no name, no contact detail and no CV text (the API keeps the
-CV and the identity in its own stores), and it is not the database of the
-CiteHire application.
+It keeps a note of each application the simulated job site took: the code
+the API gave, the posting, the pseudonym the API gave the CV, the time and
+the version of the consent text. The site never shows the code: it has no
+withdrawal. It holds no name, no contact detail and no CV text (the API
+keeps the CV and the identity in its own stores), and it is not the
+database of the CiteHire application.
 
 What it does not do: judge or rank anything, or know who a pseudonym is.
 """
@@ -59,13 +59,11 @@ class Store:
     ) -> str:
         """Keep an application and return its code.
 
-        The code is the one the API made (it withdraws the person there);
-        this site makes none. The same person (the same pseudonym) applying
-        to the same posting again keeps the code of the application that is
-        still open and only gets a new time; a withdrawn application starts
-        a new one. With no code given and no open application nothing is
-        kept and "" comes back: the API gives a code once, and there is
-        nothing to hand out.
+        The code is the one the API made; this site makes none. The same
+        person (the same pseudonym) applying to the same posting again keeps
+        the note that is open and only gets a new time. With no code given
+        and no open note nothing is kept and "" comes back: the API gives a
+        code once.
         """
         now = datetime.now(UTC).isoformat(timespec="seconds")
         found = self.db.execute(
@@ -89,31 +87,6 @@ class Store:
         )
         self.db.commit()
         return code
-
-    def find(self, code: str) -> Application | None:
-        """Return the open application of a code, or None."""
-        row = self.db.execute(
-            "SELECT code, posting_id, pseudonym, received_at, "
-            "consent_version, withdrawn_at FROM application "
-            "WHERE code = ? AND withdrawn_at IS NULL",
-            (code,),
-        ).fetchone()
-        return Application(*row) if row else None
-
-    def withdraw_person(self, pseudonym: str) -> int:
-        """Mark every open application of a pseudonym withdrawn.
-
-        The API erases the person, not one application, so all of them go.
-        Returns how many were open.
-        """
-        now = datetime.now(UTC).isoformat(timespec="seconds")
-        cursor = self.db.execute(
-            "UPDATE application SET withdrawn_at = ? "
-            "WHERE pseudonym = ? AND withdrawn_at IS NULL",
-            (now, pseudonym),
-        )
-        self.db.commit()
-        return cursor.rowcount
 
     def count(self) -> int:
         """Return how many applications are open."""
