@@ -1615,3 +1615,153 @@ span.cal-dayname { cursor: default; text-decoration: none; }
 .scroll-queue {
   --scroll-max: 16rem;
 }
+
+/* Motion for what a person does to a component: pointing at it, pressing it,
+   focusing it, opening it. Short, on transform, shadow and colour only, so
+   nothing moves the layout. The animations that belong to one screen (the
+   waiting bar, the question window) are with their screens; the setting that
+   turns this motion off is at the end of this block. */
+.btn,
+.icon-btn,
+.chip,
+.link,
+.seg-btn {
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 200ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.btn:not(:disabled):not([aria-disabled='true']):hover {
+  transform: translateY(-1px);
+}
+.btn.primary:not(:disabled):not([aria-disabled='true']):hover {
+  box-shadow: 0 6px 16px rgba(10, 127, 87, 0.28);
+}
+.btn.ghost:not(:disabled):not([aria-disabled='true']):hover {
+  background: var(--hover);
+}
+.btn:not(:disabled):not([aria-disabled='true']):active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+}
+.icon-btn:active {
+  transform: scale(0.92);
+}
+.icon-btn:hover svg {
+  animation: icon-turn 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.chip:hover {
+  transform: translateY(-1px);
+}
+textarea,
+input[type='text'],
+input[type='search'],
+input[type='datetime-local'],
+input[type='date'],
+input[type='time'],
+input[type='number'],
+select {
+  transition:
+    border-color 160ms ease,
+    box-shadow 200ms ease;
+}
+textarea:focus,
+input[type='text']:focus,
+input[type='search']:focus,
+input[type='datetime-local']:focus,
+input[type='date']:focus,
+input[type='time']:focus,
+input[type='number']:focus,
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.card.candidate {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 220ms ease;
+}
+.card.candidate:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    var(--shadow),
+    0 10px 26px rgba(40, 60, 40, 0.12);
+}
+tbody tr {
+  transition: background-color 140ms ease;
+}
+tbody tr:hover {
+  background: var(--hover);
+}
+details > :not(summary) {
+  animation: rise-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+details summary {
+  transition: color 160ms ease;
+}
+details summary:hover {
+  color: var(--accent);
+}
+.queue li,
+.list > li {
+  animation: rise-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.drop-zone.over {
+  transform: scale(1.01);
+}
+.drop-zone {
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes icon-turn {
+  from {
+    transform: rotate(-60deg) scale(0.8);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .icon-btn,
+  .chip,
+  .link,
+  .seg-btn,
+  textarea,
+  input,
+  select,
+  .card.candidate,
+  tbody tr,
+  details summary,
+  .drop-zone {
+    transition: none;
+  }
+  .btn:hover,
+  .btn:active,
+  .icon-btn:active,
+  .chip:hover,
+  .card.candidate:hover,
+  .drop-zone.over {
+    transform: none;
+  }
+  .icon-btn:hover svg,
+  details > :not(summary),
+  .queue li,
+  .list > li {
+    animation: none;
+  }
+}
+
