@@ -133,7 +133,7 @@ def approval_trail(
     return seen
 
 
-def leaky_separate(text: str) -> detect.Separated:
+def leaky_separate(text: str, known=None) -> detect.Separated:
     """A deliberate leak: separation that removes nothing."""
     return detect.Separated(text, detect.IdentityRecord())
 

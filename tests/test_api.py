@@ -407,7 +407,7 @@ def test_the_check_catches_a_leak_through_the_api(
     assert leaked(cases, bodies)
 
 
-def passthrough(text: str) -> detect.Separated:
+def passthrough(text: str, known=None) -> detect.Separated:
     """A separation that removes nothing: the deliberate leak."""
     return detect.Separated(text, detect.IdentityRecord())
 

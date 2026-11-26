@@ -46,7 +46,7 @@ NEVER = re.compile(r"(?!x)x")
 SUITE_TIMEOUT = 900
 
 
-def separation_off(text: str) -> detect.Separated:
+def separation_off(text: str, known=None) -> detect.Separated:
     """Return the text as it is, with an empty identity record."""
     return detect.Separated(text)
 

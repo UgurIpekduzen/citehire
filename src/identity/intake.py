@@ -7,10 +7,10 @@ handling: they open the store through `open_default_store`, hold it as an
 opaque `Store`, and hand it back to `take_in`.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from src.identity import tagger
-from src.identity.detect import Separated, separate
+from src.identity.detect import Known, Separated, leftover, separate
 from src.identity.store import IdentityStore
 
 # Other packages name the store's type through this alias.
@@ -27,18 +27,33 @@ def open_default_store() -> Store:
     return IdentityStore.open_default()
 
 
-def prepare(cv_text: str) -> Separated:
+class IdentityLeftError(Exception):
+    """A value given with the CV is still in its content."""
+
+
+def prepare(cv_text: str, known: Known | None = None) -> Separated:
     """Separate a CV by the rules and, when it is on, the name tagger.
 
-    Stores nothing. The caller can look at the content (its length, for one)
-    before anything is kept, and give the result to `take_in`, so the tagger
-    is asked once for a CV.
+    With `known`, what a person typed about the candidate, the content is
+    checked once more for those values and the CV is refused when one is
+    left. Stores nothing. The caller can look at the content (its length,
+    for one) before anything is kept, and give the result to `take_in`, so
+    the tagger is asked once for a CV.
 
     Raises:
         tagger.TaggerError: If the tagger is on and does not answer.
+        IdentityLeftError: If a given value survived the cuts; the message
+            names the kinds, never the value.
     """
-    result = separate(cv_text)
-    return Separated(tagger.apply(result.content), result.identity, result.cut)
+    result = separate(cv_text, known)
+    content = tagger.apply(result.content)
+    left = leftover(content, known) if known else set()
+    if left:
+        raise IdentityLeftError(
+            "the CV still holds a value given with it: "
+            + ", ".join(sorted(left))
+        )
+    return replace(result, content=content)
 
 
 def content_of(cv_text: str) -> str:

@@ -38,6 +38,16 @@ What is found:
   "supervisor:" or "reports to", and the name that opens a line under a
   references heading (until the next heading or a line with a year).
 
+A caller may give the candidate's name, e-mail and phone (`Known`: a person
+typed them with the upload or the application). Given values are removed as
+given, in every spelling the rules know, and stored as given; the header
+guess is then used only when it shares a word with the given name. `leftover`
+looks for them again by another method (whole words and digits, not the
+patterns that cut), so a caller can refuse a CV that still holds one.
+`status` says how far the name can be trusted: "confirmed" (given),
+"guessed", or "uncertain" (no name found, or the e-mail does not bear it
+out).
+
 What is not found, and the caller must not rely on this module for it:
 a bare date of birth, a street with no street word, a city or a district
 (left on purpose: where a candidate lives is part of what a match is read
@@ -373,6 +383,30 @@ class IdentityRecord:
         )
 
 
+# How far the name of a separation can be trusted.
+CONFIRMED = "confirmed"
+GUESSED = "guessed"
+UNCERTAIN = "uncertain"
+
+
+@dataclass(frozen=True, repr=False)
+class Known:
+    """What a person typed about the candidate: any part may be missing.
+
+    The representation shows which parts are set, so the values do not
+    reach a log line or a failed assertion.
+    """
+
+    name: str | None = None
+    email: str | None = None
+    phone: str | None = None
+
+    def __repr__(self) -> str:
+        """Say which parts are set, without the values."""
+        parts = [k for k, v in vars(self).items() if v]
+        return f"Known({', '.join(parts) or 'nothing'})"
+
+
 @dataclass(frozen=True)
 class Separated:
     """A CV split into its content and its identity record."""
@@ -382,6 +416,7 @@ class Separated:
     # What was cut and not kept (an address, a birth date, an identity
     # number, another person's name), as (placeholder, count) pairs.
     cut: tuple[tuple[str, int], ...] = ()
+    status: str = UNCERTAIN
 
 
 def is_phone(candidate: str) -> bool:
@@ -923,6 +958,8 @@ NAME_SUFFIX = r"(?:n?[ıiuü]n|y?[ae]|y[ıiuü]|[ıiuü]|n?[dt][ae]n?|y?l[ae])"
 # Endings are read only in a CV that is written with these letters: in an
 # English CV "Mart" would take "Martin".
 TURKISH_TEXT = re.compile(r"[ğışİĞŞ]")
+# Any letter of the Turkish alphabet that English lacks, for a given name.
+TURKISH_LETTER = re.compile(r"[çğışöüÇĞİŞÖÜ]")
 
 
 def either_spelling(word: str) -> str:
@@ -936,14 +973,16 @@ def either_spelling(word: str) -> str:
     return "".join(pieces)
 
 
-def name_word_pattern(word: str, turkish: bool) -> str:
+def name_word_pattern(
+    word: str, turkish: bool, minimum: int = MIN_VARIANT_WORD
+) -> str:
     """The pattern that finds one word of the name in a text.
 
     A word of four letters or more is also found typed with plain letters,
     and, in a Turkish CV, with a case ending when it is written with a
     capital ("Demirden", not "demirden").
     """
-    if len(word) < MIN_VARIANT_WORD:
+    if len(word) < minimum:
         return rf"(?<!\w){re.escape(word)}(?!\w)"
     stem = either_spelling(word)
     suffixed = (
@@ -954,20 +993,25 @@ def name_word_pattern(word: str, turkish: bool) -> str:
     return rf"(?<!\w){stem}(?!\w){suffixed}"
 
 
-def remove_name_words(text: str, name: str) -> str:
+def remove_name_words(
+    text: str,
+    name: str,
+    minimum: int = MIN_VARIANT_WORD,
+    endings: bool = False,
+) -> str:
     """Replace each word of the name wherever it stands in the text.
 
     Case is ignored and only whole words match, so "Mia" goes but
     "Miami" stays; a longer word is also matched as `name_word_pattern`
     says. Neighbouring placeholders are merged.
     """
-    turkish = bool(TURKISH_TEXT.search(text))
+    turkish = endings or bool(TURKISH_TEXT.search(text))
     text = replace_matches(text, re.escape(name), NAME)
     for word in re.findall(WORD, name):
         word = word.strip(".")
         if len(word) >= 2:
             text = replace_matches(
-                text, name_word_pattern(word, turkish), NAME
+                text, name_word_pattern(word, turkish, minimum), NAME
             )
     # A single capital letter with a dot beside a name is a middle initial
     # of that name ("Hans D. Tröst"), so it goes with it. Only spaces and
@@ -978,11 +1022,96 @@ def remove_name_words(text: str, name: str) -> str:
     return re.sub(rf"{mark}(?:[ \t]+{mark})+", NAME, text)
 
 
-def separate(text: str) -> Separated:
+# A given name is certain, so its words of three letters ("Koç") are also
+# matched typed plain or with an ending.
+MIN_GIVEN_WORD = 3
+# Digits of a given phone that must stand together: the country code and the
+# leading zero are written or not.
+PHONE_TAIL = 9
+# No line break: a number is on one line, and the year that ends the line
+# above is not its country code.
+_PHONE_GAP = r"[ \t().\-/_]*"
+
+
+def phone_digits(phone: str) -> str:
+    """The last digits of a phone number, the part every spelling holds."""
+    return re.sub(r"\D", "", phone)[-PHONE_TAIL:]
+
+
+def remove_known(text: str, known: Known) -> str:
+    """Cut the given e-mail address and phone number wherever they stand."""
+    if known.email:
+        text = re.sub(re.escape(known.email), EMAIL, text, flags=re.IGNORECASE)
+    if known.phone and len(phone_digits(known.phone)) >= 7:
+        digits = _PHONE_GAP.join(phone_digits(known.phone))
+        # With whatever opens the number: "+90 (5", "0".
+        text = re.sub(
+            rf"(?:\+?\(?\d{{0,4}}\)?{_PHONE_GAP}){digits}", PHONE, text
+        )
+    return text
+
+
+def name_words(name: str) -> list[str]:
+    """The words of a name that are looked for, folded."""
+    return [
+        word
+        for word in re.findall(r"[^\W\d_]+", fold(name))
+        if len(word) >= MIN_GIVEN_WORD and word not in PARTICLES
+    ]
+
+
+def leftover(content: str, known: Known) -> set[str]:
+    """The kinds of a given value a content still holds.
+
+    A second method on purpose: whole words, the address as a string and the
+    digits of each line, not the patterns that did the cutting. A month in a
+    date does not count as a name.
+
+    Returns:
+        A set of "name", "email" and "phone"; never a value.
+    """
+    kinds = set()
+    if known.name:
+        words = set(
+            re.findall(r"[^\W\d_]+", fold(WORK_DATE.sub(" ", content)))
+        )
+        if words & set(name_words(known.name)):
+            kinds.add("name")
+    if known.email and fold(known.email) in fold(content):
+        kinds.add("email")
+    if known.phone and len(phone_digits(known.phone)) >= 7:
+        tail = phone_digits(known.phone)
+        if any(tail in re.sub(r"\D", "", ln) for ln in content.split("\n")):
+            kinds.add("phone")
+    return kinds
+
+
+def names_to_cut(guessed: str | None, given: str | None) -> list[str]:
+    """The given name, and the guessed one when the two share a word."""
+    if not given:
+        return [guessed] if guessed else []
+    if guessed and set(name_words(guessed)) & set(name_words(given)):
+        return [given, guessed]
+    return [given]
+
+
+def status_of(name: str | None, emails: list[str], given: str | None) -> str:
+    """Say how far the name of a separation can be trusted."""
+    if given:
+        return CONFIRMED
+    if not name:
+        return UNCERTAIN
+    if emails and not shares_a_word_with_address(name, " ".join(emails)):
+        return UNCERTAIN
+    return GUESSED
+
+
+def separate(text: str, known: Known | None = None) -> Separated:
     """Split a CV text into content without identity and the identity record.
 
     Args:
         text: The CV text, as read from the file.
+        known: What a person typed about the candidate, when anything.
 
     Returns:
         The content with placeholders in place of every found value, and
@@ -994,8 +1123,12 @@ def separate(text: str) -> Separated:
     # NFKC, not NFC: a full-width at sign or a ligature is matched like the
     # plain character.
     text = unicodedata.normalize("NFKC", text)
-    name = find_name(text)
-    body, emails = take_pattern(text, EMAIL_PATTERN, EMAIL)
+    known = known or Known()
+    guessed = find_name(text)
+    name = known.name or guessed
+    # The given values go first, whatever the patterns would make of them.
+    cleared = remove_known(text, known)
+    body, emails = take_pattern(cleared, EMAIL_PATTERN, EMAIL)
     body, links = take_pattern(body, LINK_PATTERN, LINK)
     # The identity numbers come before the phones: a national ID is eleven
     # digits, which the phone pattern would take for a number.
@@ -1005,8 +1138,12 @@ def separate(text: str) -> Separated:
     # The address before the name words: a street named after the candidate
     # would otherwise lose its capital word to the name placeholder.
     body, addresses = take_addresses(body)
-    if name:
-        body = remove_name_words(body, name)
+    minimum = MIN_GIVEN_WORD if known.name else MIN_VARIANT_WORD
+    for each in names_to_cut(guessed, known.name):
+        # A given name with a Turkish letter takes Turkish endings even in
+        # a CV that has no such letter elsewhere.
+        endings = bool(known.name and TURKISH_LETTER.search(known.name))
+        body = remove_name_words(body, each, minimum, endings)
     body = take_cue_names(body)
     body, persons = take_persons(body)
     cut = tuple(
@@ -1019,10 +1156,15 @@ def separate(text: str) -> Separated:
         )
         if count
     )
+    if known.email:
+        emails = list(dict.fromkeys([known.email, *emails]))
+    if known.phone:
+        phones = list(dict.fromkeys([known.phone, *phones]))
     record = IdentityRecord(
         name=name,
         emails=tuple(emails),
         phones=tuple(phones),
         links=tuple(links),
     )
-    return Separated(body, record, cut)
+    status = status_of(name, emails, known.name)
+    return Separated(body, record, cut, status)
