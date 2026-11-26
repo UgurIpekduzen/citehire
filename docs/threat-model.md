@@ -194,6 +194,17 @@ an image loses its digest or an action is pinned by tag.
   of a PDF is never used. The red team's white-text attacks are still tried
   as plain text, which is what the model after the OCR would get from a
   visible line.
+- Identity the rules do not look for, left on purpose after the review of
+  2026-11-26 (`identity_hybrid.md`, `identity_holdout.md`): an age, an IBAN, a
+  car plate, an e-mail written with `{at}`, a phone number split by `/` or
+  `_`, a `t.me` or Skype address, invisible or look-alike characters (a CV is
+  read from a page image, so they are not expected there), a name of three
+  letters typed plain or with an ending, a name under a job title no list
+  knows when the CV has no e-mail. The scan before a request uses the same
+  patterns, so it is not an independent second check.
+- The OCR model may leave out the first line of a page: on short made-up
+  pages the name line was missing in 15 of 34 (`identity_holdout.md`). A name
+  that is not read is not stored, and its later mentions are not cut.
 - Identity separation is rules. A small local name tagger can be switched on
   as a second filter (`IDENTITY_TAGGER`, off by default; `task tagger-install`,
   `task tagger`): on 240 made-up names in eight languages in contexts no rule knows it cut

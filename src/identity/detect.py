@@ -47,15 +47,17 @@ introduces, a name under a job title that no word of the title list and no
 e-mail address tells apart, a name in lower case, with spaced letters or in
 "Last, First" order on a bare line (it cannot be told from a location), a
 bare user name, a personal domain or a self-hosted address, digits written
-as words, a name word of three letters typed plain or with an ending,
-a Turkish consonant change ("Mehmedin") and an ending on a name typed in
-lower case. Under a references heading a referee who does not open a line,
-stands on a line with a year or comes after the twelfth line stays, and a
-firm that stands alone on a line with no word that marks it is taken for a
-person. What follows a street is cut only after a comma ("12 Elm Road, Apt
-4, Austin"), so a city written with no comma stays. The leak test with
-known values is the safety net; this module is the first filter, not the
-only one.
+as words, an age, an IBAN, a car plate, an address written with "{at}", a
+phone number split by "/" or "_", a messaging address ("t.me", Skype),
+invisible or look-alike characters, a name word of three letters typed plain
+or with an ending, a Turkish consonant change ("Mehmedin") and an ending on
+a name typed in lower case. Under a references heading a referee who does
+not open a line, stands on a line with a year or comes after the twelfth
+line stays, and a firm that stands alone on a line with no word that marks
+it is taken for a person. What follows a street is cut only after a comma
+("12 Elm Road, Apt 4, Austin"), so a city written with no comma stays. The
+leak test with known values is the safety net; this module is the first
+filter, not the only one.
 
 Rule-based on purpose: it needs no model and no GPU, behaves the same
 every time, and its misses can be listed and tested. A second filter that
