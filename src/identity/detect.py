@@ -10,9 +10,14 @@ What is found:
 
 - e-mail addresses, phone numbers (10 to 15 digits) and links (with a
   scheme, `www.`, or a known profile site such as linkedin.com);
-- the candidate's name, from the top of the CV only: a labeled line
-  ("Name: ...", "Resume of ...") or a short line of capitalised words among
-  the first lines. Once a name is known, each of its words is removed from
+- the candidate's name, from the top of the CV only: two labeled fields
+  ("Ad: ..." and "Soyad: ..."), a labeled line ("Name: ...", "Resume of
+  ...") or a short line of capitalised words among the first lines, also
+  inside markdown or HTML marks and before a certificate or a job title
+  ("Jane Doe, PMP", "Jane Doe - Developer"). A line that holds a word of a
+  job title or a heading is not a name; of several lines that could be one,
+  the line that shares a word with an e-mail address of the CV is taken,
+  else the first. Once a name is known, each of its words is removed from
   the rest of the text as well, so "Mia" in a sentence goes too;
 - an e-mail address written to dodge a machine ("name [at] host [dot] com",
   "name at host dot com", spaces around the sign) and a link with the dot
@@ -34,9 +39,11 @@ a bare date of birth, a street with no street word, a city or a district
 (left on purpose: where a candidate lives is part of what a match is read
 on), a colleague named in a sentence, an identity number with no word
 before it (a bare passport number), a name not at the top that no cue
-introduces, a name in lower case, with spaced letters or in "Last, First"
-order on a bare line (it cannot be told from a location), a bare user
-name, a personal domain or a self-hosted address, digits written as words.
+introduces, a name under a job title that no word of the title list and no
+e-mail address tells apart, a name in lower case, with spaced letters or in
+"Last, First" order on a bare line (it cannot be told from a location), a
+bare user name, a personal domain or a self-hosted address, digits written
+as words.
 What follows a street is cut only after a comma ("12 Elm Road, Apt 4,
 Austin"), so a city written with no comma stays. The leak test with known
 values is the safety net; this module is the first filter, not the only
@@ -237,6 +244,32 @@ PERSON_PHRASE_CUE = re.compile(
     + _PERSON_NAME,
     re.MULTILINE,
 )
+# A first and a last name written as two fields of a form.
+FIRST_NAME_LABEL = re.compile(
+    r"^\s*(?:first[ \t]+name|given[ \t]+name|name|ad|adı|isim)\s*[:\-]"
+    r"\s*(.+?)\s*$",
+    re.IGNORECASE,
+)
+LAST_NAME_LABEL = re.compile(
+    r"^\s*(?:last[ \t]+name|family[ \t]+name|surname|soyad|soyadı|soyisim)"
+    r"\s*[:\-]\s*(.+?)\s*$",
+    re.IGNORECASE,
+)
+# Marks a CV or the OCR model may put around a header line. A tag becomes a
+# wide gap, so two cells of a table stay two stretches.
+HTML_TAG = re.compile(r"</?[A-Za-z][^<>\n]{0,40}>")
+MARKDOWN_MARK = re.compile(r"^[ \t]*#{1,6}[ \t]+|\*\*|__")
+# A name with a tail behind it is looked for in the first lines only: lower
+# down, "Degree, School" and "Title, Company" have the same shape.
+TAIL_LINES = 2
+# What may stand behind a name on its line: ", PMP", " - Developer".
+NAME_TAIL = re.compile(r",[ \t]+|[ \t]+[-–—][ \t]+|[ \t]*\(")
+# Letters after a name. Those that are also US states (MA, MD, MS, PE) are
+# left out: "New York, MA" is a place.
+CERTIFICATES = frozenset("pmp phd msc bsc mba cpa cfa cissp csm pmi".split())
+# For comparing words whatever the case rules: the Turkish letters fold to
+# their plain forms, so "İNSAN", "İnsan" and "insan" are one word.
+FOLDED = str.maketrans("çğıöşüÇĞİÖŞÜI", "cgiosucgiosui")
 # Lower-case parts inside a surname ("van der Berg", "bin Salman").
 PARTICLES = frozenset(
     "van von der den de da di del della la le bin ibn al el du dos das do"
@@ -252,7 +285,22 @@ NOT_NAME_WORDS = frozenset(
     scientist architect administrator director officer assistant
     technician coordinator supervisor representative accountant nurse
     teacher writer editor researcher
-    mühendis geliştirici yönetici analist uzman danışman
+    owner product machine learning data science software engineering
+    systems network business marketing human resources finance accounting
+    operations quality security cloud devops backend frontend web mobile
+    support customer executive president founder advisor freelance student
+    graduate professional about employment history achievements interests
+    personal details information career studied degree bachelor master
+    economics mathematics bsc msc mba university college school scrum
+    programmer leader contractor recruiter instructor professor associate
+    auditor operator clerk worker computer project management team member
+    mühendis geliştirici yönetici analist uzman danışman mühendisi
+    mühendisliği uzmanı yöneticisi müdür müdürü sorumlusu danışmanı
+    tasarımcı tasarımcısı geliştiricisi analisti temsilcisi yazılım veri
+    bilimi bilimci insan kaynakları satış pazarlama proje ürün kıdemli
+    stajyer bilgisayar sistem destek finans muhasebe öğrencisi mezunu özet
+    profil deneyim deneyimi eğitim beceriler yetenekler hakkımda iletişim
+    bilgileri kişisel referanslar sertifikalar diller özgeçmiş
     """.split()
 )
 
@@ -306,6 +354,14 @@ def is_phone(candidate: str) -> bool:
     return not all(YEAR_GROUP.fullmatch(group) for group in groups)
 
 
+def fold(text: str) -> str:
+    """Lower-case a text with the Turkish letters turned into plain ones."""
+    return text.translate(FOLDED).lower()
+
+
+NOT_NAME_FOLDED = frozenset(fold(word) for word in NOT_NAME_WORDS)
+
+
 def looks_like_name(line: str, labeled: bool = False) -> bool:
     """Tell whether a line is a person's name.
 
@@ -327,7 +383,7 @@ def looks_like_name(line: str, labeled: bool = False) -> bool:
     for position, word in enumerate(words):
         if not re.fullmatch(WORD, word):
             return False
-        if word.lower().strip(".") in NOT_NAME_WORDS:
+        if fold(word).strip(".") in NOT_NAME_FOLDED:
             return False
         if labeled or word[0].isupper() or word.isupper():
             continue
@@ -340,6 +396,22 @@ def looks_like_name(line: str, labeled: bool = False) -> bool:
 # What splits a header line that holds a name and contact details together:
 # a run of three spaces or more, a tab, a bar or a bullet.
 HEADER_SPLIT = re.compile(r"\s{3,}|\t|[|\u2022\u00b7]")
+
+
+def unmarked(line: str) -> str:
+    """A header line without its markdown and HTML marks."""
+    return MARKDOWN_MARK.sub("", HTML_TAG.sub("   ", line)).strip()
+
+
+def name_before_tail(line: str) -> str | None:
+    """The name in front of a certificate or a job title on the same line."""
+    parts = NAME_TAIL.split(line, maxsplit=1)
+    if len(parts) != 2 or not looks_like_name(parts[0]):
+        return None
+    words = re.findall(r"[^\W\d_]+", fold(parts[1].replace(".", "")))
+    if any(w in CERTIFICATES or w in NOT_NAME_FOLDED for w in words):
+        return parts[0].strip()
+    return None
 
 
 def header_segment_name(line: str) -> str | None:
@@ -361,21 +433,61 @@ def header_segment_name(line: str) -> str | None:
     return None
 
 
+def two_field_name(lines: list[str]) -> str | None:
+    """Join a first and a last name written as two labeled fields."""
+    found = []
+    for label in (FIRST_NAME_LABEL, LAST_NAME_LABEL):
+        values = [m.group(1) for m in map(label.match, lines) if m]
+        if not values or not looks_like_name(values[0], labeled=True):
+            return None
+        found.append(values[0].strip())
+    return " ".join(found)
+
+
+def shares_a_word_with_address(name: str, text: str) -> bool:
+    """Tell whether a word of the name stands in an e-mail's local part."""
+    locals_ = [
+        fold(m.group(0).split("@")[0]) for m in EMAIL_PATTERN.finditer(text)
+    ]
+    return any(
+        len(word) >= 3 and word in local
+        for word in re.findall(r"[^\W\d_]+", fold(name))
+        for local in locals_
+    )
+
+
 def find_name(text: str) -> str | None:
-    """Find the candidate's name at the top of the CV, or None."""
-    lines = [ln for ln in text.splitlines() if ln.strip()][:HEADER_LINES]
+    """Find the candidate's name at the top of the CV, or None.
+
+    Two labeled fields come first, then a labeled line, then the lines that
+    could be a name by themselves, then a name beside contacts on one line.
+    """
+    lines = [unmarked(ln) for ln in text.splitlines() if ln.strip()]
+    lines = [ln for ln in lines if ln][:HEADER_LINES]
+    joined = two_field_name(lines)
+    if joined:
+        return joined
     for line in lines:
         labeled = LABELED_NAME.match(line)
         if labeled and looks_like_name(labeled.group(1), labeled=True):
             return labeled.group(1).strip()
-    for line in lines:
+    candidates = []
+    for position, line in enumerate(lines):
         if looks_like_name(line):
-            return line.strip()
-    for line in lines:
-        found = header_segment_name(line)
-        if found:
-            return found
-    return None
+            candidates.append(line)
+        elif position < TAIL_LINES and (found := name_before_tail(line)):
+            candidates.append(found)
+    candidates += [
+        found for line in lines if (found := header_segment_name(line))
+    ]
+    if not candidates:
+        return None
+    # A job title the list does not know may stand above the name: the
+    # e-mail address of the CV tells the two apart.
+    for candidate in candidates:
+        if shares_a_word_with_address(candidate, text):
+            return candidate
+    return candidates[0]
 
 
 def cue_replacement(match: re.Match[str]) -> str:
