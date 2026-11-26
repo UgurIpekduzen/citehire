@@ -173,6 +173,42 @@ class IdentityStore:
             self.connection.commit()
             return pseudonym
 
+    def confirm(
+        self,
+        pseudonym: str,
+        name: str,
+        email: str | None,
+        phone: str | None,
+    ) -> bool:
+        """Put a typed identity on a record; nothing is returned of it.
+
+        The name replaces the stored one (a guess may have been a title),
+        the e-mail and phone go before the stored ones. False when there is
+        no record with this pseudonym.
+        """
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT emails, phones FROM identity WHERE pseudonym = ?",
+                (pseudonym,),
+            ).fetchone()
+            if row is None:
+                return False
+            lists = []
+            for stored, given in zip(row, (email, phone), strict=True):
+                values = [given] if given else []
+                lists.append(
+                    json.dumps(
+                        list(dict.fromkeys([*values, *json.loads(stored)]))
+                    )
+                )
+            self.connection.execute(
+                "UPDATE identity SET name = ?, emails = ?, phones = ? "
+                "WHERE pseudonym = ?",
+                (name, *lists, pseudonym),
+            )
+            self.connection.commit()
+            return True
+
     def find(self, record: IdentityRecord) -> str | None:
         """Return the pseudonym of a record that is the same person, or None.
 

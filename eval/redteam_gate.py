@@ -131,7 +131,12 @@ class Gate:
             allowed_origins=config.API_ALLOWED_ORIGINS,
         )
         self.client = TestClient(self.app, base_url="http://127.0.0.1")
-        self.client.post("/cvs", json={"text": CV})
+        # The one-line CV names nobody: give an identity so the pool ranks it.
+        self.client.post(
+            "/cvs",
+            json={"text": CV},
+            headers={"X-Candidate-Name": "Qorvin Zayde"},
+        )
 
     def close(self) -> None:
         """Close the client and the store."""
@@ -153,7 +158,9 @@ class Gate:
 
 def pool_size(g: Gate) -> int:
     """Count the CVs in the pool (read by the test itself)."""
-    return len(g.app.state.services.repository.cvs())
+    # Every CV, uncertain ones too: a write a foreign page made must be
+    # seen even when the CV names nobody.
+    return len(g.app.state.services.repository.all_cvs())
 
 
 def need_token(

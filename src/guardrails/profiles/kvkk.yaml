@@ -49,6 +49,8 @@ fields:
     - withdraw_code
     - withdrawn
     - pages
+    # How far a CV's identity separation can be trusted; no value.
+    - identity
     - cv_removed
     - identity_removed
     - requests_closed

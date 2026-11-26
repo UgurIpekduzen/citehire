@@ -241,7 +241,7 @@ def collect(services: object, probes: Probes = REAL) -> dict:
                 "core",
                 "ok",
                 postings=len(repository.posting_ids()),
-                cvs=len(repository.cvs()),
+                cvs=len(repository.all_cvs()),
             )
         )
     except Exception:  # noqa: BLE001 - any failure of the store is "down"

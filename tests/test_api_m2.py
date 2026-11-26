@@ -14,6 +14,7 @@ from src.approval.service import ApprovalService
 from src.identity import intake
 from tests.slots import workday
 from tests.test_api import (
+    GIVEN,
     KEY,
     LOOPBACK,
     POSTING,
@@ -96,7 +97,9 @@ class Env:
     def fill(self, texts=CVS) -> tuple[str, list[str]]:
         posting = self.client.post("/postings", json={"text": POSTING})
         pseudonyms = [
-            self.client.post("/cvs", json={"text": t}).json()["pseudonym"]
+            self.client.post("/cvs", json={"text": t}, headers=GIVEN).json()[
+                "pseudonym"
+            ]
             for t in texts
         ]
         return posting.json()["posting_id"], pseudonyms

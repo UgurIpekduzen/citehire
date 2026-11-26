@@ -39,6 +39,10 @@ SCHEMA = (
     "id TEXT PRIMARY KEY, text TEXT, extraction TEXT, "
     "approved INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS cv (pseudonym TEXT PRIMARY KEY, content TEXT)",
+    # How far the separation of a CV can be trusted. A CV with no row (kept
+    # before this table) counts as usable.
+    "CREATE TABLE IF NOT EXISTS cv_identity ("
+    "pseudonym TEXT PRIMARY KEY, status TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS judgement ("
     "posting_id TEXT, content_hash TEXT, result TEXT, stamp TEXT, "
     "PRIMARY KEY (posting_id, content_hash))",
@@ -371,6 +375,9 @@ class Repository:
             self.connection.execute(
                 "DELETE FROM cv_origin WHERE pseudonym = ?", (pseudonym,)
             )
+            self.connection.execute(
+                "DELETE FROM cv_identity WHERE pseudonym = ?", (pseudonym,)
+            )
             self.connection.commit()
             return True
 
@@ -454,7 +461,51 @@ class Repository:
             ).fetchall()
         return {row[0] for row in rows}
 
+    def set_identity_status(self, pseudonym: str, status: str) -> None:
+        """Keep how far the separation of a CV can be trusted."""
+        with self.lock:
+            self.connection.execute(
+                "INSERT OR REPLACE INTO cv_identity VALUES (?, ?)",
+                (pseudonym, status),
+            )
+            self.connection.commit()
+
+    def identity_statuses(self) -> dict[str, str]:
+        """Return the kept statuses, pseudonym to status."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT pseudonym, status FROM cv_identity"
+            ).fetchall()
+        return dict(rows)
+
+    def replace_content(self, pseudonym: str, content: str) -> None:
+        """Change the content of a CV in place, keeping its place."""
+        with self.lock:
+            self.connection.execute(
+                "UPDATE cv SET content = ? WHERE pseudonym = ?",
+                (content, pseudonym),
+            )
+            self.connection.commit()
+
     def cvs(self) -> dict[str, str]:
+        """Return the CVs a model may read, in the order added.
+
+        A CV whose identity is uncertain is left out: its text may still
+        hold the name. Whatever ranks, judges or answers reads this; the
+        pool's list and its ceiling read `all_cvs`.
+        """
+        unsure = {
+            pseudonym
+            for pseudonym, status in self.identity_statuses().items()
+            if status == "uncertain"
+        }
+        return {
+            pseudonym: content
+            for pseudonym, content in self.all_cvs().items()
+            if pseudonym not in unsure
+        }
+
+    def all_cvs(self) -> dict[str, str]:
         """Return every CV, pseudonym to content, in the order added."""
         with self.lock:
             rows = self.connection.execute(

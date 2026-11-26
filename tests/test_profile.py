@@ -17,6 +17,7 @@ from src.guardrails.profile import FieldNotAllowedError, ProfileError
 from src.guardrails.protected import protected_categories
 from src.identity import intake
 from tests.test_api import (
+    GIVEN,
     KEY,
     LOOPBACK,
     POSTING,
@@ -255,7 +256,7 @@ def test_a_reply_with_a_refused_name_is_blocked(
     app = api.create_app(store, extractor=fake_extraction, judge=judge)
     with TestClient(app, base_url=LOOPBACK) as client:
         posting = client.post("/postings", json={"text": POSTING}).json()
-        client.post("/cvs", json={"text": "Python developer."})
+        client.post("/cvs", json={"text": "Python developer."}, headers=GIVEN)
         reply = client.get(f"/postings/{posting['posting_id']}/ranking")
         errors = client.get("/postings/P-NOPE/ranking")
     store.close()

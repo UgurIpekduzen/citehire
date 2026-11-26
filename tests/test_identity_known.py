@@ -127,3 +127,12 @@ def test_given_phone_does_not_take_the_line_above() -> None:
     content = separate("Developer\nAcme, 2015 - 2019\n532 014 567\n", known)
     assert "2015 - 2019" in content.content
     assert "014 567" not in content.content
+
+
+@pytest.mark.parametrize(
+    "name, email",
+    (("Bo Sample", "bo@example.com"), ("Li Wei", "li.w@example.com")),
+)
+def test_a_two_letter_name_bears_out(name: str, email: str) -> None:
+    """A short name that is a whole part of the address is not doubted."""
+    assert detect.separate(f"{name}\n{email}\n").status == "guessed"

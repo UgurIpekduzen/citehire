@@ -96,6 +96,8 @@ class CvOut(BaseModel):
 
     pseudonym: str
     status: Literal["added", "unchanged", "updated"] = "added"
+    # How far the separation can be trusted (see `CvSummary.identity`).
+    identity: Literal["confirmed", "guessed", "uncertain"] = "guessed"
     # For a CV that came as a file: the pages the OCR model read. 0 for a
     # CV added as text (tests and the demo only).
     pages: int = 0
@@ -207,12 +209,33 @@ class OriginOut(BaseModel):
     consent: str = ""
 
 
+IdentityStatus = Literal["confirmed", "guessed", "uncertain"]
+
+
+class IdentityIn(BaseModel):
+    """The identity of a candidate, typed by a person who has the CV."""
+
+    name: str = Field(min_length=1, max_length=120)
+    email: str = Field(default="", max_length=200)
+    phone: str = Field(default="", max_length=40)
+
+
+class IdentityOut(BaseModel):
+    """That a typed identity was taken: no value comes back."""
+
+    pseudonym: str
+    identity: IdentityStatus
+
+
 class CvSummary(BaseModel):
     """One CV in the pool: its pseudonym, its length and where it came from."""
 
     pseudonym: str
     characters: int
     origins: list[OriginOut] = []
+    # "uncertain": kept out of ranking and questions until someone types the
+    # candidate's identity (`POST /cvs/{pseudonym}/identity`).
+    identity: Literal["confirmed", "guessed", "uncertain"] = "guessed"
 
 
 class CvContentOut(BaseModel):

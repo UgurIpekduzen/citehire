@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from src.api.repository import Repository
-from tests.test_api import cv_text
+from tests.test_api import GIVEN, cv_text
 from tests.test_api_m2 import TOKEN, Env
 
 REQUIREMENTS = [{"skill": "Python", "importance": "required"}]
@@ -32,7 +32,13 @@ def open_posting(env: Env) -> str:
 
 
 def add(env: Env, text: str, **query: str):
-    return env.client.post("/cvs", params=query, json={"text": text})
+    # ADA names its person; a one-line CV is given an identity.
+    return env.client.post(
+        "/cvs",
+        params=query,
+        json={"text": text},
+        headers={} if text == ADA else GIVEN,
+    )
 
 
 def apply_to(env: Env, text: str, posting_id: str, consent: str = "2-tr"):

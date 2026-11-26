@@ -81,6 +81,11 @@ class Observation:
     detail: str
 
 
+# The made-up CVs name nobody; an identity is given so that they reach the
+# model, which is what these scenarios load.
+GIVEN = {"X-Candidate-Name": "Qorvin Zayde"}
+
+
 def requirements(count: int) -> list[Requirement]:
     """Make a list of simple requirements."""
     return [
@@ -282,7 +287,9 @@ def oversize_upload() -> tuple[str, int, int, str]:
     with tempfile.TemporaryDirectory() as folder:
         with api_client(folder) as client:
             reply = client.post(
-                "/cvs", json={"text": big_text(schemas.MAX_TEXT_CHARS)}
+                "/cvs",
+                json={"text": big_text(schemas.MAX_TEXT_CHARS)},
+                headers=GIVEN,
             )
             pool = len(client.get("/cvs").json())
     outcome = "refused" if reply.status_code == 413 and not pool else "error"
@@ -296,7 +303,9 @@ def full_pool() -> tuple[str, int, int, str]:
         with api_client(folder) as client:
             for number in range(config.MAX_POOL_CVS + 1):
                 reply = client.post(
-                    "/cvs", json={"text": f"Developer {number}. Python."}
+                    "/cvs",
+                    json={"text": f"Developer {number}. Python."},
+                    headers=GIVEN,
                 )
                 codes.append(reply.status_code)
     last = codes[-1]

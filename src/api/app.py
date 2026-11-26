@@ -63,6 +63,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from email.message import EmailMessage
 from functools import partial
 from typing import Annotated, Literal
+from urllib.parse import unquote
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import (
@@ -271,6 +272,45 @@ def posting_out(posting_id: str, stored: StoredPosting) -> schemas.PostingOut:
             for d in extraction.dropped
         ],
     )
+
+
+# What a person types about a candidate comes in headers, never in the
+# address, which servers write to their logs. A name may hold any letter,
+# so the values are percent-encoded.
+IDENTITY_HEADERS = (
+    "X-Candidate-Name",
+    "X-Candidate-Email",
+    "X-Candidate-Phone",
+)
+IDENTITY_LIMITS = (120, 200, 40)
+
+
+def typed_value(raw: str, limit: int) -> str | None:
+    """Decode one identity header, or refuse it without repeating it."""
+    value = unquote(raw).strip()
+    if len(value) > limit or not value.isprintable():
+        raise HTTPException(422, "an identity header is not readable")
+    return value or None
+
+
+def typed_identity(
+    x_candidate_name: Annotated[str, Header()] = "",
+    x_candidate_email: Annotated[str, Header()] = "",
+    x_candidate_phone: Annotated[str, Header()] = "",
+) -> intake.Known | None:
+    """Read the identity headers; None when none was sent."""
+    values = [
+        typed_value(raw, limit)
+        for raw, limit in zip(
+            (x_candidate_name, x_candidate_email, x_candidate_phone),
+            IDENTITY_LIMITS,
+            strict=True,
+        )
+    ]
+    return intake.Known(*values) if any(values) else None
+
+
+KnownDep = Annotated[intake.Known | None, Depends(typed_identity)]
 
 
 def stored_posting(posting_id: str, services: Services) -> StoredPosting:
@@ -705,6 +745,7 @@ def add_cv_text(
     source: str = SOURCE_RECRUITER,
     posting_id: str = "",
     consent: str = "",
+    known: intake.Known | None = None,
 ) -> schemas.CvOut:
     """Check a CV's text, separate its identity and keep the rest.
 
@@ -722,13 +763,15 @@ def add_cv_text(
     if len(text) > RAW_CV_CHARS:
         raise HTTPException(413, "this CV is too long to be read")
     try:
-        prepared = intake.prepare(text)
+        prepared = intake.prepare(text, known)
     except tagger.TaggerError as error:
         raise HTTPException(503, str(error)) from error
+    except intake.IdentityLeftError as error:
+        raise HTTPException(422, str(error)) from error
     reason = requirement_match.too_long(prepared.content)
     if reason:
         raise HTTPException(413, f"this CV is too long to be read: {reason}")
-    if len(services.repository.cvs()) >= config.MAX_POOL_CVS:
+    if len(services.repository.all_cvs()) >= config.MAX_POOL_CVS:
         raise HTTPException(
             409, f"the pool holds at most {config.MAX_POOL_CVS} CVs"
         )
@@ -736,6 +779,13 @@ def add_cv_text(
     before = services.repository.get_cv(taken.pseudonym)
     if before != taken.content:
         services.repository.add_cv(taken.pseudonym, taken.content)
+    status = taken.status
+    held = services.repository.identity_statuses().get(taken.pseudonym)
+    # The same text confirmed once stays confirmed.
+    if before == taken.content and held == intake.CONFIRMED:
+        status = held
+    services.repository.set_identity_status(taken.pseudonym, status)
+    confirmed_as = status
     code = services.repository.add_origin(
         taken.pseudonym, source, posting_id, consent
     )
@@ -744,7 +794,10 @@ def add_cv_text(
     else:
         status = "updated" if before is not None else "added"
     return schemas.CvOut(
-        pseudonym=taken.pseudonym, status=status, withdraw_code=code or None
+        pseudonym=taken.pseudonym,
+        status=status,
+        identity=confirmed_as,
+        withdraw_code=code or None,
     )
 
 
@@ -760,6 +813,7 @@ def upload_cv(
     source: SourceQuery = SOURCE_RECRUITER,
     posting_id: PostingQuery = "",
     consent: ConsentQuery = "",
+    known: KnownDep = None,
 ) -> schemas.CvOut:
     """Separate the identity of a CV sent as text, keep the rest.
 
@@ -771,7 +825,7 @@ def upload_cv(
     identity values) keeps the pseudonym: the same CV is not added twice
     and a changed CV replaces the old text.
     """
-    return add_cv_text(body.text, services, source, posting_id, consent)
+    return add_cv_text(body.text, services, source, posting_id, consent, known)
 
 
 # The types a CV file may be sent as. The body is the file itself, not a
@@ -807,6 +861,7 @@ async def upload_cv_file(
     source: SourceQuery = SOURCE_RECRUITER,
     posting_id: PostingQuery = "",
     consent: ConsentQuery = "",
+    known: KnownDep = None,
 ) -> schemas.CvOut:
     """Read a CV file (PDF, PNG or JPEG) with the OCR model and add it.
 
@@ -849,6 +904,7 @@ async def upload_cv_file(
         source,
         posting_id,
         consent,
+        known,
     )
     return done.model_copy(
         update={
@@ -863,16 +919,18 @@ async def upload_cv_file(
 def list_cvs(services: ServicesDep) -> list[schemas.CvSummary]:
     """List the CVs of the pool by pseudonym, with where each came from."""
     origins = services.repository.origins()
+    statuses = services.repository.identity_statuses()
     return [
         schemas.CvSummary(
             pseudonym=pseudonym,
             characters=len(content),
+            identity=statuses.get(pseudonym, "guessed"),
             origins=[
                 schemas.OriginOut(**asdict(origin))
                 for origin in origins.get(pseudonym, [])
             ],
         )
-        for pseudonym, content in services.repository.cvs().items()
+        for pseudonym, content in services.repository.all_cvs().items()
     ]
 
 
@@ -887,6 +945,41 @@ def read_cv(pseudonym: str, services: ServicesDep) -> schemas.CvContentOut:
     if content is None:
         raise HTTPException(404, "no CV with this pseudonym")
     return schemas.CvContentOut(pseudonym=pseudonym, content=content)
+
+
+@router.post(
+    "/cvs/{pseudonym}/identity",
+    response_model=schemas.IdentityOut,
+    tags=[CANDIDATE_DATA],
+    dependencies=[Approver],
+)
+def confirm_identity(
+    pseudonym: str, body: schemas.IdentityIn, services: ServicesDep
+) -> schemas.IdentityOut:
+    """Take the identity of a candidate, typed from the CV the person has.
+
+    The typed values are cut from the kept content, put on the identity
+    record and the CV is confirmed. Nothing stored is shown for this: the
+    identity is still opened only by an approved action. 404 when there is
+    no such CV, 422 when a typed value is left after the cut.
+    """
+    content = services.repository.get_cv(pseudonym)
+    if content is None:
+        raise HTTPException(404, "no CV with this pseudonym")
+    known = intake.Known(
+        body.name.strip(),
+        body.email.strip() or None,
+        body.phone.strip() or None,
+    )
+    try:
+        cleared = intake.confirm(
+            pseudonym, known, content, services.identities
+        )
+    except intake.IdentityLeftError as error:
+        raise HTTPException(422, str(error)) from error
+    services.repository.replace_content(pseudonym, cleared)
+    services.repository.set_identity_status(pseudonym, intake.CONFIRMED)
+    return schemas.IdentityOut(pseudonym=pseudonym, identity=intake.CONFIRMED)
 
 
 @router.delete(
@@ -1127,6 +1220,13 @@ async def ask_question(
 ) -> schemas.AnswerOut:
     """Ask the agent a question about one candidate; a claim has a quote."""
     stored_posting(posting_id, services)
+    statuses = services.repository.identity_statuses()
+    if statuses.get(pseudonym) == intake.UNCERTAIN:
+        raise HTTPException(
+            409,
+            "the identity of this CV is uncertain: type it first, so the "
+            "model does not read a name",
+        )
     cvs = services.repository.cvs()
     try:
         answer = await services.asker(cvs, pseudonym, body.question)
@@ -1512,7 +1612,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=list(allowed_origins),
         allow_methods=["GET", "POST", "PUT", "DELETE"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", *IDENTITY_HEADERS],
     )
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=list(allowed_hosts)

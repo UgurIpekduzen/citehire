@@ -10,11 +10,21 @@ opaque `Store`, and hand it back to `take_in`.
 from dataclasses import dataclass, replace
 
 from src.identity import tagger
-from src.identity.detect import Known, Separated, leftover, separate
+from src.identity.detect import (
+    CONFIRMED,
+    UNCERTAIN,
+    Known,
+    Separated,
+    leftover,
+    redact,
+    separate,
+)
 from src.identity.store import IdentityStore
 
-# Other packages name the store's type through this alias.
+# Other packages name the store's type, what a person typed and the two
+# states they act on through these.
 Store = IdentityStore
+__all__ = ["CONFIRMED", "UNCERTAIN", "Known", "Store"]
 
 
 def open_default_store() -> Store:
@@ -47,13 +57,42 @@ def prepare(cv_text: str, known: Known | None = None) -> Separated:
     """
     result = separate(cv_text, known)
     content = tagger.apply(result.content)
-    left = leftover(content, known) if known else set()
+    if known:
+        checked(content, known)
+    return replace(result, content=content)
+
+
+def checked(content: str, known: Known) -> str:
+    """Return the content, or refuse it when a given value is left."""
+    left = leftover(content, known)
     if left:
         raise IdentityLeftError(
             "the CV still holds a value given with it: "
             + ", ".join(sorted(left))
         )
-    return replace(result, content=content)
+    return content
+
+
+def confirm(
+    pseudonym: str, known: Known, content: str, store: IdentityStore
+) -> str:
+    """Take an identity typed for a CV already in the pool.
+
+    Args:
+        pseudonym: The candidate.
+        known: What was typed; the name is required.
+        content: The CV's content as kept.
+        store: The open identity store.
+
+    Returns:
+        The content with the typed values cut.
+
+    Raises:
+        IdentityLeftError: If a typed value survived; nothing is changed.
+    """
+    cleared = checked(redact(content, known), known)
+    store.confirm(pseudonym, known.name or "", known.email, known.phone)
+    return cleared
 
 
 def content_of(cv_text: str) -> str:
@@ -70,6 +109,8 @@ class Intake:
     # True when the same person was already in the store: the CV then
     # takes that pseudonym instead of a new one.
     known: bool = False
+    # How far the name can be trusted (`detect.separate`).
+    status: str = UNCERTAIN
 
 
 def take_in(
@@ -91,5 +132,9 @@ def take_in(
     result = prepared if prepared is not None else prepare(cv_text)
     existing = store.find(result.identity)
     if existing is not None:
-        return Intake(existing, result.content, known=True)
-    return Intake(store.add(result.identity), result.content)
+        return Intake(
+            existing, result.content, known=True, status=result.status
+        )
+    return Intake(
+        store.add(result.identity), result.content, status=result.status
+    )

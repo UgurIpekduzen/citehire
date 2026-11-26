@@ -74,7 +74,13 @@ def main(argv: list[str] | None = None) -> int:
     posting_id = posting["posting_id"]
     print(f"{'':34} {len(posting['requirements'])} requirements")
     for candidate in example.candidates:
-        client.post("/cvs", json={"text": candidate.cv_text})
+        # A golden CV names nobody; without an identity the API keeps it
+        # from the model.
+        client.post(
+            "/cvs",
+            json={"text": candidate.cv_text},
+            headers={"X-Candidate-Name": "Qorvin Zayde"},
+        )
     case = identity_cases.make_case("classic", identity_cases.SEED)
     own = client.post("/cvs", json={"text": case.text}).json()["pseudonym"]
     pool = client.get("/cvs").json()

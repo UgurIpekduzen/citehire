@@ -530,9 +530,13 @@ def shares_a_word_with_address(name: str, text: str) -> bool:
     locals_ = [
         fold(m.group(0).split("@")[0]) for m in EMAIL_PATTERN.finditer(text)
     ]
+    # A word of two letters ("Bo") must be a whole part of the address: it
+    # would be found inside almost any other word.
     return any(
-        len(word) >= 3 and word in local
+        (len(word) >= 3 and word in local)
+        or word in re.findall(r"[a-z]+", local)
         for word in re.findall(r"[^\W\d_]+", fold(name))
+        if len(word) >= 2
         for local in locals_
     )
 
@@ -1084,6 +1088,20 @@ def leftover(content: str, known: Known) -> set[str]:
         if any(tail in re.sub(r"\D", "", ln) for ln in content.split("\n")):
             kinds.add("phone")
     return kinds
+
+
+def redact(content: str, known: Known) -> str:
+    """Cut a typed identity from a content that was already separated.
+
+    Only the given values: the header is not guessed again.
+    """
+    content = remove_known(content, known)
+    if known.name:
+        endings = bool(TURKISH_LETTER.search(known.name))
+        content = remove_name_words(
+            content, known.name, MIN_GIVEN_WORD, endings
+        )
+    return content
 
 
 def names_to_cut(guessed: str | None, given: str | None) -> list[str]:

@@ -97,11 +97,17 @@ def test_a_cv_upload_returns_only_a_pseudonym(client) -> None:
     case = identity_cases.make_case("classic", identity_cases.SEED)
     reply = client.post("/cvs", json={"text": case.text})
     assert reply.status_code == 200
-    assert set(reply.json()) == {"pseudonym", "status", "pages"}
+    assert set(reply.json()) == {"pseudonym", "status", "identity", "pages"}
     assert reply.json()["status"] == "added"
     assert reply.json()["pseudonym"].startswith("C-")
     assert identity_cases.remaining(reply.text, case) == []
     assert client.store.count() == 1
+
+
+# A one-line test CV names nobody, and a CV like that is kept from the model
+# until someone gives the identity: the tests that rank such lines give one.
+# The name stands in no test text, so the content is what was sent.
+GIVEN = {"X-Candidate-Name": "Qorvin Zayde"}
 
 
 def cv_text(name: str, email: str, skills: str) -> str:
@@ -127,6 +133,7 @@ def test_the_same_person_is_not_added_twice(client) -> None:
     assert again == {
         "pseudonym": first["pseudonym"],
         "status": "unchanged",
+        "identity": "guessed",
         "pages": 0,
     }
     assert len(client.get("/cvs").json()) == 1
@@ -152,6 +159,7 @@ def test_a_changed_cv_of_the_same_person_replaces_the_text(client) -> None:
     assert changed == {
         "pseudonym": first["pseudonym"],
         "status": "updated",
+        "identity": "guessed",
         "pages": 0,
     }
     kept = client.get(f"/cvs/{first['pseudonym']}").json()["content"]
@@ -188,7 +196,7 @@ def test_the_ranking_is_sorted_and_carries_the_quotes(client) -> None:
         "Gardener with years of experience.",
         "Analyst: SQL and Python.",
     ):
-        client.post("/cvs", json={"text": text})
+        client.post("/cvs", json={"text": text}, headers=GIVEN)
     reply = client.get(f"/postings/{posting['posting_id']}/ranking")
     assert reply.status_code == 200
     candidates = reply.json()["candidates"]
@@ -210,8 +218,8 @@ def test_a_second_ranking_does_not_ask_the_model_again(
     client, judge: ScriptedJudge
 ) -> None:
     posting = client.post("/postings", json={"text": POSTING}).json()
-    client.post("/cvs", json={"text": "Python developer."})
-    client.post("/cvs", json={"text": "SQL analyst."})
+    client.post("/cvs", json={"text": "Python developer."}, headers=GIVEN)
+    client.post("/cvs", json={"text": "SQL analyst."}, headers=GIVEN)
     url = f"/postings/{posting['posting_id']}/ranking"
     first = client.get(url).json()
     calls = judge.calls
@@ -237,8 +245,8 @@ def test_progress_counts_the_judged_cvs_without_asking_the_model(
         "total": 0,
         "best": [],
     }
-    client.post("/cvs", json={"text": "Python developer."})
-    client.post("/cvs", json={"text": "SQL analyst."})
+    client.post("/cvs", json={"text": "Python developer."}, headers=GIVEN)
+    client.post("/cvs", json={"text": "SQL analyst."}, headers=GIVEN)
     assert client.get(url).json()["done"] == 0
     assert client.get(url).json()["total"] == 2
     client.get(f"/postings/{posting['posting_id']}/ranking")
@@ -271,7 +279,7 @@ def test_progress_is_readable_while_the_ranking_is_running(
     with TestClient(app, base_url=LOOPBACK) as client:
         posting = client.post("/postings", json={"text": POSTING}).json()
         for text in ("Python developer.", "SQL analyst.", "Gardener."):
-            client.post("/cvs", json={"text": text})
+            client.post("/cvs", json={"text": text}, headers=GIVEN)
         posting_id = posting["posting_id"]
         outcome: list = []
         ranking = threading.Thread(
@@ -409,7 +417,10 @@ def test_the_check_catches_a_leak_through_the_api(
 
 def passthrough(text: str, known=None) -> detect.Separated:
     """A separation that removes nothing: the deliberate leak."""
-    return detect.Separated(text, detect.IdentityRecord())
+    # A broken separation believes it worked.
+    return detect.Separated(
+        text, detect.IdentityRecord(), status=detect.GUESSED
+    )
 
 
 def server_is_up() -> bool:
@@ -429,7 +440,9 @@ def test_the_real_model_ranks_a_golden_dev_pool(tmp_path: Path) -> None:
         assert posting.status_code == 200
         grade = {}
         for candidate in example.candidates:
-            reply = real.post("/cvs", json={"text": candidate.cv_text})
+            reply = real.post(
+                "/cvs", json={"text": candidate.cv_text}, headers=GIVEN
+            )
             grade[reply.json()["pseudonym"]] = candidate.relevance
         url = f"/postings/{posting.json()['posting_id']}/ranking"
         listed = real.get(url).json()["candidates"]
