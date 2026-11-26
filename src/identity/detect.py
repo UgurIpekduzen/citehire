@@ -1038,8 +1038,18 @@ _PHONE_GAP = r"[ \t().\-/_]*"
 
 
 def phone_digits(phone: str) -> str:
-    """The last digits of a phone number, the part every spelling holds."""
-    return re.sub(r"\D", "", phone)[-PHONE_TAIL:]
+    """The digits of a given phone that every spelling of it holds.
+
+    A country code set off by a space or a mark ("+45 12 34 56 78") is put
+    aside, as is the leading zero: a CV writes the number with or without
+    them, and a short number's tail would otherwise take a digit of the
+    code with it. At most the last `PHONE_TAIL` digits.
+    """
+    text = phone.strip()
+    code = re.match(r"\+\d{1,3}[ \t().\-/]+", text)
+    if code:
+        text = text[code.end() :]
+    return re.sub(r"\D", "", text).lstrip("0")[-PHONE_TAIL:]
 
 
 def remove_known(text: str, known: Known) -> str:

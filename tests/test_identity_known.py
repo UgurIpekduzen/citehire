@@ -136,3 +136,23 @@ def test_given_phone_does_not_take_the_line_above() -> None:
 def test_a_two_letter_name_bears_out(name: str, email: str) -> None:
     """A short name that is a whole part of the address is not doubted."""
     assert detect.separate(f"{name}\n{email}\n").status == "guessed"
+
+
+@pytest.mark.parametrize(
+    "given, written",
+    (
+        ("+45 12 34 56 78", "12 34 56 78"),
+        ("+45 12345678", "+45 12345678"),
+        ("+47 123 45 678", "12345678"),
+        ("+90 0532 201 45 67", "0532 201 45 67"),
+        ("+90 532 201 45 67", "(532) 201-45-67"),
+        ("+1 212 555 0148", "212.555.0148"),
+        ("+852 2345 6789", "2345-6789"),
+    ),
+)
+def test_a_given_country_code_is_set_aside(given: str, written: str) -> None:
+    """With or without its code the number goes, however short it is."""
+    known = detect.Known("Zerrin Koç", phone=given)
+    content = detect.separate(f"Developer\nCall {written} today\n", known)
+    assert written not in content.content
+    assert detect.leftover(f"Call {written}", known) == {"phone"}
