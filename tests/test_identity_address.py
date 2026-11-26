@@ -64,3 +64,11 @@ def test_other_lines_stay(lines: str) -> None:
 def test_scan_sees_the_same(text: str) -> None:
     """The scan before a request leaves finds what the separation cuts."""
     assert scan.scan(text) & {scan.KIND_ADDRESS, scan.KIND_BIRTH}
+
+
+@pytest.mark.parametrize("label", ("Adres:  ", "Address:\t", "Adres  "))
+def test_label_with_trailing_space(label: str) -> None:
+    """The OCR model leaves spaces at a line's end: the address below goes."""
+    found = content(f"{label}\nMoore Caddesi 12 Kadıköy  ")
+    assert "Moore" not in found
+    assert f"{label}\n" in found

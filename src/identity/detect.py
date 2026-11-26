@@ -198,7 +198,9 @@ ID_CUE = re.compile(
 ADDRESS_LABEL = re.compile(
     r"^(?P<label>[ \t]*(?:home[ \t]+|mailing[ \t]+|ev[ \t]+)?"
     r"(?:address|adres|adresi|ikametgah|ikamet adresi)[ \t]*[:–-][ \t]*)"
-    r"(?P<rest>[^\n]+)",
+    # The address starts with something to see: the spaces the OCR model
+    # leaves at a line's end are not one.
+    r"(?P<rest>[^ \t\r\n][^\n]*)",
     re.IGNORECASE | re.MULTILINE,
 )
 POSTAL_CODE = re.compile(
