@@ -45,6 +45,7 @@ WATCHED = (
     "eval.promptfoo",
     "eval.format_pdf",
     "eval.identity_second_pass",
+    "eval.identity_hybrid",
     "trial_predict",
     "src.mcp_server",
 )

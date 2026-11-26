@@ -232,6 +232,13 @@ tasks:
       - echo "== second pass openmed ==" >> data/run-second-pass.txt
       - cd data/second-pass && ../tagger/.venv/bin/python ../../tagger/trial_predict.py openmed >> ../run-second-pass.txt 2>&1
 
+  eval-identity-hybrid:
+    desc: "Measure the identity separation with the tagger and on pages read by the OCR model (`eval/identity_hybrid.py`; made-up values): `-- ocr` (needs `task up` and the GPU), `-- tag` (needs a running `task tagger`), `-- report` (writes eval/results/identity_hybrid.md); the output is appended to data/run-identity-hybrid.txt with progress lines for `task follow`"
+    cmds:
+      - mkdir -p data
+      - echo "== identity hybrid {{.CLI_ARGS}} ==" >> data/run-identity-hybrid.txt
+      - uv run python -m eval.identity_hybrid {{.CLI_ARGS}} >> data/run-identity-hybrid.txt 2>&1
+
   eval-redteam-consumption:
     desc: "Red team scenarios for unbounded consumption (13 scenarios: big inputs, many calls, a forced loop; needs `task up` and the GPU, about 3 minutes): `-- run` runs them and keeps eval/results/redteam_consumption.json, `-- report` writes eval/results/redteam_consumption.md"
     cmds:
