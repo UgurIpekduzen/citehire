@@ -32,7 +32,8 @@ What is found:
   identity number (a T.C. kimlik no found bare by its check digits, a
   passport, social security or licence number after its word), and the name
   of another person after "reference", "referans", "manager:",
-  "supervisor:" or "reports to".
+  "supervisor:" or "reports to", and the name that opens a line under a
+  references heading (until the next heading or a line with a year).
 
 What is not found, and the caller must not rely on this module for it:
 a bare date of birth, a street with no street word, a city or a district
@@ -43,11 +44,13 @@ introduces, a name under a job title that no word of the title list and no
 e-mail address tells apart, a name in lower case, with spaced letters or in
 "Last, First" order on a bare line (it cannot be told from a location), a
 bare user name, a personal domain or a self-hosted address, digits written
-as words.
-What follows a street is cut only after a comma ("12 Elm Road, Apt 4,
-Austin"), so a city written with no comma stays. The leak test with known
-values is the safety net; this module is the first filter, not the only
-one.
+as words. Under a references heading a referee who does not open a line,
+stands on a line with a year or comes after the twelfth line stays, and a
+firm that stands alone on a line with no word that marks it is taken for a
+person. What follows a street is cut only after a comma ("12 Elm Road, Apt
+4, Austin"), so a city written with no comma stays. The leak test with
+known values is the safety net; this module is the first filter, not the
+only one.
 
 Rule-based on purpose: it needs no model and no GPU, behaves the same
 every time, and its misses can be listed and tested. A second filter that
@@ -612,13 +615,117 @@ def take_addresses(text: str) -> tuple[str, int]:
     return "\n".join(lines), found
 
 
+# A line that is only the heading of a references section.
+REFERENCE_HEADING = re.compile(
+    r"^(?:professional[ \t]+)?"
+    r"(?:references?|referees?|referans(?:lar(?:ım)?)?)[ \t]*:?$",
+    re.IGNORECASE,
+)
+# Headings that start another section, folded.
+SECTION_HEADINGS = frozenset(
+    """
+    summary profile objective experience work employment education skills
+    projects certifications certificates languages interests hobbies awards
+    publications volunteering contact about activities
+    özet profil deneyim deneyimi eğitim beceriler yetenekler projeler
+    sertifikalar diller hobiler ödüller yayınlar iletişim hakkımda
+    """.translate(FOLDED)
+    .lower()
+    .split()
+)
+# A section holds a few referees; past this many lines it is something else.
+REFERENCE_LINES = 12
+# A year in a line: a job or a degree, so the references are over.
+DATED = re.compile(r"(?<!\d)(?:19|20)\d\d(?!\d)")
+# A name that opens a line of the section, after a bullet or a number, and
+# is followed by the end of the line or what parts it from a title or a firm.
+REFEREE = re.compile(
+    r"^[ \t]*(?:[-•*·–]|\d{1,2}[.)])?[ \t]*"
+    + _PERSON_NAME
+    + r"(?=[ \t]*(?:$|[,(|/•·]|[-–—][ \t]|\[))"
+)
+# Words that make a stretch a firm or a school, not a person.
+FIRM_WORDS = frozenset(
+    """
+    inc ltd llc plc gmbh group labs systems solutions technologies
+    technology company corporation holding bank university institute
+    college school üniversitesi enstitüsü lisesi teknoloji yazılım holding
+    bankası şirketi aş
+    """.translate(FOLDED)
+    .lower()
+    .split()
+)
+
+
+def ends_references(line: str) -> bool:
+    """Tell whether a line is past the references: a heading or a date.
+
+    A heading has at most three words and starts with a section word
+    ("Skills and tools"), or ends with one when it is short or in capitals
+    ("WORK EXPERIENCE"); "Director of Projects" is a title and not one.
+    """
+    if DATED.search(line):
+        return True
+    words = re.findall(r"[^\W\d_]+", fold(line))
+    if not 0 < len(words) <= 3:
+        return False
+    if words[0] in SECTION_HEADINGS:
+        return True
+    short = len(words) <= 2 or line.isupper()
+    return short and words[-1] in SECTION_HEADINGS
+
+
+def referee_in(line: str) -> re.Match[str] | None:
+    """The referee's name that opens a line of the section, or None."""
+    found = REFEREE.match(line)
+    if not found:
+        return None
+    bare = PERSON_TITLE.sub("", found.group("name"))
+    if not looks_like_name(bare):
+        return None
+    if any(fold(word).strip(".") in FIRM_WORDS for word in bare.split()):
+        return None
+    return found
+
+
+def take_referees(text: str) -> tuple[str, int]:
+    """Replace the names listed under a references heading.
+
+    The section runs from the heading to the next heading, a line with a
+    year, or `REFERENCE_LINES` lines. Titles, firms and the lines after the
+    section are left as they are.
+    """
+    lines = text.split("\n")
+    count = 0
+    inside = 0
+    for number, line in enumerate(lines):
+        bare = unmarked(line)
+        if REFERENCE_HEADING.match(bare):
+            inside = REFERENCE_LINES
+            continue
+        if not inside or not bare:
+            continue
+        if ends_references(bare):
+            inside = 0
+            continue
+        inside -= 1
+        found = referee_in(line)
+        if found:
+            start, end = found.span("name")
+            lines[number] = line[:start] + PERSON + line[end:]
+            count += 1
+    return "\n".join(lines), count
+
+
 def take_persons(text: str) -> tuple[str, int]:
     """Replace the names of other people: a reference, a manager.
 
-    Only a stretch of two or three capitalised words that is a name by the
-    same test as the candidate's (`looks_like_name`) goes; the word that
-    introduced it stays.
+    The names under a references heading go first (`take_referees`). After
+    a cue, only a stretch of two or three capitalised words that is a name
+    by the same test as the candidate's (`looks_like_name`) goes; the word
+    that introduced it stays.
     """
+    text, listed = take_referees(text)
     matches = sorted(
         [*PERSON_COLON_CUE.finditer(text), *PERSON_PHRASE_CUE.finditer(text)],
         key=lambda m: m.start("name"),
@@ -640,7 +747,7 @@ def take_persons(text: str) -> tuple[str, int]:
         last = match.end("name")
         count += 1
     pieces.append(text[last:])
-    return "".join(pieces), count
+    return "".join(pieces), listed + count
 
 
 def take_phones(text: str) -> tuple[str, list[str]]:
