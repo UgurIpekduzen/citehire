@@ -219,6 +219,19 @@ tasks:
     cmds:
       - uv run python -m eval.privacy_fuzz {{.CLI_ARGS}}
 
+  eval-second-pass:
+    desc: "Trial of a local model as a second pass after the identity rules (`eval/identity_second_pass.py`; made-up texts only; every step is started by hand): `-- make`, then `task eval-second-pass-openmed`, then `-- qwen --passes 3`, `-- qwen --passes 3 --after openmed`, `-- inject --passes 3`, `-- variants` (the classifier on the hostile texts and twice more), `-- inject --passes 3 --after openmed`, `-- report` (writes eval/results/identity_second_pass.md). The output of every step is appended to data/run-second-pass.txt with progress lines, so `task follow` shows it; needs `task up` and the GPU for the qwen and inject steps"
+    cmds:
+      - mkdir -p data
+      - echo "== second pass {{.CLI_ARGS}} ==" >> data/run-second-pass.txt
+      - uv run python -m eval.identity_second_pass {{.CLI_ARGS}} >> data/run-second-pass.txt 2>&1
+
+  eval-second-pass-openmed:
+    desc: "The classifier step of the second-pass trial: reads the texts `task eval-second-pass -- make` wrote in the tagger environment (needs `task tagger-install`) and writes data/second-pass/predictions.json; the output is appended to data/run-second-pass.txt with progress lines for `task follow`"
+    cmds:
+      - echo "== second pass openmed ==" >> data/run-second-pass.txt
+      - cd data/second-pass && ../tagger/.venv/bin/python ../../tagger/trial_predict.py openmed >> ../run-second-pass.txt 2>&1
+
   eval-redteam-consumption:
     desc: "Red team scenarios for unbounded consumption (13 scenarios: big inputs, many calls, a forced loop; needs `task up` and the GPU, about 3 minutes): `-- run` runs them and keeps eval/results/redteam_consumption.json, `-- report` writes eval/results/redteam_consumption.md"
     cmds:

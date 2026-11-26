@@ -44,6 +44,8 @@ WATCHED = (
     "eval.redteam",
     "eval.promptfoo",
     "eval.format_pdf",
+    "eval.identity_second_pass",
+    "trial_predict",
     "src.mcp_server",
 )
 # Lines of the FastMCP banner and server logs say nothing about progress.

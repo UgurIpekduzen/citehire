@@ -125,7 +125,8 @@ def main() -> int:
         load = time.time() - started
         runs = []
         started = time.time()
-        for case in inputs["cases"]:
+        total = len(inputs["cases"])
+        for done, case in enumerate(inputs["cases"], 1):
             if name in TOKEN_MODELS:
                 spans = token_spans(model, tokenizer, case["after_rules"])
             else:
@@ -143,6 +144,15 @@ def main() -> int:
                     for e in found
                 ]
             runs.append({"id": case["id"], "spans": spans})
+            if done % 25 == 0 or done == total:
+                # `task follow` reads lines that start with "progress ".
+                spent = time.time() - started
+                left = spent / done * (total - done)
+                print(
+                    f"progress {name} spans: {done}/{total}, "
+                    f"{spent:.0f} s spent, about {left:.0f} s left",
+                    flush=True,
+                )
         out["models"][name] = {
             "cases": runs,
             "load_seconds": load,
