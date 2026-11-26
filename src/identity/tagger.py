@@ -128,15 +128,16 @@ def merged(spans: list[dict]) -> list[dict]:
 
 
 def cut(text: str, spans: list[dict], threshold: float) -> str:
-    """Replace the spans at or above a threshold with their placeholder."""
+    """Replace the spans at or above a threshold with their placeholder.
+
+    The dates of a job or a study inside a span stay (`detect.replace_span`).
+    """
     chosen = merged(
         [s for s in spans if s["score"] >= threshold and usable(s, text)]
     )
     for span in reversed(chosen):
-        text = (
-            text[: span["start"]]
-            + PLACEHOLDERS[span["label"]]
-            + text[span["end"] :]
+        text = detect.replace_span(
+            text, span["start"], span["end"], PLACEHOLDERS[span["label"]]
         )
     return text
 

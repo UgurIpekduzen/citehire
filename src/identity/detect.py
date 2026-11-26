@@ -59,6 +59,11 @@ it is taken for a person. What follows a street is cut only after a comma
 leak test with known values is the safety net; this module is the first
 filter, not the only one.
 
+A date of a job or a study is never cut (`WORK_DATE`): experience is counted
+from those dates, so a name, an address or a person that covers one is cut
+around it (`replace_span`, which the tagger's cuts go through too). A birth
+date after its label, a phone number and an identity number are cut whole.
+
 Rule-based on purpose: it needs no model and no GPU, behaves the same
 every time, and its misses can be listed and tested. A second filter that
 is off unless switched on (`src/identity/tagger.py`, a small local tagger in
@@ -167,6 +172,22 @@ FULL_DATE = (
     r"|(?:19|20)\d{2}[./-]\d{1,2}[./-]\d{1,2}"
     rf"|\d{{1,2}}(?:st|nd|rd|th)?[ \t]+{_MONTHS}\.?,?[ \t]+(?:19|20)\d{{2}}"
     rf"|{_MONTHS}\.?[ \t]+\d{{1,2}}(?:st|nd|rd|th)?,?[ \t]+(?:19|20)\d{{2}}"
+)
+# The dates of a job or a study: experience is counted from them, so no cut
+# takes them (`replace_span`). A range, a month and a year, "03/2013", or a
+# year by itself that is not a house number ("No: 2015").
+_YEAR = r"(?:19|20)\d\d(?!\d)"
+_MONTH_YEAR = (
+    rf"(?:(?<!\w){_MONTHS}\.?(?:[ \t]*[-–—][ \t]*{_MONTHS}\.?)?[ \t]+"
+    rf"|(?<!\d)\d{{1,2}}[./])?(?<!\d){_YEAR}"
+)
+_RANGE = (
+    rf"{_MONTH_YEAR}[ \t]*[-–—][ \t]*"
+    rf"(?:{_MONTH_YEAR}|present|halen|günümüz)"
+)
+DATE_RANGE = re.compile(_RANGE, re.IGNORECASE)
+WORK_DATE = re.compile(
+    rf"{_RANGE}|(?<!No: )(?<!No:)(?<!No\. ){_MONTH_YEAR}", re.IGNORECASE
 )
 BIRTH_CUE = (
     r"\b(?:doğum(?:[ \t]+(?:yeri|tarihi|tarihim|günü|yılı))*"
@@ -515,6 +536,45 @@ def find_name(text: str) -> str | None:
     return candidates[0]
 
 
+def covered(piece: str, mark: str) -> str:
+    """Put the mark over what a piece holds besides spaces and punctuation."""
+    core = piece.strip(" \t,;:()[]-–—|/.")
+    return piece.replace(core, mark, 1) if core else piece
+
+
+def replace_span(text: str, start: int, end: int, mark: str) -> str:
+    """Cut a stretch of a text, leaving the dates inside it.
+
+    The one place a name, an address or a person is cut, by a rule or by
+    the tagger. A date of a job or a study stays (`WORK_DATE`); under a
+    birth mark only a range stays, since a single date there is the birth
+    date itself.
+    """
+    pattern = DATE_RANGE if mark == BIRTH else WORK_DATE
+    dates = [
+        m.span()
+        for m in pattern.finditer(text)
+        if m.start() < end and m.end() > start
+    ]
+    if not dates:
+        return text[:start] + mark + text[end:]
+    pieces = []
+    at = start
+    for first, last in dates:
+        first, last = max(first, at), min(last, end)
+        pieces += [covered(text[at:first], mark), text[first:last]]
+        at = last
+    pieces.append(covered(text[at:end], mark))
+    return text[:start] + "".join(pieces) + text[end:]
+
+
+def replace_matches(text: str, pattern: str, mark: str, group: int = 0) -> str:
+    """Cut every match of a pattern, whatever its case, keeping dates."""
+    for match in reversed(list(re.finditer(pattern, text, re.IGNORECASE))):
+        text = replace_span(text, *match.span(group), mark)
+    return text
+
+
 def cue_replacement(match: re.Match[str]) -> str:
     """Put the placeholder in place of the name a cue introduced."""
     name = match.group("name")
@@ -613,7 +673,7 @@ def address_line(line: str) -> tuple[str, int]:
         segment = line[last:start]
         span = address_span(segment)
         if span:
-            segment = segment[: span[0]] + ADDRESS + segment[span[1] :]
+            segment = replace_span(segment, *span, ADDRESS)
             count += 1
         pieces += [segment, line[start:end]]
         last = end
@@ -645,7 +705,7 @@ def take_below_label(lines: list[str]) -> int:
         elif waiting and line.strip():
             waiting = False
             if reads_as_address(line):
-                lines[number] = ADDRESS
+                lines[number] = replace_span(line, 0, len(line), ADDRESS)
                 count += 1
     return count
 
@@ -662,7 +722,10 @@ def take_addresses(text: str) -> tuple[str, int]:
     left, because where a candidate lives is part of the content a match is
     read on.
     """
-    text, labeled = ADDRESS_LABEL.subn(rf"\g<label>{ADDRESS}", text)
+    matches = list(ADDRESS_LABEL.finditer(text))
+    labeled = len(matches)
+    for match in reversed(matches):
+        text = replace_span(text, *match.span("rest"), ADDRESS)
     text, postal = POSTAL_CODE.subn(ADDRESS, text)
     given = text.split("\n")
     found = labeled + postal + take_below_label(given)
@@ -809,17 +872,34 @@ def take_persons(text: str) -> tuple[str, int]:
     return "".join(pieces), listed + count
 
 
+def phone_matches(text: str) -> list[re.Match[str]]:
+    """The matches of a text that are phone numbers.
+
+    A match inside a range of dates is a date, whatever its digits count:
+    "03/2013 - 09.2014" gives the pattern "2013 - 09.2014".
+    """
+    ranges = [m.span() for m in DATE_RANGE.finditer(text)]
+    return [
+        match
+        for match in PHONE_PATTERN.finditer(text)
+        if is_phone(match.group(0))
+        and not any(
+            first <= match.start() and match.end() <= last
+            for first, last in ranges
+        )
+    ]
+
+
 def take_phones(text: str) -> tuple[str, list[str]]:
     """Replace the phone numbers in a text; return the text and the numbers."""
     found: list[str] = []
     pieces = []
     last = 0
-    for match in PHONE_PATTERN.finditer(text):
-        if is_phone(match.group(0)):
-            pieces.append(text[last : match.start()])
-            pieces.append(PHONE)
-            found.append(match.group(0).strip())
-            last = match.end()
+    for match in phone_matches(text):
+        pieces.append(text[last : match.start()])
+        pieces.append(PHONE)
+        found.append(match.group(0).strip())
+        last = match.end()
     pieces.append(text[last:])
     return "".join(pieces), found
 
@@ -882,15 +962,12 @@ def remove_name_words(text: str, name: str) -> str:
     says. Neighbouring placeholders are merged.
     """
     turkish = bool(TURKISH_TEXT.search(text))
-    text = re.sub(re.escape(name), NAME, text, flags=re.IGNORECASE)
+    text = replace_matches(text, re.escape(name), NAME)
     for word in re.findall(WORD, name):
         word = word.strip(".")
         if len(word) >= 2:
-            text = re.sub(
-                name_word_pattern(word, turkish),
-                NAME,
-                text,
-                flags=re.IGNORECASE,
+            text = replace_matches(
+                text, name_word_pattern(word, turkish), NAME
             )
     # A single capital letter with a dot beside a name is a middle initial
     # of that name ("Hans D. Tröst"), so it goes with it. Only spaces and
