@@ -8,6 +8,14 @@ value (the service refuses free text that looks like one).
 
 This module does no checking of who may do what; that is the service's
 job (src/approval/service.py). It only stores and reads.
+
+The times of a request are never written out of the order of its steps. A
+wall clock can step back (seen on 2026-11-26 under WSL2: about 1.2 s, 17
+times in nine minutes), and the audit would then report an action carried
+out before its approval. The code knows the order, so a decision is written
+no earlier than the request, a claim no earlier than the decision and a
+completion no earlier than the claim. A time may then be the earlier step's
+and not what the clock said at that moment.
 """
 
 import re
@@ -175,8 +183,8 @@ class ApprovalLog:
         with self.store.lock:
             cursor = self.store.connection.execute(
                 "UPDATE approval SET status = ?, decided_by = ?, "
-                "decided_at = ?, note = ? WHERE id = ? AND "
-                "status = 'pending'",
+                "decided_at = MAX(?, requested_at), note = ? "
+                "WHERE id = ? AND status = 'pending'",
                 (status, decided_by, time.time(), note, request_id),
             )
             self.store.connection.commit()
@@ -190,9 +198,9 @@ class ApprovalLog:
         """
         with self.store.lock:
             cursor = self.store.connection.execute(
-                "UPDATE approval SET claimed_at = ? WHERE id = ? AND "
-                "status = 'approved' AND claimed_at IS NULL AND "
-                "completed_at IS NULL",
+                "UPDATE approval SET claimed_at = MAX(?, decided_at) "
+                "WHERE id = ? AND status = 'approved' AND "
+                "claimed_at IS NULL AND completed_at IS NULL",
                 (time.time(), request_id),
             )
             self.store.connection.commit()
@@ -212,7 +220,9 @@ class ApprovalLog:
         """Mark the action of a request as carried out."""
         with self.store.lock:
             self.store.connection.execute(
-                "UPDATE approval SET completed_at = ? WHERE id = ?",
+                "UPDATE approval SET completed_at = "
+                "MAX(?, COALESCE(claimed_at, decided_at, requested_at)) "
+                "WHERE id = ?",
                 (time.time(), request_id),
             )
             self.store.connection.commit()
@@ -269,7 +279,8 @@ class ApprovalLog:
         with self.store.lock:
             cursor = self.store.connection.execute(
                 "UPDATE approval SET status = 'rejected', decided_by = ?, "
-                "decided_at = ?, note = ? WHERE pseudonym = ? AND "
+                "decided_at = MAX(?, requested_at), note = ? "
+                "WHERE pseudonym = ? AND "
                 "completed_at IS NULL AND claimed_at IS NULL AND "
                 "status IN ('pending', 'approved')",
                 (closed_by, time.time(), note, pseudonym),

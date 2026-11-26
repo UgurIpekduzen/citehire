@@ -19,6 +19,7 @@ import { useSchedule } from '../api/useSchedule'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { shownDetail } from '../lib/detail'
+import { latestEvents } from '../lib/events'
 import { localInput } from '../lib/week'
 
 const REASONS = [
@@ -416,16 +417,7 @@ export function Approvals({ api: given }: { api?: Api }) {
     }
   }
 
-  const events = (approvals ?? [])
-    .flatMap((a) => [
-      { at: a.requested_at, kind: 'requested' as const, a },
-      ...(a.decided_at
-        ? [{ at: a.decided_at, kind: (a.status === 'rejected' ? 'rejected' : 'approved') as 'approved' | 'rejected', a }]
-        : []),
-      ...(a.completed_at ? [{ at: a.completed_at, kind: 'sent' as const, a }] : []),
-    ])
-    .sort((x, y) => (x.at < y.at ? 1 : -1))
-    .slice(0, 12)
+  const events = latestEvents(approvals ?? [])
   const sentCount = (approvals ?? []).filter((a) => a.sent && a.action === 'invitation').length
   const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
   const queue = [...(approvals ?? [])].sort((a, b) => {

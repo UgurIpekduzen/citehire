@@ -268,18 +268,25 @@ class IdentityStore:
             return cursor.rowcount == 1
 
     def erasures(self) -> list[tuple[float, str, str, str]]:
-        """List every erasure: time, pseudonym, who asked and what."""
+        """List every erasure: time, pseudonym, who asked and what.
+
+        In the order written, not by time: a wall clock can step back.
+        """
         with self.lock:
             rows = self.connection.execute(
                 "SELECT at, pseudonym, erased_by, what FROM erasure "
-                "ORDER BY at"
+                "ORDER BY rowid"
             ).fetchall()
         return [tuple(row) for row in rows]
 
     def audit_log(self) -> list[tuple[float, str, str, str]]:
-        """List every opening: time, pseudonym, approver and reason."""
+        """List every opening: time, pseudonym, approver and reason.
+
+        In the order written, not by time: a wall clock can step back.
+        """
         rows = self.connection.execute(
-            "SELECT at, pseudonym, approved_by, reason FROM audit ORDER BY at"
+            "SELECT at, pseudonym, approved_by, reason FROM audit "
+            "ORDER BY rowid"
         )
         return [tuple(row) for row in rows]
 
