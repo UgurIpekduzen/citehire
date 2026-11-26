@@ -26,9 +26,10 @@ What is found:
   "regards"): that stretch only is replaced;
 - what else identifies a person without being a contact value, cut after
   the word that names it and not kept (the store holds name, e-mail, phone
-  and links only): a street address ("Address: ...", a Turkish "Atatürk
-  Mah. Gül Sok. No: 5", an English "221 Baker Street, London"), a birth
-  date or year after "Doğum tarihi", "date of birth", "DOB" or "born", an
+  and links only): a street address ("Address: ...", also on the line below
+  the label, a Turkish "Atatürk Mah. Gül Sok. No: 5" or "Gül Sk. 5", an
+  English "221 Baker Street, London"), a birth date or year after "Doğum
+  tarihi", "Doğ. Tar.", "D. Tarihi", "date of birth", "DOB" or "born", an
   identity number (a T.C. kimlik no found bare by its check digits, a
   passport, social security or licence number after its word), and the name
   of another person after "reference", "referans", "manager:",
@@ -163,6 +164,7 @@ FULL_DATE = (
 )
 BIRTH_CUE = (
     r"\b(?:doğum(?:[ \t]+(?:yeri|tarihi|tarihim|günü|yılı))*"
+    r"|do[ğg]\.?[ \t]*tar(?:\.|ihi)|d\.[ \t]*tarihi"
     r"|date[ \t]+of[ \t]+birth|d\.?o\.?b\.?|born|birth(?:[ \t]*date)?)"
 )
 # Only after a cue: a bare date is as often a job's start as a birthday.
@@ -208,6 +210,18 @@ TURKISH_ADDRESS_WORDS = re.compile(
     re.IGNORECASE,
 )
 HOUSE_NUMBER = re.compile(r"\b(?:no|d|kat)[ \t]*[:.][ \t]*\d+", re.IGNORECASE)
+# "Atatürk Cd. 14/3": a street word cut short, with its dot, after a name or
+# an ordinal and before a number. "CI/CD. 3" has no space before the word.
+SHORT_STREET = re.compile(
+    r"(?:\b[A-ZÇĞİÖŞÜ][^\W\d_]+|\b\d+\.)[ \t]+(?:Cd|CD|Sk|SK)\."
+    r"[ \t]*(?:(?i:no)[ \t]*[:.]?[ \t]*)?\d"
+)
+# A label that stands alone on its line, with the address below it.
+ADDRESS_HEADING = re.compile(
+    r"^[ \t]*(?:(?:home|mailing|ev)[ \t]+)?"
+    r"(?:address|adres|adresi|ikametgah|ikamet adresi)[ \t]*:?[ \t]*$",
+    re.IGNORECASE,
+)
 _STREET_TYPE = (
     r"(?i:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|drive|dr"
     r"|court|ct|way|place|pl)"
@@ -567,7 +581,11 @@ def address_span(segment: str) -> tuple[int, int] | None:
     words = {
         w.lower().rstrip(".") for w in TURKISH_ADDRESS_WORDS.findall(segment)
     }
-    if len(words) >= 2 or (words and HOUSE_NUMBER.search(segment)):
+    if (
+        len(words) >= 2
+        or (words and HOUSE_NUMBER.search(segment))
+        or SHORT_STREET.search(segment)
+    ):
         return len(segment) - len(segment.lstrip()), len(segment.rstrip())
     return None
 
@@ -594,21 +612,54 @@ def address_line(line: str) -> tuple[str, int]:
     return "".join(pieces), count
 
 
+def reads_as_address(line: str) -> bool:
+    """Tell whether the line under an address label is the address.
+
+    It needs a house number or a street word; a line with a year is a job or
+    a degree, and a town or a note alone is left.
+    """
+    if DATED.search(line):
+        return False
+    return bool(
+        re.search(r"\d", line)
+        or TURKISH_ADDRESS_WORDS.search(line)
+        or ENGLISH_STREET.search(line)
+    )
+
+
+def take_below_label(lines: list[str]) -> int:
+    """Replace the address under a label on its own line; count them."""
+    count = 0
+    waiting = False
+    for number, line in enumerate(lines):
+        if ADDRESS_HEADING.match(line):
+            waiting = True
+        elif waiting and line.strip():
+            waiting = False
+            if reads_as_address(line):
+                lines[number] = ADDRESS
+                count += 1
+    return count
+
+
 def take_addresses(text: str) -> tuple[str, int]:
     """Replace street addresses; return the text and how many were cut.
 
     An address after its label ("Address:", "Adres:") takes the rest of the
-    line; a postal code after its label goes; a line is read for a Turkish
-    street address (two of mah., sok., cad., bulvar, apt., daire, or one
-    beside "No: 12") and an English one ("221 Baker Street, London"). A
-    city or a district alone is left, because where a candidate lives is
-    part of the content a match is read on.
+    line, and under a label alone on its line the next line goes when it
+    reads as an address. A postal code after its label goes. A line is read
+    for a Turkish street address (two of mah., sok., cad., bulvar, apt.,
+    daire, one beside "No: 12", or "Cd." / "Sk." before a number) and an
+    English one ("221 Baker Street, London"). A city or a district alone is
+    left, because where a candidate lives is part of the content a match is
+    read on.
     """
     text, labeled = ADDRESS_LABEL.subn(rf"\g<label>{ADDRESS}", text)
     text, postal = POSTAL_CODE.subn(ADDRESS, text)
+    given = text.split("\n")
+    found = labeled + postal + take_below_label(given)
     lines = []
-    found = labeled + postal
-    for line in text.split("\n"):
+    for line in given:
         cut, count = address_line(line)
         lines.append(cut)
         found += count
