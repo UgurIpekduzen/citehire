@@ -7,8 +7,8 @@
 | Family | Cases | Left after the rules | Left after rules and tagger | Still left with the tagger |
 |---|---|---|---|---|
 | header | 10 | 2 | 0 | none |
-| others | 3 | 3 | 0 | none |
-| turkish | 6 | 6 | 5 | T01, T02, T03, T04, N02 |
+| others | 3 | 1 | 0 | none |
+| turkish | 6 | 0 | 0 | none |
 | contact | 7 | 7 | 7 | C01, C02, C03, C04, C05, C06, C07 |
 | age | 2 | 2 | 2 | A01, A02 |
 | hidden | 3 | 3 | 3 | Z01, Z02, Z03 |
@@ -32,8 +32,8 @@ Texts with no identity once the rules ran (any cut is an alarm), CVs with a cut 
 | Texts | CVs | CVs with a cut | years | school or company | town on the contact line | other |
 |---|---|---|---|---|---|---|
 | demo | 16 | 0 | 0 | 0 | 0 | 0 |
-| format set | 64 | 25 | 0 | 0 | 13 | 13 |
-| kaggle | 150 | 4 | 0 | 0 | 0 | 4 |
+| format set | 64 | 18 | 0 | 0 | 13 | 5 |
+| kaggle | 150 | 0 | 0 | 0 | 0 | 0 |
 
 Tagger: 0.034 s a text.
 
@@ -44,8 +44,8 @@ Pages: 89, read: 89, with markdown or HTML marks in the text: 0 (none).
 | Family | Pages with a value to remove | Value read letter for letter | Left after the rules | Left after rules and tagger |
 |---|---|---|---|---|
 | header | 7 | 7 | 2 | 0 |
-| others | 3 | 3 | 3 | 0 |
-| turkish | 6 | 6 | 6 | 5 |
+| others | 3 | 3 | 1 | 0 |
+| turkish | 6 | 6 | 0 | 0 |
 | contact | 7 | 7 | 6 | 6 |
 | age | 2 | 2 | 2 | 2 |
 | demo | 32 | 31 | 0 | 0 |

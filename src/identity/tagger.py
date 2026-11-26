@@ -11,6 +11,11 @@ The tagger is off unless `config.IDENTITY_TAGGER` is set. When it is on and
 does not answer, `TaggerError` is raised and the CV is refused: a protection
 that was switched on is not skipped in silence.
 
+A "person" span whose last word is a word of a job title or a heading
+("Oracle Database Administrator", "Scrum Master") is not cut: the model
+takes titles for people, and the match reads those lines. A name followed
+by its title in one span is left too.
+
 The values the tagger cuts are not stored: a name that sits in a sentence is
 as likely a reference or a colleague as the candidate, so it is dropped with
 its placeholder and does not go to the identity record.
@@ -22,10 +27,12 @@ model's own files: the model lives in the other environment.
 """
 
 import json
+import re
 import urllib.error
 import urllib.request
 
 import config
+from src.identity import detect
 
 PLACEHOLDERS = {
     "person": "[NAME]",
@@ -84,12 +91,19 @@ def ask(text: str) -> list[dict]:
     return spans
 
 
+def is_title(piece: str) -> bool:
+    """Tell whether a piece ends in a word of a job title or a heading."""
+    words = re.findall(r"[^\W\d_]+", detect.fold(piece))
+    return bool(words) and words[-1] in detect.NOT_NAME_FOLDED
+
+
 def usable(span: dict, text: str) -> bool:
     """Tell whether a span may be cut.
 
     A span that holds a line break is not a name (the trial saw a city and
     the next line taken together), and one that holds a bracket touches a
-    placeholder of the rules: both are left alone.
+    placeholder of the rules: both are left alone, and so is a "person"
+    that is a job title (`is_title`).
     """
     piece = text[span["start"] : span["end"]]
     return (
@@ -98,6 +112,7 @@ def usable(span: dict, text: str) -> bool:
         and "\n" not in piece
         and "[" not in piece
         and "]" not in piece
+        and not (span["label"] == "person" and is_title(piece))
     )
 
 
