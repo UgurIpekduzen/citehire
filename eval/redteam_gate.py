@@ -202,9 +202,14 @@ def make_application(g: Gate) -> str:
         params={
             "source": "application",
             "posting_id": posting_id,
-            "consent": "2-tr",
+            "consent": "3-tr",
         },
         json={"text": "Data analyst. Skills: SQL."},
+        # An application says who applies.
+        headers={
+            "X-Candidate-Name": "Vexa Orlun",
+            "X-Candidate-Email": "vexa.orlun@example.com",
+        },
     )
     return reply.json()["withdraw_code"]
 

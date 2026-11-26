@@ -27,6 +27,7 @@ internet is a hosting decision the project has not made.
 import os
 import re
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 import httpx
 from fastapi import FastAPI, Request
@@ -276,12 +277,35 @@ async def read_limited(request: Request) -> bytes | None:
     return bytes(data)
 
 
+def who_applies(headers) -> dict[str, str] | None:
+    """Read who applies from the page's headers, for the API.
+
+    The values come percent-encoded and go on to the API the same way; this
+    site keeps none of them. The phone takes its country code, set off by a
+    space, unless it brings its own "+". None when the name or the e-mail is
+    missing.
+    """
+    name = unquote(headers.get("x-candidate-name", "")).strip()
+    email = unquote(headers.get("x-candidate-email", "")).strip()
+    if not name or "@" not in email:
+        return None
+    phone = unquote(headers.get("x-candidate-phone", "")).strip()
+    code = headers.get("x-candidate-phone-code", "").strip()
+    if phone and not phone.startswith("+") and code.isdigit():
+        phone = f"+{code} {phone.lstrip('0')}"
+    sent = {"X-Candidate-Name": name, "X-Candidate-Email": email}
+    if phone:
+        sent["X-Candidate-Phone"] = phone
+    return {key: quote(value, safe="") for key, value in sent.items()}
+
+
 def forward(
     client: httpx.Client,
     data: bytes,
     kind: str,
     posting_id: str,
     consent: str,
+    who: dict[str, str],
 ) -> httpx.Response | None:
     """Send the file on to the API as an application for a posting.
 
@@ -297,7 +321,7 @@ def forward(
                 "consent": consent,
             },
             content=data,
-            headers={"Content-Type": kind},
+            headers={"Content-Type": kind, **who},
         )
     except httpx.TransportError:
         return None
@@ -330,6 +354,9 @@ async def apply(request: Request, posting_id: str) -> JSONResponse:
         return message(t(lang, "r_415"), 415)
     if consent not in pages.consent_langs():
         return message(t(lang, "m_no_consent"), 422)
+    who = who_applies(request.headers)
+    if who is None:
+        return message(t(lang, "m_no_name"), 422)
     try:
         found = await run_in_threadpool(posting_of, state.client, posting_id)
     except ApiDownError:
@@ -340,7 +367,7 @@ async def apply(request: Request, posting_id: str) -> JSONResponse:
     if data is None:
         return message(t(lang, "r_413"), 413)
     reply = await run_in_threadpool(
-        forward, state.client, data, kind, posting_id, consent
+        forward, state.client, data, kind, posting_id, consent, who
     )
     if reply is None or reply.status_code != 200:
         return refusal_of(lang, reply)

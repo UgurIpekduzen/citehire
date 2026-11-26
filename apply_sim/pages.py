@@ -19,10 +19,45 @@ from apply_sim.facts import CITIES, LEVELS, WORK_KINDS, Facts
 from apply_sim.texts import LANGS, pick, script_json, t
 
 # The version of the consent and notice texts: a change of a text raises it
-# (2: the long consent was cut to one sentence and the notice made apart).
+# (2: the long consent was cut to one sentence and the notice made apart;
+# 3: the form asks for the name, e-mail and phone).
 # The value an application records also holds the language the candidate read
 # it in.
-CONSENT_VERSION = "2"
+CONSENT_VERSION = "3"
+# Country calling codes for the phone, Turkey first; a number of another
+# country is typed with its own "+".
+PHONE_CODES = (
+    ("TR", "90"),
+    ("DE", "49"),
+    ("GB", "44"),
+    ("US", "1"),
+    ("NL", "31"),
+    ("FR", "33"),
+    ("IT", "39"),
+    ("ES", "34"),
+    ("AT", "43"),
+    ("BE", "32"),
+    ("CH", "41"),
+    ("SE", "46"),
+    ("NO", "47"),
+    ("DK", "45"),
+    ("FI", "358"),
+    ("PL", "48"),
+    ("RO", "40"),
+    ("BG", "359"),
+    ("GR", "30"),
+    ("AZ", "994"),
+    ("RU", "7"),
+    ("UA", "380"),
+    ("AE", "971"),
+    ("SA", "966"),
+    ("IN", "91"),
+    ("CN", "86"),
+    ("JP", "81"),
+    ("HK", "852"),
+    ("AU", "61"),
+    ("CA", "1"),
+)
 # Postings on a page of the list. Small on purpose: the demo holds only a
 # few postings, and a page size bigger than the list would hide the paging.
 JOBS_PER_PAGE = 2
@@ -426,6 +461,7 @@ def job_page(lang: str, card: Card, text: str, similar: list[str]) -> str:
 <aside class="card apply" id="basvuru">
 <h2>{html.escape(t(lang, "apply_title"))}</h2>
 <form id="apply-form" data-job="{safe_id}" novalidate>
+{who_fields(lang)}
 <p class="field-title" id="file-title">{html.escape(t(lang, "file_title"))}</p>
 {file_picker(lang)}
 <p class="muted small" id="file-help">{html.escape(t(lang, "file_help"))}</p>
@@ -458,6 +494,33 @@ SHARE = (
     '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/>'
     '<path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'
 )
+
+
+def who_fields(lang: str) -> str:
+    """Write the boxes for the name, the e-mail and the phone."""
+    codes = "".join(
+        f'<option value="{code}"{" selected" if iso == "TR" else ""}>'
+        f"{iso} +{code}</option>"
+        for iso, code in PHONE_CODES
+    )
+    return f"""<div class="who">
+<label class="field"><span>{html.escape(t(lang, "who_name"))}</span>
+<input id="cand-name" type="text" autocomplete="name" maxlength="120"
+required></label>
+<label class="field"><span>{html.escape(t(lang, "who_email"))}</span>
+<input id="cand-email" type="email" autocomplete="email" maxlength="200"
+required></label>
+<div class="field"><span id="phone-title">{
+        html.escape(t(lang, "who_phone"))
+    }</span>
+<div class="phone">
+<select id="cand-code" aria-label="{
+        html.escape(t(lang, "who_code"), quote=True)
+    }">{codes}</select>
+<input id="cand-phone" type="tel" autocomplete="tel-national"
+maxlength="30" aria-labelledby="phone-title">
+</div></div>
+</div>"""
 
 
 def notice(lang: str) -> str:

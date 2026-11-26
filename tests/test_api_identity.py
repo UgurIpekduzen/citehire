@@ -139,3 +139,44 @@ def test_browser_may_send_the_headers(env: Env) -> None:
         },
     )
     assert reply.status_code == 200
+
+
+def apply_for(env: Env, posting_id: str, headers: dict):
+    """Send a CV as an application with identity headers."""
+    return env.client.post(
+        "/cvs",
+        params={
+            "source": "application",
+            "posting_id": posting_id,
+            "consent": "3-tr",
+        },
+        json={"text": NAMELESS},
+        headers=headers,
+    )
+
+
+@pytest.mark.parametrize(
+    "headers",
+    (
+        {},
+        {"X-Candidate-Name": quote(NAME)},
+        {"X-Candidate-Email": EMAIL},
+        {"X-Candidate-Name": quote(NAME), "X-Candidate-Email": "nobody"},
+    ),
+    ids=("nothing", "no e-mail", "no name", "not an address"),
+)
+def test_an_application_needs_name_and_email(env: Env, headers) -> None:
+    """A person who applies says who they are; nothing is kept otherwise."""
+    reply = apply_for(env, posting(env), headers)
+    assert reply.status_code == 422
+    assert env.client.get("/cvs").json() == []
+
+
+def test_an_application_with_both_is_confirmed(env: Env) -> None:
+    reply = apply_for(env, posting(env), HEADERS)
+    assert reply.status_code == 200
+    assert reply.json()["identity"] == "confirmed"
+
+
+def test_a_recruiters_cv_needs_no_identity(env: Env) -> None:
+    assert add(env, NAMELESS).status_code == 200

@@ -1,5 +1,6 @@
 """Where a CV came from, the consent it carries and its withdrawal."""
 
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -31,13 +32,28 @@ def open_posting(env: Env) -> str:
     return posting_id
 
 
+def identity_of(text: str) -> dict[str, str]:
+    """The identity headers of a person who applies with this text.
+
+    ADA and the like name their person on top, with the address under it; a
+    one-line CV is given a name and an address of its own, so that two
+    different texts are two people.
+    """
+    lines = text.split("\n")
+    if len(lines) > 1 and "@" in lines[1]:
+        return {"X-Candidate-Name": lines[0], "X-Candidate-Email": lines[1]}
+    mark = hashlib.sha256(text.encode()).hexdigest()[:8]
+    return {**GIVEN, "X-Candidate-Email": f"p{mark}@example.com"}
+
+
 def add(env: Env, text: str, **query: str):
-    # ADA names its person; a one-line CV is given an identity.
+    """Send a CV; an application, and a nameless text, carry an identity."""
+    named = "\n" in text and query.get("source") != "application"
     return env.client.post(
         "/cvs",
         params=query,
         json={"text": text},
-        headers={} if text == ADA else GIVEN,
+        headers={} if named else identity_of(text),
     )
 
 

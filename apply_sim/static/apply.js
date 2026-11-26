@@ -460,10 +460,30 @@
     show(status, MESSAGES.js_reading.replace('{seconds}', seconds))
   }
 
+  // Who applies, as headers, percent-encoded. Nothing of it is kept in the
+  // browser or by this site.
+  function who() {
+    var read = function (id) {
+      return byId(id).value.trim()
+    }
+    var headers = {
+      'X-Candidate-Name': encodeURIComponent(read('cand-name')),
+      'X-Candidate-Email': encodeURIComponent(read('cand-email')),
+    }
+    if (read('cand-phone')) {
+      headers['X-Candidate-Phone'] = encodeURIComponent(read('cand-phone'))
+      headers['X-Candidate-Phone-Code'] = byId('cand-code').value
+    }
+    return headers
+  }
+
   async function send(file, job, version) {
     return fetch('/jobs/' + encodeURIComponent(job) + '/apply', {
       method: 'POST',
-      headers: { 'Content-Type': file.type, 'X-Consent': version },
+      headers: Object.assign(
+        { 'Content-Type': file.type, 'X-Consent': version },
+        who(),
+      ),
       body: file,
     })
   }
@@ -476,6 +496,11 @@
       var status = byId('apply-status')
       var file = byId('cv-file').files[0]
       var consent = byId('consent')
+      var named = byId('cand-name').value.trim()
+      var email = byId('cand-email').value.trim()
+      if (!named || email.indexOf('@') < 1) {
+        return show(status, MESSAGES.js_no_name)
+      }
       if (!file) return show(status, MESSAGES.js_no_file)
       if (!consent.checked) return show(status, MESSAGES.js_no_consent)
       var button = byId('apply-button')

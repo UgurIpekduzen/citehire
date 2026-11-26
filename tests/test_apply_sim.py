@@ -44,6 +44,7 @@ class FakeApi:
         self.pseudonym = "C-1000"
         self.cv_status = 200
         self.down = False
+        self.identities: list[dict] = []
         self.uploads: list[tuple[str, int]] = []
         self.queries: list[dict[str, str]] = []
         self.requests: list[tuple[str, str]] = []
@@ -80,6 +81,13 @@ class FakeApi:
             return httpx.Response(200, json=found)
         if request.method == "POST" and path == "/cvs/file":
             kind = request.headers["content-type"]
+            self.identities.append(
+                {
+                    k: v
+                    for k, v in request.headers.items()
+                    if k.startswith("x-candidate-")
+                }
+            )
             self.uploads.append((kind, len(request.content)))
             self.queries.append(dict(request.url.params))
             if self.cv_status != 200:
@@ -104,6 +112,15 @@ class FakeApi:
         return httpx.Response(404, json={"detail": "unknown"})
 
 
+# What the page's script sends of the person, percent-encoded.
+WHO = {
+    "X-Candidate-Name": "Zerrin%20Ko%C3%A7",
+    "X-Candidate-Email": "zerrin%40example.com",
+    "X-Candidate-Phone-Code": "90",
+    "X-Candidate-Phone": "0532%20201%2045%2067",
+}
+
+
 class Site:
     """The simulated site over a fake API and a store in memory."""
 
@@ -119,9 +136,10 @@ class Site:
             base_url="http://127.0.0.1",
         )
 
-    def apply(self, job: str = "P-1", consent: str | None = "2-tr", **kwargs):
+    def apply(self, job: str = "P-1", consent: str | None = "3-tr", **kwargs):
         """Send a PDF the way the page's script does."""
         headers = {"Content-Type": kwargs.pop("kind", "application/pdf")}
+        headers.update(kwargs.pop("identity", WHO))
         if consent is not None:
             headers["X-Consent"] = consent
         return self.http.post(
@@ -189,7 +207,7 @@ def test_an_application_shows_no_code_and_no_pseudonym(site) -> None:
 def test_an_application_tells_the_api_where_it_came_from(site) -> None:
     site.apply()
     assert site.api.queries == [
-        {"source": "application", "posting_id": "P-1", "consent": "2-tr"}
+        {"source": "application", "posting_id": "P-1", "consent": "3-tr"}
     ]
 
 
@@ -326,9 +344,9 @@ def test_the_store_keeps_no_identity_column() -> None:
 
 
 def test_the_consent_value_holds_the_version_and_the_language() -> None:
-    assert pages.consent_value("tr") == "2-tr"
-    assert pages.consent_value("en") == "2-en"
-    assert pages.consent_value("xx") == "2-tr"
+    assert pages.consent_value("tr") == "3-tr"
+    assert pages.consent_value("en") == "3-en"
+    assert pages.consent_value("xx") == "3-tr"
 
 
 def test_both_languages_have_the_same_keys_and_fields() -> None:
@@ -383,14 +401,14 @@ def test_the_script_gets_its_texts_in_a_json_block(site) -> None:
 
 
 def test_an_english_application_is_answered_in_english(site) -> None:
-    reply = site.apply(consent="2-en")
+    reply = site.apply(consent="3-en")
     assert reply.status_code == 200
     assert reply.json()["message"] == "Your application was received."
     row = site.store.db.execute(
         "SELECT consent_version FROM application"
     ).fetchone()
-    assert row[0] == "2-en"
-    refused = site.apply(consent="2-en", kind="text/plain")
+    assert row[0] == "3-en"
+    refused = site.apply(consent="3-en", kind="text/plain")
     assert "not supported" in refused.json()["message"]
 
 
@@ -517,3 +535,41 @@ def test_the_site_has_no_withdrawal(site) -> None:
     for lang in ("tr", "en"):
         page = site.http.get(f"/?lang={lang}").text
         assert "withdraw-form" not in page and "geri-cek" not in page
+
+
+def test_the_form_asks_who_applies(site) -> None:
+    page = site.http.get("/jobs/P-1").text
+    for field in ("cand-name", "cand-email", "cand-code", "cand-phone"):
+        assert f'id="{field}"' in page
+    assert '<option value="90" selected>' in page
+
+
+def test_who_applies_goes_to_the_api(site) -> None:
+    site.apply()
+    (sent,) = site.api.identities
+    assert sent == {
+        "x-candidate-name": "Zerrin%20Ko%C3%A7",
+        "x-candidate-email": "zerrin%40example.com",
+        "x-candidate-phone": "%2B90%20532%20201%2045%2067",
+    }
+
+
+def test_a_phone_is_not_required(site) -> None:
+    who = {k: v for k, v in WHO.items() if "Phone" not in k}
+    assert site.apply(identity=who).status_code == 200
+    assert "x-candidate-phone" not in site.api.identities[0]
+
+
+@pytest.mark.parametrize("missing", ("X-Candidate-Name", "X-Candidate-Email"))
+def test_an_application_with_no_name_or_email(site, missing: str) -> None:
+    who = {k: v for k, v in WHO.items() if k != missing}
+    reply = site.apply(identity=who)
+    assert reply.status_code == 422
+    assert site.api.uploads == [] and site.store.count() == 0
+
+
+def test_the_site_keeps_nothing_of_who_applied(site) -> None:
+    site.apply()
+    kept = str(site.store.db.execute("SELECT * FROM application").fetchall())
+    for value in ("Zerrin", "zerrin", "532"):
+        assert value not in kept

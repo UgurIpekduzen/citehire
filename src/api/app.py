@@ -712,7 +712,11 @@ ConsentQuery = Annotated[str, Query(pattern=r"^[A-Za-z0-9._-]{0,20}$")]
 
 
 def check_origin(
-    source: str, posting_id: str, consent: str, services: Services
+    source: str,
+    posting_id: str,
+    consent: str,
+    services: Services,
+    known: intake.Known | None = None,
 ) -> None:
     """Refuse an origin that makes no sense before any work is done.
 
@@ -737,6 +741,12 @@ def check_origin(
     stored = services.repository.get_posting(posting_id)
     if stored is None or not stored.approved:
         raise HTTPException(404, "no open posting with this id")
+    # A person who applies says who they are, as on any job site: the name
+    # is cut from the CV as given and not guessed from its first lines.
+    if known is None or not known.name or "@" not in (known.email or ""):
+        raise HTTPException(
+            422, "an application needs the candidate's name and e-mail"
+        )
 
 
 def add_cv_text(
@@ -756,7 +766,7 @@ def add_cv_text(
     person who applies to a second posting gets a second note, and a code to
     withdraw is handed out only with the first note for a posting.
     """
-    check_origin(source, posting_id, consent, services)
+    check_origin(source, posting_id, consent, services, known)
     # A cheap ceiling first, so the separation never reads a huge text; then
     # the exact check on the text the model will get. Identity lines and
     # links shrink to a placeholder, so the raw text is not the measure.
@@ -887,8 +897,9 @@ async def upload_cv_file(
     kind = request.headers.get("content-type", "").split(";")[0].strip()
     if kind not in FILE_TYPES:
         raise HTTPException(415, f"send the file as one of {FILE_TYPES}")
-    # Before the OCR model spends seconds on a page: a nonsense origin.
-    check_origin(source, posting_id, consent, services)
+    # Before the OCR model spends seconds on a page: a nonsense origin or an
+    # application that does not say who applies.
+    check_origin(source, posting_id, consent, services, known)
     data = await read_limited(request)
     (outcome,) = await run_in_threadpool(services.read_files, [data])
     if isinstance(outcome.error, ocr.OcrError) and not isinstance(

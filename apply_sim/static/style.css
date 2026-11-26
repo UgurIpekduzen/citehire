@@ -222,7 +222,57 @@ input:not([type]) {
   background: var(--surface);
   color: var(--text);
 }
+input[type='email'],
+input[type='tel'],
+.phone select {
+  font: inherit;
+  padding: 11px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+/* Who applies: the boxes the full width of the card, the code beside the
+   number. */
+.who {
+  display: grid;
+  /* A track that may shrink: an auto one grows to its widest content and
+     pushes the boxes past the card's padding. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.who .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.who input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-weight: 400;
+}
+.phone {
+  display: flex;
+  gap: 8px;
+}
+.phone select {
+  flex: 0 0 112px;
+  width: 112px;
+  /* The filters give every list a floor of 150px: not this one. */
+  min-width: 0;
+  font-weight: 400;
+}
+.who .phone input {
+  flex: 1 1 0;
+  width: auto;
+}
 input:focus-visible,
+select:focus-visible,
 button:focus-visible,
 a:focus-visible {
   outline: 3px solid var(--accent);

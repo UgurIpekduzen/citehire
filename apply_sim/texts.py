@@ -95,6 +95,12 @@ TR = {
     "no_match": "Aramanızla eşleşen ilan yok.",
     "back_all": "← Tüm ilanlar",
     "apply_title": "Bu ilana başvur",
+    "who_name": "Ad soyad",
+    "who_email": "E-posta",
+    "who_phone": "Telefon (isteğe bağlı)",
+    "who_code": "Ülke kodu",
+    "m_no_name": "Başvurmak için adınızı ve e-posta adresinizi yazın.",
+    "js_no_name": "Adınızı ve e-posta adresinizi yazın.",
     "file_title": "CV'niz",
     "drop_title": "CV dosyanızı buraya bırakın",
     "drop_or": "ya da",
@@ -110,8 +116,8 @@ TR = {
     ),
     "notice_title": "Aydınlatma metni",
     "notice_data": (
-        "Hangi veriler: CV dosyanız ve CV'nizde yazan ad, e-posta, telefon "
-        "ve bağlantılar."
+        "Hangi veriler: formda yazdığınız ad, e-posta ve telefon, CV "
+        "dosyanız ve CV'nizde yazan iletişim bilgileri ve bağlantılar."
     ),
     "notice_use": (
         "Nasıl işlenir: CV'niz yerel bir okuma modeliyle okunur; kimlik "
@@ -238,6 +244,12 @@ EN = {
     "no_match": "No posting matches your search.",
     "back_all": "← All jobs",
     "apply_title": "Apply for this job",
+    "who_name": "Full name",
+    "who_email": "Email",
+    "who_phone": "Phone (optional)",
+    "who_code": "Country code",
+    "m_no_name": "Write your name and e-mail address to apply.",
+    "js_no_name": "Write your name and e-mail address.",
     "file_title": "Your CV",
     "drop_title": "Drop your CV file here",
     "drop_or": "or",
@@ -251,8 +263,8 @@ EN = {
     "consent": "I agree that my CV is read and evaluated locally.",
     "notice_title": "Privacy notice",
     "notice_data": (
-        "Which data: your CV file and the name, e-mail, phone and links "
-        "written in it."
+        "Which data: the name, e-mail and phone you type in the form, your "
+        "CV file and the contact details and links written in it."
     ),
     "notice_use": (
         "How it is used: your CV is read by a local reading model; your "
