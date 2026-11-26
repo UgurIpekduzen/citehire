@@ -61,7 +61,10 @@ as words, an age, an IBAN, a car plate, an address written with "{at}", a
 phone number split by "/" or "_", a messaging address ("t.me", Skype),
 invisible or look-alike characters, a name word of three letters typed plain
 or with an ending, a Turkish consonant change ("Mehmedin") and an ending on
-a name typed in lower case. Under a references heading a referee who does
+a name typed in lower case. A bare order, student or tax number of ten to
+fifteen digits is taken for a phone (an ISBN with a right check digit and a
+list of scores are not; an IBAN with right check digits is cut as an
+identity number). Under a references heading a referee who does
 not open a line, stands on a line with a year or comes after the twelfth
 line stays, and a firm that stands alone on a line with no word that marks
 it is taken for a person. What follows a street is cut only after a comma
@@ -215,15 +218,24 @@ _POINT = (
 _SHORT_POINT = r"(?<![\d.])(?:0[1-9]|1[0-2])[./]\d\d(?![\d.])"
 _END = rf"(?:{_POINT}|{_SHORT_POINT})"
 _NOW = (
-    r"(?:present|current|ongoing|now|halen|günümüz"
+    r"(?:present|current|ongoing|now|today|halen|günümüz"
     r"|devam(?:[ \t]+ediyor)?)"
 )
-_RANGE = rf"{_END}(?:[ \t]*[-–—][ \t]*|[ \t]+to[ \t]+)(?:{_END}|{_NOW})"
+# The words between the ends are those the count of experience reads.
+_BETWEEN = r"(?:[ \t]*[-–—][ \t]*|[ \t]+(?:to|until|ile)[ \t]+)"
+_RANGE = rf"{_END}{_BETWEEN}(?:{_END}|{_NOW})"
 # The words that say a date still runs go with it.
-_SINCE = r"(?:(?<!\w)since[ \t]+)?"
+_SINCE = r"(?:(?<!\w)(?:since|from)[ \t]+)?"
 _ONWARDS = r"(?:['’]?[dt][ae]n[ \t]+beri|[ \t]+yılından[ \t]+itibaren)?"
+# A stated figure ("5 years", "3 yıl"): the count of experience reads it, as
+# it reads a span of dates, so it is kept the same way.
+_FIGURE = (
+    r"(?<![\d.,])\d{1,2}(?:[.,]5)?[ \t]*\+?[ \t]*"
+    r"(?:years?|yrs?|yıl)(?!\w)"
+)
 DATE_RANGE = re.compile(_RANGE, re.IGNORECASE)
 WORK_DATE = re.compile(
+    rf"{_FIGURE}|"
     rf"{_SINCE}(?:{_RANGE}|(?<!No: )(?<!No:)(?<!No\. ){_POINT}){_ONWARDS}",
     re.IGNORECASE,
 )
@@ -452,6 +464,35 @@ _BYTE = r"(?:25[0-5]|2[0-4]\d|1?\d?\d)"
 IP_ADDRESS = re.compile(rf"(?:{_BYTE}\.){{3}}{_BYTE}")
 
 
+# Numbers shown to be something else. An ISBN-13 starts 978 or 979 and its
+# digits weigh 1 and 3 to a multiple of ten; with a "+" it is not one. A
+# list of scores is five or more pairs parted by single spaces, the first
+# not starting with a zero as a national number would.
+ISBN = re.compile(r"97[89](?:[- ]?\d){10}")
+SCORES = re.compile(r"[1-9]\d(?: \d\d){4,}")
+IBAN = re.compile(
+    r"(?<![A-Za-z0-9])[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}"
+    r"(?:[ ]?[A-Z0-9]{1,3})?(?![A-Za-z0-9])"
+)
+
+
+def valid_isbn(candidate: str) -> bool:
+    """Tell whether a candidate is an ISBN-13 with a right check digit."""
+    if not ISBN.fullmatch(candidate):
+        return False
+    digits = [int(c) for c in candidate if c.isdigit()]
+    return sum(d * (3 if i % 2 else 1) for i, d in enumerate(digits)) % 10 == 0
+
+
+def valid_iban(candidate: str) -> bool:
+    """Tell whether a candidate is an IBAN with right check digits (mod 97)."""
+    plain = candidate.replace(" ", "")
+    if not 15 <= len(plain) <= 34:
+        return False
+    turned = plain[4:] + plain[:4]
+    return int("".join(str(int(c, 36)) for c in turned)) % 97 == 1
+
+
 def is_phone(candidate: str) -> bool:
     """Tell whether a matched digit run is a phone number.
 
@@ -460,6 +501,8 @@ def is_phone(candidate: str) -> bool:
     """
     candidate = EXTENSION.sub("", candidate)
     if MONTH_RANGE.fullmatch(candidate.strip()):
+        return False
+    if valid_isbn(candidate.strip()) or SCORES.fullmatch(candidate.strip()):
         return False
     if IP_ADDRESS.fullmatch(candidate.strip()):
         return False
@@ -698,6 +741,10 @@ def take_ids(text: str) -> tuple[str, int]:
             count += 1
     pieces.append(text[last:])
     text, social = SSN.subn(ID_NUMBER, "".join(pieces))
+    for match in reversed(list(IBAN.finditer(text))):
+        if valid_iban(match.group(0)):
+            text = text[: match.start()] + ID_NUMBER + text[match.end() :]
+            social += 1
     return text, count + social
 
 
