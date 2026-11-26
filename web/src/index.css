@@ -675,6 +675,53 @@ tr.picked {
   display: flex;
   gap: 8px;
 }
+/* A candidate's details: boxes on the card's own colour with a clear edge,
+   so they read as places to type and not as greyed-out ones. */
+.field input.boxed {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1.5px solid color-mix(in srgb, var(--muted) 42%, transparent);
+  border-radius: 12px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+}
+.field .phone {
+  display: flex;
+  gap: 8px;
+}
+.field .phone select {
+  flex: 0 0 auto;
+  min-height: 42px;
+  border-radius: 12px;
+  background-color: var(--surface);
+  border: 1.5px solid color-mix(in srgb, var(--muted) 42%, transparent);
+}
+.field input.boxed:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+/* The optional part of the upload card, framed apart from the drop zone. */
+.optional {
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 0 16px;
+  margin-bottom: 4px;
+}
+.optional > summary {
+  padding: 13px 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.optional > .stack {
+  gap: 14px;
+  padding-bottom: 16px;
+}
 .add-row select {
   flex: 1 1 auto;
   min-width: 0;

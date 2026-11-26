@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { ApiError, type Api, type CvSummary } from '../api/client'
+import { ApiError, NO_IDENTITY, type Api, type CvSummary, type IdentityInput } from '../api/client'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
+import { ConfirmIdentity } from '../components/ConfirmIdentity'
 import { CvDialog } from '../components/CvDialog'
+import { IdentityFields } from '../components/IdentityFields'
 import { FileDrop } from '../components/FileDrop'
 import type { Picked } from '../lib/picked'
 import { UploadQueue, type QueueItem, type QueueState } from '../components/UploadQueue'
@@ -32,6 +34,12 @@ export function Pool({ api: given }: { api?: Api }) {
   const [queue, setQueue] = useState<QueueItem[]>([])
   const [seconds, setSeconds] = useState(0)
   const [notice, setNotice] = useState<Notice>(null)
+  // What a person typed for the one file to be added, and the CV whose
+  // identity is being confirmed.
+  const [identity, setIdentity] = useState<IdentityInput>(NO_IDENTITY)
+  const [confirming, setConfirming] = useState<string | null>(null)
+  const typed = Object.values(identity).some((value) => value.trim() !== '')
+  const waiting = (cvs ?? []).filter((cv) => cv.identity === 'uncertain').length
 
   const describe = useCallback(
     (error: unknown): string => {
@@ -127,7 +135,9 @@ export function Pool({ api: given }: { api?: Api }) {
       mark(index, 'reading')
       const timer = startReading()
       try {
-        const created = await api.uploadCvFile(file)
+        const created = await api.uploadCvFile(file, typed ? identity : undefined)
+        // The typed values belong to the CV that just went in.
+        if (typed) setIdentity(NO_IDENTITY)
         if (created.status === 'unchanged') unchanged += 1
         else if (created.status === 'updated') updated += 1
         else done += 1
@@ -179,7 +189,22 @@ export function Pool({ api: given }: { api?: Api }) {
       })
       return
     }
+    if (typed && picked.files.length > 1) {
+      setNotice({ kind: 'error', text: t('pool.identity.oneFile') })
+      return
+    }
     await addAll(picked)
+  }
+
+  async function confirm(pseudonym: string, given: IdentityInput) {
+    try {
+      await api.confirmIdentity(pseudonym, given)
+      setConfirming(null)
+      setNotice({ kind: 'ok', text: t('pool.identity.done', { pseudonym }) })
+      await refresh()
+    } catch (error) {
+      setNotice({ kind: 'error', text: describe(error) })
+    }
   }
 
   function startReading(): number {
@@ -205,6 +230,13 @@ export function Pool({ api: given }: { api?: Api }) {
           {t('pool.add.title')}
         </h2>
         <p className="muted small">{t('pool.add.hint')}</p>
+        <details className="optional">
+          <summary>{t('pool.identity.optional')}</summary>
+          <div className="stack">
+            <p className="muted small">{t('pool.identity.optionalHint')}</p>
+            <IdentityFields value={identity} onChange={setIdentity} disabled={busy} />
+          </div>
+        </details>
         <FileDrop disabled={busy} onPicked={(picked) => void onPicked(picked)} />
         <UploadQueue
           items={queue}
@@ -221,6 +253,18 @@ export function Pool({ api: given }: { api?: Api }) {
         </div>
       </section>
 
+      {waiting > 0 && (
+        <p className="notice bad">{t('pool.identity.waiting', { count: number(waiting) })}</p>
+      )}
+      {confirming !== null && (
+        <ConfirmIdentity
+          key={confirming}
+          pseudonym={confirming}
+          onConfirm={(given) => confirm(confirming, given)}
+          onClose={() => setConfirming(null)}
+        />
+      )}
+
       <div className="split">
         <section className="card flush grow" aria-label={t('pool.table.label')}>
           {cvs === null ? (
@@ -235,6 +279,7 @@ export function Pool({ api: given }: { api?: Api }) {
                     <th scope="col">{t('pool.table.candidate')}</th>
                     <th scope="col">{t('pool.table.size')}</th>
                     <th scope="col">{t('pool.table.source')}</th>
+                    <th scope="col">{t('pool.table.identity')}</th>
                     <th scope="col">{t('pool.table.output')}</th>
                   </tr>
                 </thead>
@@ -271,6 +316,31 @@ export function Pool({ api: given }: { api?: Api }) {
                               </span>
                             )
                           })}
+                        </span>
+                      </td>
+                      <td>
+                        <span className="row">
+                          <span
+                            className={
+                              cv.identity === 'confirmed'
+                                ? 'chip ok'
+                                : cv.identity === 'uncertain'
+                                  ? 'chip warn'
+                                  : 'chip neutral'
+                            }
+                          >
+                            {t(`pool.identity.state.${cv.identity ?? 'guessed'}`)}
+                          </span>
+                          {cv.identity === 'uncertain' && (
+                            <button
+                              type="button"
+                              className="btn ghost small"
+                              aria-label={t('pool.identity.confirmLabel', { pseudonym: cv.pseudonym })}
+                              onClick={() => setConfirming(cv.pseudonym)}
+                            >
+                              {t('pool.identity.confirm')}
+                            </button>
+                          )}
                         </span>
                       </td>
                       <td>

@@ -20,6 +20,34 @@ export interface CvSummary {
   pseudonym: string
   characters: number
   origins: Origin[]
+  identity?: IdentityStatus
+}
+
+// How far the separation of a CV's identity can be trusted. An "uncertain"
+// CV is not ranked or asked about until someone types its identity.
+export type IdentityStatus = 'confirmed' | 'guessed' | 'uncertain'
+
+export interface IdentityInput {
+  name: string
+  email: string
+  phone: string
+}
+
+export const NO_IDENTITY: IdentityInput = { name: '', email: '', phone: '' }
+
+// The typed parts as headers, percent-encoded: never in an address, which
+// servers write to their logs.
+function identityHeaders(identity?: IdentityInput): Record<string, string> {
+  const named = [
+    ['X-Candidate-Name', identity?.name],
+    ['X-Candidate-Email', identity?.email],
+    ['X-Candidate-Phone', identity?.phone],
+  ] as const
+  return Object.fromEntries(
+    named.flatMap(([header, value]) =>
+      value?.trim() ? [[header, encodeURIComponent(value.trim())]] : [],
+    ),
+  )
 }
 
 export interface CvContent {
@@ -33,6 +61,7 @@ export interface CvContent {
 export interface CvCreated {
   pseudonym: string
   status: 'added' | 'unchanged' | 'updated'
+  identity?: IdentityStatus
   // For a file: the pages the reading model read.
   pages?: number
 }
@@ -359,6 +388,7 @@ export function setAuthToken(token: string | null): void {
 // Whether the API asks for the token on this call.
 function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/approvals')) return true
+  if (path.startsWith('/cvs/') && path.endsWith('/identity')) return true
   return path.startsWith('/schedule') && (init?.method ?? 'GET') !== 'GET'
 }
 
@@ -449,12 +479,17 @@ export const api = {
     request<CvContent>(`/cvs/${encodeURIComponent(pseudonym)}`),
   // The body is the file itself, sent with its type: a page of another site
   // cannot send that without asking first.
-  uploadCvFile: (file: File) =>
+  uploadCvFile: (file: File, identity?: IdentityInput) =>
     request<CvCreated>('/cvs/file', {
       method: 'POST',
-      headers: { 'Content-Type': file.type },
+      headers: { 'Content-Type': file.type, ...identityHeaders(identity) },
       body: file,
     }),
+  confirmIdentity: (pseudonym: string, identity: IdentityInput) =>
+    request<{ pseudonym: string; identity: IdentityStatus }>(
+      `/cvs/${encodeURIComponent(pseudonym)}/identity`,
+      json('POST', identity),
+    ),
 }
 
 export type Api = typeof api

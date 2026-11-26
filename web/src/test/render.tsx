@@ -20,6 +20,8 @@ import {
   type Health,
   type CvContent,
   type CvSummary,
+  type IdentityInput,
+  type IdentityStatus,
   type Origin,
   type Posting,
   type PostingSummary,
@@ -523,9 +525,24 @@ export class FakeApi implements Api {
     return this.health
   }
 
+  // What the "separation" says of a CV sent with no typed identity, what
+  // was typed with each file, and the confirmations asked for.
+  nextIdentity: IdentityStatus = 'guessed'
+  readonly sentIdentities: (IdentityInput | undefined)[] = []
+  readonly confirmations: { pseudonym: string; identity: IdentityInput }[] = []
+  readonly statuses = new Map<string, IdentityStatus>()
+
+  async confirmIdentity(pseudonym: string, identity: IdentityInput) {
+    this.check()
+    this.confirmations.push({ pseudonym, identity })
+    this.statuses.set(pseudonym, 'confirmed')
+    return { pseudonym, identity: 'confirmed' as const }
+  }
+
   async listCvs(): Promise<CvSummary[]> {
     this.check()
     return [...this.cvs].map(([pseudonym, content]) => ({
+      identity: this.statuses.get(pseudonym),
       pseudonym,
       characters: content.length,
       origins: this.origins.get(pseudonym) ?? [
@@ -546,9 +563,10 @@ export class FakeApi implements Api {
   readonly fileUploads: string[] = []
   fileError: ApiError | null = null
 
-  async uploadCvFile(file: File): Promise<CvCreated> {
+  async uploadCvFile(file: File, identity?: IdentityInput): Promise<CvCreated> {
     this.check()
     this.fileUploads.push(file.name)
+    this.sentIdentities.push(identity)
     if (this.fileError !== null) throw this.fileError
     // The stand-in for the reading model: a file that holds text is "read"
     // as that text, a PDF or a picture as a fixed line.
@@ -557,7 +575,9 @@ export class FakeApi implements Api {
     const created = await this.uploadCv(
       read || `Reader of ${file.name}\nPython developer, 4 years.`,
     )
-    return { ...created, pages: 1 }
+    const status = identity?.name ? 'confirmed' : this.nextIdentity
+    this.statuses.set(created.pseudonym, status)
+    return { ...created, identity: status, pages: 1 }
   }
 
   async uploadCv(text: string): Promise<CvCreated> {

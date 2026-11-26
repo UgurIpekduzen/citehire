@@ -483,6 +483,13 @@ export function Approvals({ api: given }: { api?: Api }) {
                   <p className="muted small">{t('approvals.new.noPool')}</p>
                 ) : (
                   <div className="grid-form">
+                    {pool.some(
+                      (cv) => cv.pseudonym === form.pseudonym && cv.identity === 'uncertain',
+                    ) && (
+                      <p className="notice bad" role="alert">
+                        {t('approvals.new.uncertain')}
+                      </p>
+                    )}
                     <label className="field">
                       <span className="field-label">{t('approvals.new.candidate')}</span>
                       <select

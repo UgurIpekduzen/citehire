@@ -141,3 +141,30 @@ describe('the API key of the approval endpoints', () => {
     expect(error).toMatchObject({ status: 401 })
   })
 })
+
+describe('the identity of a candidate', () => {
+  it('goes in encoded headers, never in the address', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply({}))
+    vi.stubGlobal('fetch', fetchMock)
+    const file = new File(['x'], 'cv.png', { type: 'image/png' })
+    await api.uploadCvFile(file, { name: 'Zerrin Koç', email: '', phone: '532' })
+    const [address, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(address).not.toContain('Zerrin')
+    expect(init.headers).toEqual({
+      'Content-Type': 'image/png',
+      'X-Candidate-Name': 'Zerrin%20Ko%C3%A7',
+      'X-Candidate-Phone': '532',
+    })
+  })
+
+  it('is confirmed with the key', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply({}))
+    vi.stubGlobal('fetch', fetchMock)
+    setAuthToken('the-key')
+    await api.confirmIdentity('C-1000', { name: 'Ada', email: '', phone: '' })
+    const [address, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(address).toContain('/cvs/C-1000/identity')
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer the-key')
+    setAuthToken(null)
+  })
+})

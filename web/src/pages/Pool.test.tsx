@@ -141,7 +141,7 @@ describe('the CV pool screen', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Candidate', 'Size', 'Source', 'Output'])
+    ).toEqual(['Candidate', 'Size', 'Source', 'Identity', 'Output'])
     expect(within(table).getByText(/characters/)).toBeInTheDocument()
   })
 
