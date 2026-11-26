@@ -130,8 +130,12 @@ LINK_PATTERN = re.compile(
 EXTENSION = re.compile(
     r"[ \t]*(?:x|ext\.?|dahili)[ \t]*\d{1,6}$", re.IGNORECASE
 )
+# A number may be broken over two lines (`phones_in` judges each line by
+# itself first, so the figure above is not taken with it). A slash joins
+# digits only ("0532/201"), so two numbers parted by " / " stay two.
+_NUMBER_PART = r"(?:[\d\s().\-–—]|(?<=\d)/(?=\d))"
 PHONE_PATTERN = re.compile(
-    r"(?<![\w])\+?\(?\d[\d\s().-]{7,}\d"
+    rf"(?<![\w])\+?\(?\d{_NUMBER_PART}{{7,}}\d"
     r"(?:[ \t]*(?:x|ext\.?|dahili)[ \t]*\d{1,6})?",
     re.IGNORECASE,
 )
@@ -184,20 +188,44 @@ FULL_DATE = (
     rf"|{_MONTHS}\.?[ \t]+\d{{1,2}}(?:st|nd|rd|th)?,?[ \t]+(?:19|20)\d{{2}}"
 )
 # The dates of a job or a study: experience is counted from them, so no cut
-# takes them (`replace_span`). A range, a month and a year, "03/2013", or a
-# year by itself that is not a house number ("No: 2015").
+# takes them (`replace_span`, `phone_spans`). Dates are a small closed
+# grammar, written out here: one point in time, or a range of two.
 _YEAR = r"(?:19|20)\d\d(?!\d)"
-_MONTH_YEAR = (
-    rf"(?:(?<!\w){_MONTHS}\.?(?:[ \t]*[-–—][ \t]*{_MONTHS}\.?)?[ \t]+"
-    rf"|(?<!\d)\d{{1,2}}[./])?(?<!\d){_YEAR}"
+_SEASON = (
+    r"(?:Yaz|Kış|İlkbahar|Sonbahar|Bahar|Güz|Spring|Summer|Autumn|Fall"
+    r"|Winter|Q[1-4])"
 )
-_RANGE = (
-    rf"{_MONTH_YEAR}[ \t]*[-–—][ \t]*"
-    rf"(?:{_MONTH_YEAR}|present|halen|günümüz)"
+_SHORT_YEAR = r"['’]\d\d(?!\d)"
+_POINT = (
+    # 01.03.2019, 1 March 2019
+    rf"(?:(?<!\d)\d{{1,2}}[./-]\d{{1,2}}[./-]{_YEAR}"
+    rf"|(?<!\d)\d{{1,2}}(?:st|nd|rd|th)?[ \t]+{_MONTHS}\.?[ \t]+{_YEAR}"
+    # May 2019, May - June 2019, Aug '21, Q3 2020
+    rf"|(?<!\w){_MONTHS}\.?(?:[ \t]*[-–—][ \t]*{_MONTHS}\.?)?[ \t]+"
+    rf"(?:{_YEAR}|{_SHORT_YEAR})"
+    rf"|(?<!\w){_SEASON}[ \t]+{_YEAR}"
+    # 03/2013, 2019-03, 2019/20, 2019, '19
+    rf"|(?<!\d)\d{{1,2}}[./]{_YEAR}"
+    rf"|(?<!\d)(?:19|20)\d\d[./-](?:0[1-9]|1[0-2])(?!\d)"
+    rf"|(?<!\d)(?:19|20)\d\d(?:/\d\d)?(?!\d)"
+    rf"|{_SHORT_YEAR})"
 )
+# "03.19" is a month and a year only as an end of a range: alone it may be a
+# version or a score.
+_SHORT_POINT = r"(?<![\d.])(?:0[1-9]|1[0-2])[./]\d\d(?![\d.])"
+_END = rf"(?:{_POINT}|{_SHORT_POINT})"
+_NOW = (
+    r"(?:present|current|ongoing|now|halen|günümüz"
+    r"|devam(?:[ \t]+ediyor)?)"
+)
+_RANGE = rf"{_END}(?:[ \t]*[-–—][ \t]*|[ \t]+to[ \t]+)(?:{_END}|{_NOW})"
+# The words that say a date still runs go with it.
+_SINCE = r"(?:(?<!\w)since[ \t]+)?"
+_ONWARDS = r"(?:['’]?[dt][ae]n[ \t]+beri|[ \t]+yılından[ \t]+itibaren)?"
 DATE_RANGE = re.compile(_RANGE, re.IGNORECASE)
 WORK_DATE = re.compile(
-    rf"{_RANGE}|(?<!No: )(?<!No:)(?<!No\. ){_MONTH_YEAR}", re.IGNORECASE
+    rf"{_SINCE}(?:{_RANGE}|(?<!No: )(?<!No:)(?<!No\. ){_POINT}){_ONWARDS}",
+    re.IGNORECASE,
 )
 BIRTH_CUE = (
     r"\b(?:doğum(?:[ \t]+(?:yeri|tarihi|tarihim|günü|yılı))*"
@@ -419,6 +447,11 @@ class Separated:
     status: str = UNCERTAIN
 
 
+# Four dotted numbers up to 255: the address of a machine.
+_BYTE = r"(?:25[0-5]|2[0-4]\d|1?\d?\d)"
+IP_ADDRESS = re.compile(rf"(?:{_BYTE}\.){{3}}{_BYTE}")
+
+
 def is_phone(candidate: str) -> bool:
     """Tell whether a matched digit run is a phone number.
 
@@ -427,6 +460,8 @@ def is_phone(candidate: str) -> bool:
     """
     candidate = EXTENSION.sub("", candidate)
     if MONTH_RANGE.fullmatch(candidate.strip()):
+        return False
+    if IP_ADDRESS.fullmatch(candidate.strip()):
         return False
     digits = sum(ch.isdigit() for ch in candidate)
     if not MIN_PHONE_DIGITS <= digits <= MAX_PHONE_DIGITS:
@@ -614,17 +649,12 @@ def replace_matches(text: str, pattern: str, mark: str, group: int = 0) -> str:
     return text
 
 
-def cue_replacement(match: re.Match[str]) -> str:
-    """Put the placeholder in place of the name a cue introduced."""
-    name = match.group("name")
-    if looks_like_name(name):
-        return match.group(0).replace(name, NAME)
-    return match.group(0)
-
-
 def take_cue_names(text: str) -> str:
     """Replace the names that follow a cue ("my name is", "signed", ...)."""
-    return CUE_NAME.sub(cue_replacement, text)
+    for match in reversed(list(CUE_NAME.finditer(text))):
+        if looks_like_name(match.group("name")):
+            text = replace_span(text, *match.span("name"), NAME)
+    return text
 
 
 PERSON_TITLE = re.compile(r"^(?:mr|mrs|ms|dr|prof|sayın)\.?[ \t]+", re.I)
@@ -873,7 +903,7 @@ def take_referees(text: str) -> tuple[str, int]:
         found = referee_in(line)
         if found:
             start, end = found.span("name")
-            lines[number] = line[:start] + PERSON + line[end:]
+            lines[number] = replace_span(line, start, end, PERSON)
             count += 1
     return "\n".join(lines), count
 
@@ -891,9 +921,8 @@ def take_persons(text: str) -> tuple[str, int]:
         [*PERSON_COLON_CUE.finditer(text), *PERSON_PHRASE_CUE.finditer(text)],
         key=lambda m: m.start("name"),
     )
-    pieces = []
+    spans = []
     last = 0
-    count = 0
     for match in matches:
         bare = PERSON_TITLE.sub("", match.group("name"))
         if match.start("name") < last or not looks_like_name(bare):
@@ -904,28 +933,66 @@ def take_persons(text: str) -> tuple[str, int]:
             before = text[: match.start("title")].split("\n")[-1]
             if re.search(r"[^\W\d_]\.?[ \t]*$", before):
                 continue
-        pieces += [text[last : match.start("name")], PERSON]
+        spans.append(match.span("name"))
         last = match.end("name")
-        count += 1
-    pieces.append(text[last:])
-    return "".join(pieces), listed + count
+    for start, end in reversed(spans):
+        text = replace_span(text, start, end, PERSON)
+    return text, listed + len(spans)
 
 
-def phone_matches(text: str) -> list[re.Match[str]]:
-    """The matches of a text that are phone numbers.
+def digit_part(text: str, start: int, end: int) -> tuple[int, int]:
+    """Shrink a stretch to what it holds from its first to its last digit.
 
-    A match inside a range of dates is a date, whatever its digits count:
-    "03/2013 - 09.2014" gives the pattern "2013 - 09.2014".
+    An opening "+" or bracket before the first digit stays with it.
     """
-    ranges = [m.span() for m in DATE_RANGE.finditer(text)]
+    while start < end and not (text[start].isdigit() or text[start] in "+("):
+        start += 1
+    while end > start and not text[end - 1].isdigit():
+        end -= 1
+    return start, end
+
+
+def phones_in(text: str, match: re.Match[str]) -> list[tuple[int, int]]:
+    """The phone numbers inside one match of the pattern.
+
+    A match may run from a number into the dates or the lines beside it.
+    The dates and the line breaks part it first and each part is judged; only
+    when no part is a number by itself is the whole match one: a number
+    broken over two lines, or "+90 532 201 2019" that ends like a year. A
+    match of two lines that holds a date is not joined.
+    """
+    first, last = match.span()
+    dates = [
+        m.span()
+        for m in WORK_DATE.finditer(text)
+        if m.start() < last and m.end() > first
+    ]
+    if any(a <= first and last <= b for a, b in dates):
+        return []
+    breaks = [(m.start(), m.end()) for m in re.finditer(r"\n", text[:last])]
+    walls = sorted([*dates, *(b for b in breaks if b[0] >= first)])
+    found = []
+    at = first
+    for a, b in [*walls, (last, last)]:
+        start, end = digit_part(text, at, max(at, min(a, last)))
+        if start < end and is_phone(text[start:end]):
+            found.append((start, end))
+        at = max(at, min(b, last))
+    if found:
+        return found
+    if dates and "\n" in match.group(0):
+        return []
+    if DATE_RANGE.search(match.group(0)) or not is_phone(match.group(0)):
+        return []
+    return [match.span()]
+
+
+def phone_spans(text: str) -> list[tuple[int, int]]:
+    """Where a text holds phone numbers, as starts and ends."""
     return [
-        match
+        span
         for match in PHONE_PATTERN.finditer(text)
-        if is_phone(match.group(0))
-        and not any(
-            first <= match.start() and match.end() <= last
-            for first, last in ranges
-        )
+        for span in phones_in(text, match)
     ]
 
 
@@ -934,11 +1001,11 @@ def take_phones(text: str) -> tuple[str, list[str]]:
     found: list[str] = []
     pieces = []
     last = 0
-    for match in phone_matches(text):
-        pieces.append(text[last : match.start()])
+    for start, end in phone_spans(text):
+        pieces.append(text[last:start])
         pieces.append(PHONE)
-        found.append(match.group(0).strip())
-        last = match.end()
+        found.append(text[start:end].strip())
+        last = end
     pieces.append(text[last:])
     return "".join(pieces), found
 

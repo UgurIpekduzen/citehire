@@ -43,7 +43,7 @@ def scan(text: str, known_values: tuple[str, ...] = ()) -> set[str]:
         kinds.add(KIND_EMAIL)
     if detect.LINK_PATTERN.search(text):
         kinds.add(KIND_LINK)
-    if detect.phone_matches(text):
+    if detect.phone_spans(text):
         kinds.add(KIND_PHONE)
     if detect.find_name(text):
         kinds.add(KIND_NAME)

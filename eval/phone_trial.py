@@ -120,7 +120,7 @@ class ClosedSocket(socket.socket):
 
 def rule_spans(text: str) -> list[tuple[int, int]]:
     """Where the rules of the separation find a phone."""
-    return [m.span() for m in detect.phone_matches(text)]
+    return detect.phone_spans(text)
 
 
 def library_spans(text: str) -> list[tuple[int, int]]:
@@ -273,6 +273,10 @@ def report() -> str:
         "",
         "## Limits",
         "",
+        "- The first run (2026-11-27) found the rules losing dates and "
+        "numbers too; they were changed with this list in view, so the A row "
+        "is no longer a count on unseen cases (the first run is in the "
+        "history).",
         "- The numbers and lines are written by the author of the rules.",
         "- Region hint TR: another hint changes what the library finds in a "
         "number with no code.",
