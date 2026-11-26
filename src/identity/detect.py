@@ -18,7 +18,9 @@ What is found:
   job title or a heading is not a name; of several lines that could be one,
   the line that shares a word with an e-mail address of the CV is taken,
   else the first. Once a name is known, each of its words is removed from
-  the rest of the text as well, so "Mia" in a sentence goes too;
+  the rest of the text as well, so "Mia" in a sentence goes too; a word of
+  four letters or more also goes typed without its Turkish letters
+  ("ayse") and, in a Turkish CV, with a case ending ("Ayşenin");
 - an e-mail address written to dodge a machine ("name [at] host [dot] com",
   "name at host dot com", spaces around the sign) and a link with the dot
   spelled out ("linkedin dot com/in/name");
@@ -45,7 +47,9 @@ introduces, a name under a job title that no word of the title list and no
 e-mail address tells apart, a name in lower case, with spaced letters or in
 "Last, First" order on a bare line (it cannot be told from a location), a
 bare user name, a personal domain or a self-hosted address, digits written
-as words. Under a references heading a referee who does not open a line,
+as words, a name word of three letters typed plain or with an ending,
+a Turkish consonant change ("Mehmedin") and an ending on a name typed in
+lower case. Under a references heading a referee who does not open a line,
 stands on a line with a year or comes after the twelfth line stays, and a
 firm that stands alone on a line with no word that marks it is taken for a
 person. What follows a street is cut only after a comma ("12 Elm Road, Apt
@@ -824,18 +828,62 @@ def take_pattern(
     return pattern.sub(placeholder, text), found
 
 
+# A Turkish letter and the plain letter typed in its place; the four i's
+# are one letter for this purpose.
+LETTER_PAIRS = ("cç", "gğ", "oö", "sş", "uü", "iİıI")
+# A shorter name word keeps its own spelling and takes no suffix: "Şen"
+# typed plain is "sen", and "Can" opens "Canada".
+MIN_VARIANT_WORD = 4
+# Case endings a Turkish name takes with no apostrophe ("Ayşenin").
+NAME_SUFFIX = r"(?:n?[ıiuü]n|y?[ae]|y[ıiuü]|[ıiuü]|n?[dt][ae]n?|y?l[ae])"
+# Endings are read only in a CV that is written with these letters: in an
+# English CV "Mart" would take "Martin".
+TURKISH_TEXT = re.compile(r"[ğışİĞŞ]")
+
+
+def either_spelling(word: str) -> str:
+    """A pattern of the word with or without its Turkish letters."""
+    pieces = []
+    for letter in word:
+        pair = next((p for p in LETTER_PAIRS if letter in p), None)
+        if pair is None:
+            pair = next((p for p in LETTER_PAIRS if letter.lower() in p), None)
+        pieces.append(f"[{pair}]" if pair else re.escape(letter))
+    return "".join(pieces)
+
+
+def name_word_pattern(word: str, turkish: bool) -> str:
+    """The pattern that finds one word of the name in a text.
+
+    A word of four letters or more is also found typed with plain letters,
+    and, in a Turkish CV, with a case ending when it is written with a
+    capital ("Demirden", not "demirden").
+    """
+    if len(word) < MIN_VARIANT_WORD:
+        return rf"(?<!\w){re.escape(word)}(?!\w)"
+    stem = either_spelling(word)
+    suffixed = (
+        rf"|(?<!\w)(?=(?-i:[A-ZÇĞİÖŞÜ])){stem}{NAME_SUFFIX}(?!\w)"
+        if turkish
+        else ""
+    )
+    return rf"(?<!\w){stem}(?!\w){suffixed}"
+
+
 def remove_name_words(text: str, name: str) -> str:
     """Replace each word of the name wherever it stands in the text.
 
     Case is ignored and only whole words match, so "Mia" goes but
-    "Miami" stays. Neighbouring placeholders are merged.
+    "Miami" stays; a longer word is also matched as `name_word_pattern`
+    says. Neighbouring placeholders are merged.
     """
+    turkish = bool(TURKISH_TEXT.search(text))
     text = re.sub(re.escape(name), NAME, text, flags=re.IGNORECASE)
     for word in re.findall(WORD, name):
         word = word.strip(".")
         if len(word) >= 2:
             text = re.sub(
-                rf"(?<!\w){re.escape(word)}(?!\w)",
+                name_word_pattern(word, turkish),
                 NAME,
                 text,
                 flags=re.IGNORECASE,
