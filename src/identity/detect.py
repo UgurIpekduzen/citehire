@@ -64,10 +64,12 @@ or with an ending, a Turkish consonant change ("Mehmedin") and an ending on
 a name typed in lower case. A bare order, student or tax number of ten to
 fifteen digits is taken for a phone (an ISBN with a right check digit and a
 list of scores are not; an IBAN with right check digits is cut as an
-identity number). Under a references heading a referee who does
-not open a line, stands on a line with a year or comes after the twelfth
-line stays, and a firm that stands alone on a line with no word that marks
-it is taken for a person. What follows a street is cut only after a comma
+identity number). Under a references heading a referee who comes
+past a blank line with nothing that shows a person but lines under them,
+stands on a line with a year or comes after the twelfth line stays; in the
+first block a firm no word marks is cut with the person, and a list under an
+unmarked heading that is not in capitals, with no blank line before it, is
+taken for people. What follows a street is cut only after a comma
 ("12 Elm Road, Apt 4, Austin"), so a city written with no comma stays. The
 leak test with known values is the safety net; this module is the first
 filter, not the only one.
@@ -89,6 +91,8 @@ change this module, and the values it cuts are not stored.
 import re
 import unicodedata
 from dataclasses import dataclass, field
+
+from src.sections import heading_kind
 
 NAME = "[NAME]"
 EMAIL = "[EMAIL]"
@@ -796,16 +800,25 @@ def address_line(line: str) -> tuple[str, int]:
     return "".join(pieces), count
 
 
+# What an address under its label shows when it has no street word: a house
+# number before a name ("44 Harbor Way"), a flat ("5/3") or a postcode.
+HOUSE_BEFORE_NAME = re.compile(r"^\W*\d+[A-Za-z]?[ ,\-]+[A-ZÇĞİÖŞÜ]")
+FLAT_OR_CODE = re.compile(r"(?<![\d/])(?:\d{1,4}/\d{1,3}|\d{5})(?![\d/])")
+
+
 def reads_as_address(line: str) -> bool:
     """Tell whether the line under an address label is the address.
 
-    It needs a house number or a street word; a line with a year is a job or
-    a degree, and a town or a note alone is left.
+    It needs a street word, a house number before a name, a flat or a
+    postcode; a line with a year is a job or a degree, and a town, a note or
+    any other number is left.
     """
     if DATED.search(line):
         return False
     return bool(
-        re.search(r"\d", line)
+        HOUSE_BEFORE_NAME.search(line)
+        or FLAT_OR_CODE.search(line)
+        or HOUSE_NUMBER.search(line)
         or TURKISH_ADDRESS_WORDS.search(line)
         or ENGLISH_STREET.search(line)
     )
@@ -895,14 +908,33 @@ FIRM_WORDS = frozenset(
 )
 
 
+# Words of a role: what shows, past the first block of a references
+# section, that a line speaks of a person.
+ROLE_WORDS = frozenset(
+    """
+    manager director lead head chief cto ceo coo cfo vp president founder
+    engineer developer analyst consultant architect officer supervisor
+    professor lecturer recruiter partner owner coordinator specialist
+    teacher mentor müdür müdürü yönetici yöneticisi uzman uzmanı lider
+    lideri direktör direktörü başkanı sorumlusu mühendisi geliştirici
+    danışman
+    """.translate(FOLDED)
+    .lower()
+    .split()
+)
+# What may part a firm from the person who stands after it.
+AFTER_FIRM = re.compile(r"[ \t]+[-–—|•·/][ \t]+|,[ \t]+")
+
+
 def ends_references(line: str) -> bool:
     """Tell whether a line is past the references: a heading or a date.
 
-    A heading has at most three words and starts with a section word
-    ("Skills and tools"), or ends with one when it is short or in capitals
-    ("WORK EXPERIENCE"); "Director of Projects" is a title and not one.
+    A heading is one the table of `src/sections.py` lists, or a line of at
+    most three words that starts with a section word ("Skills and tools") or
+    ends with one when it is short or in capitals ("WORK EXPERIENCE");
+    "Director of Projects" is a title and not one.
     """
-    if DATED.search(line):
+    if DATED.search(line) or heading_kind(line):
         return True
     words = re.findall(r"[^\W\d_]+", fold(line))
     if not 0 < len(words) <= 3:
@@ -913,45 +945,121 @@ def ends_references(line: str) -> bool:
     return short and words[-1] in SECTION_HEADINGS
 
 
-def referee_in(line: str) -> re.Match[str] | None:
-    """The referee's name that opens a line of the section, or None."""
-    found = REFEREE.match(line)
+def words_in(text: str) -> set[str]:
+    """The words of a text, folded."""
+    return set(re.findall(r"[^\W\d_]+", fold(text)))
+
+
+def name_at(text: str, start: int) -> tuple[int, int] | None:
+    """A person's name that opens a text from `start`, as a span, or None."""
+    found = REFEREE.match(text[start:])
     if not found:
         return None
     bare = PERSON_TITLE.sub("", found.group("name"))
     if not looks_like_name(bare):
         return None
-    if any(fold(word).strip(".") in FIRM_WORDS for word in bare.split()):
+    if words_in(bare) & FIRM_WORDS:
         return None
-    return found
+    first, last = found.span("name")
+    return start + first, start + last
+
+
+def people_in(line: str) -> list[tuple[int, int]]:
+    """Every part of a referee's line that reads as a name.
+
+    "Northwind Traders - Sedef Uçar" does not say which part is the person,
+    so both go: the firm of a referee says nothing about the candidate, and
+    a part with a word of a firm or a job title is not one.
+    """
+    starts = [0, *(m.end() for m in AFTER_FIRM.finditer(line))]
+    found = (name_at(line, start) for start in starts)
+    return list(dict.fromkeys(span for span in found if span))
+
+
+def shows_a_person(tail: str, below: str) -> bool:
+    """Tell whether what follows a name shows it is a person's.
+
+    A role or a firm behind it on the line, or, under it, a contact (already
+    a placeholder), a short line with a role or a firm.
+    """
+    if words_in(tail) & (ROLE_WORDS | FIRM_WORDS) or "[" in tail:
+        return True
+    below = below.strip()
+    if below.startswith("[") or EMAIL in below or PHONE in below:
+        return True
+    return len(below.split()) <= 5 and bool(
+        words_in(below) & (ROLE_WORDS | FIRM_WORDS)
+    )
+
+
+def is_capital_heading(line: str) -> bool:
+    """Tell whether a short line stands all in capitals."""
+    return line.isupper() and len(line.split()) <= 4
+
+
+def referee_spans(
+    lines: list[str], number: int, first_block: bool
+) -> list[tuple[int, int]]:
+    """The names to cut on one line of a references section.
+
+    In the first block every part that reads as a name. Past it, only a name
+    shown to be a person's: by what follows it (`shows_a_person`), by a firm
+    before it, or by standing alone with nothing under it, since a heading
+    has its content right below.
+    """
+    line = lines[number]
+    if first_block:
+        return people_in(line)
+    spans = people_in(line)
+    if not spans:
+        return []
+    first = spans[0]
+    if words_in(line[: first[0]]) & FIRM_WORDS:
+        return [first]
+    below = next((x for x in lines[number + 1 :] if x.strip()), "")
+    if shows_a_person(line[first[1] :], below):
+        return [first]
+    alone = not line[first[1] :].strip()
+    nothing_under = not "".join(lines[number + 1 : number + 2]).strip()
+    return [first] if alone and nothing_under else []
 
 
 def take_referees(text: str) -> tuple[str, int]:
     """Replace the names listed under a references heading.
 
-    The section runs from the heading to the next heading, a line with a
-    year, or `REFERENCE_LINES` lines. Titles, firms and the lines after the
-    section are left as they are.
+    The first block runs from the heading to a blank line, or to a line in
+    capitals when the referees above it are not: another part may start
+    there with a heading no table knows. `referee_spans` says what goes in
+    the block and past it. The section ends at a known heading, a line with
+    a year or `REFERENCE_LINES` lines.
     """
     lines = text.split("\n")
     count = 0
     inside = 0
+    first_block = read = capitals = False
     for number, line in enumerate(lines):
         bare = unmarked(line)
         if REFERENCE_HEADING.match(bare):
-            inside = REFERENCE_LINES
+            inside, first_block = REFERENCE_LINES, True
+            read = capitals = False
             continue
-        if not inside or not bare:
+        if not inside:
+            continue
+        if not bare:
+            first_block = first_block and not read
             continue
         if ends_references(bare):
             inside = 0
             continue
         inside -= 1
-        found = referee_in(line)
-        if found:
-            start, end = found.span("name")
-            lines[number] = replace_span(line, start, end, PERSON)
-            count += 1
+        if read and not capitals and is_capital_heading(bare):
+            first_block = False
+        read = True
+        capitals = capitals or bare.isupper()
+        spans = referee_spans(lines, number, first_block)
+        for start, end in reversed(spans):
+            lines[number] = replace_span(lines[number], start, end, PERSON)
+        count += len(spans)
     return "\n".join(lines), count
 
 
@@ -1080,6 +1188,18 @@ TURKISH_TEXT = re.compile(r"[ğışİĞŞ]")
 TURKISH_LETTER = re.compile(r"[çğışöüÇĞİŞÖÜ]")
 
 
+# Words with a Turkish letter a text needs before it is read as Turkish.
+TURKISH_WORDS = 3
+
+
+def turkish_words(text: str) -> int:
+    """Count the words of a text that hold a letter English lacks."""
+    return sum(
+        bool(TURKISH_TEXT.search(word))
+        for word in re.findall(r"[^\W\d_]+", text)
+    )
+
+
 def either_spelling(word: str) -> str:
     """A pattern of the word with or without its Turkish letters."""
     pieces = []
@@ -1123,7 +1243,13 @@ def remove_name_words(
     "Miami" stays; a longer word is also matched as `name_word_pattern`
     says. Neighbouring placeholders are merged.
     """
-    turkish = endings or bool(TURKISH_TEXT.search(text))
+    # The name itself, or a text with several words of these letters: one
+    # place name in an English CV does not make it Turkish.
+    turkish = (
+        endings
+        or bool(TURKISH_TEXT.search(name))
+        or turkish_words(text) >= TURKISH_WORDS
+    )
     text = replace_matches(text, re.escape(name), NAME)
     for word in re.findall(WORD, name):
         word = word.strip(".")

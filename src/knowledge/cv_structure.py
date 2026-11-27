@@ -31,48 +31,14 @@ this module.
 """
 
 import json
-import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.knowledge import ollama
 from src.knowledge.job_posting import normalise
-
-SectionKind = Literal["experience", "education", "skills", "other"]
-
-# Heading words, compared after `heading_key`. Turkish headings are
-# written without accents there ("egitim"), as a CV may drop them.
-HEADINGS: dict[str, SectionKind] = {
-    "experience": "experience",
-    "work experience": "experience",
-    "professional experience": "experience",
-    "employment": "experience",
-    "employment history": "experience",
-    "deneyim": "experience",
-    "is deneyimi": "experience",
-    "is deneyimleri": "experience",
-    "education": "education",
-    "egitim": "education",
-    "egitim bilgileri": "education",
-    "skills": "skills",
-    "technical skills": "skills",
-    "key skills": "skills",
-    "yetenekler": "skills",
-    "beceriler": "skills",
-    "teknik beceriler": "skills",
-    "summary": "other",
-    "profile": "other",
-    "about me": "other",
-    "ozet": "other",
-    "hakkimda": "other",
-    "languages": "other",
-    "diller": "other",
-}
-# A real heading is short; a long line that starts with "Skills" is text.
-MAX_HEADING_CHARS = 40
+from src.sections import SectionKind, heading_kind
 
 SYSTEM_PROMPT = """You read one section of a CV and list what it states.
 
@@ -207,26 +173,6 @@ class StructuredCv:
 
 
 Chat = Callable[..., ollama.ChatResult]
-
-
-def heading_key(line: str) -> str:
-    """Reduce a line to the form the heading table uses.
-
-    Drops accents of Turkish letters, case, punctuation and extra spaces,
-    so "İş Deneyimi:" and "IS DENEYIMI" both give "is deneyimi".
-    """
-    plain = line.replace("İ", "i").replace("I", "i").casefold()
-    for accented, ascii_letter in zip("çğıöşü", "cgiosu", strict=True):
-        plain = plain.replace(accented, ascii_letter)
-    return re.sub(r"\s+", " ", re.sub(r"[^a-z ]", " ", plain)).strip()
-
-
-def heading_kind(line: str) -> SectionKind | None:
-    """Return the kind a line names as a heading, or None for plain text."""
-    stripped = line.strip()
-    if not stripped or len(stripped) > MAX_HEADING_CHARS:
-        return None
-    return HEADINGS.get(heading_key(stripped))
 
 
 def split_sections(text: str) -> list[Section]:
