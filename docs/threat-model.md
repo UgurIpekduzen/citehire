@@ -219,10 +219,16 @@ an image loses its digest or an action is pinned by tag.
   e-mail can be taken for the name and cut wherever it stands. It is not
   believed when a word of it is listed as a skill ("Oracle DBA", found in a
   public resume on 2026-11-27); another title can still be.
-- The OCR model can skip part of a page and say nothing: in 2 of 158 page
-  texts it read half a CV, or missed the name line at the top
-  (`identity_unseen_ocr.md`, 2026-11-27; open). Nothing leaks, but a CV
-  whose name was typed is then judged without what was not read.
+- The OCR model can skip part of a page and say nothing: no error, no
+  mark. Of 254 drawn pages of made-up CVs 8 lost a part, all at the top:
+  seven lost the contact block of three lines that stands apart, one half a
+  page of two columns (`ocr_skip.md`, 2026-11-28). A skip does not happen
+  the same way each time: a name line missed in one run was read in the
+  next. The characters read for the ink of a page do not tell such a page
+  (1 of 8). Nothing leaks, since what is not read is not in the content, but
+  a CV whose name was typed is judged without what was not read, and the
+  application neither notices nor warns (open). Measured on clean renders
+  in one font; how often a real scan loses a part, and where, is not known.
 - The OCR model skipped text near the top edge of a sparse page: the name
   line was missing in 15 of 34 made-up pages (`identity_holdout.md`). Every
   page now goes to it with a white border (`ocr.PAGE_BORDER`), with which the
