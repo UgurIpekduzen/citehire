@@ -96,3 +96,39 @@ def test_a_round_is_run_once(tmp_path, monkeypatch) -> None:
     report = unseen.report_path(1).read_text(encoding="utf-8")
     assert "Zerrin" not in report
     assert unseen.run(1, lambda text: []) == 2
+
+
+@pytest.mark.parametrize(
+    "left",
+    (
+        "zerrinkavakli.example.org",
+        "KavakliZerrin",
+        "https://x.example/zerrin-kavakli",
+        "zkavakli.example.net",
+    ),
+)
+def test_a_name_run_together_is_seen(left: str) -> None:
+    """The judge lost sight of these when it took endings only."""
+    assert counted(left)["guessed: name left"] == 1
+
+
+def test_a_pasted_reply_with_fences_is_read(tmp_path, monkeypatch) -> None:
+    """A chat window wraps the JSON in marks; two files are numbered on."""
+    monkeypatch.setattr(unseen, "WORK", tmp_path)
+    reply = "```json\n" + json.dumps({"cvs": [ENTRY]}) + "\n```\n"
+    (tmp_path / "gemini-1.json").write_text(reply, encoding="utf-8")
+    (tmp_path / "gemini-2.json").write_text(reply, encoding="utf-8")
+    got = unseen.pasted("gemini")
+    assert [e["id"] for e in got] == ["G001", "G002"]
+    assert got[0]["name"] == ENTRY["name"]
+
+
+def test_a_pasted_set_is_judged_once(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(unseen, "RESULTS", tmp_path)
+    monkeypatch.setattr(unseen, "WORK", tmp_path)
+    (tmp_path / "gemini.json").write_text(
+        json.dumps({"cvs": [ENTRY]}), encoding="utf-8"
+    )
+    assert unseen.run("gemini", lambda text: []) in (0, 1)
+    assert "Zerrin" not in unseen.report_path("gemini").read_text("utf-8")
+    assert unseen.run("gemini", lambda text: []) == 2

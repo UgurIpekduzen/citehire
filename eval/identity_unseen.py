@@ -26,6 +26,16 @@ expectation the report stays, the code may be changed, and only a new round
 after round 3 had been read, a fourth was added. After it what is left is
 recorded.
 
+From before round 3 to after round 4 the judge did not see a name run
+together in a web address (found 2026-11-27; the four sets were then read
+with that check and held none).
+
+A set can also be written by another author and pasted into
+`data/identity-unseen/<author>*.json` (`-- run --author gemini`; the user
+had Gemini write one on 2026-11-27). It is judged once, against the same
+expectations as round 4, fixed before the file was read, and it is a
+measurement only: no round of fixes follows from it by itself.
+
 The judge here is plain text matching of its own, not the detectors it
 judges. A value the model did not write letter for letter in its CV is not
 judged, and is counted.
@@ -138,6 +148,20 @@ def name_words(name: str) -> list[str]:
     ]
 
 
+def run_together(name: str, content: str) -> bool:
+    """Tell whether a token holds first and last word with nothing between.
+
+    Web addresses and handles write a name so ("zerrinkavakli", "zkavakli").
+    """
+    words = name_words(name)
+    if len(words) < 2:
+        return False
+    first, last = words[0], words[-1]
+    forms = (first + last, last + first, first[0] + last)
+    tokens = (re.sub(r"[^a-z]", "", fold(t)) for t in content.split())
+    return any(form in token for token in tokens for form in forms)
+
+
 def name_left(name: str, content: str) -> bool:
     """Tell whether a word of the name is still a word of the content.
 
@@ -145,6 +169,8 @@ def name_left(name: str, content: str) -> bool:
     (`ENDINGS`); each leak is read by a person, since this can still take
     another word for the name.
     """
+    if run_together(name, content):
+        return True
     seen = re.findall(r"[^\W\d_]+", fold(content))
     return any(
         each == word
@@ -274,12 +300,34 @@ def make(client: Callable[[str], str], gate: CloudGate) -> list[dict]:
     return [{"id": f"U{n:03d}", **row} for n, row in enumerate(made, 1)]
 
 
+def pasted(author: str) -> list[dict]:
+    """The CVs pasted from another author's replies, numbered on.
+
+    Raises:
+        FileNotFoundError: If there is no file of the author.
+        ValueError: If a file holds no usable CV.
+    """
+    paths = sorted(WORK.glob(f"{author}*.json"))
+    if not paths:
+        raise FileNotFoundError(f"no {author}*.json in {WORK}")
+    made: list[dict] = []
+    for path in paths:
+        # A chat window may put code marks around the reply.
+        text = path.read_text(encoding="utf-8")
+        found = entries_of(text[text.find("{") : text.rfind("}") + 1])
+        if not found:
+            raise ValueError(f"{path.name}: no CV could be read")
+        made += found
+    mark = author[0].upper()
+    return [{**row, "id": f"{mark}{n:03d}"} for n, row in enumerate(made, 1)]
+
+
 def set_path(round_number: int) -> Path:
     """Where the CVs of a round are kept."""
     return WORK / f"set_{round_number}.json"
 
 
-def report_path(round_number: int) -> Path:
+def report_path(round_number: int | str) -> Path:
     """Where the report of a round is written."""
     return RESULTS / f"identity_unseen_{round_number}.md"
 
@@ -362,24 +410,31 @@ def report(
     return "\n".join(lines)
 
 
-def run(round_number: int, tag: Callable[[str], list[dict]]) -> int:
-    """Judge a round once and write its report; 1 when it fails."""
+def run(round_number: int | str, tag: Callable[[str], list[dict]]) -> int:
+    """Judge a round or a pasted set once; 1 when it fails."""
     if report_path(round_number).exists():
         print(
             f"round {round_number} was run already; a set is held out once. "
             "Make a new round."
         )
         return 2
-    raw = set_path(round_number).read_text(encoding="utf-8")
+    if isinstance(round_number, str):
+        entries = pasted(round_number)
+        raw = json.dumps(entries, ensure_ascii=False)
+        label = f"written by {round_number}"
+    else:
+        raw = set_path(round_number).read_text(encoding="utf-8")
+        entries = json.loads(raw)
+        label = f"round {round_number}"
     total: Counter = Counter()
     failed: dict[str, list[str]] = {}
-    for entry in json.loads(raw):
+    for entry in entries:
         counts = judge(entry, separate_all(entry, tag))
         total += counts
         for key in failures(counts):
             failed.setdefault(key, []).append(entry["id"])
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
-    head = f"round {round_number}, set {digest}, code {code_state()}"
+    head = f"{label}, {len(entries)} CVs, set {digest}, code {code_state()}"
     text = report(total, failed, head)
     report_path(round_number).write_text(text, encoding="utf-8")
     print(text)
@@ -393,9 +448,10 @@ def main(argv: list[str] | None = None) -> int:
     cli.add_argument(
         "--round", type=int, default=1, choices=range(1, ROUNDS + 1)
     )
+    cli.add_argument("--author", help="judge a pasted set")
     args = cli.parse_args(argv)
     if args.command == "run":
-        return run(args.round, tagger.ask)
+        return run(args.author or args.round, tagger.ask)
     if set_path(args.round).exists():
         print(f"round {args.round} has its set already; it is not replaced")
         return 2
