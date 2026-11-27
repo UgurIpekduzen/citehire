@@ -62,6 +62,7 @@ WATCHED = (
     "eval.identity_holdout",
     "eval.identity_final",
     "eval.identity_invariants",
+    "eval.identity_unseen",
     "trial_predict",
     "src.mcp_server",
 )

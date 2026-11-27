@@ -52,30 +52,33 @@ or several lines could be the name and no e-mail says which).
 What is not found, and the caller must not rely on this module for it: a
 bare date of birth, a street with no street word, or with a word no list
 knows and no postcode ("18 Bracken Row" alone), an address of a country
-whose forms are not listed, a city or a district (left on purpose: where a
-candidate lives is part of what a match is read on), a colleague named in a
-sentence, an identity number with no word before it (a bare passport
-number), a name not at the top that no cue introduces, a name under a job
-title that no word of the title list and no e-mail address tells apart, a
-name in lower case, with spaced letters or in "Last, First" order on a bare
-line (it cannot be told from a location), a bare user name, a personal
-domain or a self-hosted address, digits written as words, an age, an IBAN, a
-car plate, an address written with "{at}", a phone number split by "/" or
-"_", a messaging address ("t.me", Skype), invisible or look-alike
+whose forms are not listed, a postcode of four digits that reads as a year
+("Sydney 2000") with no street word, a city or a district (left on purpose:
+where a candidate lives is part of what a match is read on), a colleague
+named in a sentence, an identity number with no word before it (a bare
+passport number), a name not at the top that no cue introduces, a name under
+a job title that no word of the title list and no e-mail address tells
+apart, a name in lower case, with spaced letters or in "Last, First" order
+on a bare line (it cannot be told from a location), a bare user name, a
+personal domain or a self-hosted address, digits written as words, an age,
+an IBAN, a car plate, an address written with "{at}", a phone number split
+by "/" or "_", a messaging address ("t.me", Skype), invisible or look-alike
 characters, a name or a phone number written in disguised letters
 ("K4v4kl1", "O" for zero), a name word of three letters typed plain or with
 an ending, a Turkish consonant change ("Mehmedin") and an ending on a name
-typed in lower case. A bare order, student or tax number of ten to fifteen
-digits is taken for a phone (an ISBN with a right check digit and a list of
-scores are not; an IBAN with right check digits is cut as an identity
-number). Under a references heading a referee who comes past a blank line
-with nothing that shows a person but lines under them, stands on a line with
-a year or comes after the twelfth line stays; in the first block a firm no
-word marks is cut with the person, and a list under an unmarked heading that
-is not in capitals, with no blank line before it, is taken for people. What
-follows a street is cut only after a comma ("12 Elm Road, Apt 4, Austin"),
-so a city written with no comma stays. The leak test with known values is
-the safety net; this module is the first filter, not the only one.
+typed in lower case. A whole line that reads "number, words, words,
+postcode" is taken for an address even when it is figures of work. A bare
+order, student or tax number of ten to fifteen digits is taken for a phone
+(an ISBN with a right check digit and a list of scores are not; an IBAN with
+right check digits is cut as an identity number). Under a references heading
+a referee who comes past a blank line with nothing that shows a person but
+lines under them, stands on a line with a year or comes after the twelfth
+line stays; in the first block a firm no word marks is cut with the person,
+and a list under an unmarked heading that is not in capitals, with no blank
+line before it, is taken for people. What follows a street is cut only after
+a comma ("12 Elm Road, Apt 4, Austin"), so a city written with no comma
+stays. The leak test with known values is the safety net; this module is the
+first filter, not the only one.
 
 A date of a job or a study is never cut (`WORK_DATE`): experience is counted
 from those dates, so a name, an address or a person that covers one is cut
@@ -354,6 +357,13 @@ _STREET_WORD = r"(?:[A-ZÄÖÜ][\w.'-]*|de|des|du|la|le|les)"
 # postcode, whatever the street is called ("21 Willow Row, Eastford, EF
 # 30412"), or a street, a number, a postcode and a town ("Neue Gasse 4,
 # 90402 Nürnberg"). A label before it stays.
+# Postcodes that are only digits, or digits first, as many countries write
+# them. They read like other figures, so they count only when the whole line
+# has the shape of an address; four digits that read as a year do not.
+_BARE_POSTCODE = (
+    r"(?:\d{4}-\d{3}|\d{2}-\d{3}|\d{3} \d{2}|\d{6}"
+    r"|(?!(?:19|20)\d\d(?!\d))\d{4}(?:[ \t]?[A-Z]{2}(?!\w))?)(?![\w.])"
+)
 POSTAL_LINE = re.compile(
     rf"^(?:[^:\d]{{0,25}}:)?[ \t]*(?P<address>"
     rf"\d{{1,5}}[A-Za-z]?[ \t]+{_STREET_WORD}(?:[ \t]+{_STREET_WORD}){{0,4}}"
@@ -361,6 +371,10 @@ POSTAL_LINE = re.compile(
     rf"(?:,[ \t]*[A-Z][\w ]{{2,20}})?"
     rf"|(?:{_STREET_WORD}[ \t]+){{0,3}}{_STREET_WORD}[ \t]+\d{{1,4}}[a-z]?,"
     rf"[ \t]*\d{{5}}[ \t]+[A-ZÄÖÜ][\wäöüß.() -]{{1,30}}"
+    rf"|\d{{1,5}}[A-Za-z]?[ \t]+{_STREET_WORD}"
+    rf"(?:[ \t]+{_STREET_WORD}){{0,4}},[ \t]*"
+    rf"(?:[A-ZÄÖÜ][\w.' -]{{1,30}}?,?[ \t]+{_BARE_POSTCODE}"
+    rf"|{_BARE_POSTCODE}[ \t]+[A-ZÄÖÜ][\w.' -]{{1,30}})"
     rf")[ \t]*$"
 )
 # The same shape inside a sentence, only with a postcode no other figure is
@@ -1213,6 +1227,22 @@ def phones_in(text: str, match: re.Match[str]) -> list[tuple[int, int]]:
         at = max(at, min(b, last))
     if found:
         return found
+    if "\n" in match.group(0):
+        # A number that ends like a year, above a line that opens with
+        # digits: judge each line whole.
+        at = first
+        for line in match.group(0).split("\n"):
+            start, end = digit_part(text, at, at + len(line))
+            at += len(line) + 1
+            piece = text[start:end]
+            if (
+                start < end
+                and is_phone(piece)
+                and not DATE_RANGE.search(piece)
+            ):
+                found.append((start, end))
+        if found:
+            return found
     if dates and "\n" in match.group(0):
         return []
     if DATE_RANGE.search(match.group(0)) or not is_phone(match.group(0)):

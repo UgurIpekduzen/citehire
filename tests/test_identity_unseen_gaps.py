@@ -147,3 +147,50 @@ def test_a_number_parted_by_a_spaced_slash(phone: str) -> None:
 )
 def test_a_pair_of_figures_is_no_number(line: str) -> None:
     assert line in detect.separate(f"{TOP}{line}\n").content
+
+
+@pytest.mark.parametrize(
+    "phone",
+    ("+1 555-019-2044", "+90 532 123 2021", "(0212) 555-1999"),
+)
+@pytest.mark.parametrize(
+    "under",
+    ("18 Larch Row, Eastford, EF 30412", "12 things I built", "2019 - 2021"),
+)
+def test_a_year_like_end_above_digits(phone: str, under: str) -> None:
+    """The number goes and the line under it is judged by itself."""
+    result = detect.separate(f"{TOP}{phone}\n{under}\nBackend work\n")
+    assert phone not in result.content and detect.PHONE in result.content
+
+
+@pytest.mark.parametrize(
+    "address",
+    (
+        "15 Cedar Bend, Northfjord, 5003",
+        "7 Quarry Bank, 4450 Lindvik",
+        "22 Harbour Steps, Mellby, 114 55",
+        "3 Old Mill, Zielona, 00-950",
+        "9 Tulip Dyke, Veenhaven, 1017 AB",
+        "40 Temple Marg, Rampur, 560001",
+        "5 Ponte Velha, Aldeia, 1250-096",
+    ),
+)
+@pytest.mark.parametrize("label", ("", "Address: ", "Home: "))
+def test_a_whole_line_with_a_postcode(address: str, label: str) -> None:
+    found = detect.separate(f"{TOP}{label}{address}\n").content
+    assert address not in found and detect.ADDRESS in found
+
+
+@pytest.mark.parametrize(
+    "line",
+    (
+        "12 Sales Awards, Istanbul, 2019",
+        "3 Open Days, North Campus, 2021",
+        "- 5 Sites, North Region, 4500 users",
+        "40 Servers, Two Regions, 99.95 uptime",
+        "2 Releases, Payments, version 1017",
+    ),
+)
+def test_a_line_of_figures_stays(line: str) -> None:
+    found = detect.separate(f"{TOP}Backend work\n{line}\n").content
+    assert line in found

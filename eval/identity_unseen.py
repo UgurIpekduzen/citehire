@@ -22,7 +22,9 @@ it, and before round 2 was made).
 A round is held out once. `run` refuses to run twice on a round, and the
 report names the commit of the code it measured. When a round fails an
 expectation the report stays, the code may be changed, and only a new round
-(`--round 2`) counts again; after three rounds what is left is recorded.
+(`--round 2`) counts again. Three rounds were planned; on 2026-11-27,
+after round 3 had been read, a fourth was added. After it what is left is
+recorded.
 
 The judge here is plain text matching of its own, not the detectors it
 judges. A value the model did not write letter for letter in its CV is not
@@ -59,7 +61,7 @@ WORK = ROOT / "data" / "identity-unseen"
 RESULTS = Path(__file__).parent / "results"
 BATCHES = 6
 PER_BATCH = 10
-ROUNDS = 3
+ROUNDS = 4
 LANGUAGES = ("English", "Turkish", "English", "Turkish", "German", "mixed")
 # What may follow a name and still be the name: Turkish case endings, as
 # they read once folded. Set after round 1 showed no ending and round 2

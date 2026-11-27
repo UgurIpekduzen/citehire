@@ -209,9 +209,12 @@ an image loses its digest or an action is pinned by tag.
   address and 14 of 47 addresses left (`identity_unseen_1.md`, 2026-11-27;
   closed for the shapes seen). A second set found an address with a
   Canadian postcode, one inside a sentence and a phone number written with
-  a spaced slash (`identity_unseen_2.md`; closed). The scan before a
-  request uses the same patterns, so it is not an independent second
-  check.
+  a spaced slash (`identity_unseen_2.md`; closed). A third set found one
+  address with a bare four-digit postcode and one phone number left when
+  it ends like a year above a line of digits (`identity_unseen_3.md`;
+  closed). A postcode that reads as a year and has no street word still
+  stays. The scan before a request uses the same patterns, so it is not an
+  independent second check.
 - The OCR model skipped text near the top edge of a sparse page: the name
   line was missing in 15 of 34 made-up pages (`identity_holdout.md`). Every
   page now goes to it with a white border (`ocr.PAGE_BORDER`), with which the
