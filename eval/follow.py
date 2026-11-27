@@ -1,14 +1,23 @@
 """A live terminal view of a long evaluation run.
 
 Shows, refreshed every few seconds: the evaluation processes that are
-running and for how long, the GPU (load, memory, temperature), the model
-Ollama holds in memory, and the tail of the output file the run writes.
-A run that is alive but whose file has not changed for a while is marked
-as possibly stuck: that is how a hung model call looks from outside.
+running and for how long, the processor (load and, where a sensor can
+be read, temperature), the GPU (load, memory, temperature), the model
+Ollama holds in memory, and the tail of the output file the run
+writes. A run that is alive but whose file has not changed for a while
+is marked as possibly stuck: that is how a hung model call looks from
+outside.
 
-It only reads: process list from /proc, `nvidia-smi`, Ollama's
-`/api/ps` and one output file. It starts and stops nothing and changes no
-file. The output files are the git-ignored results under data/.
+The processor's temperature comes from a sensor of the kernel (`coretemp`,
+`k10temp`). WSL offers none, and the one value Windows gives without extra
+software is a board zone and not the processor's own, so none is shown
+there rather than a number that would reassure wrongly. The load is that of
+the Linux side, not of the whole Windows machine.
+
+It only reads: process list, load and /proc/stat, the sensors of /sys,
+`nvidia-smi`, Ollama's `/api/ps` and one output file. It starts and stops
+nothing and changes no file. The output files are the git-ignored results
+under data/.
 
 Needs nothing but the output file; GPU and Ollama rows are left out when
 they cannot be read. Run `task follow` (newest file under data/ is
@@ -35,6 +44,10 @@ from rich.text import Text
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OLLAMA_PS = "http://127.0.0.1:11434/api/ps"
+PROC_STAT = Path("/proc/stat")
+HWMON = Path("/sys/class/hwmon")
+# The kernel's names for a processor's own temperature sensor.
+CPU_SENSORS = ("coretemp", "k10temp", "zenpower", "cpu_thermal")
 # Commands that are runs worth following.
 WATCHED = (
     "eval.run_",
@@ -47,6 +60,8 @@ WATCHED = (
     "eval.identity_second_pass",
     "eval.identity_hybrid",
     "eval.identity_holdout",
+    "eval.identity_final",
+    "eval.identity_invariants",
     "trial_predict",
     "src.mcp_server",
 )
@@ -82,6 +97,88 @@ class Gpu:
     used_mib: int
     total_mib: int
     celsius: int
+
+
+def core_times(text: str) -> dict[str, tuple[int, int]]:
+    """Read (busy, total) ticks of "cpu" and every core from /proc/stat.
+
+    Idle and waiting for input or output (fields 4 and 5) are not busy.
+    """
+    found = {}
+    for line in text.splitlines():
+        name, *fields = line.split()
+        if not name.startswith("cpu") or len(fields) < 4:
+            continue
+        ticks = [int(value) for value in fields[:8]]
+        total = sum(ticks)
+        found[name] = (total - sum(ticks[3:5]), total)
+    return found
+
+
+class CpuMeter:
+    """The processor's load between one read and the next."""
+
+    def __init__(self, stat: Path = PROC_STAT) -> None:
+        """Keep the file to read; the first read has nothing to compare."""
+        self.stat = stat
+        self.last: dict[str, tuple[int, int]] = {}
+
+    def read(self) -> tuple[int, int] | None:
+        """Return (all cores, busiest core) in percent since the last read.
+
+        None on the first read and when /proc/stat cannot be read.
+        """
+        try:
+            now = core_times(self.stat.read_text())
+        except (OSError, ValueError):
+            return None
+        before, self.last = self.last, now
+        shares = {}
+        for name, (busy, total) in now.items():
+            if name in before and total > before[name][1]:
+                spent = total - before[name][1]
+                shares[name] = round(100 * (busy - before[name][0]) / spent)
+        if "cpu" not in shares:
+            return None
+        cores = [v for k, v in shares.items() if k != "cpu"]
+        return shares["cpu"], max(cores, default=shares["cpu"])
+
+
+def cpu_celsius(sensors: Path = HWMON) -> int | None:
+    """The hottest processor sensor reading, or None when there is none."""
+    readings = []
+    try:
+        chips = list(sensors.iterdir())
+    except OSError:
+        return None
+    for chip in chips:
+        try:
+            if (chip / "name").read_text().strip() not in CPU_SENSORS:
+                continue
+            for value in chip.glob("temp*_input"):
+                readings.append(int(value.read_text()) / 1000)
+        except (OSError, ValueError):
+            continue
+    return round(max(readings)) if readings else None
+
+
+def cpu_row(
+    load: tuple[int, int] | None,
+    celsius: int | None,
+    average: tuple[float, float, float],
+    cores: int,
+) -> str:
+    """Write the processor's line of the view."""
+    parts = []
+    if load:
+        parts.append(f"load {load[0]}% (busiest core {load[1]}%)")
+    parts.append(f"1 min average {average[0]:.1f} of {cores} cores")
+    parts.append(
+        "temperature not readable here"
+        if celsius is None
+        else f"temperature {celsius} °C"
+    )
+    return ", ".join(parts)
 
 
 def clean(lines: list[str]) -> list[str]:
@@ -238,7 +335,9 @@ def shown_path(path: Path | None) -> str:
     return str(full.relative_to(ROOT) if full.is_relative_to(ROOT) else full)
 
 
-def render(path: Path | None, lines: int) -> Group:
+def render(
+    path: Path | None, lines: int, meter: CpuMeter | None = None
+) -> Group:
     """Build one frame of the view."""
     jobs = running_jobs()
     age = (
@@ -253,6 +352,15 @@ def render(path: Path | None, lines: int) -> Group:
             )
     else:
         status.add_row("[dim]no evaluation process is running[/]", "")
+    status.add_row(
+        "CPU",
+        cpu_row(
+            meter.read() if meter else None,
+            cpu_celsius(),
+            os.getloadavg(),
+            os.cpu_count() or 1,
+        ),
+    )
     gpu = read_gpu()
     if gpu:
         status.add_row(
@@ -289,13 +397,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--once", action="store_true")
     args = parser.parse_args(argv)
     console = Console()
+    # The load is the change between two reads, so a meter lives for the run.
+    meter = CpuMeter()
     if args.once:
-        console.print(render(args.path or newest_output(), args.lines))
+        meter.read()
+        time.sleep(0.5)
+        console.print(render(args.path or newest_output(), args.lines, meter))
         return 0
     try:
         with Live(console=console, refresh_per_second=4, screen=True) as live:
             while True:
-                live.update(render(args.path or newest_output(), args.lines))
+                live.update(
+                    render(args.path or newest_output(), args.lines, meter)
+                )
                 time.sleep(args.interval)
     except KeyboardInterrupt:
         return 0

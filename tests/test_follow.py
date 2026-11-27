@@ -109,3 +109,56 @@ def test_a_path_outside_the_repository_is_shown_whole(
     assert follow.shown_path(outside) == str(outside.resolve())
     assert follow.shown_path(None) == "-"
     assert follow.shown_path(follow.ROOT / "eval" / "x.txt") == "eval/x.txt"
+
+
+def stat_text(*cpus: tuple[int, int]) -> str:
+    """A /proc/stat with a total line and one line a core: (busy, idle)."""
+    total = [sum(c[0] for c in cpus), sum(c[1] for c in cpus)]
+    rows = [("cpu", *total)] + [(f"cpu{n}", *c) for n, c in enumerate(cpus)]
+    lines = [f"{name} {busy} 0 0 {idle} 0 0 0 0" for name, busy, idle in rows]
+    return "\n".join(lines) + "\nintr 12 34\n"
+
+
+def test_the_cpu_load_is_the_change_between_two_reads(tmp_path: Path) -> None:
+    """All cores together, and the busiest one."""
+    stat = tmp_path / "stat"
+    stat.write_text(stat_text((100, 100), (100, 100)))
+    meter = follow.CpuMeter(stat)
+    assert meter.read() is None
+    # Since the last read: core 0 fully busy, core 1 idle.
+    stat.write_text(stat_text((200, 100), (100, 200)))
+    assert meter.read() == (50, 100)
+
+
+def test_a_cpu_load_that_cannot_be_read_is_left_out(tmp_path: Path) -> None:
+    meter = follow.CpuMeter(tmp_path / "none")
+    assert meter.read() is None and meter.read() is None
+
+
+def test_the_cpu_temperature_is_read_from_its_sensor(tmp_path: Path) -> None:
+    """A processor's sensor, the hottest of its readings, in degrees."""
+    chip = tmp_path / "hwmon0"
+    chip.mkdir()
+    (chip / "name").write_text("coretemp\n")
+    (chip / "temp1_input").write_text("61000\n")
+    (chip / "temp2_input").write_text("73500\n")
+    other = tmp_path / "hwmon1"
+    other.mkdir()
+    (other / "name").write_text("nvme\n")
+    (other / "temp1_input").write_text("99000\n")
+    assert follow.cpu_celsius(tmp_path) == 74
+
+
+def test_no_processor_sensor_gives_no_temperature(tmp_path: Path) -> None:
+    """WSL offers none: nothing is made up in its place."""
+    assert follow.cpu_celsius(tmp_path) is None
+    assert follow.cpu_celsius(tmp_path / "none") is None
+
+
+def test_the_cpu_row_says_when_heat_is_unknown() -> None:
+    row = follow.cpu_row((35, 98), None, (3.21, 2.5, 1.0), 20)
+    assert row == (
+        "load 35% (busiest core 98%), 1 min average 3.2 of 20 cores, "
+        "temperature not readable here"
+    )
+    assert follow.cpu_row(None, 71, (0.1, 0, 0), 8).endswith(" 71 °C")

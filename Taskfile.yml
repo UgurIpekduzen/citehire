@@ -325,7 +325,7 @@ tasks:
       - uv run python -m eval.run_card {{.CLI_ARGS}}
 
   follow:
-    desc: Watch a long evaluation run live (processes, GPU, model in memory, tail of the output file); `-- path/to/output.txt` or the newest file under data/
+    desc: Watch a long evaluation run live (processes, processor load and, where a sensor exists, temperature, GPU, model in memory, tail of the output file); `-- path/to/output.txt` or the newest file under data/
     cmds:
       - uv run python -m eval.follow {{.CLI_ARGS}}
 
