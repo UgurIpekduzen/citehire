@@ -1,3 +1,4 @@
+import source from './visible.ts?raw'
 import { describe, expect, it } from 'vitest'
 import { visible } from './visible'
 
@@ -21,5 +22,18 @@ describe('showing characters that are not seen', () => {
   it('leaves a joiner, ordinary text and Turkish letters as they are', () => {
     const text = 'Şeyma Çağlar 👩‍💻 Python'
     expect(visible(text)).toBe(text)
+  })
+})
+
+describe('the source of the pattern', () => {
+  it('holds no character a reader cannot see', () => {
+    // Typed as itself, a zero-width or reversing character hides in the file.
+    expect(source).toMatch(/const HIDDEN/)
+    // Printable ASCII, line breaks and the two brackets of the mark.
+    const odd = [...source].filter((c) => {
+      const code = c.codePointAt(0) ?? 0
+      return c !== '\n' && !'⟦⟧'.includes(c) && (code < 32 || code > 126)
+    })
+    expect(odd).toEqual([])
   })
 })

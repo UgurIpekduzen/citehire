@@ -10,8 +10,11 @@
 // Line breaks and tabs stay as they are; every other control character, the
 // marks that set the direction of text, the invisible operators and the byte
 // order mark are marked.
+// Matching control characters is the point of this pattern. Every one is
+// written as an escape: typed as itself it could not be seen in the source.
 const HIDDEN =
-  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u061C​\u200E\u200F\u202A-\u202E⁠-⁤\u2066-⁯﻿￹-￻]|[\u{E0000}-\u{E007F}]/gu
+  // eslint-disable-next-line no-control-regex
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u061C\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFB]|[\u{E0000}-\u{E007F}]/gu
 
 export function visible(text: string): string {
   return text.replace(HIDDEN, (mark) => {
