@@ -215,3 +215,26 @@ def test_a_batch_loads_and_unloads_the_model_once() -> None:
     outcomes = ocr.read_many([text_pdf(LONG_LINE)] * 2, Reader("x"), unload)
     assert all(o.result for o in outcomes)
     assert unload.calls == 1
+
+
+@pytest.mark.parametrize("fmt", ["PDF", "PNG", "JPEG"])
+def test_every_page_goes_with_a_white_border(fmt: str) -> None:
+    """Text near the top edge was skipped by the model: pages are framed.
+
+    The border is a share of the width, white, on every side, for a drawn
+    PDF page and for an image alike.
+    """
+    black = Image.new("RGB", (400, 600), "black")
+    reader = Reader("text")
+    ocr.read_cv(encode(black, fmt), reader)
+    with Image.open(io.BytesIO(reader.pages[0])) as sent:
+        sent = sent.convert("RGB")
+        width, height = sent.size
+        # What the model gets minus the border is the page as drawn.
+        inner = round(width / (1 + 2 * ocr.PAGE_BORDER))
+        border = (width - inner) // 2
+        assert border >= round(inner * ocr.PAGE_BORDER) - 1 > 0
+        assert height > width
+        for spot in ((2, 2), (width // 2, border // 2), (border // 2, 300)):
+            assert sent.getpixel(spot) == (255, 255, 255)
+        assert sent.getpixel((width // 2, height // 2)) == (0, 0, 0)

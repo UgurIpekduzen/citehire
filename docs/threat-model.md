@@ -202,9 +202,14 @@ an image loses its digest or an action is pinned by tag.
   letters typed plain or with an ending, a name under a job title no list
   knows when the CV has no e-mail. The scan before a request uses the same
   patterns, so it is not an independent second check.
-- The OCR model may leave out the first line of a page: on short made-up
-  pages the name line was missing in 15 of 34 (`identity_holdout.md`). A name
-  that is not read is not stored, and its later mentions are not cut.
+- The OCR model skipped text near the top edge of a sparse page: the name
+  line was missing in 15 of 34 made-up pages (`identity_holdout.md`). Every
+  page now goes to it with a white border (`ocr.PAGE_BORDER`), with which the
+  line was read on 34 of 34, on 32 of 32 demo pages, and the format set's
+  PDFs read no worse (line recall 0.86 to 0.89). Measured on made-up pages
+  in one font; how a real scan behaves is not known. A name that is not read
+  is not stored, and its later mentions are not cut, unless it was given
+  with the upload or the application.
 - Identity separation is rules. A small local name tagger can be switched on
   as a second filter (`IDENTITY_TAGGER`, off by default; `task tagger-install`,
   `task tagger`): on 240 made-up names in eight languages in contexts no rule knows it cut

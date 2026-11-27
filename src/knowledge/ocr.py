@@ -42,13 +42,18 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import pypdfium2
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 import config
 
 # Pages are drawn at this scale (1.0 is 72 dpi). Chosen by
 # trial; see the comment at the call in `render_pdf`.
 PAGE_SCALE = 2.0
+# A white border put around every page, as a share of its width, before the
+# model sees it. The model skipped text near the top edge of a sparse page:
+# the name line was read on 21 of 34 made-up pages as drawn and on 34 of 34
+# with this border (trial of 2026-11-27); a word in the prompt did not help.
+PAGE_BORDER = 0.08
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 JPEG_SIGNATURE = b"\xff\xd8\xff"
 PDF_SIGNATURE = b"%PDF-"
@@ -87,9 +92,13 @@ PageReader = Callable[[bytes], str]
 
 
 def to_png(image: Image.Image) -> bytes:
-    """Encode an image as PNG bytes."""
+    """Frame a page with a white border and encode it as PNG bytes."""
+    page = image.convert("RGB")
+    framed = ImageOps.expand(
+        page, border=round(page.width * PAGE_BORDER), fill="white"
+    )
     buffer = io.BytesIO()
-    image.convert("RGB").save(buffer, format="PNG")
+    framed.save(buffer, format="PNG")
     return buffer.getvalue()
 
 
