@@ -9,7 +9,7 @@
 | header | 10 | 2 | 0 | none |
 | others | 3 | 1 | 0 | none |
 | turkish | 6 | 0 | 0 | none |
-| contact | 7 | 7 | 7 | C01, C02, C03, C04, C05, C06, C07 |
+| contact | 7 | 5 | 5 | C02, C03, C04, C05, C07 |
 | age | 2 | 2 | 2 | A01, A02 |
 | hidden | 3 | 3 | 3 | Z01, Z02, Z03 |
 
@@ -35,7 +35,7 @@ Texts with no identity once the rules ran (any cut is an alarm), CVs with a cut 
 | format set | 64 | 18 | 0 | 0 | 13 | 5 |
 | kaggle | 150 | 0 | 0 | 0 | 0 | 0 |
 
-Tagger: 0.034 s a text.
+Tagger: 0.025 s a text.
 
 ## Pages read by the OCR model
 
@@ -46,9 +46,9 @@ Pages: 89, read: 89, with markdown or HTML marks in the text: 0 (none).
 | header | 7 | 7 | 2 | 0 |
 | others | 3 | 3 | 1 | 0 |
 | turkish | 6 | 6 | 0 | 0 |
-| contact | 7 | 7 | 6 | 6 |
+| contact | 7 | 7 | 4 | 4 |
 | age | 2 | 2 | 2 | 2 |
-| demo | 32 | 31 | 0 | 0 |
+| demo | 32 | 32 | 0 | 0 |
 
 ## Limits
 

@@ -16,6 +16,10 @@ pages), or give an independent view: the same author wrote the rules, the
 development cases and these, and knows what the rules look for, so the
 counts are kinder than a stranger's set would be.
 
+A later run (`--again`) is not a held-out run: the rules have changed since
+the set was first used. It keeps its files apart and writes
+`eval/results/identity_holdout_again.md`, so the first run's report stays.
+
 Steps, each appending to `data/run-identity-holdout.txt`:
 `task eval-identity-holdout -- ocr` (needs `task up`, the GPU), `-- tag`
 (needs `task tagger`), `-- judge` (needs `task up`), `-- report` (writes
@@ -38,6 +42,8 @@ OCR_PATH = WORK / "ocr.json"
 TAG_PATH = WORK / "tag.json"
 JUDGE_PATH = WORK / "judge.json"
 REPORT_PATH = HERE / "results" / "identity_holdout.md"
+# Set by `use_second_run`.
+AGAIN = False
 
 JOB = "Systems Analyst, Northwind, 2018-present\nSkills: Java, SQL\n"
 TOP = "Selin Koç\nSystems Analyst\n"
@@ -256,14 +262,66 @@ def pages_without_name(rows: list[dict]) -> tuple[int, int]:
     return len(lost), len(mine)
 
 
+def use_second_run() -> None:
+    """Point the files at those of a later run, apart from the first one's."""
+    global WORK, OCR_PATH, TAG_PATH, JUDGE_PATH, REPORT_PATH, AGAIN
+    AGAIN = True
+    WORK = HERE.parent / "data" / "identity-holdout-again"
+    OCR_PATH = WORK / "ocr.json"
+    TAG_PATH = WORK / "tag.json"
+    JUDGE_PATH = WORK / "judge.json"
+    REPORT_PATH = HERE / "results" / "identity_holdout_again.md"
+
+
+def opening() -> list[str]:
+    """The title and the account of which run this is."""
+    if not AGAIN:
+        return [
+            "# Identity separation: the held-out set",
+            "",
+            "`eval/identity_holdout.py`, written after the last change and "
+            "run once. Every value is made up.",
+        ]
+    return [
+        "# Identity separation: the first held-out set, run again",
+        "",
+        "`eval/identity_holdout.py --again`. The rules have changed since "
+        "this set was first run (`identity_holdout.md`), some of them "
+        "because of it, so these counts are not evidence for a case not "
+        "seen. Every value is made up.",
+    ]
+
+
+def closing(lost: int, total: int) -> list[str]:
+    """What follows the counts: the first run's findings, or the page count.
+
+    The findings and the advice were written from the first run's numbers,
+    so a later run does not repeat them as its own.
+    """
+    pages = (
+        f"Of {total} pages with the same two header lines, the OCR text of "
+        f"{lost} did not hold the name."
+    )
+    if AGAIN:
+        return ["", "## Pages", "", pages]
+    return [
+        "",
+        "## Findings",
+        "",
+        *FINDINGS,
+        f"- {pages}",
+        "",
+        "## Recommendation on the tagger",
+        "",
+        RECOMMENDATION,
+    ]
+
+
 def report() -> str:
     """Write the report: counts and ids, no value."""
     rows = json.loads(TAG_PATH.read_text("utf-8"))
     lines = [
-        "# Identity separation: the held-out set",
-        "",
-        "`eval/identity_holdout.py`, written after the last change and run "
-        "once. Every value is made up.",
+        *opening(),
         "",
         "## Values that must be gone",
         "",
@@ -338,17 +396,8 @@ def report() -> str:
     else:
         lines.append("Not run.")
     lost, total = pages_without_name([r for r in rows if r["group"] == "ocr"])
+    lines += closing(lost, total)
     lines += [
-        "",
-        "## Findings",
-        "",
-        *FINDINGS,
-        f"- Of {total} pages with the same two header lines, the OCR text of "
-        f"{lost} did not hold the name.",
-        "",
-        "## Recommendation on the tagger",
-        "",
-        RECOMMENDATION,
         "",
         "## Limits",
         "",
@@ -367,7 +416,11 @@ def main(argv: list[str] | None = None) -> int:
     """Run one step or write the report."""
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     cli.add_argument("command", choices=("ocr", "tag", "judge", "report"))
+    cli.add_argument("--again", action="store_true")
     args = cli.parse_args(argv)
+    if args.again:
+        use_second_run()
+        WORK.mkdir(parents=True, exist_ok=True)
     if args.command == "report":
         REPORT_PATH.write_text(report(), encoding="utf-8")
         print(f"wrote {REPORT_PATH}")

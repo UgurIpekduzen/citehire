@@ -6,10 +6,10 @@ The standard and the noisy CVs of the format set (`eval/format_set.py`) drawn as
 
 | Shape | Layout | CVs | Lines found word for word | Word match | Seconds a CV (mean) |
 |---|---|---|---|---|---|
-| standard | single | 16 | 0.884 | 0.981 | 4.5 |
-| standard | double | 16 | 0.995 | 0.997 | 3.8 |
-| noisy | single | 16 | 0.778 | 0.993 | 3.6 |
-| noisy | double | 16 | 0.791 | 0.997 | 3.5 |
+| standard | single | 16 | 0.943 | 0.991 | 4.1 |
+| standard | double | 16 | 0.997 | 0.998 | 3.7 |
+| noisy | single | 16 | 0.795 | 0.990 | 3.5 |
+| noisy | double | 16 | 0.822 | 1.000 | 3.5 |
 
 PDFs that could not be read: 0 of 64.
 
@@ -17,41 +17,44 @@ PDFs that could not be read: 0 of 64.
 
 | Shape | As text | PDF, one column | PDF, two columns |
 |---|---|---|---|
-| standard | 142/144 = 0.99 (0.95-1.00) | 140/144 = 0.97 (0.93-0.99) | 140/144 = 0.97 (0.93-0.99) |
-| noisy | 142/144 = 0.99 (0.95-1.00) | 136/144 = 0.94 (0.89-0.97) | 132/144 = 0.92 (0.86-0.95) |
+| standard | 142/144 = 0.99 (0.95-1.00) | 140/144 = 0.97 (0.93-0.99) | 138/144 = 0.96 (0.91-0.98) |
+| noisy | 142/144 = 0.99 (0.95-1.00) | 134/144 = 0.93 (0.88-0.96) | 130/144 = 0.90 (0.84-0.94) |
 
 By kind of cell (judgements as expected):
 
 | Kind | As text | PDF, one column | PDF, two columns |
 |---|---|---|---|
-| direct | 64/64 | 64/64 | 64/64 |
+| direct | 64/64 | 64/64 | 62/64 |
 | synonym | 32/32 | 30/32 | 30/32 |
 | education | 64/64 | 62/64 | 62/64 |
-| years | 64/64 | 60/64 | 56/64 |
+| years | 64/64 | 58/64 | 54/64 |
 | absent | 60/64 | 60/64 | 60/64 |
 
 ## Cells right as text and wrong as a PDF
 
-10 cells (in any repeat).
+13 cells (in any repeat).
 
 - F02 SQL (years, noisy, double): partial (expected met)
 - F02 degree in a quantitative field (education, standard, double): partial (expected met)
+- F04 React (direct, standard, double): unknown (expected met)
+- F04 React (years, noisy, double): unknown (expected partial)
 - F04 unit testing (synonym, noisy, double): partial (expected met)
 - F04 unit testing (synonym, noisy, single): partial (expected met)
-- F05 manual testing (years, noisy, double): met (expected partial)
 - F06 bachelor's degree (education, standard, single): unknown (expected met)
 - F06 project management (years, noisy, double): unknown (expected met)
-- F14 .NET (years, noisy, double): unknown (expected partial)
-- F15 Sharepoint (years, noisy, single): unknown (expected met)
+- F11 HTML5 (years, noisy, double): unknown (expected met)
+- F11 HTML5 (years, noisy, single): unknown (expected met)
+- F12 Install (years, noisy, double): unknown (expected partial)
+- F12 Install (years, noisy, single): unknown (expected partial)
 - F16 Java (years, noisy, single): met (expected partial)
 
 ## Lines the reading lost (examples)
 
-- F01 standard single: [NAME]; [EMAIL] | [PHONE] | Lisamouth; [LINK]
+- F01 standard single: Backend Developer, Northwind Tech    2020 - present; Software Developer, Bluebird Systems    2017 - 2020
 - F01 standard double: Backend Developer, Northwind Tech    2020 - present; Software Developer, Bluebird Systems    2017 - 2020
 - F01 noisy single: [NAME]   [EMAIL] | [PHONE] | Lisamouth   [LINK]; BSc Computer Engineering, Aegean Technical University, 2013 ; Languages: Python, SQL, Bash        Backend Developer, North
 - F01 noisy double: [NAME]   [EMAIL] | [PHONE] | Lisamouth   [LINK]; BSc Computer Engineering, Aegean Technical University, 2013 ; Languages: Python, SQL, Bash        Backend Developer, North
-- F02 standard single: [NAME]; [EMAIL] | [PHONE] | Lake Natalie; [LINK]
+- F02 standard single: Senior Data Analyst, Harbor Retail Group    2022 - present; Data Analyst, Cedar Logistics    2020 - 2022
 - F02 standard double: Senior Data Analyst, Harbor Retail Group    2022 - present; Data Analyst, Cedar Logistics    2020 - 2022
 
 ## Limits
