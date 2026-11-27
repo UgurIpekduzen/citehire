@@ -215,6 +215,14 @@ an image loses its digest or an action is pinned by tag.
   closed). A postcode that reads as a year and has no street word still
   stays. The scan before a request uses the same patterns, so it is not an
   independent second check.
+- A job title that stands alone at the top of a CV with no name and no
+  e-mail can be taken for the name and cut wherever it stands. It is not
+  believed when a word of it is listed as a skill ("Oracle DBA", found in a
+  public resume on 2026-11-27); another title can still be.
+- The OCR model can skip part of a page and say nothing: in 2 of 158 page
+  texts it read half a CV, or missed the name line at the top
+  (`identity_unseen_ocr.md`, 2026-11-27; open). Nothing leaks, but a CV
+  whose name was typed is then judged without what was not read.
 - The OCR model skipped text near the top edge of a sparse page: the name
   line was missing in 15 of 34 made-up pages (`identity_holdout.md`). Every
   page now goes to it with a white border (`ocr.PAGE_BORDER`), with which the

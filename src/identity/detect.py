@@ -67,18 +67,20 @@ characters, a name or a phone number written in disguised letters
 ("K4v4kl1", "O" for zero), a name word of three letters typed plain or with
 an ending, a Turkish consonant change ("Mehmedin") and an ending on a name
 typed in lower case. A whole line that reads "number, words, words,
-postcode" is taken for an address even when it is figures of work. A bare
-order, student or tax number of ten to fifteen digits is taken for a phone
-(an ISBN with a right check digit and a list of scores are not; an IBAN with
-right check digits is cut as an identity number). Under a references heading
-a referee who comes past a blank line with nothing that shows a person but
-lines under them, stands on a line with a year or comes after the twelfth
-line stays; in the first block a firm no word marks is cut with the person,
-and a list under an unmarked heading that is not in capitals, with no blank
-line before it, is taken for people. What follows a street is cut only after
-a comma ("12 Elm Road, Apt 4, Austin"), so a city written with no comma
-stays. The leak test with known values is the safety net; this module is the
-first filter, not the only one.
+postcode" is taken for an address even when it is figures of work. A job
+title at the top of a CV with no name, no e-mail and no word the title list
+or the skills know is still taken for the name. A bare order, student or tax
+number of ten to fifteen digits is taken for a phone (an ISBN with a right
+check digit and a list of scores are not; an IBAN with right check digits is
+cut as an identity number). Under a references heading a referee who comes
+past a blank line with nothing that shows a person but lines under them,
+stands on a line with a year or comes after the twelfth line stays; in the
+first block a firm no word marks is cut with the person, and a list under an
+unmarked heading that is not in capitals, with no blank line before it, is
+taken for people. What follows a street is cut only after a comma ("12 Elm
+Road, Apt 4, Austin"), so a city written with no comma stays. The leak test
+with known values is the safety net; this module is the first filter, not
+the only one.
 
 A date of a job or a study is never cut (`WORK_DATE`): experience is counted
 from those dates, so a name, an address or a person that covers one is cut
@@ -701,13 +703,42 @@ def find_name(text: str) -> str | None:
     return read_header(text)[0]
 
 
+# A line that lists skills by its own label.
+SKILLS_LABEL = re.compile(
+    r"^\W*(?:(?:key|technical)[ \t]+)?(?:skills|beceriler|yetenekler)\b",
+    re.IGNORECASE,
+)
+
+
+def skill_words(text: str) -> set[str]:
+    """The words a CV lists as skills, folded.
+
+    A labelled skills line and the lines under a skills heading up to a
+    blank one. Dated lines are not read: a sentence about the candidate may
+    hold a range of years, and a name must not be disbelieved for that.
+    """
+    words: set[str] = set()
+    listing = False
+    for line in text.splitlines():
+        kind = heading_kind(line)
+        if kind is not None:
+            listing = kind == "skills"
+            continue
+        listing = listing and bool(line.strip())
+        if listing or SKILLS_LABEL.match(line):
+            words |= set(re.findall(r"[^\W\d_]+", fold(line)))
+    return words
+
+
 def read_header(text: str) -> tuple[str | None, bool]:
     """The name at the top of a CV, and whether another line could be it.
 
     Two labeled fields come first, then a labeled line, then the lines that
     could be a name by themselves, then a name beside contacts on one line.
-    The second value is True when several lines could be the name and no
-    e-mail address of the CV says which.
+    A line no e-mail address bears and with a word the CV lists as a skill
+    ("Oracle DBA") is not believed: cutting it would cut the work. The
+    second value is True when several lines could be the name and no e-mail
+    address of the CV says which.
     """
     lines = [unmarked(ln) for ln in text.splitlines() if ln.strip()]
     lines = [ln for ln in lines if ln][:HEADER_LINES]
@@ -734,7 +765,11 @@ def read_header(text: str) -> tuple[str | None, bool]:
     for candidate in candidates:
         if shares_a_word_with_address(candidate, text):
             return candidate, False
-    return candidates[0], len(set(candidates)) > 1
+    skills = skill_words(text)
+    believed = [c for c in candidates if not set(name_words(c)) & skills]
+    if not believed:
+        return None, False
+    return believed[0], len(set(believed)) > 1
 
 
 def covered(piece: str, mark: str) -> str:
