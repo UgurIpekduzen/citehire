@@ -162,3 +162,8 @@ def test_the_cpu_row_says_when_heat_is_unknown() -> None:
         "temperature not readable here"
     )
     assert follow.cpu_row(None, 71, (0.1, 0, 0), 8).endswith(" 71 °C")
+
+
+def test_gpu_memory_is_written_in_gb() -> None:
+    """nvidia-smi counts MiB; the card's "12 GB" is 12288 of them."""
+    assert follow.memory_gb(9892, 12288) == "9.7/12.0 GB"

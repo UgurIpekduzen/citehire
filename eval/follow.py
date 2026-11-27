@@ -260,6 +260,11 @@ def running_jobs(proc: Path = Path("/proc")) -> list[Job]:
     return sorted(jobs, key=lambda j: -j.seconds)
 
 
+def memory_gb(used_mib: int, total_mib: int) -> str:
+    """Used and total GPU memory in GB of 1024 MiB, as the card is sold."""
+    return f"{used_mib / 1024:.1f}/{total_mib / 1024:.1f} GB"
+
+
 def parse_gpu(text: str) -> Gpu | None:
     """Read one line of `nvidia-smi --format=csv,noheader,nounits`."""
     parts = [p.strip() for p in text.strip().splitlines()[0].split(",")]
@@ -297,7 +302,7 @@ def read_models() -> list[str]:
     except (httpx.HTTPError, json.JSONDecodeError):
         return []
     return [
-        f"{m.get('name', '?')} ({m.get('size_vram', 0) / 2**30:.1f} GiB GPU)"
+        f"{m.get('name', '?')} ({m.get('size_vram', 0) / 2**30:.1f} GB GPU)"
         for m in data.get("models", [])
     ]
 
@@ -368,7 +373,7 @@ def render(
         status.add_row(
             "GPU",
             f"{gpu.name}  load {gpu.load}%  memory "
-            f"{gpu.used_mib}/{gpu.total_mib} MiB  {gpu.celsius} °C",
+            f"{memory_gb(gpu.used_mib, gpu.total_mib)}  {gpu.celsius} °C",
         )
     for model in read_models():
         status.add_row("model", model)
