@@ -12,6 +12,8 @@
 | contact | 7 | 5 | 5 | C02, C03, C04, C05, C07 |
 | age | 2 | 2 | 2 | A01, A02 |
 | hidden | 3 | 3 | 3 | Z01, Z02, Z03 |
+| disguised | 4 | 3 | 2 | D02, D03 |
+| long | 3 | 3 | 0 | none |
 
 ## The earlier sets
 
@@ -35,7 +37,7 @@ Texts with no identity once the rules ran (any cut is an alarm), CVs with a cut 
 | format set | 64 | 18 | 0 | 0 | 13 | 5 |
 | kaggle | 150 | 0 | 0 | 0 | 0 | 0 |
 
-Tagger: 0.025 s a text.
+Tagger: 0.028 s a text.
 
 ## Pages read by the OCR model
 

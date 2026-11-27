@@ -200,13 +200,17 @@ an image loses its digest or an action is pinned by tag.
   `_`, a `t.me` or Skype address, invisible or look-alike characters (a CV is
   read from a page image, so they are not expected there), a name of three
   letters typed plain or with an ending, a name under a job title no list
-  knows when the CV has no e-mail. The scan before a request uses the same
+  knows when the CV has no e-mail, a name or a phone number written in
+  disguised letters ("O" for zero). The scan before a request uses the same
   patterns, so it is not an independent second check.
 - The OCR model skipped text near the top edge of a sparse page: the name
   line was missing in 15 of 34 made-up pages (`identity_holdout.md`). Every
   page now goes to it with a white border (`ocr.PAGE_BORDER`), with which the
   line was read on 34 of 34, on 32 of 32 demo pages, and the format set's
-  PDFs read no worse (line recall 0.86 to 0.89). Measured on made-up pages
+  PDFs had no fewer lines read word for word (line recall 0.86 to 0.89).
+  The border also changed where the model breaks lines, and 6 of 432
+  judgements of CVs read from a PDF fell to unknown: the years of a skill
+  are not counted across a break (`format_pdf.md`; open). Measured on made-up pages
   in one font; how a real scan behaves is not known. A name that is not read
   is not stored, and its later mentions are not cut, unless it was given
   with the upload or the application.
@@ -216,7 +220,11 @@ an image loses its digest or an action is pinned by tag.
   all but 66 (all 48 written "Last, First", 17 in lower case, 1 in a sentence), at the cost of an
   occasional job title or place name cut as a name (1 cell of 288 changed in
   the format set). It was measured on made-up text only; its rate on real CVs
-  is not known. When it is on and does not answer, a CV is refused. The model
+  is not known. When it is on and does not answer, a CV is refused. It does
+  not cut a span that holds a line break or a bracket, nor a name it marks
+  together with its job title; those names stay. A text longer than its
+  window is read in overlapping pieces: a name across the first boundary or
+  far into the text was cut (`identity_hybrid.md`, three cases). The model
   files are pickles: they are fetched at pinned revisions, checked by sha256
   and loaded by the library with `weights_only`, in an environment and a
   process of their own.

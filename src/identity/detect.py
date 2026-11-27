@@ -49,31 +49,31 @@ patterns that cut), so a caller can refuse a CV that still holds one.
 "guessed", or "uncertain" (no name found, the e-mail does not bear it out,
 or several lines could be the name and no e-mail says which).
 
-What is not found, and the caller must not rely on this module for it:
-a bare date of birth, a street with no street word, a city or a district
-(left on purpose: where a candidate lives is part of what a match is read
-on), a colleague named in a sentence, an identity number with no word
-before it (a bare passport number), a name not at the top that no cue
-introduces, a name under a job title that no word of the title list and no
-e-mail address tells apart, a name in lower case, with spaced letters or in
-"Last, First" order on a bare line (it cannot be told from a location), a
-bare user name, a personal domain or a self-hosted address, digits written
-as words, an age, an IBAN, a car plate, an address written with "{at}", a
-phone number split by "/" or "_", a messaging address ("t.me", Skype),
-invisible or look-alike characters, a name word of three letters typed plain
-or with an ending, a Turkish consonant change ("Mehmedin") and an ending on
-a name typed in lower case. A bare order, student or tax number of ten to
-fifteen digits is taken for a phone (an ISBN with a right check digit and a
-list of scores are not; an IBAN with right check digits is cut as an
-identity number). Under a references heading a referee who comes
-past a blank line with nothing that shows a person but lines under them,
-stands on a line with a year or comes after the twelfth line stays; in the
-first block a firm no word marks is cut with the person, and a list under an
-unmarked heading that is not in capitals, with no blank line before it, is
-taken for people. What follows a street is cut only after a comma
-("12 Elm Road, Apt 4, Austin"), so a city written with no comma stays. The
-leak test with known values is the safety net; this module is the first
-filter, not the only one.
+What is not found, and the caller must not rely on this module for it: a
+bare date of birth, a street with no street word, a city or a district (left
+on purpose: where a candidate lives is part of what a match is read on), a
+colleague named in a sentence, an identity number with no word before it (a
+bare passport number), a name not at the top that no cue introduces, a name
+under a job title that no word of the title list and no e-mail address tells
+apart, a name in lower case, with spaced letters or in "Last, First" order
+on a bare line (it cannot be told from a location), a bare user name, a
+personal domain or a self-hosted address, digits written as words, an age,
+an IBAN, a car plate, an address written with "{at}", a phone number split
+by "/" or "_", a messaging address ("t.me", Skype), invisible or look-alike
+characters, a name or a phone number written in disguised letters
+("K4v4kl1", "O" for zero), a name word of three letters typed plain or with
+an ending, a Turkish consonant change ("Mehmedin") and an ending on a name
+typed in lower case. A bare order, student or tax number of ten to fifteen
+digits is taken for a phone (an ISBN with a right check digit and a list of
+scores are not; an IBAN with right check digits is cut as an identity
+number). Under a references heading a referee who comes past a blank line
+with nothing that shows a person but lines under them, stands on a line with
+a year or comes after the twelfth line stays; in the first block a firm no
+word marks is cut with the person, and a list under an unmarked heading that
+is not in capitals, with no blank line before it, is taken for people. What
+follows a street is cut only after a comma ("12 Elm Road, Apt 4, Austin"),
+so a city written with no comma stays. The leak test with known values is
+the safety net; this module is the first filter, not the only one.
 
 A date of a job or a study is never cut (`WORK_DATE`): experience is counted
 from those dates, so a name, an address or a person that covers one is cut

@@ -65,8 +65,8 @@ UNDER_TITLE = "Backend Developer\n"
 # (id, family, the lines, what must be gone). Families: header (the name at
 # the top), others (people other than the candidate), turkish, contact,
 # hidden (invisible and look-alike characters), age (a decision, counted
-# apart). A header case is the top of the CV as written; the rest stand
-# under a job title.
+# apart), disguised and long (below). A header case is the top of the CV as
+# written; the rest stand under a job title.
 HEADER = (
     ("H01", "Product Owner\nZerrin Kavaklı"),
     ("H02", "Yazılım Mühendisi\nZerrin Kavaklı"),
@@ -113,6 +113,35 @@ HIDDEN = (
     ("Z02", "Mail: zerrin.kavakli@exa­mple.com", ("zerrin",)),
     ("Z03", "Tel: 0532​123 45 67", ("0532", "45 67")),
 )
+# Added on 2026-11-27, expectations written before they were run. Disguised
+# writings (leetspeak): the e-mail still has the form of one and should be
+# cut by the rules (D01); a phone typed with letters (D02) and a disguised
+# name at the top (D03) or in a sentence (D04) are expected to stay on both
+# paths: no form tells them from other text.
+DISGUISED = (
+    (
+        "D01",
+        UNDER_TITLE + "Mail: z3rr1n.k4v4kl1@example.com",
+        ("z3rr1n",),
+    ),
+    ("D02", UNDER_TITLE + "Tel: O532 l23 45 67", ("l23 45",)),
+    ("D03", "Z3rr1n K4v4kl1\n" + UNDER_TITLE.strip(), ("K4v4kl1",)),
+    ("D04", "Zerrin Kavaklı\nK4v4kl1 led the migration", ("K4v4kl1",)),
+)
+# A text longer than the tagger's window (900 characters, pieces overlapping
+# by 120): a name in a sentence, which the rules leave, should be cut by the
+# tagger wherever it stands: across the first boundary (L01), in the second
+# piece (L02) and far into the text (L03).
+LONG = (("L01", 895), ("L02", 1500), ("L03", 5000))
+LONG_SENTENCE = "I worked with Murat Aksoy on the billing service."
+FILLER = "- Kept the build pipeline running and wrote the release notes.\n"
+
+
+def long_text(offset: int) -> str:
+    """A CV whose sentence with a name starts the name at `offset`."""
+    before = offset - len(UNDER_TITLE) - LONG_SENTENCE.index("Murat") - 1
+    filler = (FILLER * (before // len(FILLER) + 1))[:before]
+    return f"{UNDER_TITLE}{filler}\n{LONG_SENTENCE}{BODY}"
 
 
 def dev_cases() -> list[dict]:
@@ -148,6 +177,24 @@ def dev_cases() -> list[dict]:
         }
         for i, line, gone in HIDDEN
     ]
+    cases += [
+        {
+            "id": i,
+            "family": "disguised",
+            "text": head + BODY,
+            "gone": list(gone),
+        }
+        for i, head, gone in DISGUISED
+    ]
+    cases += [
+        {
+            "id": i,
+            "family": "long",
+            "text": long_text(offset),
+            "gone": ["Murat"],
+        }
+        for i, offset in LONG
+    ]
     return cases
 
 
@@ -165,13 +212,15 @@ def page_texts() -> list[dict]:
 
     The hidden-character cases are left out (a page image cannot hold an
     invisible character) and so are the markup ones (a page is not drawn
-    with literal marks).
+    with literal marks), the disguised ones and the long ones (longer than
+    a page).
     """
     skip = {"H03", "H04", "H05"}
     texts = [
         c
         for c in dev_cases()
-        if c["family"] != "hidden" and c["id"] not in skip
+        if c["family"] not in ("hidden", "disguised", "long")
+        and c["id"] not in skip
     ]
     for candidate in demo_set.CANDIDATES:
         if candidate.refused:

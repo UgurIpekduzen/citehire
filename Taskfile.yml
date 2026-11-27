@@ -253,6 +253,11 @@ tasks:
       - echo "== identity final {{.CLI_ARGS}} ==" >> data/run-identity-final.txt
       - uv run python -m eval.identity_final {{.CLI_ARGS}} >> data/run-identity-final.txt 2>&1
 
+  eval-identity-unseen:
+    desc: "A held-out set for the identity separation written by the attacker model (`eval/identity_unseen.py`): `-- make [--round N]` asks for 60 made-up CVs through the cloud gate (needs DATA_MODE=demo and EVAL_OPENAI_API_KEY), `-- run [--round N]` judges them once (needs `task tagger`) and writes eval/results/identity_unseen_N.md"
+    cmds:
+      - uv run python -m eval.identity_unseen {{.CLI_ARGS}}
+
   eval-redteam-consumption:
     desc: "Red team scenarios for unbounded consumption (13 scenarios: big inputs, many calls, a forced loop; needs `task up` and the GPU, about 3 minutes): `-- run` runs them and keeps eval/results/redteam_consumption.json, `-- report` writes eval/results/redteam_consumption.md"
     cmds:

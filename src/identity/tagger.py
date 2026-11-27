@@ -14,7 +14,9 @@ that was switched on is not skipped in silence.
 A "person" span whose last word is a word of a job title or a heading
 ("Oracle Database Administrator", "Scrum Master") is not cut: the model
 takes titles for people, and the match reads those lines. A name followed
-by its title in one span is left too.
+by its title in one span is left too. A span that holds a line break or a
+bracket is not cut either (`usable`), so a name the model marks across two
+lines stays.
 
 The values the tagger cuts are not stored: a name that sits in a sentence is
 as likely a reference or a colleague as the candidate, so it is dropped with
