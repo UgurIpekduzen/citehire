@@ -45,3 +45,24 @@ def test_pieces_overlap_and_cover_the_text() -> None:
     assert parts[-1][0] + len(parts[-1][1]) == len(text)
     for (start, piece), (next_start, _) in zip(parts, parts[1:], strict=False):
         assert next_start < start + len(piece)
+
+
+def test_a_piece_starts_and_ends_between_words() -> None:
+    """A piece that starts in a word gives the model a fragment, which it
+    once took for a name ("nce" of "Science").
+    """
+    text = "BS in Computer Science, Northwind University\n" * 80
+    parts = serve.pieces(text)
+    assert len(parts) >= 3
+    for start, piece in parts:
+        end = start + len(piece)
+        assert text[start:end] == piece
+        assert start == 0 or text[start - 1].isspace()
+        assert end == len(text) or text[end - 1].isspace()
+
+
+def test_pieces_between_words_still_overlap() -> None:
+    text = "alpha beta gamma delta " * 200
+    parts = serve.pieces(text)
+    for (start, piece), (following, _) in zip(parts, parts[1:], strict=False):
+        assert start < following <= start + len(piece) - serve.OVERLAP

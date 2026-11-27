@@ -34,10 +34,10 @@ Texts with no identity once the rules ran (any cut is an alarm), CVs with a cut 
 | Texts | CVs | CVs with a cut | years | school or company | town on the contact line | other |
 |---|---|---|---|---|---|---|
 | demo | 16 | 0 | 0 | 0 | 0 | 0 |
-| format set | 64 | 18 | 0 | 0 | 13 | 5 |
+| format set | 64 | 17 | 0 | 0 | 13 | 4 |
 | kaggle | 150 | 0 | 0 | 0 | 0 | 0 |
 
-Tagger: 0.025 s a text.
+Tagger: 0.028 s a text.
 
 ## Pages read by the OCR model
 

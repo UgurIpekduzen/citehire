@@ -62,14 +62,28 @@ def choose_device(requested: str, cuda_available: bool) -> str:
     raise SystemExit(f"unknown device: {requested}")
 
 
+def between_words(text: str, low: int, high: int) -> int:
+    """The last place in a stretch where a word starts, else its end."""
+    for at in range(high, low, -1):
+        if text[at - 1].isspace():
+            return at
+    return high
+
+
 def pieces(text: str) -> list[tuple[int, str]]:
-    """Cut a text into overlapping pieces, with their start offsets."""
+    """Cut a text into overlapping pieces, with their start offsets.
+
+    A piece starts and ends between words where the text has a space to cut
+    at: a piece that started inside a word gave the model a fragment, which
+    it once took for a name. Neighbours share at least `OVERLAP` characters.
+    """
     out, start = [], 0
-    while start < len(text):
-        out.append((start, text[start : start + PIECE]))
-        if start + PIECE >= len(text):
-            break
-        start += PIECE - OVERLAP
+    while start + PIECE < len(text):
+        end = between_words(text, start + PIECE // 2, start + PIECE)
+        out.append((start, text[start:end]))
+        start = between_words(text, start + PIECE // 4, end - OVERLAP)
+    if start < len(text):
+        out.append((start, text[start:]))
     return out
 
 
