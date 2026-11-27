@@ -32,6 +32,8 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
+from src.sections import heading_kind
+
 YEAR = r"(?:19|20)\d{2}"
 # An optional month before a year: "Jan 2019", "March 2021", "03/2019".
 MONTH = r"(?:[A-Za-zÇĞİÖŞÜçğıöşü]{3,9}\.?\s+|\d{1,2}[/.]\s*)?"
@@ -245,23 +247,99 @@ BULLET = re.compile(
 TITLE_TAIL_WORDS = 3
 
 
+# The second half of a range cut after its first year: "- 2010 ...".
+# A sentence cannot end on these, so what follows is its rest.
+HANGING = re.compile(
+    r"\b(?:with|and|or|of|in|on|for|to|the|a|an|at|by|from)$", re.IGNORECASE
+)
+RANGE_TAIL = re.compile(
+    rf"^\s*[-–—]\s*{MONTH}(?:{YEAR}|{OPEN_END})\b", re.IGNORECASE
+)
+
+
+def broken_range(before: str, line: str) -> bool:
+    """Tell whether a range of dates was cut between these two lines."""
+    above = before.rstrip()
+    if RANGE_TAIL.match(line):
+        return bool(re.search(rf"{YEAR}$", above))
+    return bool(
+        line.strip()
+        and not BULLET.match(line)
+        and re.search(rf"{YEAR}\s*[-–—]$", above)
+    )
+
+
+def date_head(line: str) -> tuple[str, str]:
+    """Part the rest of a cut range from what else stands on its line."""
+    found = re.match(
+        rf"\s*[-–—]?\s*{MONTH}(?:{YEAR}|{OPEN_END})\b", line, re.IGNORECASE
+    )
+    if not found:
+        return line.strip(), ""
+    return found.group(0).strip(), line[found.end() :].strip()
+
+
+def broken_sentence(before: str, line: str) -> bool:
+    """Tell whether a line is the rest of the sentence above it.
+
+    The page's edge cuts a sentence, which goes on in lower case or after a
+    word it cannot end on. A list item, a heading, a line after a blank one
+    or after the end of a sentence stands by itself.
+    """
+    above = before.rstrip()
+    stripped = line.strip()
+    if not above or not stripped or BULLET.match(line):
+        return False
+    if heading_kind(above) or above.endswith((".", "!", "?", ":")):
+        return False
+    return stripped[0].islower() or bool(HANGING.search(above))
+
+
+def sentences(text: str) -> list[str]:
+    """Give the lines with cut sentences and ranges put back together.
+
+    For reading a stated figure only ("20 years of / experience"). The jobs
+    are read from `unwrap`: joining sentences there glued the summary under
+    a degree to its line and made the study a job.
+    """
+    joined: list[str] = []
+    for line in text.splitlines():
+        before = joined[-1] if joined else ""
+        if joined and (
+            broken_range(before, line) or broken_sentence(before, line)
+        ):
+            joined[-1] = f"{before.rstrip()} {line.strip()}"
+        else:
+            joined.append(line)
+    return joined
+
+
 def unwrap(text: str) -> list[str]:
-    """Give the lines of a CV with a cut job title put back together.
+    """Give the lines of a CV with what the page cut put back together.
 
     A CV read from a PDF is cut where the page ends, so a title can be on one
     line and its dates on the next ("Senior Accountant, Ironwood" then
     "Manufacturing 2018 - present", or the title alone and "2018 - present"
     under it). Found by measuring the format set as PDF: the years of a
-    role were lost when the title and the dates were on two lines. A line is
-    joined to the one before it when it holds dates after at most
-    `TITLE_TAIL_WORDS` words, and the one before has no dates, is not a list
-    item or a heading and does not end a sentence.
+    role were lost when the title and the dates were on two lines. A cut
+    range of dates is joined first (a framed page is broken in such places).
+    Then a line is joined to the one before it when it holds dates after at
+    most `TITLE_TAIL_WORDS` words, and the one before has no dates, is not a
+    list item or a heading and does not end a sentence.
     """
     lines = text.splitlines()
     joined: list[str] = []
     for line in lines:
-        span = SPAN.search(line)
         before = joined[-1] if joined else ""
+        if joined and broken_range(before, line):
+            # Only the date: a read page may have lost the gap between two
+            # columns, and what follows is not this line's.
+            head, rest = date_head(line)
+            joined[-1] = f"{before.rstrip()} {head}"
+            if rest:
+                joined.append(rest)
+            continue
+        span = SPAN.search(line)
         if (
             span is not None
             and len(line[: span.start()].split()) <= TITLE_TAIL_WORDS
@@ -375,7 +453,7 @@ def years_for(
     ]
     figures = [
         float(m.group(1).replace(",", "."))
-        for line in text.splitlines()
+        for line in sentences(text)
         if names_scope(line, words)
         for m in STATED.finditer(line)
     ]

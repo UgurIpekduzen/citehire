@@ -332,3 +332,91 @@ def test_the_years_of_a_role_survive_a_cut_title() -> None:
     today = date(2026, 11, 22)
     shown = experience.years_for(text, "accountant", today)
     assert shown is not None and shown.years >= 12
+
+
+# The way the OCR model broke the lines of a framed page (2026-11-27).
+BROKEN = (
+    (
+        "BSc, Gray University, 2002 - 2006    Web Developer with 20 years of\n"
+        "experience. Works with HTML5 and CSS3.\n"
+        "Web Developer, Schroeder Inc 2010 - present\n"
+        "Project: a guide for the team    Used it daily\n",
+        "HTML5",
+        20,
+    ),
+    (
+        "Frontend Developer, Pixel Mill 2024 -\npresent\n"
+        "Tools: React, Jest, Figma\n",
+        "React",
+        2,
+    ),
+    (
+        "Database Analyst with 5\nyears of experience. Works with Install\n"
+        "and Configure.\n",
+        "Install",
+        5,
+    ),
+    (
+        "Analyst, Larson-King 2010\n- 2015\n- Wrote reports in Python\n",
+        "Python",
+        5,
+    ),
+    (
+        "Database Analyst with 5 years of experience. Works with\n"
+        "Install and Configure.\n",
+        "Install",
+        5,
+    ),
+)
+
+
+@pytest.mark.parametrize(("text", "skill", "expected"), BROKEN)
+def test_years_across_a_wrapped_line(
+    text: str, skill: str, expected: int
+) -> None:
+    """A sentence or a range of dates cut at the page's edge counts."""
+    shown = experience.years_for(text, skill, date(2026, 11, 27))
+    assert shown is not None and shown.years == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    (
+        "Skills\npython, sql\n",
+        "Led the team.\nowned releases\n",
+        "- Built APIs\no Wrote tests\n",
+        "Developer, Acme 2019 - 2021\n\nused daily\n",
+    ),
+)
+def test_lines_that_are_not_wrapped_stay_apart(text: str) -> None:
+    assert experience.unwrap(text) == text.splitlines()
+    assert experience.sentences(text) == text.splitlines()
+
+
+def test_a_degree_does_not_become_a_job() -> None:
+    """The summary under a degree's line must not be joined to it for the
+    jobs: its "Developer" would make the study a job and its years count.
+    """
+    text = (
+        "Information Systems, Gray University,\n2010 - 2014\n"
+        "senior Java Developer with 3 years of experience.\n"
+        "Java Developer, Miller Inc 2015 - 2017\n- Used Java\n"
+    )
+    shown = experience.years_for(text, "Java", date(2026, 11, 27))
+    assert shown is not None and shown.years == 3
+
+
+def test_only_the_date_is_taken_from_a_cut_range() -> None:
+    """The read page lost the gap between two columns: what follows the
+    year is not part of the degree's line.
+    """
+    text = (
+        "Master of Science in Information\n"
+        "Systems, Gray University, 2010\n"
+        "- 2014 Senior Java Developer with\n"
+        "3 years of experience. Works with Java\n"
+        "Java Developer, Miller Inc 2015 - 2017\n- Used Java\n"
+    )
+    assert "Systems, Gray University, 2010 - 2014" in experience.unwrap(text)
+    shown = experience.years_for(text, "Java", date(2026, 11, 27))
+    assert shown is not None and shown.years == 3

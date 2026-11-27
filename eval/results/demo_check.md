@@ -46,7 +46,7 @@ Cells that differ:
 | cancel: approved by another person | pass |  |
 | cancel: e-mail sent | pass |  |
 | interview: cancelled after one change | pass |  |
-| audit: no violation | pass | 3 requests |
+| audit: no violation | pass | 12 requests |
 
 ## Limits
 

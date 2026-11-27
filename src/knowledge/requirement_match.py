@@ -268,6 +268,13 @@ def repair_quote(quote: str, cv: str) -> str | None:
 LIMITED_NOTE = "the quote was limited to one of its pieces"
 
 
+# Where a stitched quote may be cut: after the end of a sentence, and at a
+# line break that opens a new statement (a list item, a capital, a number).
+# A break inside a sentence is not one: "never used" would be cut from
+# what was never used.
+PIECE_BREAK = re.compile(r"(?<=[.!?])\s+|\n(?=\s*(?:[-–•*›>]|[A-ZÇĞİÖŞÜ0-9]))")
+
+
 def one_piece(requirement: Requirement, quote: str, cv: str) -> str | None:
     """Keep the one sentence of a stitched quote that names the requirement.
 
@@ -278,12 +285,15 @@ def one_piece(requirement: Requirement, quote: str, cv: str) -> str | None:
     lost its status in a rerun of 2026-11-25). When every sentence of the
     quote is in the CV word for word (a bare "..." between them is allowed),
     the first one that names the requirement is the quote, as the CV writes
-    it. Returns None when a sentence is not in the CV (an invented piece
-    keeps the answer unknown) or none of them names the requirement.
+    it. A piece also ends at a line break that opens a new statement, so a
+    full stop the model left out at a line's end loses nothing (the demo CV
+    of a sales executive, 2026-11-27). Returns None when a sentence is not
+    in the CV (an invented piece keeps the answer unknown) or none of them
+    names the requirement.
     """
     pieces = [
         " ".join(piece.split())
-        for piece in re.split(r"(?<=[.!?])\s+", quote.strip())
+        for piece in PIECE_BREAK.split(quote.strip())
         if piece.strip() and piece.strip(" .") != ""
     ]
     text = " ".join(cv.split())
@@ -295,6 +305,22 @@ def one_piece(requirement: Requirement, quote: str, cv: str) -> str | None:
             return None
         found.append(text[at : at + len(piece)])
     return next((p for p in found if mentions(requirement, p)), None)
+
+
+def across_hyphens(quote: str, cv: str) -> str | None:
+    """Find a quote whose hyphenated word the page cut ("Front-/End").
+
+    Every word must stand in the CV in order; only white space after a
+    hyphen may differ. Returns the stretch as the CV writes it, or None.
+    """
+    parts = [
+        r"\s*".join(re.escape(half) for half in re.split(r"(?<=-)", word))
+        for word in quote.split()
+    ]
+    if not any("-" in part for part in quote.split()):
+        return None
+    found = re.search(r"\s+".join(parts), cv, re.IGNORECASE)
+    return " ".join(found.group(0).split()) if found else None
 
 
 def check(requirement: Requirement, raw: RawJudgement, cv: str) -> Judgement:
@@ -313,6 +339,10 @@ def check(requirement: Requirement, raw: RawJudgement, cv: str) -> Judgement:
         return Judgement(
             requirement.skill, "unknown", "", f"{raw.status} without a quote"
         )
+    if normalise(raw.quote) not in normalise(cv):
+        written = across_hyphens(raw.quote, cv)
+        if written:
+            raw = raw.model_copy(update={"quote": written})
     if normalise(raw.quote) not in normalise(cv):
         repaired = repair_quote(raw.quote, cv)
         if repaired is None and raw.status in ("met", "partial"):

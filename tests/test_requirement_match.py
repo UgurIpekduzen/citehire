@@ -353,3 +353,50 @@ def test_a_limited_quote_is_not_asked_again_by_the_critic() -> None:
     got = result.judgements[0]
     assert chat.calls == 1
     assert got.status == "met" and got.quote == "Built REST APIs in Python."
+
+
+# A quote over two jobs that leaves out one full stop at a line's end, as
+# the model gave it on the demo (2026-11-27).
+ACROSS = (
+    "Built REST APIs in Python\n- Designed PostgreSQL schemas.\n"
+    "Developer, Beta, 2019 - 2021\n- Wrote backend services in Python."
+)
+
+
+def test_a_quote_without_a_stop_at_a_line_end() -> None:
+    chat = FakeChat({"status": "met", "quote": ACROSS})
+    got = requirement_match.judge_each([PYTHON], TWO_JOBS, chat).judgements[0]
+    assert got.status == "met"
+    assert got.quote in " ".join(TWO_JOBS.split())
+
+
+def test_an_invented_line_keeps_it_unknown() -> None:
+    quote = "Built REST APIs in Python\n- Led forty engineers in Python"
+    assert requirement_match.one_piece(PYTHON, quote, TWO_JOBS) is None
+
+
+def test_a_line_wrapped_mid_sentence_is_not_cut() -> None:
+    """A negation on the line above stays with its words."""
+    cv = "I have never used\nPython at work.\nI write Go.\n"
+    quote = "I write Go.\nI have never used\npython at work. Python daily."
+    got = requirement_match.one_piece(PYTHON, quote, cv)
+    assert got is None
+
+
+# A word cut at its hyphen by the page's edge (2026-11-27).
+HYPHEN = "Front-\nEnd Python Developer with 20 years of experience.\n"
+
+
+def test_a_quote_across_a_cut_hyphen_is_found() -> None:
+    """The quote kept is what the CV writes, not what the model wrote."""
+    quote = "Front-End Python Developer with 20 years of experience."
+    chat = FakeChat({"status": "met", "quote": quote})
+    got = requirement_match.judge_each([PYTHON], HYPHEN, chat).judgements[0]
+    assert got.status == "met"
+    assert got.quote == " ".join(HYPHEN.split())
+
+
+def test_another_word_after_a_hyphen_is_not_found() -> None:
+    chat = FakeChat({"status": "met", "quote": "Front-Office Python"})
+    got = requirement_match.judge_each([PYTHON], HYPHEN, chat).judgements[0]
+    assert got.status == "unknown"

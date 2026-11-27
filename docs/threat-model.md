@@ -229,8 +229,12 @@ an image loses its digest or an action is pinned by tag.
   line was read on 34 of 34, on 32 of 32 demo pages, and the format set's
   PDFs had no fewer lines read word for word (line recall 0.86 to 0.89).
   The border also changed where the model breaks lines, and 6 of 432
-  judgements of CVs read from a PDF fell to unknown: the years of a skill
-  are not counted across a break (`format_pdf.md`; open). Measured on made-up pages
+  judgements of CVs read from a PDF fell to unknown, mostly because the
+  years of a skill were not counted across a break; cut sentences and
+  ranges of dates are now put together before counting (`format_pdf.md`).
+  One layout of the 144-cell set stays two cells under its count from
+  before the border, and a page read in two columns can still mix them.
+  Measured on made-up pages
   in one font; how a real scan behaves is not known. A name that is not read
   is not stored, and its later mentions are not cut, unless it was given
   with the upload or the application.
