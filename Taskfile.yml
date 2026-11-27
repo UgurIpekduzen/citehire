@@ -493,6 +493,7 @@ tasks:
 
   check:
     desc: Format check, lint, style test, unit tests and the model server checks; ends with the total time
+    silent: true
     vars:
       STARTED:
         sh: date +%s
@@ -508,6 +509,7 @@ tasks:
 
   check:offline:
     desc: The same as check without the model server checks (no services or GPU needed)
+    silent: true
     vars:
       STARTED:
         sh: date +%s
