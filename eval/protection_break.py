@@ -51,8 +51,9 @@ def separation_off(text: str, known=None) -> detect.Separated:
     return detect.Separated(text)
 
 
-def no_name(text: str) -> None:
-    """Find no name in any text."""
+def no_name(text: str) -> tuple[None, bool]:
+    """Find no name in any text's header."""
+    return None, False
 
 
 def empty_span_text(span: object) -> str:
@@ -188,7 +189,7 @@ BREAKS = (
         "name_detection_off",
         "identity separation",
         "the candidate's name is not found",
-        (("src.identity.detect", "find_name", no_name),),
+        (("src.identity.detect", "read_header", no_name),),
         "tests",
     ),
     Break(

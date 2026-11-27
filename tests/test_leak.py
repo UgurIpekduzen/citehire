@@ -277,7 +277,12 @@ MUTANTS = {
     "email detection off": ("EMAIL_PATTERN", NEVER, {"email"}),
     "phone detection off": ("PHONE_PATTERN", NEVER, {"phone"}),
     "link detection off": ("LINK_PATTERN", NEVER, {"link"}),
-    "name detection off": ("find_name", lambda text: None, {"name"}),
+    # The separation and the scan both reach the name through the header.
+    "name detection off": (
+        "read_header",
+        lambda text: (None, False),
+        {"name"},
+    ),
 }
 
 

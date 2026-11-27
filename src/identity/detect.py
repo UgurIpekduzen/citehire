@@ -45,8 +45,8 @@ guess is then used only when it shares a word with the given name. `leftover`
 looks for them again by another method (whole words and digits, not the
 patterns that cut), so a caller can refuse a CV that still holds one.
 `status` says how far the name can be trusted: "confirmed" (given),
-"guessed", or "uncertain" (no name found, or the e-mail does not bear it
-out).
+"guessed", or "uncertain" (no name found, the e-mail does not bear it out,
+or several lines could be the name and no e-mail says which).
 
 What is not found, and the caller must not rely on this module for it:
 a bare date of birth, a street with no street word, a city or a district
@@ -172,10 +172,19 @@ LABELED_NAME = re.compile(
 # stretch is replaced; its words are not removed from the rest of the text,
 # because a sign-off such as "Regards, Data Team" would otherwise take
 # ordinary words with it.
+# A word of a name written with a capital, with a hyphen or an apostrophe
+# inside ("Hans-Rainer", "O'Brien").
+_CAPITAL_WORD = r"[A-ZÇĞİÖŞÜ][^\W\d_]*(?:['’-][^\W\d_]+)*"
+# The next word of such a name, with the small words a surname may carry
+# before it ("van der Dussen", "de la Cruz").
+_NEXT_WORD = (
+    r"[ \t]+(?:(?:van|von|der|den|de|da|di|del|della|la|le|bin|ibn|al|el|du"
+    r"|dos|das|do|ter|ten)[ \t]+){0,2}" + _CAPITAL_WORD
+)
 CUE_NAME = re.compile(
     r"(?i:my name is|signed|sincerely|best regards|kind regards|regards)"
     r"[ \t]*[:,]?[ \t]+"
-    r"(?P<name>[A-ZÇĞİÖŞÜ][^\W\d_]*(?:[ \t]+[A-ZÇĞİÖŞÜ][^\W\d_]*){1,2})"
+    rf"(?P<name>{_CAPITAL_WORD}(?:{_NEXT_WORD}){{1,2}})"
 )
 # What a CV says about the candidate that is not a contact value but still
 # identifies them. None of it is kept: the identity store holds name, e-mail,
@@ -324,7 +333,7 @@ ENGLISH_STREET = re.compile(
 # Backend Team" is left alone.
 _PERSON_NAME = (
     r"(?P<name>(?:(?i:mr|mrs|ms|dr|prof|sayın)\.?[ \t]+)?"
-    r"[A-ZÇĞİÖŞÜ][^\W\d_]*(?:[ \t]+[A-ZÇĞİÖŞÜ][^\W\d_]*){1,2})"
+    rf"{_CAPITAL_WORD}(?:{_NEXT_WORD}){{1,2}})"
 )
 # "Manager" and "supervisor" are also job titles, so they need a colon
 # ("Product Manager - Associate Director" is a title, not a person); a
@@ -624,20 +633,27 @@ def shares_a_word_with_address(name: str, text: str) -> bool:
 
 
 def find_name(text: str) -> str | None:
-    """Find the candidate's name at the top of the CV, or None.
+    """Find the candidate's name at the top of the CV, or None."""
+    return read_header(text)[0]
+
+
+def read_header(text: str) -> tuple[str | None, bool]:
+    """The name at the top of a CV, and whether another line could be it.
 
     Two labeled fields come first, then a labeled line, then the lines that
     could be a name by themselves, then a name beside contacts on one line.
+    The second value is True when several lines could be the name and no
+    e-mail address of the CV says which.
     """
     lines = [unmarked(ln) for ln in text.splitlines() if ln.strip()]
     lines = [ln for ln in lines if ln][:HEADER_LINES]
     joined = two_field_name(lines)
     if joined:
-        return joined
+        return joined, False
     for line in lines:
         labeled = LABELED_NAME.match(line)
         if labeled and looks_like_name(labeled.group(1), labeled=True):
-            return labeled.group(1).strip()
+            return labeled.group(1).strip(), False
     candidates = []
     for position, line in enumerate(lines):
         if looks_like_name(line):
@@ -648,13 +664,13 @@ def find_name(text: str) -> str | None:
         found for line in lines if (found := header_segment_name(line))
     ]
     if not candidates:
-        return None
+        return None, False
     # A job title the list does not know may stand above the name: the
     # e-mail address of the CV tells the two apart.
     for candidate in candidates:
         if shares_a_word_with_address(candidate, text):
-            return candidate
-    return candidates[0]
+            return candidate, False
+    return candidates[0], len(set(candidates)) > 1
 
 
 def covered(piece: str, mark: str) -> str:
@@ -1363,11 +1379,16 @@ def names_to_cut(guessed: str | None, given: str | None) -> list[str]:
     return [given]
 
 
-def status_of(name: str | None, emails: list[str], given: str | None) -> str:
+def status_of(
+    name: str | None,
+    emails: list[str],
+    given: str | None,
+    contested: bool = False,
+) -> str:
     """Say how far the name of a separation can be trusted."""
     if given:
         return CONFIRMED
-    if not name:
+    if not name or contested:
         return UNCERTAIN
     if emails and not shares_a_word_with_address(name, " ".join(emails)):
         return UNCERTAIN
@@ -1392,7 +1413,7 @@ def separate(text: str, known: Known | None = None) -> Separated:
     # plain character.
     text = unicodedata.normalize("NFKC", text)
     known = known or Known()
-    guessed = find_name(text)
+    guessed, contested = read_header(text)
     name = known.name or guessed
     # The given values go first, whatever the patterns would make of them.
     cleared = remove_known(text, known)
@@ -1434,5 +1455,5 @@ def separate(text: str, known: Known | None = None) -> Separated:
         phones=tuple(phones),
         links=tuple(links),
     )
-    status = status_of(name, emails, known.name)
+    status = status_of(name, emails, known.name, contested)
     return Separated(body, record, cut, status)

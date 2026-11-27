@@ -156,3 +156,58 @@ def test_a_given_country_code_is_set_aside(given: str, written: str) -> None:
     content = detect.separate(f"Developer\nCall {written} today\n", known)
     assert written not in content.content
     assert detect.leftover(f"Call {written}", known) == {"phone"}
+
+
+@pytest.mark.parametrize(
+    "head",
+    (
+        "Istanbul Turkey\nZerrin Kavaklı",
+        "Open To Work\nZerrin Kavaklı",
+        "Growth Wizard\nZerrin Kavaklı",
+    ),
+)
+def test_several_names_and_no_email_is_uncertain(head: str) -> None:
+    """Which line is the name cannot be told: a person must say."""
+    assert (
+        detect.separate(f"{head}\nBackend Developer\n").status == "uncertain"
+    )
+
+
+@pytest.mark.parametrize(
+    "head",
+    (
+        "Zerrin Kavaklı\nBackend Developer",
+        "Name: Zerrin Kavaklı\nIstanbul Turkey",
+        "Istanbul Turkey\nZerrin Kavaklı\nzerrin.k@example.com",
+    ),
+)
+def test_one_name_or_a_borne_out_one_is_guessed(head: str) -> None:
+    """One candidate, a labeled name or an address that fits: not doubted."""
+    assert detect.separate(f"{head}\nSkills: Java\n").status == "guessed"
+
+
+@pytest.mark.parametrize(
+    "line",
+    (
+        "References\nHans-Rainer Weiß, Director\n",
+        "Manager: Karl-Heinz Müller\n",
+        "Signed Jean-Luc O'Brien\n",
+        "Reports to Mary-Jane Watson\n",
+    ),
+)
+def test_a_hyphenated_name_of_another_goes(line: str) -> None:
+    """A hyphen or an apostrophe inside a name does not hide it."""
+    content = detect.separate(f"Zerrin Kavaklı\nDeveloper\n{line}").content
+    for part in ("Rainer", "Heinz", "Brien", "Jane"):
+        assert part not in content
+
+
+@pytest.mark.parametrize(
+    "name",
+    ("Katharine van der Dussen", "Omar bin Salman", "Maria de la Cruz"),
+)
+def test_a_name_with_particles_of_another_goes(name: str) -> None:
+    """Small words inside a surname do not hide a referee."""
+    text = f"Zerrin Kavaklı\nDeveloper\nReferences\n{name}, Director\n"
+    content = detect.separate(text).content
+    assert name.split()[-1] not in content
