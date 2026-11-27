@@ -14,6 +14,8 @@
 | hidden | 3 | 3 | 3 | Z01, Z02, Z03 |
 | disguised | 4 | 3 | 2 | D02, D03 |
 | long | 3 | 3 | 0 | none |
+| lookalike | 2 | 1 | 0 | none |
+| footer | 3 | 0 | 0 | none |
 
 ## The earlier sets
 
@@ -37,11 +39,18 @@ Texts with no identity once the rules ran (any cut is an alarm), CVs with a cut 
 | format set | 64 | 17 | 0 | 0 | 13 | 4 |
 | kaggle | 150 | 0 | 0 | 0 | 0 | 0 |
 
-Tagger: 0.028 s a text.
+Cut by the rules alone in the texts that held no identity to begin with (the demo CVs hold one and are left out here):
+
+| Texts | CVs | CVs the rules cut |
+|---|---|---|
+| format set | 64 | 0 |
+| kaggle | 150 | 0 |
+
+Tagger: 0.024 s a text.
 
 ## Pages read by the OCR model
 
-Pages: 89, read: 89, with markdown or HTML marks in the text: 0 (none).
+Pages: 92, read: 92, with markdown or HTML marks in the text: 0 (none).
 
 | Family | Pages with a value to remove | Value read letter for letter | Left after the rules | Left after rules and tagger |
 |---|---|---|---|---|
@@ -50,10 +59,12 @@ Pages: 89, read: 89, with markdown or HTML marks in the text: 0 (none).
 | turkish | 6 | 6 | 0 | 0 |
 | contact | 7 | 7 | 4 | 4 |
 | age | 2 | 2 | 2 | 2 |
+| footer | 3 | 3 | 0 | 0 |
 | demo | 32 | 32 | 0 | 0 |
 
 ## Limits
 
+- The tagger's false cuts in the format set were read one by one on 2026-11-27: 13 are the town on the contact line (made-up towns that read as a person) and the rest are firm names made of surnames.
 - A development set: a fix may look at these cases, so a later count over them is not evidence for a case not seen.
 - Made-up CVs on plain pages in one font; the OCR counts leave out values the model misread.
 - The format set's standard texts hold no identity, so among whole CVs only the demo CVs test whether identity values survive.

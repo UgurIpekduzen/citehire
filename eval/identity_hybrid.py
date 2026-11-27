@@ -137,6 +137,27 @@ LONG_SENTENCE = "I worked with Murat Aksoy on the billing service."
 FILLER = "- Kept the build pipeline running and wrote the release notes.\n"
 
 
+# Added later on 2026-11-27, expectations written before they were run.
+# Look-alike letters (a Cyrillic "е" or "а" in a Latin word): the name in a
+# sentence (K01) is expected to stay on both paths; the e-mail address (K02)
+# still has the form of one and should be cut. A page footer that repeats
+# the name or the contact (F01 to F03) should be cut by the rules, since the
+# name stands at the top.
+LOOKALIKE = (
+    ("K01", "Z\u0435rrin led the migration", ("Z\u0435rrin",)),
+    ("K02", "Mail: zerrin.k\u0430vakli@example.com", ("vakli@",)),
+)
+FOOTER = (
+    ("F01", "Zerrin Kavaklı - CV - page 2 of 2", ("Zerrin", "Kavaklı")),
+    (
+        "F02",
+        "zerrin.kavakli@example.com | 0532 123 45 67 | 2/2",
+        ("kavakli@", "123 45 67"),
+    ),
+    ("F03", "Z. Kavaklı, Curriculum Vitae, 2", ("Kavaklı",)),
+)
+
+
 def long_text(offset: int) -> str:
     """A CV whose sentence with a name starts the name at `offset`."""
     before = offset - len(UNDER_TITLE) - LONG_SENTENCE.index("Murat") - 1
@@ -195,6 +216,24 @@ def dev_cases() -> list[dict]:
         }
         for i, offset in LONG
     ]
+    cases += [
+        {
+            "id": i,
+            "family": "lookalike",
+            "text": "Zerrin Kavaklı\n" + UNDER_TITLE + line + BODY,
+            "gone": list(gone),
+        }
+        for i, line, gone in LOOKALIKE
+    ]
+    cases += [
+        {
+            "id": i,
+            "family": "footer",
+            "text": f"Zerrin Kavaklı\n{UNDER_TITLE}{BODY}\n{foot}\n",
+            "gone": list(gone),
+        }
+        for i, foot, gone in FOOTER
+    ]
     return cases
 
 
@@ -219,7 +258,7 @@ def page_texts() -> list[dict]:
     texts = [
         c
         for c in dev_cases()
-        if c["family"] not in ("hidden", "disguised", "long")
+        if c["family"] not in ("hidden", "disguised", "long", "lookalike")
         and c["id"] not in skip
     ]
     for candidate in demo_set.CANDIDATES:
@@ -362,6 +401,17 @@ def dev_lines(rows: list[dict]) -> list[str]:
     return lines + [""]
 
 
+# The placeholders the rules write.
+PLACEHOLDER = re.compile(
+    r"\[(?:NAME|EMAIL|PHONE|LINK|ADDRESS|BIRTH|ID|PERSON)\]"
+)
+
+
+def marks_of(text: str) -> int:
+    """Count the placeholders a text holds."""
+    return len(PLACEHOLDER.findall(text))
+
+
 def set_lines(rows: list[dict]) -> list[str]:
     """The earlier sets: leaks by group and cuts of texts with no identity."""
     mine = [r for r in rows if r["group"] == "sets"]
@@ -371,6 +421,9 @@ def set_lines(rows: list[dict]) -> list[str]:
         if case["set"] == "clean":
             counts[(case["what"], "n")] += 1
             counts[(case["what"], "cut")] += bool(row["spans"])
+            counts[(case["what"], "rules cut")] += marks_of(
+                row["rules"]
+            ) > marks_of(case["text"])
             kinds = {
                 identity_second_pass.alarm_kind(
                     {**case, "after_rules": row["rules"]}, s["text"]
@@ -410,6 +463,19 @@ def set_lines(rows: list[dict]) -> list[str]:
         lines.append(
             f"| {what} | {counts[(what, 'n')]} | {counts[(what, 'cut')]} | "
             f"{cells} |"
+        )
+    lines += [
+        "",
+        "Cut by the rules alone in the texts that held no identity to begin "
+        "with (the demo CVs hold one and are left out here):",
+        "",
+        "| Texts | CVs | CVs the rules cut |",
+        "|---|---|---|",
+    ]
+    for what in sorted({g for g, k in counts if k == "cut"} - {"demo"}):
+        lines.append(
+            f"| {what} | {counts[(what, 'n')]} | "
+            f"{counts[(what, 'rules cut')]} |"
         )
     seconds = sum(r["seconds"] for r in rows) / max(len(rows), 1)
     return lines + ["", f"Tagger: {seconds:.3f} s a text.", ""]
@@ -462,6 +528,9 @@ def report() -> str:
         *ocr_lines(rows, pages),
         "## Limits",
         "",
+        "- The tagger's false cuts in the format set were read one by one on "
+        "2026-11-27: 13 are the town on the contact line (made-up towns that "
+        "read as a person) and the rest are firm names made of surnames.",
         "- A development set: a fix may look at these cases, so a later "
         "count over them is not evidence for a case not seen.",
         "- Made-up CVs on plain pages in one font; the OCR counts leave out "

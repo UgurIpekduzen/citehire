@@ -12,4 +12,4 @@ def test_the_name_starts_at_the_offset(name: str, offset: int) -> None:
 
 def test_the_new_families_are_not_drawn_as_pages() -> None:
     families = {c["family"] for c in hybrid.page_texts()}
-    assert not families & {"disguised", "long"}
+    assert not families & {"disguised", "long", "lookalike"}
