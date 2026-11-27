@@ -50,16 +50,18 @@ patterns that cut), so a caller can refuse a CV that still holds one.
 or several lines could be the name and no e-mail says which).
 
 What is not found, and the caller must not rely on this module for it: a
-bare date of birth, a street with no street word, a city or a district (left
-on purpose: where a candidate lives is part of what a match is read on), a
-colleague named in a sentence, an identity number with no word before it (a
-bare passport number), a name not at the top that no cue introduces, a name
-under a job title that no word of the title list and no e-mail address tells
-apart, a name in lower case, with spaced letters or in "Last, First" order
-on a bare line (it cannot be told from a location), a bare user name, a
-personal domain or a self-hosted address, digits written as words, an age,
-an IBAN, a car plate, an address written with "{at}", a phone number split
-by "/" or "_", a messaging address ("t.me", Skype), invisible or look-alike
+bare date of birth, a street with no street word, or with a word no list
+knows and no postcode ("18 Bracken Row" alone), an address of a country
+whose forms are not listed, a city or a district (left on purpose: where a
+candidate lives is part of what a match is read on), a colleague named in a
+sentence, an identity number with no word before it (a bare passport
+number), a name not at the top that no cue introduces, a name under a job
+title that no word of the title list and no e-mail address tells apart, a
+name in lower case, with spaced letters or in "Last, First" order on a bare
+line (it cannot be told from a location), a bare user name, a personal
+domain or a self-hosted address, digits written as words, an age, an IBAN, a
+car plate, an address written with "{at}", a phone number split by "/" or
+"_", a messaging address ("t.me", Skype), invisible or look-alike
 characters, a name or a phone number written in disguised letters
 ("K4v4kl1", "O" for zero), a name word of three letters typed plain or with
 an ending, a Turkish consonant change ("Mehmedin") and an ending on a name
@@ -318,7 +320,7 @@ ADDRESS_HEADING = re.compile(
 )
 _STREET_TYPE = (
     r"(?i:street|st|avenue|ave|road|rd|lane|ln|boulevard|blvd|drive|dr"
-    r"|court|ct|way|place|pl)"
+    r"|court|ct|way|place|pl|mews|crescent|terrace)"
 )
 # "221 Baker Street": a number, one to three capitalised words, a street
 # type. A flat, a city, a state and a postcode that follow it, as short
@@ -329,6 +331,36 @@ ENGLISH_STREET = re.compile(
     rf"\b\d{{1,5}}[ \t]+(?:[A-Z][\w.'-]*[ \t]+){{1,3}}{_STREET_TYPE}\b\.?"
     r"(?:,?[ \t]*[A-Za-z][\w.'#-]*(?:[ \t]+[\w.'#-]+){0,2}(?=,|$|[ \t]*\d{5}))"
     r"{0,4}(?:,?[ \t]*\d{5}(?:-\d{4})?)?"
+)
+# A German street: the number follows a word that ends as only a street
+# does ("Ahornweg 3", "Hafenallee 12a").
+GERMAN_STREET = re.compile(
+    r"\b(?:[A-ZÄÖÜ][\wäöüß-]*[ \t]+){0,2}[A-ZÄÖÜ][\wäöüß-]*?"
+    r"(?:straße|strasse|[Ss]tr\.|gasse|allee|weg|platz|damm|(?<=[ \t])Gasse)"
+    r"[ \t]+\d{1,4}(?:[/-]\d{1,4})?[ \t]?[a-z]?\b"
+    r"(?:,[ \t]*\d{5}[ \t]+[A-ZÄÖÜ][\wäöüß.-]+)?"
+)
+# A postcode with what marks it as one. A currency or a standard before a
+# number is not a region.
+_POSTCODE = (
+    r"(?:(?<![A-Z])(?!USD|EUR|GBP|TRY|CHF|ISO)[A-Z]{2,3}[ \t]+"
+    r"(?!(?:19|20)\d\d(?!\d))\d{4,5}(?:-\d{4})?"
+    r"|(?<!\d)\d{5}(?!\d)|[A-Z]{1,2}\d[A-Z\d]?[ \t]*\d[A-Z]{2}"
+    r"|[A-Z]{2}[ \t]+\d[A-Z]{2})"
+)
+_STREET_WORD = r"(?:[A-ZÄÖÜ][\w.'-]*|de|des|du|la|le|les)"
+# A whole stretch of a line that is a house number, a street, a place and a
+# postcode, whatever the street is called ("21 Willow Row, Eastford, EF
+# 30412"), or a street, a number, a postcode and a town ("Neue Gasse 4,
+# 90402 Nürnberg"). A label before it stays.
+POSTAL_LINE = re.compile(
+    rf"^(?:[^:\d]{{0,25}}:)?[ \t]*(?P<address>"
+    rf"\d{{1,5}}[A-Za-z]?[ \t]+{_STREET_WORD}(?:[ \t]+{_STREET_WORD}){{0,4}}"
+    rf",[ \t]*[A-ZÄÖÜ][\w.' -]{{1,30}}?,?[ \t]+{_POSTCODE}"
+    rf"(?:,[ \t]*[A-Z][\w ]{{2,20}})?"
+    rf"|(?:{_STREET_WORD}[ \t]+){{0,3}}{_STREET_WORD}[ \t]+\d{{1,4}}[a-z]?,"
+    rf"[ \t]*\d{{5}}[ \t]+[A-ZÄÖÜ][\wäöüß.() -]{{1,30}}"
+    rf")[ \t]*$"
 )
 # Another person's name after a word that introduces one. A colon is needed
 # for the words that are also job titles ("Manager"), so "Project Manager
@@ -389,6 +421,7 @@ PARTICLES = frozenset(
 # Words that make a line a heading or a job title, never a name.
 NOT_NAME_WORDS = frozenset(
     """
+    why from note about how what meet hello welcome the your our with for
     summary profile objective experience education skills projects
     contact resume curriculum vitae cv languages certifications references
     senior junior lead principal staff head chief intern trainee
@@ -779,6 +812,12 @@ def take_birth(text: str) -> tuple[str, int]:
 
 def address_span(segment: str) -> tuple[int, int] | None:
     """Find the address in a stretch of a line, as a start and an end."""
+    whole = POSTAL_LINE.match(segment)
+    if whole:
+        return whole.span("address")
+    german = GERMAN_STREET.search(segment)
+    if german:
+        return german.span()
     english = ENGLISH_STREET.search(segment)
     if english:
         return english.start(), english.start() + len(
@@ -839,6 +878,8 @@ def reads_as_address(line: str) -> bool:
         or HOUSE_NUMBER.search(line)
         or TURKISH_ADDRESS_WORDS.search(line)
         or ENGLISH_STREET.search(line)
+        or GERMAN_STREET.search(line)
+        or POSTAL_LINE.match(line)
     )
 
 
@@ -1287,6 +1328,39 @@ def remove_name_words(
 # A given name is certain, so its words of three letters ("Koç") are also
 # matched typed plain or with an ending.
 MIN_GIVEN_WORD = 3
+# What may stand between the words of a name in a web address or a handle,
+# and the letters the two words need together to be told from a word.
+_JOIN = r"[-._]?"
+MIN_JOINED = 6
+# Characters that belong to one address or handle.
+_TOKEN = r"[^\s|,;()<>\[\]]*"
+
+
+def joined_name_pattern(name: str) -> str | None:
+    """The pattern of an address or handle that holds the name run together.
+
+    First and last word in either order, or the first letter and the last
+    word ("zkavakli"), with or without the Turkish letters. None for a name
+    of one word or one too short to be told from an ordinary word.
+    """
+    words = [w.strip(".") for w in re.findall(WORD, name)]
+    words = [w for w in words if len(w) >= 2 and w.lower() not in PARTICLES]
+    if len(words) < 2 or len(words[0]) + len(words[-1]) < MIN_JOINED:
+        return None
+    first, last = either_spelling(words[0]), either_spelling(words[-1])
+    forms = [f"{first}{_JOIN}{last}", f"{last}{_JOIN}{first}"]
+    if len(words[-1]) >= MIN_VARIANT_WORD:
+        initial = either_spelling(words[0][0])
+        forms.append(rf"(?<![^\W\d_]){initial}{_JOIN}{last}")
+    return rf"{_TOKEN}(?:{'|'.join(forms)}){_TOKEN}"
+
+
+def take_joined_name(text: str, name: str) -> str:
+    """Cut every address or handle that holds the name run together."""
+    pattern = joined_name_pattern(name)
+    return replace_matches(text, pattern, LINK) if pattern else text
+
+
 # Digits of a given phone that must stand together: the country code and the
 # leading zero are written or not.
 PHONE_TAIL = 9
@@ -1332,6 +1406,19 @@ def name_words(name: str) -> list[str]:
     ]
 
 
+def joined_left(content: str, name: str) -> bool:
+    """Tell whether a token holds first and last word run together."""
+    words = name_words(name)
+    if len(words) < 2 or len(words[0]) + len(words[-1]) < MIN_JOINED:
+        return False
+    joined = (words[0] + words[-1], words[-1] + words[0])
+    return any(
+        form in re.sub(r"[-._]", "", fold(token))
+        for token in content.split()
+        for form in joined
+    )
+
+
 def leftover(content: str, known: Known) -> set[str]:
     """The kinds of a given value a content still holds.
 
@@ -1349,6 +1436,8 @@ def leftover(content: str, known: Known) -> set[str]:
         )
         if words & set(name_words(known.name)):
             kinds.add("name")
+        if joined_left(content, known.name):
+            kinds.add("name")
     if known.email and fold(known.email) in fold(content):
         kinds.add("email")
     if known.phone and len(phone_digits(known.phone)) >= 7:
@@ -1365,6 +1454,7 @@ def redact(content: str, known: Known) -> str:
     """
     content = remove_known(content, known)
     if known.name:
+        content = take_joined_name(content, known.name)
         endings = bool(TURKISH_LETTER.search(known.name))
         content = remove_name_words(
             content, known.name, MIN_GIVEN_WORD, endings
@@ -1435,6 +1525,9 @@ def separate(text: str, known: Known | None = None) -> Separated:
     # even in a CV that has no such letter elsewhere.
     endings = any(TURKISH_LETTER.search(each) for each in names)
     for each in names:
+        # Before the words one by one: the whole address goes, not the two
+        # words inside it.
+        body = take_joined_name(body, each)
         body = remove_name_words(body, each, minimum, endings)
     body = take_cue_names(body)
     body, persons = take_persons(body)

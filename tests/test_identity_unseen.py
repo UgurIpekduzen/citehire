@@ -36,6 +36,10 @@ def test_a_content_left_whole_fails_every_value() -> None:
     assert got["guessed: dates lost"] == 0
 
 
+def test_an_address_left_breaks_an_expectation() -> None:
+    assert "guessed: address left" in unseen.failures(counted(ENTRY["text"]))
+
+
 def test_a_cut_date_is_counted_as_lost() -> None:
     assert counted("nothing")["guessed: dates lost"] == 1
 

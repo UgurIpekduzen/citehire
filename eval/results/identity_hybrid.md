@@ -26,7 +26,7 @@
 | name/a mentor | 48 | 42 | 0 |
 | name/a name in a sentence | 48 | 48 | 1 |
 | name/a signature line | 48 | 48 | 0 |
-| name/a street address | 48 | 30 | 30 |
+| name/a street address | 48 | 27 | 27 |
 | name/lower case | 48 | 48 | 17 |
 
 Texts with no identity once the rules ran (any cut is an alarm), CVs with a cut and what it took:
@@ -37,7 +37,7 @@ Texts with no identity once the rules ran (any cut is an alarm), CVs with a cut 
 | format set | 64 | 18 | 0 | 0 | 13 | 5 |
 | kaggle | 150 | 0 | 0 | 0 | 0 | 0 |
 
-Tagger: 0.028 s a text.
+Tagger: 0.025 s a text.
 
 ## Pages read by the OCR model
 

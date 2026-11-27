@@ -15,6 +15,10 @@ Expectations, written on 2026-11-27 before any CV was made:
   addresses of the candidate and of other people are counted, with no
   number promised.
 
+From round 2 the candidate's street address is also expected to be gone,
+on the given and the guessed path (added after round 1, which only counted
+it, and before round 2 was made).
+
 A round is held out once. `run` refuses to run twice on a round, and the
 report names the commit of the code it measured. When a round fails an
 expectation the report stays, the code may be changed, and only a new round
@@ -217,6 +221,8 @@ def failures(counts: Counter) -> list[str]:
         "given: email left",
         "given: phone left",
         "given: dates lost",
+        "given: address left",
+        "guessed: address left",
         "guessed: email left",
         "guessed: phone left",
         "guessed: dates lost",
