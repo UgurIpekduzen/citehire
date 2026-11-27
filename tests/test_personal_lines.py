@@ -145,3 +145,19 @@ def test_a_long_sentence_about_the_person_loses_only_the_cue() -> None:
     )
     text, found = without_personal_lines(line)
     assert "Expecting a baby" not in text and "banks" in text and found
+
+
+@pytest.mark.parametrize(
+    "line", ["[BIRTH]", "Born in [BIRTH]", "Doğum yeri: [BIRTH]"]
+)
+def test_the_mark_of_a_cut_birth_date_goes_too(line: str) -> None:
+    """The separation leaves a mark where the date was; the judge reads
+    the same words with and without it.
+    """
+    text, found = without_personal_lines(f"{BASE}{line}\n")
+    assert text == BASE and found == ("age",)
+
+
+def test_the_mark_goes_alone_from_a_header_line() -> None:
+    text, _ = without_personal_lines("[EMAIL] | [BIRTH] | Antalya")
+    assert "[BIRTH]" not in text and "Antalya" in text

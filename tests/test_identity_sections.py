@@ -146,3 +146,39 @@ def test_referees_written_in_capitals_still_go() -> None:
     """Capitals alone are no heading when the whole block is in capitals."""
     found = content("REFERENCES\nORHAN BAŞ, CTO\nSEDEF UÇAR\n")
     assert "ORHAN" not in found and "SEDEF" not in found
+
+
+@pytest.mark.parametrize("line", ("Yeni Mahalle 22", "Gül Cadde 4"))
+def test_a_short_street_word_under_its_label(line: str) -> None:
+    """ "Mahalle" and "Cadde" are written as often as the longer forms."""
+    assert line not in content(f"İkametgah:\n{line}\n")
+
+
+def test_one_street_word_alone_is_no_address() -> None:
+    """A line of work that says "cadde" is left."""
+    line = "Cadde mağazalarında satış ekibini yönetti"
+    assert line in content(f"{line}\n")
+
+
+@pytest.mark.parametrize("word", ("Selinden", "Selinle"))
+def test_a_guessed_name_with_a_turkish_letter(word: str) -> None:
+    """The endings go as they do when the same name is typed.
+
+    The CV is in English, with one Turkish sentence. A word of three
+    letters ("Koç") takes no ending when guessed: a written limit.
+    """
+    text = f"Selin Koç\nSystems Analyst\n{word} çalışıldı\n"
+    assert word not in detect.separate(text).content
+
+
+@pytest.mark.parametrize(
+    "line",
+    (
+        "Doğ. Tar : 02.11.1988",
+        "Doğ Tar 02.11.1988",
+        "D. Tar: 02.11.1988",
+    ),
+)
+def test_the_birth_word_without_its_dot(line: str) -> None:
+    """The short form of the word, with or without dot and colon."""
+    assert "1988" not in content(f"{line}\n")

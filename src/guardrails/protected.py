@@ -33,6 +33,10 @@ YEAR_SPAN = re.compile(
 )
 
 
+# What the identity separation writes where it cut a birth date.
+BIRTH_MARK = re.compile(r"\[BIRTH\]")
+
+
 def protected_categories(
     text: str, legal: profile.Profile | None = None
 ) -> list[str]:
@@ -149,6 +153,11 @@ def drops_in(
             spot
             for spot in legal.protected_spans(segment)
             if real_cue(segment, spot[0], spot[1])
+        ]
+        # The mark says a birth date stood here: a statement of age, so a
+        # CV with one and a CV without are read on the same words.
+        spots += [
+            (m.start(), m.end(), "age") for m in BIRTH_MARK.finditer(segment)
         ]
         if not spots or YEAR_SPAN.search(segment):
             continue

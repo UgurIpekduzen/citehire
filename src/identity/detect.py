@@ -20,7 +20,8 @@ What is found:
   else the first. Once a name is known, each of its words is removed from
   the rest of the text as well, so "Mia" in a sentence goes too; a word of
   four letters or more also goes typed without its Turkish letters
-  ("ayse") and, in a Turkish CV, with a case ending ("Ayşenin");
+  ("ayse") and, in a Turkish CV or for a name written with a Turkish
+  letter, with a case ending ("Ayşenin");
 - an e-mail address written to dodge a machine ("name [at] host [dot] com",
   "name at host dot com", spaces around the sign) and a link with the dot
   spelled out ("linkedin dot com/in/name");
@@ -254,7 +255,7 @@ WORK_DATE = re.compile(
 )
 BIRTH_CUE = (
     r"\b(?:doğum(?:[ \t]+(?:yeri|tarihi|tarihim|günü|yılı))*"
-    r"|do[ğg]\.?[ \t]*tar(?:\.|ihi)|d\.[ \t]*tarihi"
+    r"|do[ğg]\.?[ \t]*tar(?:ihi|\.|(?!\w))|d\.[ \t]*tar(?:ihi|\.|(?!\w))"
     r"|date[ \t]+of[ \t]+birth|d\.?o\.?b\.?|born|birth(?:[ \t]*date)?)"
 )
 # Only after a cue: a bare date is as often a job's start as a birthday.
@@ -297,7 +298,8 @@ POSTAL_CODE = re.compile(
 # The words of a Turkish street address. Two of them in one stretch of a
 # line, or one beside "No: 12", make it an address.
 TURKISH_ADDRESS_WORDS = re.compile(
-    r"\b(?:mah(?:allesi|\.)?|sok(?:ak|ağı|\.)?|cad(?:desi|\.)?|bulvar[ıi]?"
+    r"\b(?:mah(?:alle(?:si)?|\.)?|sok(?:ak|ağı|\.)?|cad(?:de(?:si)?|\.)?"
+    r"|bulvar[ıi]?"
     r"|blv\.?|apt\.?|apartman[ıi]?|daire)(?=\W|$)",
     re.IGNORECASE,
 )
@@ -1197,8 +1199,8 @@ LETTER_PAIRS = ("cç", "gğ", "oö", "sş", "uü", "iİıI")
 MIN_VARIANT_WORD = 4
 # Case endings a Turkish name takes with no apostrophe ("Ayşenin").
 NAME_SUFFIX = r"(?:n?[ıiuü]n|y?[ae]|y[ıiuü]|[ıiuü]|n?[dt][ae]n?|y?l[ae])"
-# Endings are read only in a CV that is written with these letters: in an
-# English CV "Mart" would take "Martin".
+# Endings are read only in a CV written with these letters, or for a name
+# that has one: in an English CV "Mart" would take "Martin".
 TURKISH_TEXT = re.compile(r"[ğışİĞŞ]")
 # Any letter of the Turkish alphabet that English lacks, for a given name.
 TURKISH_LETTER = re.compile(r"[çğışöüÇĞİŞÖÜ]")
@@ -1233,8 +1235,8 @@ def name_word_pattern(
     """The pattern that finds one word of the name in a text.
 
     A word of four letters or more is also found typed with plain letters,
-    and, in a Turkish CV, with a case ending when it is written with a
-    capital ("Demirden", not "demirden").
+    and, when the CV or the name is Turkish, with a case ending when it is
+    written with a capital ("Demirden", not "demirden").
     """
     if len(word) < minimum:
         return rf"(?<!\w){re.escape(word)}(?!\w)"
@@ -1428,10 +1430,11 @@ def separate(text: str, known: Known | None = None) -> Separated:
     # would otherwise lose its capital word to the name placeholder.
     body, addresses = take_addresses(body)
     minimum = MIN_GIVEN_WORD if known.name else MIN_VARIANT_WORD
-    for each in names_to_cut(guessed, known.name):
-        # A given name with a Turkish letter takes Turkish endings even in
-        # a CV that has no such letter elsewhere.
-        endings = bool(known.name and TURKISH_LETTER.search(known.name))
+    names = names_to_cut(guessed, known.name)
+    # A name with a Turkish letter, typed or guessed, takes Turkish endings
+    # even in a CV that has no such letter elsewhere.
+    endings = any(TURKISH_LETTER.search(each) for each in names)
+    for each in names:
         body = remove_name_words(body, each, minimum, endings)
     body = take_cue_names(body)
     body, persons = take_persons(body)
