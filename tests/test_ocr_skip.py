@@ -1,6 +1,7 @@
 """How a page's skip is judged; no OCR runs."""
 
 from eval import format_pdf, ocr_skip
+from src.knowledge import ocr
 
 DRAWN = [f"line number {n} about warehouse planning" for n in range(20)]
 
@@ -43,5 +44,5 @@ def test_the_report_holds_no_text() -> None:
 
 def test_lines_only_the_top_holds_are_counted() -> None:
     top = "alpha bravo charlie\ndelta echo foxtrot\nhalf cut li"
-    assert ocr_skip.top_missing(top, "something else entirely") == 2
-    assert ocr_skip.top_missing(top, top) == 0
+    assert ocr.top_lines_missing(top, "something else entirely") == 2
+    assert ocr.top_lines_missing(top, top) == 0

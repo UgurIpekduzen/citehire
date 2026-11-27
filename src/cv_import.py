@@ -63,6 +63,8 @@ class Outcome:
     pseudonym: str = ""
     pages: int = 0
     seconds: float = 0.0
+    # The OCR model left a part of the file unread.
+    partly_read: bool = False
     # The HTTP code of a failure (None when the API could not be reached or
     # the file was not sent) and the reason in words.
     code: int | None = None
@@ -144,6 +146,7 @@ def send_one(client: httpx.Client, path: Path) -> Outcome:
         pseudonym=body["pseudonym"],
         pages=body.get("pages", 0),
         seconds=seconds,
+        partly_read=body.get("partly_read", False),
     )
 
 
@@ -188,6 +191,11 @@ def import_files(
                 f"[{number}/{len(files)}] {outcome.status} "
                 f"{outcome.pseudonym}, {outcome.pages} page(s), "
                 f"{outcome.seconds:.1f} s{label}"
+                + (
+                    ", read only in part: check the file"
+                    if outcome.partly_read
+                    else ""
+                )
             )
         unavailable = unavailable + 1 if outcome.code == 503 else 0
         summary.stopped = stop_reason(outcome, unavailable)

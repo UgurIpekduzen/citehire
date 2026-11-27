@@ -33,16 +33,15 @@ see a line that was read wrong but mostly there.
 import argparse
 import io
 import json
-import re
 import statistics
 import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
 
-import pypdfium2
 from PIL import Image
 
+import config
 from eval import (
     demo,
     demo_set,
@@ -63,30 +62,7 @@ MISSING_SHARE = 0.1
 INK_LEVEL = 128
 
 
-# How much of a page's height the second look reads, from the top, and how
-# many of its lines must be absent from the page's text to flag the page.
-TOP_SHARE = 0.4
-FLAG_LINES = 2
-
-
-def top_of(pdf: bytes, number: int) -> bytes:
-    """The top part of a page, framed like a whole page."""
-    document = pypdfium2.PdfDocument(pdf)
-    try:
-        image = document[number].render(scale=ocr.PAGE_SCALE).to_pil()
-    finally:
-        document.close()
-    box = (0, 0, image.width, round(image.height * TOP_SHARE))
-    return ocr.to_png(image.crop(box))
-
-
-def top_missing(top: str, whole: str) -> int:
-    """How many lines read from the top are not in the page's text.
-
-    The last line is left out: the cut may have gone through it.
-    """
-    lines = [line for line in top.splitlines() if words(line)]
-    return len(missing_lines(lines[:-1], whole))
+# The second look is the application's own (`ocr.top_of_page`).
 
 
 def sources() -> list[tuple[str, str]]:
@@ -125,25 +101,14 @@ def drawn_pages(text: str, layout: str) -> list[list[str]]:
     return [lines[n : n + size] for n in range(0, len(lines), size)]
 
 
-def words(text: str) -> set[str]:
-    """The words of three letters or more, folded."""
-    return set(re.findall(r"\w{3,}", identity_unseen.fold(text)))
-
-
 def missing_lines(drawn: list[str], read: str) -> list[int]:
     """The places of the drawn lines that the page's text does not hold."""
-    seen = words(read)
-    gone = []
-    for number, line in enumerate(drawn):
-        own = words(line)
-        if own and len(own & seen) * 2 < len(own):
-            gone.append(number)
-    return gone
+    return ocr.lines_missing(drawn, read)
 
 
 def judged(drawn: list[str], read: str) -> dict:
     """Say whether a page has a skip, and where it starts."""
-    counted = [n for n, line in enumerate(drawn) if words(line)]
+    counted = [n for n, line in enumerate(drawn) if ocr.line_words(line)]
     gone = set(missing_lines(drawn, read))
     run = best = 0
     for number in counted:
@@ -174,13 +139,12 @@ def read(reader: Callable[[bytes], str]) -> list[dict]:
     rows = []
     started = time.monotonic()
     for done, (key, text, layout) in enumerate(jobs, 1):
-        pdf = format_pdf.make_pdf(text, layout)
-        pngs = ocr.load_pages(pdf)
+        pngs = ocr.load_pages(format_pdf.make_pdf(text, layout))
         for number, (png, drawn) in enumerate(
             zip(pngs, drawn_pages(text, layout), strict=False)
         ):
             got = reader(png)
-            absent = top_missing(reader(top_of(pdf, number)), got)
+            absent = ocr.top_lines_missing(reader(ocr.top_of_page(png)), got)
             rows.append(
                 {
                     "id": key,
@@ -242,14 +206,15 @@ def report(rows: list[dict]) -> str:
             f"catches {caught} of {len(skipped)} pages with a skip.",
         ]
     if rows and "top_missing" in rows[0]:
-        flagged = [r for r in rows if r["top_missing"] >= FLAG_LINES]
+        flagged = [r for r in rows if r["top_missing"] >= config.OCR_TOP_LINES]
         hit = sum(r["skip"] for r in flagged)
         lines += [
             "",
             "## A second look at the top of the page",
             "",
-            f"The top {round(TOP_SHARE * 100)}% read by itself; a page is "
-            f"flagged when {FLAG_LINES} of its lines or more are not in the "
+            f"The top {round(config.OCR_TOP_SHARE * 100)}% read by "
+            "itself; a page is flagged when "
+            f"{config.OCR_TOP_LINES} of its lines or more are not in the "
             "page's text.",
             "",
             "| Pages | Count | Flagged |",

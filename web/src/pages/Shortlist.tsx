@@ -201,6 +201,15 @@ export function Shortlist({ api: given }: { api?: Api }) {
                       <div className="row">
                         <span className="mono strong">{candidate.pseudonym}</span>
                         {candidate.applied && <span className="chip ok">{t('shortlist.applied')}</span>}
+                        {candidate.partly_read && (
+                          <span
+                            className="chip warn"
+                            title={t('shortlist.partly.note')}
+                            aria-label={t('shortlist.partly.note')}
+                          >
+                            {t('shortlist.partly.chip')}
+                          </span>
+                        )}
                         {required.length > 0 && (
                           <span className={metRequired === required.length ? 'chip ok' : 'chip warn'}>
                             {t('shortlist.required', {

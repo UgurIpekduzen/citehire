@@ -76,7 +76,7 @@ def test_a_scanned_pdf_is_read_and_added(env: Env) -> None:
     assert reply.status_code == 200
     body = reply.json()
     assert body["status"] == "added" and body["pages"] == 2
-    assert env.page.calls == 2
+    assert env.page.calls == 3
 
 
 def test_the_identity_of_a_file_is_separated(env: Env) -> None:
@@ -99,7 +99,7 @@ def test_a_pdf_with_a_text_layer_is_read_by_the_model(tmp_path: Path) -> None:
     reply = env.send(text_pdf(CASE.text))
     env.close()
     assert reply.status_code == 200
-    assert env.page.calls == 1
+    assert env.page.calls == 2
 
 
 @pytest.mark.parametrize("kind", FORMS)
@@ -187,3 +187,47 @@ class FailingPage(Page):
 
     def __call__(self, png: bytes) -> str:
         raise ocr.OcrError("the OCR model did not give a usable answer")
+
+
+class Skipping(Page):
+    """Reads a top part with lines the whole page's text does not hold."""
+
+    def __call__(self, png: bytes) -> str:
+        self.calls += 1
+        if self.calls % 2:
+            return self.text
+        return "Warehouse planning lead\nCustoms paperwork owner\ncut li"
+
+
+def read_in_part(env: Env) -> str:
+    """Make the next uploads come out as read in part."""
+    env.page.__class__ = Skipping
+    env.page.calls = 0
+    reply = env.send(pdf_of(1))
+    assert reply.status_code == 200
+    assert reply.json()["partly_read"] is True
+    return reply.json()["pseudonym"]
+
+
+def listed(env: Env) -> dict[str, bool]:
+    return {
+        c["pseudonym"]: c["partly_read"] for c in env.client.get("/cvs").json()
+    }
+
+
+def test_a_cv_read_in_part_is_marked(env: Env) -> None:
+    pseudonym = read_in_part(env)
+    assert listed(env) == {pseudonym: True}
+
+
+def test_a_cv_read_whole_is_not_marked(env: Env) -> None:
+    reply = env.send(pdf_of(1))
+    assert reply.json()["partly_read"] is False
+    assert listed(env) == {reply.json()["pseudonym"]: False}
+
+
+def test_a_later_whole_reading_clears_the_mark(env: Env) -> None:
+    pseudonym = read_in_part(env)
+    env.page.__class__ = Page
+    assert env.send(pdf_of(1)).json()["partly_read"] is False
+    assert listed(env) == {pseudonym: False}

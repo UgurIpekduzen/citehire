@@ -40,6 +40,7 @@ export function Pool({ api: given }: { api?: Api }) {
   const [confirming, setConfirming] = useState<string | null>(null)
   const typed = Object.values(identity).some((value) => value.trim() !== '')
   const waiting = (cvs ?? []).filter((cv) => cv.identity === 'uncertain').length
+  const inPart = (cvs ?? []).filter((cv) => cv.partly_read).length
 
   const describe = useCallback(
     (error: unknown): string => {
@@ -256,6 +257,9 @@ export function Pool({ api: given }: { api?: Api }) {
       {waiting > 0 && (
         <p className="notice bad">{t('pool.identity.waiting', { count: number(waiting) })}</p>
       )}
+      {inPart > 0 && (
+        <p className="notice bad">{t('pool.partly.notice', { count: number(inPart) })}</p>
+      )}
       {confirming !== null && (
         <ConfirmIdentity
           key={confirming}
@@ -331,6 +335,15 @@ export function Pool({ api: given }: { api?: Api }) {
                           >
                             {t(`pool.identity.state.${cv.identity ?? 'guessed'}`)}
                           </span>
+                          {cv.partly_read && (
+                            <span
+                              className="chip warn"
+                              title={t('pool.partly.note')}
+                              aria-label={t('pool.partly.note')}
+                            >
+                              {t('pool.partly.chip')}
+                            </span>
+                          )}
                           {cv.identity === 'uncertain' && (
                             <button
                               type="button"

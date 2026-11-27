@@ -51,6 +51,8 @@ fields:
     - pages
     # How far a CV's identity separation can be trusted; no value.
     - identity
+    # A part of the file was not read; no value.
+    - partly_read
     - cv_removed
     - identity_removed
     - requests_closed

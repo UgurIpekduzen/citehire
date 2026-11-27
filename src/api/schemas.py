@@ -96,6 +96,9 @@ class CvOut(BaseModel):
 
     pseudonym: str
     status: Literal["added", "unchanged", "updated"] = "added"
+    # True when the OCR model left a part of the file unread (see
+    # `CvSummary.partly_read`).
+    partly_read: bool = False
     # How far the separation can be trusted (see `CvSummary.identity`).
     identity: Literal["confirmed", "guessed", "uncertain"] = "guessed"
     # For a CV that came as a file: the pages the OCR model read. 0 for a
@@ -142,6 +145,8 @@ class CandidateOut(BaseModel):
     # True when this person applied to the posting (a recruiter-added CV is
     # ranked too, and is False).
     applied: bool = False
+    # True when the CV was read only in part (see `CvSummary.partly_read`).
+    partly_read: bool = False
     judgements: list[JudgementOut]
 
 
@@ -236,6 +241,9 @@ class CvSummary(BaseModel):
     # "uncertain": kept out of ranking and questions until someone types the
     # candidate's identity (`POST /cvs/{pseudonym}/identity`).
     identity: Literal["confirmed", "guessed", "uncertain"] = "guessed"
+    # True when the top of the first page held lines the OCR text lacks:
+    # the CV is ranked, on less than the file holds.
+    partly_read: bool = False
 
 
 class CvContentOut(BaseModel):

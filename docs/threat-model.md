@@ -226,8 +226,12 @@ an image loses its digest or an action is pinned by tag.
   the same way each time: a name line missed in one run was read in the
   next. The characters read for the ink of a page do not tell such a page
   (1 of 8). Nothing leaks, since what is not read is not in the content, but
-  a CV whose name was typed is judged without what was not read, and the
-  application neither notices nor warns (open). Measured on clean renders
+  a CV whose name was typed is judged without what was not read. Since
+  2026-11-28 the top of the first page is read once more by itself, and a CV
+  whose top holds two or more lines the text lacks is marked "read in part"
+  in the pool and the shortlist (8 of 8 skips marked, none of 246 whole
+  pages). It is still ranked, and its text is not repaired. A skip below the
+  top, of one line or on a later page is not seen. Measured on clean renders
   in one font; how often a real scan loses a part, and where, is not known.
 - The OCR model skipped text near the top edge of a sparse page: the name
   line was missing in 15 of 34 made-up pages (`identity_holdout.md`). Every

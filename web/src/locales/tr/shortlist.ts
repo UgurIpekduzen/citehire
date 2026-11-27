@@ -9,6 +9,8 @@ export const shortlist = {
   'shortlist.scope.all': 'Tüm CV’ler ({count})',
   'shortlist.scope.applicants': 'Başvuranlar ({count})',
   'shortlist.applied': 'Başvurdu',
+  'shortlist.partly.chip': 'Eksik okundu',
+  'shortlist.partly.note': 'Bu CV dosyasının bir bölümü okunamadı: skor, dosyada olandan azına dayanıyor.',
   'shortlist.showAll': 'Tümünü gösterin ({total})',
   'shortlist.showTop': 'Yalnızca ilk {count} adayı gösterin',
   'shortlist.loading':

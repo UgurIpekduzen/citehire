@@ -74,4 +74,7 @@ export const pool = {
   'pool.identity.confirmHint': 'Bilgileri elinizdeki CV dosyasından yazın. Sistemde kayıtlı değerler gösterilmez.',
   'pool.identity.cancel': 'Vazgeç',
   'pool.identity.done': '{pseudonym} doğrulandı.',
+  'pool.partly.chip': 'Eksik okundu',
+  'pool.partly.note': 'Bu dosyanın üst kısmındaki bir bölüm okunamadı. Dosyayı kontrol edip yeniden ekleyin, örneğin daha net bir taramayla.',
+  'pool.partly.notice': '{count} CV eksik okundu: skorları dosyalarında olandan azına dayanıyor.',
 } as const

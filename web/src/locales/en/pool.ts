@@ -76,4 +76,7 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.identity.confirmHint': 'Type them from the CV file you have. Nothing the system holds is shown.',
   'pool.identity.cancel': 'Cancel',
   'pool.identity.done': '{pseudonym} is confirmed.',
+  'pool.partly.chip': 'Read in part',
+  'pool.partly.note': 'A part at the top of this file was not read. Check the file and add it again, for example as a clearer scan.',
+  'pool.partly.notice': '{count} CVs were read only in part: they are scored on less than their files hold.',
 }

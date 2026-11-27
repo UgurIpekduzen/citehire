@@ -528,6 +528,9 @@ export class FakeApi implements Api {
   // What the "separation" says of a CV sent with no typed identity, what
   // was typed with each file, and the confirmations asked for.
   nextIdentity: IdentityStatus = 'guessed'
+  // The next file is read only in part.
+  nextPartly = false
+  private readonly partly = new Set<string>()
   readonly sentIdentities: (IdentityInput | undefined)[] = []
   readonly confirmations: { pseudonym: string; identity: IdentityInput }[] = []
   readonly statuses = new Map<string, IdentityStatus>()
@@ -543,6 +546,7 @@ export class FakeApi implements Api {
     this.check()
     return [...this.cvs].map(([pseudonym, content]) => ({
       identity: this.statuses.get(pseudonym),
+      partly_read: this.partly.has(pseudonym),
       pseudonym,
       characters: content.length,
       origins: this.origins.get(pseudonym) ?? [
@@ -577,7 +581,8 @@ export class FakeApi implements Api {
     )
     const status = identity?.name ? 'confirmed' : this.nextIdentity
     this.statuses.set(created.pseudonym, status)
-    return { ...created, identity: status, pages: 1 }
+    if (this.nextPartly) this.partly.add(created.pseudonym)
+    return { ...created, identity: status, pages: 1, partly_read: this.nextPartly }
   }
 
   async uploadCv(text: string): Promise<CvCreated> {

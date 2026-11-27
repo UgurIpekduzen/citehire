@@ -14,7 +14,7 @@ from src.api.repository import Repository
 from src.identity import intake
 from src.knowledge import ocr
 from tests.test_api import KEY, LOOPBACK, QuotingJudge, fake_extraction
-from tests.test_api_pdf import Page, nothing
+from tests.test_api_pdf import Page, Skipping, nothing
 from tests.test_ocr import pdf_of
 
 CASE = identity_cases.make_case("classic", identity_cases.SEED)
@@ -88,7 +88,8 @@ def test_a_pdf_goes_in_and_the_same_file_is_unchanged(env, tmp_path) -> None:
     assert summary.counts == {"added": 1, "unchanged": 1}
     assert summary.failed == 0 and summary.pages == 2
     assert len(env.client.get("/cvs").json()) == 1
-    assert env.page.calls == 2
+    # Each file: its page, and the top of it once more.
+    assert env.page.calls == 4
 
 
 def test_the_lines_hold_no_file_name_unless_asked(env, tmp_path) -> None:
@@ -205,3 +206,11 @@ def test_the_exit_code_is_one_when_a_file_failed(
     assert cv_import.main([str(root)]) == 1
     assert cv_import.main([str(root), "--dry-run"]) == 0
     assert cv_import.main([str(tmp_path / "missing")]) == 2
+
+
+def test_a_file_read_in_part_is_said(env, tmp_path) -> None:
+    files = folder_of(tmp_path, ["one.pdf"])
+    env.page.__class__ = Skipping
+    lines: list[str] = []
+    cv_import.import_files(env.client, files, out=lines.append)
+    assert "read only in part" in lines[0]

@@ -756,6 +756,7 @@ def add_cv_text(
     posting_id: str = "",
     consent: str = "",
     known: intake.Known | None = None,
+    partly_read: bool = False,
 ) -> schemas.CvOut:
     """Check a CV's text, separate its identity and keep the rest.
 
@@ -795,6 +796,8 @@ def add_cv_text(
     if before == taken.content and held == intake.CONFIRMED:
         status = held
     services.repository.set_identity_status(taken.pseudonym, status)
+    # What the latest reading of the file found; a whole one clears it.
+    services.repository.set_partly_read(taken.pseudonym, partly_read)
     confirmed_as = status
     code = services.repository.add_origin(
         taken.pseudonym, source, posting_id, consent
@@ -807,6 +810,7 @@ def add_cv_text(
         pseudonym=taken.pseudonym,
         status=status,
         identity=confirmed_as,
+        partly_read=partly_read,
         withdraw_code=code or None,
     )
 
@@ -916,6 +920,7 @@ async def upload_cv_file(
         posting_id,
         consent,
         known,
+        outcome.result.partly_read,
     )
     return done.model_copy(
         update={
@@ -931,11 +936,13 @@ def list_cvs(services: ServicesDep) -> list[schemas.CvSummary]:
     """List the CVs of the pool by pseudonym, with where each came from."""
     origins = services.repository.origins()
     statuses = services.repository.identity_statuses()
+    partly = services.repository.partly_read()
     return [
         schemas.CvSummary(
             pseudonym=pseudonym,
             characters=len(content),
             identity=statuses.get(pseudonym, "guessed"),
+            partly_read=pseudonym in partly,
             origins=[
                 schemas.OriginOut(**asdict(origin))
                 for origin in origins.get(pseudonym, [])
@@ -1162,6 +1169,7 @@ def read_ranking(
         posting_id, services, applicants_only
     )
     applied = services.repository.applicants(posting_id)
+    partly = services.repository.partly_read()
     return schemas.RankingOut(
         posting_id=posting_id,
         applicants=len(applied),
@@ -1174,6 +1182,7 @@ def read_ranking(
                 similarity=item.similarity,
                 duplicate_of=item.duplicate_of,
                 applied=item.pseudonym in applied,
+                partly_read=item.pseudonym in partly,
                 judgements=[
                     judgement_out(r, j)
                     for r, j in zip(requirements, item.judgements, strict=True)

@@ -11,6 +11,11 @@ page) never reaches the pipeline.
 The text of the pages is joined and then goes to identity separation
 (src/identity/intake.py) like any other CV text.
 
+The model sometimes leaves the top of a page unread without an error, so the
+top of the first page is read a second time by itself; lines found there and
+not in the page's text mark the CV as read in part. The text is not changed
+by this.
+
 Checks that give a clear error instead of a crash or an empty result:
 
 - the file type is decided from its first bytes, not its name: a PDF, a
@@ -30,13 +35,16 @@ files with the OCR model loaded once and then unloads it, so the caller
 pays the swap once per batch and not once per CV.
 
 What is not done here: structuring the text (cv_structure.py) or
-judging it. Nothing here knows identity.
+judging it. Nothing here knows identity. A part left out below the top, a
+single line, or a part of a later page is not seen.
 """
 
 import base64
 import io
 import json
+import re
 import time
+import unicodedata
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -85,6 +93,8 @@ class OcrResult:
     text: str
     pages: int
     seconds: float
+    # True when the top of the first page held lines the text lacks.
+    partly_read: bool = False
 
 
 # A page reader: PNG bytes of one page -> its text.
@@ -289,8 +299,50 @@ def read_many(
     return outcomes
 
 
+def top_of_page(png: bytes) -> bytes:
+    """The top part of a framed page, with the same white border round it."""
+    with Image.open(io.BytesIO(png)) as framed:
+        border = round(framed.width * PAGE_BORDER / (1 + 2 * PAGE_BORDER))
+        height = round((framed.height - 2 * border) * config.OCR_TOP_SHARE)
+        top = framed.crop((0, 0, framed.width, border + height))
+        whole = Image.new("RGB", (top.width, top.height + border), "white")
+        whole.paste(top, (0, 0))
+    buffer = io.BytesIO()
+    whole.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def line_words(text: str) -> set[str]:
+    """The words of three letters or more, case and accents aside."""
+    plain = unicodedata.normalize("NFKD", text.casefold().replace("ı", "i"))
+    bare = "".join(c for c in plain if not unicodedata.combining(c))
+    return set(re.findall(r"\w{3,}", bare))
+
+
+def lines_missing(lines: list[str], text: str) -> list[int]:
+    """The places of the lines the text does not hold.
+
+    A line is held when at least half of its words are in the text.
+    """
+    seen = line_words(text)
+    return [
+        number
+        for number, line in enumerate(lines)
+        if (own := line_words(line)) and len(own & seen) * 2 < len(own)
+    ]
+
+
+def top_lines_missing(top: str, text: str) -> int:
+    """How many lines read from the top are not in the page's text.
+
+    The last line is left out: the cut may have gone through it.
+    """
+    lines = [line for line in top.splitlines() if line_words(line)]
+    return len(lines_missing(lines[:-1], text))
+
+
 def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
-    """Turn a CV file into text.
+    """Turn a CV file into text, and say when a page was read in part.
 
     Args:
         data: The bytes of a PDF, PNG or JPEG file.
@@ -307,4 +359,6 @@ def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
     text = "\n\n".join(t.strip() for t in texts if t.strip())
     if not text:
         raise NoTextError("no text was found in the file")
-    return OcrResult(text, len(pages), time.perf_counter() - started)
+    top = read_page(top_of_page(pages[0]))
+    partly = top_lines_missing(top, texts[0]) >= config.OCR_TOP_LINES
+    return OcrResult(text, len(pages), time.perf_counter() - started, partly)

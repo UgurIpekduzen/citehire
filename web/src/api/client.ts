@@ -21,6 +21,8 @@ export interface CvSummary {
   characters: number
   origins: Origin[]
   identity?: IdentityStatus
+  // The reading model left a part of the file out.
+  partly_read?: boolean
 }
 
 // How far the separation of a CV's identity can be trusted. An "uncertain"
@@ -64,6 +66,8 @@ export interface CvCreated {
   identity?: IdentityStatus
   // For a file: the pages the reading model read.
   pages?: number
+  // The reading model left a part of the file out.
+  partly_read?: boolean
 }
 
 export type Importance = 'required' | 'preferred'
@@ -298,6 +302,8 @@ export interface RankedCandidate {
   similarity: number
   // True when this person applied to the posting.
   applied: boolean
+  // Scored on a CV whose file was read only in part.
+  partly_read?: boolean
   judgements: Judgement[]
 }
 

@@ -43,6 +43,10 @@ SCHEMA = (
     # before this table) counts as usable.
     "CREATE TABLE IF NOT EXISTS cv_identity ("
     "pseudonym TEXT PRIMARY KEY, status TEXT NOT NULL)",
+    # The CVs whose file the OCR model read only in part, as far as the
+    # second look could tell. A CV with no row was read whole or came as
+    # text.
+    "CREATE TABLE IF NOT EXISTS cv_partly_read (pseudonym TEXT PRIMARY KEY)",
     "CREATE TABLE IF NOT EXISTS judgement ("
     "posting_id TEXT, content_hash TEXT, result TEXT, stamp TEXT, "
     "PRIMARY KEY (posting_id, content_hash))",
@@ -378,6 +382,9 @@ class Repository:
             self.connection.execute(
                 "DELETE FROM cv_identity WHERE pseudonym = ?", (pseudonym,)
             )
+            self.connection.execute(
+                "DELETE FROM cv_partly_read WHERE pseudonym = ?", (pseudonym,)
+            )
             self.connection.commit()
             return True
 
@@ -477,6 +484,25 @@ class Repository:
                 "SELECT pseudonym, status FROM cv_identity"
             ).fetchall()
         return dict(rows)
+
+    def set_partly_read(self, pseudonym: str, partly: bool) -> None:
+        """Mark or clear that the last reading of a CV left a part out."""
+        statement = (
+            "INSERT OR IGNORE INTO cv_partly_read VALUES (?)"
+            if partly
+            else "DELETE FROM cv_partly_read WHERE pseudonym = ?"
+        )
+        with self.lock:
+            self.connection.execute(statement, (pseudonym,))
+            self.connection.commit()
+
+    def partly_read(self) -> set[str]:
+        """Return the pseudonyms of the CVs read only in part."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT pseudonym FROM cv_partly_read"
+            ).fetchall()
+        return {row[0] for row in rows}
 
     def replace_content(self, pseudonym: str, content: str) -> None:
         """Change the content of a CV in place, keeping its place."""

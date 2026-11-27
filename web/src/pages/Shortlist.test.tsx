@@ -102,6 +102,11 @@ describe('the shortlist screen', () => {
     expect(screen.getByText('A required requirement weighs 2, a preferred one 1.')).toBeInTheDocument()
   })
 
+  it('warns on a candidate whose CV was read in part', async () => {
+    await setup([{ ...candidate(1, 0.86, GOOD), partly_read: true }, candidate(2, 0.31, WEAK)])
+    expect(await screen.findAllByText('Read in part')).toHaveLength(1)
+  })
+
   it('links each candidate to the card', async () => {
     await setup([candidate(1, 0.86, GOOD)])
     const link = await screen.findByRole('link', { name: 'Open the card of C-1001' })

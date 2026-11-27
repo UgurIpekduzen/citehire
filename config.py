@@ -51,6 +51,13 @@ OCR_MODEL = "deepseek-ocr"
 # A CV file bigger than this is refused before it is opened: a CV is a few
 # hundred kilobytes, and a huge file is a mistake or an attack.
 OCR_MAX_FILE_BYTES = 10 * 1024 * 1024
+# The model leaves the top of some pages unread and says nothing: 8 of 254
+# drawn pages on 2026-11-28, all at the top. The top of the first page is
+# read once more by itself, this share of its height, and the page is marked
+# when this many of its lines or more are not in the page's text. With these
+# values every skipped page was marked and none of the 246 others.
+OCR_TOP_SHARE = 0.4
+OCR_TOP_LINES = 2
 # A CV longer than this is refused: each page costs one model call
 # (seconds on the GPU), and a long document is not a CV.
 OCR_MAX_PAGES = 5
