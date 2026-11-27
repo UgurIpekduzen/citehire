@@ -101,3 +101,49 @@ def test_a_slogan_is_not_the_name(slogan: str) -> None:
     result = detect.separate(text)
     assert result.identity.name == NAME
     assert "Kavaklı" not in result.content
+
+
+@pytest.mark.parametrize(
+    "line",
+    (
+        "Home: 12 Spruce Bend, Port Alder, ON K7L 4B2",
+        "Address: 90 Elm Hollow, Fairview, T5J2R7",
+        "Living at 31 Juniper Close, Stone Harbor, OR 97201. I enjoy it.",
+        "I am based at 7 Birch Way Lane, Lakeside, EF 4QT and travel.",
+        "Reach me at 3 Quay Steps, Dunmore, NSW 2550 any weekday.",
+    ),
+)
+def test_an_address_inside_a_line(line: str) -> None:
+    """With a postcode that cannot be taken for another number."""
+    found = given(f"{line}\n")
+    assert detect.ADDRESS in found
+    street = line.split(",")[0].split()[-1]
+    assert f"{street}," not in found
+
+
+@pytest.mark.parametrize(
+    "line",
+    (
+        "Closed 3 Day Close, Month End, 12 teams",
+        "Ran 5 Sites, North Region, USD 40000 a year",
+        "Moved 2 Plants, East Zone, ISO 14001 certified",
+    ),
+)
+def test_figures_in_a_sentence_are_no_address(line: str) -> None:
+    assert line in given(f"{line}\n")
+
+
+@pytest.mark.parametrize(
+    "phone", ("0221 / 480 33 12", "030 / 9012-3456", "0151/ 2345 6789")
+)
+def test_a_number_parted_by_a_spaced_slash(phone: str) -> None:
+    result = detect.separate(f"{TOP}Tel. {phone}\n")
+    assert phone not in result.content and detect.PHONE in result.content
+
+
+@pytest.mark.parametrize(
+    "line",
+    ("Scores 012 / 480 points", "Rooms 0101 / 0102", "Ratio 100 / 25000"),
+)
+def test_a_pair_of_figures_is_no_number(line: str) -> None:
+    assert line in detect.separate(f"{TOP}{line}\n").content

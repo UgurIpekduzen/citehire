@@ -45,7 +45,15 @@ def test_a_cut_date_is_counted_as_lost() -> None:
 
 
 @pytest.mark.parametrize(
-    "left", ("KAVAKLI", "Zerrinin projesi", "kavakli ekibi")
+    "other", ("Zerrinoglu Ltd", "Zerrins & Sons", "kavakliks")
+)
+def test_a_word_that_only_starts_like_it(other: str) -> None:
+    """ "brings" is not "Brin": only a case ending counts as the name."""
+    assert counted(other)["guessed: name left"] == 0
+
+
+@pytest.mark.parametrize(
+    "left", ("KAVAKLI", "Zerrinin projesi", "Zerrinle", "kavakli ekibi")
 )
 def test_a_name_in_another_spelling_is_seen(left: str) -> None:
     assert counted(left)["guessed: name left"] == 1

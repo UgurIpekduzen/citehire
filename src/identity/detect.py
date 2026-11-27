@@ -346,6 +346,7 @@ _POSTCODE = (
     r"(?:(?<![A-Z])(?!USD|EUR|GBP|TRY|CHF|ISO)[A-Z]{2,3}[ \t]+"
     r"(?!(?:19|20)\d\d(?!\d))\d{4,5}(?:-\d{4})?"
     r"|(?<!\d)\d{5}(?!\d)|[A-Z]{1,2}\d[A-Z\d]?[ \t]*\d[A-Z]{2}"
+    r"|(?:[A-Z]{2}[ \t]+)?[A-Z]\d[A-Z][ \t]?\d[A-Z]\d(?!\w)"
     r"|[A-Z]{2}[ \t]+\d[A-Z]{2})"
 )
 _STREET_WORD = r"(?:[A-ZÄÖÜ][\w.'-]*|de|des|du|la|le|les)"
@@ -361,6 +362,20 @@ POSTAL_LINE = re.compile(
     rf"|(?:{_STREET_WORD}[ \t]+){{0,3}}{_STREET_WORD}[ \t]+\d{{1,4}}[a-z]?,"
     rf"[ \t]*\d{{5}}[ \t]+[A-ZÄÖÜ][\wäöüß.() -]{{1,30}}"
     rf")[ \t]*$"
+)
+# The same shape inside a sentence, only with a postcode no other figure is
+# written as: a region before the number, or a British or Canadian code.
+_SURE_POSTCODE = (
+    r"(?:(?<![A-Z])(?!USD|EUR|GBP|TRY|CHF|ISO)[A-Z]{2,3}[ \t]+"
+    r"(?!(?:19|20)\d\d(?!\d))\d{4,5}(?:-\d{4})?(?!\d)"
+    r"|(?<!\w)(?:[A-Z]{2}[ \t]+)?[A-Z]\d[A-Z][ \t]?\d[A-Z]\d(?!\w)"
+    r"|(?<!\w)[A-Z]{1,2}\d[A-Z\d]?[ \t]+\d[A-Z]{2}(?!\w)"
+    r"|(?<!\w)[A-Z]{2}[ \t]+\d[A-Z]{2}(?!\w))"
+)
+INLINE_POSTAL = re.compile(
+    rf"(?<![\d.,])\d{{1,5}}[A-Za-z]?[ \t]+{_STREET_WORD}"
+    rf"(?:[ \t]+{_STREET_WORD}){{0,3}},[ \t]*{_STREET_WORD}"
+    rf"(?:[ \t]+{_STREET_WORD}){{0,2}},?[ \t]+{_SURE_POSTCODE}"
 )
 # Another person's name after a word that introduces one. A colon is needed
 # for the words that are also job titles ("Manager"), so "Project Manager
@@ -815,6 +830,9 @@ def address_span(segment: str) -> tuple[int, int] | None:
     whole = POSTAL_LINE.match(segment)
     if whole:
         return whole.span("address")
+    inline = INLINE_POSTAL.search(segment)
+    if inline:
+        return inline.span()
     german = GERMAN_STREET.search(segment)
     if german:
         return german.span()
@@ -880,6 +898,7 @@ def reads_as_address(line: str) -> bool:
         or ENGLISH_STREET.search(line)
         or GERMAN_STREET.search(line)
         or POSTAL_LINE.match(line)
+        or INLINE_POSTAL.search(line)
     )
 
 
@@ -1210,12 +1229,26 @@ def phone_spans(text: str) -> list[tuple[int, int]]:
     ]
 
 
+# "0341 / 555 90 26": an area code with its trunk zero, a spaced slash and
+# a local number. The local part does not start with a zero and is too
+# short to be a number of its own, so two numbers parted by " / " stay two.
+SLASHED_PHONE = re.compile(
+    r"(?<![\d./,])0\d{2,4}[ \t]*/[ \t]*[1-9](?:[ \t-]?\d){5,8}(?![\d./])"
+)
+
+
 def take_phones(text: str) -> tuple[str, list[str]]:
     """Replace the phone numbers in a text; return the text and the numbers."""
     found: list[str] = []
     pieces = []
     last = 0
-    for start, end in phone_spans(text):
+    spans = phone_spans(text)
+    spans += [
+        m.span()
+        for m in SLASHED_PHONE.finditer(text)
+        if not any(a < m.end() and m.start() < b for a, b in spans)
+    ]
+    for start, end in sorted(spans):
         pieces.append(text[last:start])
         pieces.append(PHONE)
         found.append(text[start:end].strip())

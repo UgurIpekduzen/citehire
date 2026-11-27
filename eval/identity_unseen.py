@@ -61,6 +61,13 @@ BATCHES = 6
 PER_BATCH = 10
 ROUNDS = 3
 LANGUAGES = ("English", "Turkish", "English", "Turkish", "German", "mixed")
+# What may follow a name and still be the name: Turkish case endings, as
+# they read once folded. Set after round 1 showed no ending and round 2
+# counted "brings" for "Brin" and a firm "Dellan" for "Dell".
+ENDINGS = frozenset(
+    "a e i u ya ye yi yu in un nin nun da de ta te dan den tan ten "
+    "la le yla yle".split()
+)
 # Name particles that are ordinary words elsewhere in a text.
 PARTICLES = frozenset("van von der den de da di la le bin al el".split())
 PROMPT = (
@@ -132,9 +139,9 @@ def name_words(name: str) -> list[str]:
 def name_left(name: str, content: str) -> bool:
     """Tell whether a word of the name is still a word of the content.
 
-    A word of four letters or more also counts with up to four letters
-    after it, so a name with a case ending is seen; each leak is read by a
-    person, since this can take another word for the name.
+    A word of four letters or more also counts with a case ending after it
+    (`ENDINGS`); each leak is read by a person, since this can still take
+    another word for the name.
     """
     seen = re.findall(r"[^\W\d_]+", fold(content))
     return any(
@@ -142,7 +149,7 @@ def name_left(name: str, content: str) -> bool:
         or (
             len(word) >= 4
             and each.startswith(word)
-            and len(each) <= 4 + len(word)
+            and each[len(word) :] in ENDINGS
         )
         for word in name_words(name)
         for each in seen
@@ -346,8 +353,8 @@ def report(
         "person's would differ.",
         "- Text only: no page goes through the OCR model.",
         "- The judge matches words and digits: a value changed beyond its "
-        "letters is not seen, and a word that starts like the name is "
-        "counted.",
+        "letters is not seen, and a word that is the name with a case "
+        "ending is counted.",
         "",
     ]
     return "\n".join(lines)

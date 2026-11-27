@@ -197,18 +197,21 @@ an image loses its digest or an action is pinned by tag.
 - Identity the rules do not look for, left on purpose after the review of
   2026-11-26 (`identity_hybrid.md`, `identity_holdout.md`): an age, an
   IBAN, a car plate, an e-mail written with `{at}`, a phone number split
-  by `/` or `_`, a `t.me` or Skype address, invisible or look-alike
-  characters (a CV is read from a page image, so they are not expected
-  there), a name of three letters typed plain or with an ending, a name
-  under a job title no list knows when the CV has no e-mail, a name or a
-  phone number written in disguised letters ("O" for zero). A street
-  address is cut by its street word (English, Turkish, German) or, on a
-  line of its own, by the shape of number, street, place and postcode;
-  another language's street with no postcode stays. A set written by
-  another model found a given name left inside a personal web address and
-  14 of 47 addresses left (`identity_unseen_1.md`, 2026-11-27; closed for
-  the shapes seen). The scan before a request uses the same patterns, so
-  it is not an independent second check.
+  by `_` or, with no area code, by `/`, a `t.me` or Skype address,
+  invisible or look-alike characters (a CV is read from a page image, so
+  they are not expected there), a name of three letters typed plain or
+  with an ending, a name under a job title no list knows when the CV has
+  no e-mail, a name or a phone number written in disguised letters ("O"
+  for zero). A street address is cut by its street word (English, Turkish,
+  German) or, on a line of its own, by the shape of number, street, place
+  and postcode; another language's street with no postcode stays. A set
+  written by another model found a given name left inside a personal web
+  address and 14 of 47 addresses left (`identity_unseen_1.md`, 2026-11-27;
+  closed for the shapes seen). A second set found an address with a
+  Canadian postcode, one inside a sentence and a phone number written with
+  a spaced slash (`identity_unseen_2.md`; closed). The scan before a
+  request uses the same patterns, so it is not an independent second
+  check.
 - The OCR model skipped text near the top edge of a sparse page: the name
   line was missing in 15 of 34 made-up pages (`identity_holdout.md`). Every
   page now goes to it with a white border (`ocr.PAGE_BORDER`), with which the
