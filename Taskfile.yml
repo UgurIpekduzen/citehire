@@ -258,6 +258,11 @@ tasks:
     cmds:
       - uv run python -m eval.identity_unseen {{.CLI_ARGS}}
 
+  eval-identity-wrapped:
+    desc: "Addresses and e-mail addresses broken over lines (`eval/identity_wrapped.py`; made-up CVs of the held-out sets, rules alone, no model, a few seconds): writes eval/results/identity_wrapped.md"
+    cmds:
+      - uv run python -m eval.identity_wrapped
+
   eval-identity-unseen-ocr:
     desc: "The unseen sets read from page images (`eval/identity_unseen_ocr.py`): `-- read` draws them as PDFs and reads them with the OCR model (needs `task up` and the GPU, about 15 minutes), `-- report` judges them (needs `task tagger`); writes eval/results/identity_unseen_ocr.md"
     cmds:

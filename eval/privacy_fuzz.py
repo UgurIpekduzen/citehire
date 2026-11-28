@@ -292,7 +292,7 @@ SPELLINGS = (
         "E10",
         "email",
         "split over two lines",
-        "out",
+        "in",
         "contact",
         "{local}@\n{domain}",
         ["{local}@"],

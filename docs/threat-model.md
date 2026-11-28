@@ -246,6 +246,16 @@ an image loses its digest or an action is pinned by tag.
   middle of a column and was not marked. A page costs two reads. Measured on clean
   renders in one font; how often a real scan loses a part, and where, is
   not known.
+- A narrow column breaks an address over several lines. Until 2026-11-28
+  every recogniser read one line at a time, so such an address stayed in the
+  content (and so did the domain of an e-mail address broken at its at
+  sign). Lines are now read together and an address that begins or only
+  shows there is followed to its end (`identity_wrapped.md`: of 201 made-up
+  addresses a part still comes back in 22 when wrapped at 18 characters, 12
+  at 24, 3 at 30, 5 at 40 and 1 at 60). What is left is mostly a street name
+  on the line before its street word and a town alone on its line; a page of
+  one very narrow column is the weak case. A given name, e-mail address and
+  phone are cut as given and are not part of this.
 - The OCR model can write a part of a page twice, with no error and no
   mark. In the long CVs 8 of the pages answered whole held stretches of
   four words more often than drawn, seven of them of two columns; the worst
