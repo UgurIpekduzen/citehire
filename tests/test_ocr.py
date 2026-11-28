@@ -53,8 +53,8 @@ def test_the_pages_of_a_pdf_are_read_in_order_and_joined() -> None:
     reader = Reader("first", "second", "third")
     result = ocr.read_cv(pdf_of(3), reader)
     assert result.text == "first\n\nsecond\n\nthird"
-    # The three pages, and the top of the first once more.
-    assert result.pages == 3 and len(reader.pages) == 4
+    # The three pages, and the top of each once more.
+    assert result.pages == 3 and len(reader.pages) == 6
 
 
 @pytest.mark.parametrize("fmt", ["PNG", "JPEG"])
@@ -207,7 +207,7 @@ def test_the_text_layer_of_a_pdf_is_never_read() -> None:
 def test_every_page_goes_to_the_model() -> None:
     reader = Reader("page text")
     result = ocr.read_cv(text_pdf(LONG_LINE, None), reader)
-    assert result.pages == 2 and len(reader.pages) == 3
+    assert result.pages == 2 and len(reader.pages) == 4
     assert result.text == "page text\n\npage text"
 
 

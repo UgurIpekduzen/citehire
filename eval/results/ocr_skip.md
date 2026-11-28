@@ -38,7 +38,7 @@ Marked in all: 20. Of the 20 changed pages, 20 hold more of the page in order, 0
 
 ## Long CVs
 
-4 texts joined into one document, two to five pages. The application looks twice at the first page only; here every page was, to see what that leaves out. Marked counts what the application marks, a page read in halves included.
+4 texts joined into one document, two to five pages. The application looks at the top of every page a second time. Marked counts what it marks, a page read in halves included.
 
 | Pages | Count | With a skip | At the top | Marked | of which with a skip |
 |---|---|---|---|---|---|

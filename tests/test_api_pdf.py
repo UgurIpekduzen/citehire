@@ -76,7 +76,7 @@ def test_a_scanned_pdf_is_read_and_added(env: Env) -> None:
     assert reply.status_code == 200
     body = reply.json()
     assert body["status"] == "added" and body["pages"] == 2
-    assert env.page.calls == 3
+    assert env.page.calls == 4
 
 
 def test_the_identity_of_a_file_is_separated(env: Env) -> None:

@@ -31,11 +31,11 @@ the lost beginning back as one piece, and the measure reads the order of the
 words. The same expectations hold for it.
 
 Long CVs were added on 2026-11-28: every CV so far was one page, so nothing
-was known of the pages after the first, which the application does not look
-at twice. Four texts are joined into one document of two to five pages, and
-every page is measured the same way (`read --long`). Expectation, written
-before it was run: later pages lose parts too, fewer than 5 in 100, and at
-their start.
+was known of the pages after the first, which the application did not look
+at twice then (it does since the same day). Four texts are joined into one
+document of two to five pages, and every page is measured the same way
+(`read --long`). Expectation, written before it was run: later pages lose
+parts too, fewer than 5 in 100, and at their start.
 
 That run found four pages with no answer in 300 s. Reading such a page
 without its border was tried next: three were answered and one was not, and
@@ -409,9 +409,8 @@ def long_lines(rows: list[dict]) -> list[str]:
         "## Long CVs",
         "",
         f"{LONG_PARTS} texts joined into one document, two to five pages. "
-        "The application looks twice at the first page only; here every "
-        "page was, to see what that leaves out. Marked counts what the "
-        "application marks, a page read in halves included.",
+        "The application looks at the top of every page a second time. "
+        "Marked counts what it marks, a page read in halves included.",
         "",
         "| Pages | Count | With a skip | At the top | Marked | of which with "
         "a skip |",

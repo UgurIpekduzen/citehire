@@ -78,13 +78,56 @@ def test_the_top_matches_what_was_measured() -> None:
         assert a.size == b.size and a.tobytes() == b.tobytes()
 
 
-def test_only_the_first_page_is_looked_at_twice() -> None:
+def pdf_of(count: int) -> bytes:
     buffer = io.BytesIO()
-    pages = [Image.new("RGB", (300, 400), "white") for _ in range(3)]
+    pages = [Image.new("RGB", (300, 400), "white") for _ in range(count)]
     pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:])
+    return buffer.getvalue()
+
+
+class InTurn:
+    """Answers the reads one after another: the pages, then their tops."""
+
+    def __init__(self, *answers: str) -> None:
+        self.answers = list(answers)
+
+    def __call__(self, data: bytes) -> str:
+        return self.answers.pop(0)
+
+
+def test_every_page_is_looked_at_twice() -> None:
     reader = Reader(TOP + BODY, TOP)
-    result = ocr.read_cv(buffer.getvalue(), reader)
-    assert result.pages == 3 and len(reader.heights) == 4
+    result = ocr.read_cv(pdf_of(3), reader)
+    assert result.pages == 3 and len(reader.heights) == 6
+    assert not result.partly_read
+
+
+def test_a_later_page_gets_its_start_back() -> None:
+    later = "Projects done at the second company\nWrote the billing job\n"
+    start = "SECOND PAGE HEADING\n"
+    reader = InTurn(TOP, later, TOP, start + later + "cut li")
+    result = ocr.read_cv(pdf_of(2), reader)
+    assert result.partly_read
+    assert result.text == f"{TOP.strip()}\n\n{(start + later).strip()}"
+
+
+def test_a_late_look_at_one_page_marks_the_cv() -> None:
+    reader = LateAt(2, BODY)
+    result = ocr.read_cv(pdf_of(2), reader)
+    assert result.partly_read and reader.calls == 4
+
+
+class LateAt:
+    """Gives no answer on one call; the same text on every other."""
+
+    def __init__(self, number: int, text: str) -> None:
+        self.number, self.text, self.calls = number, text, 0
+
+    def __call__(self, data: bytes) -> str:
+        self.calls += 1
+        if self.calls - 1 == self.number:
+            raise ocr.OcrTimeoutError("no answer")
+        return self.text
 
 
 def test_the_lost_beginning_is_put_back() -> None:

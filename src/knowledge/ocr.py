@@ -12,9 +12,9 @@ The text of the pages is joined and then goes to identity separation
 (src/identity/intake.py) like any other CV text.
 
 The model sometimes leaves the top of a page unread without an error, so the
-top of the first page is read a second time by itself; lines found there and
-not in the page's text mark the CV as read in part, and a lost beginning of
-the page is put back.
+top of every page is read a second time by itself; lines found there and not
+in the page's text mark the CV as read in part, and a lost beginning of the
+page is put back. A page therefore costs two reads.
 
 Some dense two-column pages get no answer at all. A page with no answer within
 `config.OCR_PAGE_SECONDS` is cut across, between two lines near its middle,
@@ -40,9 +40,9 @@ files with the OCR model loaded once and then unloads it, so the caller
 pays the swap once per batch and not once per CV.
 
 What is not done here: structuring the text (cv_structure.py) or
-judging it. Nothing here knows identity. A part left out below the top, a
-single line, or a part of a later page is not seen. A page with a half that
-gets no answer fails the whole file.
+judging it. Nothing here knows identity. A part left out below the top or a
+single line lost there is not seen. A page with a half that gets no answer
+fails the whole file.
 """
 
 import base64
@@ -111,8 +111,8 @@ class OcrResult:
     text: str
     pages: int
     seconds: float
-    # True when the top of the first page held lines the text lacks, or a
-    # page gave an answer only in two halves.
+    # True when a second look at a page's top held what its text lacks, or a
+    # page gave an answer only in halves.
     partly_read: bool = False
 
 
@@ -512,14 +512,33 @@ def repaired(top: str, text: str) -> str:
     return text
 
 
+def checked_page(
+    read_page: PageReader, png: bytes, text: str
+) -> tuple[str, bool]:
+    """Hold a page's text against a second look at its top.
+
+    Either sign marks the page: lines the text lacks, or something standing
+    before its first words. Counting lines alone missed a lost name whose
+    words the e-mail address repeats.
+
+    Returns:
+        The text, a lost beginning put back, and whether to mark the CV
+        (also when the second look got no answer).
+    """
+    top = second_look(read_page, png)
+    if top is None:
+        return text, True
+    mended = repaired(top, text)
+    missing = top_lines_missing(top, text)
+    return mended, mended != text or missing >= config.OCR_TOP_LINES
+
+
 def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
     """Turn a CV file into text, and say when a page was read in part.
 
     The result says `partly_read` when a page was answered only in halves,
-    when the second look at the first page got no answer, or when
-    that look holds something before the page's first words or lines the
-    page's text lacks; a lost beginning is put back (`repaired`). A person
-    should look at such a CV.
+    or when a second look says so (`checked_page`), which also puts a lost
+    beginning back. A person should look at such a CV.
 
     Args:
         data: The bytes of a PDF, PNG or JPEG file.
@@ -537,19 +556,8 @@ def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
     partly = any(halved for _, halved in answers)
     if not any(t.strip() for t in texts):
         raise NoTextError("no text was found in the file")
-    top = second_look(read_page, pages[0])
-    if top is None:
-        partly = True
-    else:
-        # Either sign is enough: lines the text lacks, or something
-        # standing before the page's first words. Counting lines alone
-        # missed a lost name whose words the e-mail address repeats.
-        mended = repaired(top, texts[0])
-        partly = (
-            partly
-            or mended != texts[0]
-            or top_lines_missing(top, texts[0]) >= config.OCR_TOP_LINES
-        )
-        texts[0] = mended
+    for number, png in enumerate(pages):
+        texts[number], marked = checked_page(read_page, png, texts[number])
+        partly = partly or marked
     text = "\n\n".join(t.strip() for t in texts if t.strip())
     return OcrResult(text, len(pages), time.perf_counter() - started, partly)

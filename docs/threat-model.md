@@ -227,7 +227,7 @@ an image loses its digest or an action is pinned by tag.
   the next. The characters read for the ink of a page do not tell such a
   page (1 of 8). Nothing leaks, since what is not read is not in the
   content, but a CV whose name was typed is judged without what was not
-  read. Since 2026-11-28 the top of the first page is read once more by
+  read. Since 2026-11-28 the top of every page is read once more by
   itself, and a CV whose top holds two or more lines the text lacks is
   marked "read in part" in the pool and the shortlist (8 of 8 skips
   marked, none of 246 whole pages). A lost beginning of the page is put
@@ -239,8 +239,11 @@ an image loses its digest or an action is pinned by tag.
   finding the part to be added further down, and is left as it is (the
   first form of the repair wrote one column twice on three such pages).
   The CV is still ranked and stays marked: what lay below the part read
-  again is not recovered, and the second reading can misread. A skip below
-  the top, of one line or on a later page is not seen. Measured on clean
+  again is not recovered, and the second reading can misread. In the long
+  CVs the second look changed 7 of 99 later pages, each by putting words
+  of the page back. A skip below the part read again, or of one line
+  there, is not seen: one first page lost a block of three lines in the
+  middle of a column and was not marked. A page costs two reads. Measured on clean
   renders in one font; how often a real scan loses a part, and where, is
   not known.
 - The OCR model can write a part of a page twice, with no error and no
