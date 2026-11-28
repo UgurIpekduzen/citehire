@@ -36,6 +36,19 @@ A page is marked when something stands before its first words in the second look
 
 Marked in all: 20. Of the 20 changed pages, 20 hold more of the page in order, 0 less, and 0 write something twice. Changed pages the line count had read as whole: format-F04-noisy single, format-F05-noisy single, format-F09-noisy single, format-F10-noisy single, format-F15-noisy single, format-F16-noisy single, unseen4-U008 single, unseen4-U008 double, unseen4-U022 single, unseen4-U028 single, unseen4-U052 single, unseen4-U052 double.
 
+## Long CVs
+
+4 texts joined into one document, two to five pages. The application looks twice at the first page only; here every page was, to see what that leaves out.
+
+| Pages | Count | With a skip | At the top | A second look would mark | of which with a skip |
+|---|---|---|---|---|---|
+| first | 62 | 4 | 4 | 0 | 0 |
+| second and later | 99 | 2 | 2 | 7 | 1 |
+
+Pages the model gave no answer for within the time limit: 4 (long-01 double page 2; long-05 double page 1; long-06 double page 1; long-08 double page 1). Pages whose text ran away (more than 3 times the page): 0. A page with no answer counts as a skip above.
+
+Later pages with a skip or a mark: long-01 double page 2 (54 of 54 lines, not marked, in order +0.00, repeated 0); long-09 single page 2 (0 of 11 lines, marked, in order +0.12, repeated 0); long-12 single page 2 (1 of 8 lines, marked, in order +0.29, repeated 0); long-14 single page 3 (0 of 20 lines, marked, in order +0.03, repeated 0); long-19 single page 2 (2 of 33 lines, marked, in order +0.04, repeated 0); long-19 double page 2 (1 of 71 lines, marked, in order +0.00, repeated 0); long-28 double page 2 (1 of 55 lines, marked, in order +0.01, repeated 0); long-30 single page 3 (1 of 22 lines, marked, in order +0.07, repeated 0).
+
 ## The repair
 
 The pages that had a skip, read again 3 times, with a lost beginning put back. "In order" is the share of the drawn words the text holds in their order.

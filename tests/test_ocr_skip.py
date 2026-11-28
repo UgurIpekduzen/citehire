@@ -1,5 +1,6 @@
 """How a page's skip is judged; no OCR runs."""
 
+import config
 from eval import format_pdf, ocr_skip
 from src.knowledge import ocr
 
@@ -34,6 +35,7 @@ def test_a_page_holds_what_is_drawn_on_it() -> None:
 
 def test_the_report_holds_no_text(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(ocr_skip, "REPAIR_PATH", tmp_path / "none.json")
+    monkeypatch.setattr(ocr_skip, "LONG_PATH", tmp_path / "none-long.json")
     row = {"id": "x", "layout": "single", "page": 1, "ink": 1000}
     rows = [
         {**row, "chars": 900, **ocr_skip.judged(DRAWN, "\n".join(DRAWN))},
@@ -62,3 +64,42 @@ def test_a_moved_block_lowers_the_share_in_order() -> None:
     moved = "echo foxtrot golf hotel alpha bravo charlie delta"
     assert ocr_skip.in_order(page, page) == 1.0
     assert ocr_skip.in_order(page, moved) == 0.5
+
+
+def test_a_long_cv_has_pages_after_the_first() -> None:
+    long = ocr_skip.long_sources()
+    assert len(long) >= 20
+    pages = [len(ocr_skip.drawn_pages(text, "single")) for _, text in long]
+    assert min(pages) >= 2 and max(pages) <= config.OCR_MAX_PAGES
+
+
+def test_later_pages_are_counted_apart() -> None:
+    row = {"id": "long-01", "layout": "single", "lines": 30, "where": "top"}
+    kept = {"missing": 0, "gained": 0.0, "repeated": 0}
+    rows = [
+        {**row, **kept, "page": 1, "skip": False, "marked": False},
+        {**row, **kept, "page": 2, "skip": True, "marked": False},
+    ]
+    got = "\n".join(ocr_skip.long_lines(rows))
+    assert "| second and later | 1 | 1 | 1 | 0 | 0 |" in got
+    assert "long-01 single page 2" in got
+
+
+def test_a_page_of_two_columns_holds_twice() -> None:
+    """Two columns hold two columns' lines: a page was counted as one."""
+    text = "\n".join(f"line {n}" for n in range(200))
+    pages = ocr_skip.drawn_pages(text, "double")
+    drawn = format_pdf.draw_pages(format_pdf.wrap(text, 40), "double")
+    assert len(pages) == len(drawn)
+    assert len(pages[0]) == 2 * format_pdf.page_lines("double")
+
+
+def test_a_page_the_model_fails_is_kept() -> None:
+    row = ocr_skip.failed_row(["alpha bravo charlie"] * 10)
+    assert row["failed"] and row["skip"] and row["missing"] == 10
+
+
+def test_a_reading_far_longer_than_the_page_runs_away() -> None:
+    drawn = ["alpha bravo charlie"] * 10
+    assert not ocr_skip.runaway(drawn, "\n".join(drawn))
+    assert ocr_skip.runaway(drawn, "alpha " * 2000)

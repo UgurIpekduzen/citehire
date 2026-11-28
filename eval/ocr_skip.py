@@ -30,6 +30,13 @@ lines under the references. Both were replaced the same day: the repair puts
 the lost beginning back as one piece, and the measure reads the order of the
 words. The same expectations hold for it.
 
+Long CVs were added on 2026-11-28: every CV so far was one page, so nothing
+was known of the pages after the first, which the application does not look
+at twice. Four texts are joined into one document of two to five pages, and
+every page is measured the same way (`read --long`). Expectation, written
+before it was run: later pages lose parts too, fewer than 5 in 100, and at
+their start.
+
 A line of a page counts as read when at least half of its words of three
 letters or more are in the page's text. A page has a skip when three lines
 in a row are missing, or a tenth of its lines.
@@ -70,6 +77,10 @@ from src.knowledge import ocr
 HERE = Path(__file__).parent
 WORK = HERE.parent / "data" / "ocr-skip"
 PAGES_PATH = WORK / "pages.json"
+LONG_PATH = WORK / "pages_long.json"
+# Texts joined into one long CV: two to five pages, the most the
+# application reads.
+LONG_PARTS = 4
 REPORT_PATH = HERE / "results" / "ocr_skip.md"
 RUN_LINES = 3
 MISSING_SHARE = 0.1
@@ -103,6 +114,18 @@ def sources() -> list[tuple[str, str]]:
     return rows
 
 
+def long_sources() -> list[tuple[str, str]]:
+    """Long CVs: every `LONG_PARTS` texts of `sources` joined."""
+    rows = sources()
+    return [
+        (
+            f"long-{n // LONG_PARTS + 1:02d}",
+            "\n\n".join(text for _, text in rows[n : n + LONG_PARTS]),
+        )
+        for n in range(0, len(rows) - LONG_PARTS + 1, LONG_PARTS)
+    ]
+
+
 def ink_of(png: bytes) -> int:
     """Count the dark pixels of a page image."""
     with Image.open(io.BytesIO(png)) as image:
@@ -112,7 +135,8 @@ def ink_of(png: bytes) -> int:
 def drawn_pages(text: str, layout: str) -> list[list[str]]:
     """The lines `format_pdf` draws on each page of a CV."""
     lines = format_pdf.wrap(text, format_pdf.WIDTH[layout])
-    size = format_pdf.page_lines(layout)
+    # Two columns hold two columns' lines (`format_pdf.draw_pages`).
+    size = format_pdf.page_lines(layout) * (2 if layout == "double" else 1)
     return [lines[n : n + size] for n in range(0, len(lines), size)]
 
 
@@ -143,14 +167,44 @@ def judged(drawn: list[str], read: str) -> dict:
     }
 
 
-def read(reader: Callable[[bytes], str]) -> list[dict]:
-    """Draw every CV in both layouts and read it page by page."""
+# A reading this many times the length of what was drawn has run away: the
+# model repeats itself until it is cut.
+RUNAWAY = 3
+
+
+def runaway(drawn: list[str], read: str) -> bool:
+    """Tell whether a page's text is far longer than the page."""
+    return len(read) > RUNAWAY * max(len("\n".join(drawn)), 1)
+
+
+def failed_row(drawn: list[str]) -> dict:
+    """The row of a page the model gave no answer for."""
+    return {
+        "ink": 0,
+        "chars": 0,
+        **judged(drawn, ""),
+        "failed": True,
+        "runaway": False,
+        "top_missing": 0,
+        "marked": False,
+        "repaired": False,
+        "repeated": 0,
+        "gained": 0.0,
+    }
+
+
+def read(reader: Callable[[bytes], str], long: bool = False) -> list[dict]:
+    """Draw every CV in both layouts and read it page by page.
+
+    With `long`, the joined CVs instead, kept in a file of their own.
+    """
     WORK.mkdir(parents=True, exist_ok=True)
     jobs = [
         (key, text, layout)
-        for key, text in sources()
+        for key, text in (long_sources() if long else sources())
         for layout in format_pdf.LAYOUTS
     ]
+    target = LONG_PATH if long else PAGES_PATH
     rows = []
     started = time.monotonic()
     for done, (key, text, layout) in enumerate(jobs, 1):
@@ -158,18 +212,24 @@ def read(reader: Callable[[bytes], str]) -> list[dict]:
         for number, (png, drawn) in enumerate(
             zip(pngs, drawn_pages(text, layout), strict=False)
         ):
-            got = reader(png)
-            top = reader(ocr.top_of_page(png))
+            place = {"id": key, "layout": layout, "page": number + 1}
+            try:
+                got = reader(png)
+                top = reader(ocr.top_of_page(png))
+            except ocr.OcrError:
+                # Kept and counted: the application would answer 503.
+                rows.append({**place, **failed_row(drawn)})
+                continue
             absent = ocr.top_lines_missing(top, got)
             mended = ocr.repaired(top, got)
             page_text = "\n".join(drawn)
             rows.append(
                 {
-                    "id": key,
-                    "layout": layout,
-                    "page": number + 1,
+                    **place,
                     "ink": ink_of(png),
                     "chars": len(got),
+                    "failed": False,
+                    "runaway": runaway(drawn, got),
                     "top_missing": absent,
                     # What the application does with this page.
                     "marked": mended != got or absent >= config.OCR_TOP_LINES,
@@ -184,7 +244,7 @@ def read(reader: Callable[[bytes], str]) -> list[dict]:
                     **judged(drawn, got),
                 }
             )
-        PAGES_PATH.write_text(json.dumps(rows), encoding="utf-8")
+        target.write_text(json.dumps(rows), encoding="utf-8")
         progress.show("ocr skip", done, len(jobs), started)
     return rows
 
@@ -300,6 +360,65 @@ def marked_lines(rows: list[dict]) -> list[str]:
     ]
 
 
+def named(rows: list[dict], key: str) -> str:
+    """How many pages a flag stands on, and which ones."""
+    mine = [
+        f"{r['id']} {r['layout']} page {r['page']}" for r in rows if r.get(key)
+    ]
+    return f"{len(mine)}" + (f" ({'; '.join(mine)})" if mine else "")
+
+
+def long_lines(rows: list[dict]) -> list[str]:
+    """The long CVs: first pages against the pages after them."""
+    lines = [
+        "",
+        "## Long CVs",
+        "",
+        f"{LONG_PARTS} texts joined into one document, two to five pages. "
+        "The application looks twice at the first page only; here every "
+        "page was, to see what that leaves out.",
+        "",
+        "| Pages | Count | With a skip | At the top | A second look would "
+        "mark | of which with a skip |",
+        "|---|---|---|---|---|---|",
+    ]
+    for name, mine in (
+        ("first", [r for r in rows if r["page"] == 1]),
+        ("second and later", [r for r in rows if r["page"] > 1]),
+    ):
+        skipped = [r for r in mine if r["skip"]]
+        marked = [r for r in mine if r["marked"]]
+        lines.append(
+            f"| {name} | {len(mine)} | {len(skipped)} | "
+            f"{sum(r['where'] == 'top' for r in skipped)} | {len(marked)} | "
+            f"{sum(r['skip'] for r in marked)} |"
+        )
+    lines += [
+        "",
+        "Pages the model gave no answer for within the time limit: "
+        f"{named(rows, 'failed')}. Pages whose text ran away (more than "
+        f"{RUNAWAY} times the page): {named(rows, 'runaway')}. A page with "
+        "no answer counts as a skip above.",
+    ]
+    later = [r for r in rows if r["page"] > 1 and (r["marked"] or r["skip"])]
+    lines += [
+        "",
+        "Later pages with a skip or a mark: "
+        + (
+            "; ".join(
+                f"{r['id']} {r['layout']} page {r['page']} "
+                f"({r['missing']} of {r['lines']} lines"
+                f"{', marked' if r['marked'] else ', not marked'}, in order "
+                f"{r['gained']:+.2f}, repeated {r['repeated']})"
+                for r in later
+            )
+            or "none"
+        )
+        + ".",
+    ]
+    return lines
+
+
 def repair_lines(rows: list[dict]) -> list[str]:
     """The table of the repair runs."""
     lines = [
@@ -388,6 +507,8 @@ def report(rows: list[dict]) -> str:
         ]
     if rows and "marked" in rows[0]:
         lines += marked_lines(rows)
+    if LONG_PATH.exists():
+        lines += long_lines(json.loads(LONG_PATH.read_text("utf-8")))
     if REPAIR_PATH.exists():
         lines += repair_lines(json.loads(REPAIR_PATH.read_text("utf-8")))
     lines += [
@@ -414,9 +535,10 @@ def main(argv: list[str] | None = None) -> int:
     """Read the pages or write the report."""
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     cli.add_argument("command", choices=("read", "repair", "report"))
+    cli.add_argument("--long", action="store_true", help="the joined CVs")
     args = cli.parse_args(argv)
     if args.command == "read":
-        read(ocr.recognise_page)
+        read(ocr.recognise_page, args.long)
         ocr.unload_model()
         return 0
     if args.command == "repair":
