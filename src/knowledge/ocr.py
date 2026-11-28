@@ -13,8 +13,8 @@ The text of the pages is joined and then goes to identity separation
 
 The model sometimes leaves the top of a page unread without an error, so the
 top of the first page is read a second time by itself; lines found there and
-not in the page's text mark the CV as read in part. The text is not changed
-by this.
+not in the page's text mark the CV as read in part, and a lost beginning of
+the page is put back.
 
 Checks that give a clear error instead of a crash or an empty result:
 
@@ -312,11 +312,15 @@ def top_of_page(png: bytes) -> bytes:
     return buffer.getvalue()
 
 
+def plain_word(text: str) -> str:
+    """A text with case and accents set aside."""
+    plain = unicodedata.normalize("NFKD", text.casefold().replace("ı", "i"))
+    return "".join(c for c in plain if not unicodedata.combining(c))
+
+
 def line_words(text: str) -> set[str]:
     """The words of three letters or more, case and accents aside."""
-    plain = unicodedata.normalize("NFKD", text.casefold().replace("ı", "i"))
-    bare = "".join(c for c in plain if not unicodedata.combining(c))
-    return set(re.findall(r"\w{3,}", bare))
+    return set(re.findall(r"\w{3,}", plain_word(text)))
 
 
 def lines_missing(lines: list[str], text: str) -> list[int]:
@@ -341,8 +345,72 @@ def top_lines_missing(top: str, text: str) -> int:
     return len(lines_missing(lines[:-1], text))
 
 
+# How many words the page's text must share, in a row, with the second
+# reading for its beginning to be found there.
+START_WORDS = 4
+
+
+# When more than this share of the stretches to be added stand in the text
+# already, the page was read whole in another order (the right column
+# first) and adding them would write them twice. Measured 2026-11-28: all of
+# them on three such pages, none on the twenty pages that had lost a start.
+HELD_SHARE = 0.2
+
+
+def held_share(added: str, text: str) -> float:
+    """The share of a text's stretches of words another text holds."""
+    want = [plain_word(w) for w in re.findall(r"\w+", added)]
+    have = [plain_word(w) for w in re.findall(r"\w+", text)]
+    mine = [
+        tuple(want[n : n + START_WORDS])
+        for n in range(len(want) - START_WORDS + 1)
+    ]
+    theirs = {
+        tuple(have[n : n + START_WORDS])
+        for n in range(len(have) - START_WORDS + 1)
+    }
+    return sum(s in theirs for s in mine) / len(mine) if mine else 0.0
+
+
+def repaired(top: str, text: str) -> str:
+    """Put back the beginning a page's reading lost.
+
+    Every skip seen was at the start of the page. The first words of the
+    page's text are looked for in the second reading of the top, and what
+    stands before them there is put in front, as it was read. Nothing else
+    changes: when those words are not found, or nothing stands before them,
+    the text stays as it is (the CV is still marked). Comparing line by line
+    was tried first: a name in the header that a sentence repeats was taken
+    for read.
+    """
+    first = [plain_word(w) for w in re.findall(r"\w+", text)[:START_WORDS]]
+    if len(first) < START_WORDS:
+        return text
+    found = list(re.finditer(r"\w+", top))
+    plain = [plain_word(m.group(0)) for m in found]
+    for at in range(len(plain) - START_WORDS + 1):
+        if plain[at : at + START_WORDS] != first:
+            continue
+        if at == 0:
+            return text
+        # From the line the match opens, not from the middle of one.
+        cut = top.rfind("\n", 0, found[at].start()) + 1
+        before = top[:cut].rstrip()
+        # A rule of signs or a stray mark is not a part of the page lost, and
+        # neither is what the text holds further down.
+        if not line_words(before) or held_share(before, text) > HELD_SHARE:
+            return text
+        return f"{before}\n{text}".rstrip("\n")
+    return text
+
+
 def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
     """Turn a CV file into text, and say when a page was read in part.
+
+        When the second look holds something before the page's first words, or
+    lines the page's text lacks, the result says `partly_read`; a lost
+    beginning is put back (`repaired`). A person should look at such a
+    CV.
 
     Args:
         data: The bytes of a PDF, PNG or JPEG file.
@@ -356,9 +424,17 @@ def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
     pages = load_pages(data)
     started = time.perf_counter()
     texts = [read_page(png) for png in pages]
-    text = "\n\n".join(t.strip() for t in texts if t.strip())
-    if not text:
+    if not any(t.strip() for t in texts):
         raise NoTextError("no text was found in the file")
     top = read_page(top_of_page(pages[0]))
-    partly = top_lines_missing(top, texts[0]) >= config.OCR_TOP_LINES
+    # Either sign is enough: lines the text lacks, or something standing
+    # before the page's first words. Counting lines alone missed a lost
+    # name whose words the e-mail address repeats.
+    mended = repaired(top, texts[0])
+    partly = (
+        mended != texts[0]
+        or top_lines_missing(top, texts[0]) >= config.OCR_TOP_LINES
+    )
+    texts[0] = mended
+    text = "\n\n".join(t.strip() for t in texts if t.strip())
     return OcrResult(text, len(pages), time.perf_counter() - started, partly)

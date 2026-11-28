@@ -12,7 +12,7 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.scope.applicants': 'Applicants ({count})',
   'shortlist.applied': 'Applied',
   'shortlist.partly.chip': 'Read in part',
-  'shortlist.partly.note': 'A part of this CV file was not read: the score rests on less than the file holds.',
+  'shortlist.partly.note': 'The first reading missed a part of this CV file: check the content, the score may rest on less than the file holds.',
   'shortlist.showAll': 'Show all ({total})',
   'shortlist.showTop': 'Show only the top {count} candidates',
   'shortlist.loading':

@@ -18,6 +18,18 @@ and its lines are looked for in the page's text. Expectation, written on
 2026-11-27 before it was run: it flags every page with a skip and fewer than
 5 in 100 of the pages read whole.
 
+The repair (`ocr.repaired`, the lines of the second look put back into the
+page's text) is measured on the pages that had a skip. Expectations, written
+on 2026-11-28 before it was run: no line is missing after the repair on the
+pages that lost the three lines of a contact block; fewer are missing on the
+page that lost half, though some may lie below the part read again; no line
+stands twice and the lines keep the order they were drawn in. The first
+repair compared line by line and counted the same way; it reported success
+while it left the name header out of the half-lost page and put its contact
+lines under the references. Both were replaced the same day: the repair puts
+the lost beginning back as one piece, and the measure reads the order of the
+words. The same expectations hold for it.
+
 A line of a page counts as read when at least half of its words of three
 letters or more are in the page's text. A page has a skip when three lines
 in a row are missing, or a tenth of its lines.
@@ -31,11 +43,14 @@ see a line that was read wrong but mostly there.
 """
 
 import argparse
+import difflib
 import io
 import json
+import re
 import statistics
 import sys
 import time
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
@@ -144,7 +159,10 @@ def read(reader: Callable[[bytes], str]) -> list[dict]:
             zip(pngs, drawn_pages(text, layout), strict=False)
         ):
             got = reader(png)
-            absent = ocr.top_lines_missing(reader(ocr.top_of_page(png)), got)
+            top = reader(ocr.top_of_page(png))
+            absent = ocr.top_lines_missing(top, got)
+            mended = ocr.repaired(top, got)
+            page_text = "\n".join(drawn)
             rows.append(
                 {
                     "id": key,
@@ -153,12 +171,158 @@ def read(reader: Callable[[bytes], str]) -> list[dict]:
                     "ink": ink_of(png),
                     "chars": len(got),
                     "top_missing": absent,
+                    # What the application does with this page.
+                    "marked": mended != got or absent >= config.OCR_TOP_LINES,
+                    "repaired": mended != got,
+                    "repeated": max(
+                        repeats(page_text, mended) - repeats(page_text, got), 0
+                    ),
+                    "gained": round(
+                        in_order(page_text, mended) - in_order(page_text, got),
+                        3,
+                    ),
                     **judged(drawn, got),
                 }
             )
         PAGES_PATH.write_text(json.dumps(rows), encoding="utf-8")
         progress.show("ocr skip", done, len(jobs), started)
     return rows
+
+
+REPAIR_PATH = WORK / "repair.json"
+REPAIR_RUNS = 3
+
+
+# Words in a row that count as one stretch for a repeat.
+STRETCH = 4
+
+
+def tokens(text: str) -> list[str]:
+    """Every word of a text, case and accents aside."""
+    return re.findall(r"\w+", ocr.plain_word(text))
+
+
+def in_order(drawn: str, got: str) -> float:
+    """The share of the drawn page's words the text holds in their order."""
+    want, have = tokens(drawn), tokens(got)
+    blocks = difflib.SequenceMatcher(None, want, have, autojunk=False)
+    same = sum(block.size for block in blocks.get_matching_blocks())
+    return same / len(want) if want else 1.0
+
+
+def stretches(text: str) -> Counter:
+    """How often each stretch of words stands in a text."""
+    have = tokens(text)
+    return Counter(
+        tuple(have[n : n + STRETCH]) for n in range(len(have) - STRETCH + 1)
+    )
+
+
+def repeats(drawn: str, got: str) -> int:
+    """Stretches the text holds twice or more, and more than the page does.
+
+    A stretch the page does not hold at all (a seam, a misread word) is not
+    a repeat.
+    """
+    want = stretches(drawn)
+    return sum(
+        count - max(want[stretch], 1)
+        for stretch, count in stretches(got).items()
+        if count > max(want[stretch], 1)
+    )
+
+
+def repair(reader: Callable[[bytes], str]) -> list[dict]:
+    """Read the pages that had a skip again and repair them."""
+    texts = dict(sources())
+    bad = [r for r in json.loads(PAGES_PATH.read_text("utf-8")) if r["skip"]]
+    rows = []
+    started = time.monotonic()
+    jobs = [(r, n) for n in range(REPAIR_RUNS) for r in bad]
+    for done, (row, number) in enumerate(jobs, 1):
+        key, layout, page = row["id"], row["layout"], row["page"] - 1
+        png = ocr.load_pages(format_pdf.make_pdf(texts[key], layout))[page]
+        drawn = drawn_pages(texts[key], layout)[page]
+        got = reader(png)
+        top = reader(ocr.top_of_page(png))
+        mended = ocr.repaired(top, got)
+        page_text = "\n".join(drawn)
+        base = repeats(page_text, got)
+        rows.append(
+            {
+                "id": key,
+                "layout": layout,
+                "run": number + 1,
+                "marked": ocr.top_lines_missing(top, got)
+                >= config.OCR_TOP_LINES,
+                "changed": mended != got,
+                "before": round(in_order(page_text, got), 3),
+                "after": round(in_order(page_text, mended), 3),
+                "repeats": max(repeats(page_text, mended) - base, 0),
+                "starts": tokens(mended)[:2] == tokens(page_text)[:2],
+            }
+        )
+        REPAIR_PATH.write_text(json.dumps(rows), encoding="utf-8")
+        progress.show("ocr repair", done, len(jobs), started)
+    return rows
+
+
+def marked_lines(rows: list[dict]) -> list[str]:
+    """What the application would mark and change, page by page."""
+    marked = [r for r in rows if r["marked"]]
+    changed = [r for r in rows if r["repaired"]]
+    whole = [r for r in changed if not r["skip"]]
+    return [
+        "",
+        "## What the application does",
+        "",
+        "A page is marked when something stands before its first words in "
+        "the second look, or lines are missing; a lost beginning is put "
+        "back.",
+        "",
+        "| Pages | Count | Marked | Changed |",
+        "|---|---|---|---|",
+        *[
+            f"| {name} | {len(mine)} | {sum(r['marked'] for r in mine)} | "
+            f"{sum(r['repaired'] for r in mine)} |"
+            for name, mine in (
+                ("with a skip", [r for r in rows if r["skip"]]),
+                ("read whole", [r for r in rows if not r["skip"]]),
+            )
+        ],
+        "",
+        f"Marked in all: {len(marked)}. Of the {len(changed)} changed pages, "
+        f"{sum(r['gained'] > 0 for r in changed)} hold more of the page in "
+        f"order, {sum(r['gained'] < 0 for r in changed)} less, and "
+        f"{sum(r['repeated'] > 0 for r in changed)} write something twice. "
+        "Changed pages the line count had read as whole: "
+        f"{', '.join(f'{r["id"]} {r["layout"]}' for r in whole) or 'none'}.",
+    ]
+
+
+def repair_lines(rows: list[dict]) -> list[str]:
+    """The table of the repair runs."""
+    lines = [
+        "",
+        "## The repair",
+        "",
+        "The pages that had a skip, read again "
+        f'{REPAIR_RUNS} times, with a lost beginning put back. "In order" '
+        "is the share of the drawn words the text holds in their order.",
+        "",
+        "| Page | Run | Marked | Changed | In order before | After | Words "
+        "repeated | Starts as the page does |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in sorted(rows, key=lambda x: (x["id"], x["layout"], x["run"])):
+        lines.append(
+            f"| {r['id']} {r['layout']} | {r['run']} | "
+            f"{'yes' if r['marked'] else 'no'} | "
+            f"{'yes' if r['changed'] else 'no'} | {r['before']:.2f} | "
+            f"{r['after']:.2f} | {r['repeats']} | "
+            f"{'yes' if r['starts'] else 'no'} |"
+        )
+    return lines
 
 
 def per_ink(row: dict) -> float:
@@ -222,6 +386,10 @@ def report(rows: list[dict]) -> str:
             f"| with a skip | {len(skipped)} | {hit} |",
             f"| read whole | {len(whole)} | {len(flagged) - hit} |",
         ]
+    if rows and "marked" in rows[0]:
+        lines += marked_lines(rows)
+    if REPAIR_PATH.exists():
+        lines += repair_lines(json.loads(REPAIR_PATH.read_text("utf-8")))
     lines += [
         "",
         "## Pages with a skip",
@@ -245,10 +413,14 @@ def report(rows: list[dict]) -> str:
 def main(argv: list[str] | None = None) -> int:
     """Read the pages or write the report."""
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    cli.add_argument("command", choices=("read", "report"))
+    cli.add_argument("command", choices=("read", "repair", "report"))
     args = cli.parse_args(argv)
     if args.command == "read":
         read(ocr.recognise_page)
+        ocr.unload_model()
+        return 0
+    if args.command == "repair":
+        repair(ocr.recognise_page)
         ocr.unload_model()
         return 0
     rows = json.loads(PAGES_PATH.read_text(encoding="utf-8"))

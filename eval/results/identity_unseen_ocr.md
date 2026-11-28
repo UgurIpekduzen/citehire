@@ -1,6 +1,6 @@
 # Identity separation: the unseen sets read from page images
 
-`eval/identity_unseen_ocr.py`, 158 pages texts, code 436500c. Every value is made up. The expectations are in the module and were written before the first page was read.
+`eval/identity_unseen_ocr.py`, 158 pages texts, code 4391bff. Every value is made up. The expectations are in the module and were written before the first page was read.
 
 ## Values the OCR model read letter for letter
 
@@ -8,21 +8,21 @@
 |---|---|---|---|
 | cvs | 158 | 158 | 158 |
 | name left | 0 | 0 | 0 |
-| name left, held back | 0 | 24 | 5 |
+| name left, held back | 0 | 23 | 5 |
 | email left | 0 | 0 | 0 |
 | phone left | 0 | 0 | 0 |
 | dates lost | 0 | 0 | 0 |
-| addresses | 121 | 121 | 121 |
+| addresses | 122 | 122 | 122 |
 | address left | 0 | 0 | 0 |
 
 ## Values it did not read letter for letter
 
-Pages not read: 0. Misread: name 2, email 1, phone 1, address 1.
+Pages not read: 0. Misread: name 0, email 0, phone 0, address 0.
 
 | Something close still there | given | guessed | tagger |
 |---|---|---|---|
 | misread name | 0 | 0 | 0 |
-| misread email | 0 | 1 | 0 |
+| misread email | 0 | 0 | 0 |
 
 ## Against the expectations
 

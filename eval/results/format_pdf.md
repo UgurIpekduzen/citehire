@@ -6,10 +6,10 @@ The standard and the noisy CVs of the format set (`eval/format_set.py`) drawn as
 
 | Shape | Layout | CVs | Lines found word for word | Word match | Seconds a CV (mean) |
 |---|---|---|---|---|---|
-| standard | single | 16 | 0.943 | 0.991 | 4.0 |
-| standard | double | 16 | 0.997 | 0.998 | 3.4 |
-| noisy | single | 16 | 0.795 | 0.990 | 3.2 |
-| noisy | double | 16 | 0.822 | 1.000 | 3.2 |
+| standard | single | 16 | 0.998 | 1.000 | 6.2 |
+| standard | double | 16 | 0.997 | 0.998 | 6.3 |
+| noisy | single | 16 | 0.828 | 0.999 | 6.2 |
+| noisy | double | 16 | 0.822 | 1.000 | 6.3 |
 
 PDFs that could not be read: 0 of 64.
 
@@ -17,29 +17,27 @@ PDFs that could not be read: 0 of 64.
 
 | Shape | As text | PDF, one column | PDF, two columns |
 |---|---|---|---|
-| standard | 142/144 = 0.99 (0.95-1.00) | 140/144 = 0.97 (0.93-0.99) | 138/144 = 0.96 (0.91-0.98) |
-| noisy | 142/144 = 0.99 (0.95-1.00) | 138/144 = 0.96 (0.91-0.98) | 136/144 = 0.94 (0.89-0.97) |
+| standard | 142/144 = 0.99 (0.95-1.00) | 142/144 = 0.99 (0.95-1.00) | 138/144 = 0.96 (0.91-0.98) |
+| noisy | 142/144 = 0.99 (0.95-1.00) | 140/144 = 0.97 (0.93-0.99) | 136/144 = 0.94 (0.89-0.97) |
 
 By kind of cell (judgements as expected):
 
 | Kind | As text | PDF, one column | PDF, two columns |
 |---|---|---|---|
 | direct | 64/64 | 64/64 | 62/64 |
-| synonym | 32/32 | 30/32 | 30/32 |
-| education | 64/64 | 62/64 | 62/64 |
+| synonym | 32/32 | 32/32 | 30/32 |
+| education | 64/64 | 64/64 | 62/64 |
 | years | 64/64 | 62/64 | 60/64 |
 | absent | 60/64 | 60/64 | 60/64 |
 
 ## Cells right as text and wrong as a PDF
 
-8 cells (in any repeat).
+6 cells (in any repeat).
 
 - F02 SQL (years, noisy, double): partial (expected met)
 - F02 degree in a quantitative field (education, standard, double): partial (expected met)
 - F04 React (direct, standard, double): unknown (expected met)
 - F04 unit testing (synonym, noisy, double): partial (expected met)
-- F04 unit testing (synonym, noisy, single): partial (expected met)
-- F06 bachelor's degree (education, standard, single): unknown (expected met)
 - F06 project management (years, noisy, double): unknown (expected met)
 - F16 Java (years, noisy, single): met (expected partial)
 

@@ -48,14 +48,14 @@ def test_a_page_read_whole_is_not_marked() -> None:
 def test_a_top_the_page_lacks_marks_it() -> None:
     result = ocr.read_cv(png(), Reader(BODY, TOP + "cut li"))
     assert result.partly_read
-    assert result.text == BODY.strip()
 
 
-def test_one_missing_line_is_no_mark() -> None:
+def test_one_line_missing_in_the_middle_is_no_mark() -> None:
     """A single line differs too often between two readings to say."""
-    whole = TOP.split("\n", 1)[1] + BODY
+    lines = TOP.splitlines(keepends=True)
+    whole = lines[0] + lines[2] + BODY
     result = ocr.read_cv(png(), Reader(whole, TOP + "cut li"))
-    assert not result.partly_read
+    assert not result.partly_read and result.text == whole.strip()
 
 
 def test_the_top_keeps_the_white_border() -> None:
@@ -85,3 +85,83 @@ def test_only_the_first_page_is_looked_at_twice() -> None:
     reader = Reader(TOP + BODY, TOP)
     result = ocr.read_cv(buffer.getvalue(), reader)
     assert result.pages == 3 and len(reader.heights) == 4
+
+
+def test_the_lost_beginning_is_put_back() -> None:
+    result = ocr.read_cv(png(), Reader(BODY, TOP + BODY + "cut li"))
+    assert result.partly_read
+    assert result.text == (TOP + BODY).strip()
+
+
+def test_a_header_whose_words_come_again_is_put_back() -> None:
+    """The name at the top is also written in a sentence below: a line
+    by line comparison took the header for read and left it out.
+    """
+    header = (
+        "DARIUS COLEMAN\nCommercial HVAC Technician\n"
+        "Phone and email line here\n"
+    )
+    body = (
+        "chillers and rooftop units. Darius Coleman trains technicians\n"
+        "HVAC Service Technician\n"
+    )
+    top = header + "chillers and rooftop\nunits. Darius Coleman trains\n"
+    got = ocr.repaired(top, body)
+    assert got == (header + body).rstrip("\n")
+
+
+def test_a_start_not_found_changes_nothing() -> None:
+    """Without the place where the page's text begins nothing is added."""
+    got = ocr.repaired(TOP + "cut li", BODY)
+    assert got == BODY
+
+
+def test_a_loss_in_the_middle_changes_nothing() -> None:
+    top = "Experience at Northwind\nWarehouse lead here\nBuilt reporting\n"
+    got = ocr.repaired(top, BODY)
+    assert got == BODY
+
+
+def test_a_whole_page_keeps_its_text() -> None:
+    result = ocr.read_cv(png(), Reader(TOP + BODY, TOP + "Other thing\ncut"))
+    assert result.text == (TOP + BODY).strip()
+
+
+def test_a_lost_name_line_that_an_e_mail_repeats() -> None:
+    """One line, and its words stand in the address below: counted by
+    lines nothing was missing, yet the page lost its beginning.
+    """
+    body = "Kitchen lead and catering menu\nzerrin.kavakli@example.com\n"
+    reader = Reader(body, "ZERRIN KAVAKLI\n" + body + "cut li")
+    result = ocr.read_cv(png(), reader)
+    assert result.partly_read
+    assert result.text == ("ZERRIN KAVAKLI\n" + body).strip()
+
+
+def test_a_rule_of_signs_before_the_start_is_nothing() -> None:
+    got = ocr.repaired("=====\n= =\n" + TOP + "cut li", TOP)
+    assert got == TOP
+
+
+LEFT = (
+    "Education at Northwind University of applied studies\n"
+    "Backend developer with two years of experience here\n"
+)
+RIGHT = (
+    "Certificate in web accessibility fundamentals last year\n"
+    "Project of a weather application built for class\n"
+)
+
+
+def test_columns_read_in_another_order_stay() -> None:
+    """The page was read whole, the right column first: what stands before
+    its first words in the second look is further down the text already.
+    """
+    got = ocr.repaired(LEFT + RIGHT + "cut li", RIGHT + LEFT)
+    assert got == RIGHT + LEFT
+
+
+def test_another_order_is_no_mark() -> None:
+    reader = Reader(RIGHT + LEFT, LEFT + RIGHT + "cut li")
+    result = ocr.read_cv(png(), reader)
+    assert not result.partly_read and result.text == (RIGHT + LEFT).strip()

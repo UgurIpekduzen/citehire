@@ -221,18 +221,28 @@ an image loses its digest or an action is pinned by tag.
   public resume on 2026-11-27); another title can still be.
 - The OCR model can skip part of a page and say nothing: no error, no
   mark. Of 254 drawn pages of made-up CVs 8 lost a part, all at the top:
-  seven lost the contact block of three lines that stands apart, one half a
-  page of two columns (`ocr_skip.md`, 2026-11-28). A skip does not happen
-  the same way each time: a name line missed in one run was read in the
-  next. The characters read for the ink of a page do not tell such a page
-  (1 of 8). Nothing leaks, since what is not read is not in the content, but
-  a CV whose name was typed is judged without what was not read. Since
-  2026-11-28 the top of the first page is read once more by itself, and a CV
-  whose top holds two or more lines the text lacks is marked "read in part"
-  in the pool and the shortlist (8 of 8 skips marked, none of 246 whole
-  pages). It is still ranked, and its text is not repaired. A skip below the
-  top, of one line or on a later page is not seen. Measured on clean renders
-  in one font; how often a real scan loses a part, and where, is not known.
+  seven lost the contact block of three lines that stands apart, one half
+  a page of two columns (`ocr_skip.md`, 2026-11-28). A skip does not
+  happen the same way each time: a name line missed in one run was read in
+  the next. The characters read for the ink of a page do not tell such a
+  page (1 of 8). Nothing leaks, since what is not read is not in the
+  content, but a CV whose name was typed is judged without what was not
+  read. Since 2026-11-28 the top of the first page is read once more by
+  itself, and a CV whose top holds two or more lines the text lacks is
+  marked "read in part" in the pool and the shortlist (8 of 8 skips
+  marked, none of 246 whole pages). A lost beginning of the page is put
+  back from the second reading, as one piece (3 runs of the 8 pages: the
+  share of the drawn words in order rose from 0.95 to 1.00 on seven and
+  from 0.57 to 0.86 on the half-lost page, no stretch written twice). A
+  name line alone counts too, even when an e-mail address repeats its
+  words. A page of two columns read in another order is told apart by
+  finding the part to be added further down, and is left as it is (the
+  first form of the repair wrote one column twice on three such pages).
+  The CV is still ranked and stays marked: what lay below the part read
+  again is not recovered, and the second reading can misread. A skip below
+  the top, of one line or on a later page is not seen. Measured on clean
+  renders in one font; how often a real scan loses a part, and where, is
+  not known.
 - The OCR model skipped text near the top edge of a sparse page: the name
   line was missing in 15 of 34 made-up pages (`identity_holdout.md`). Every
   page now goes to it with a white border (`ocr.PAGE_BORDER`), with which the

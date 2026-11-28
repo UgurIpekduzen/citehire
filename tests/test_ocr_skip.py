@@ -32,7 +32,8 @@ def test_a_page_holds_what_is_drawn_on_it() -> None:
     )
 
 
-def test_the_report_holds_no_text() -> None:
+def test_the_report_holds_no_text(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(ocr_skip, "REPAIR_PATH", tmp_path / "none.json")
     row = {"id": "x", "layout": "single", "page": 1, "ink": 1000}
     rows = [
         {**row, "chars": 900, **ocr_skip.judged(DRAWN, "\n".join(DRAWN))},
@@ -46,3 +47,18 @@ def test_lines_only_the_top_holds_are_counted() -> None:
     top = "alpha bravo charlie\ndelta echo foxtrot\nhalf cut li"
     assert ocr.top_lines_missing(top, "something else entirely") == 2
     assert ocr.top_lines_missing(top, top) == 0
+
+
+def test_words_written_again_are_counted() -> None:
+    page = "alpha bravo charlie delta echo"
+    assert ocr_skip.repeats(page, page) == 0
+    assert ocr_skip.repeats(page, f"{page}\n{page}") >= 2
+    # A stretch the page does not hold, written once, is no repeat.
+    assert ocr_skip.repeats(page, "echo delta charlie bravo alpha") == 0
+
+
+def test_a_moved_block_lowers_the_share_in_order() -> None:
+    page = "alpha bravo charlie delta echo foxtrot golf hotel"
+    moved = "echo foxtrot golf hotel alpha bravo charlie delta"
+    assert ocr_skip.in_order(page, page) == 1.0
+    assert ocr_skip.in_order(page, moved) == 0.5

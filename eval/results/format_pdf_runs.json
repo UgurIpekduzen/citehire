@@ -11,7 +11,7 @@
     "Software Developer, Bluebird Systems    2017 - 2020"
    ],
    "pages": 1,
-   "seconds": 14.2,
+   "seconds": 11.1,
    "error": ""
   },
   {
@@ -25,7 +25,7 @@
     "Software Developer, Bluebird Systems    2017 - 2020"
    ],
    "pages": 1,
-   "seconds": 3.5,
+   "seconds": 6.3,
    "error": ""
   },
   {
@@ -42,7 +42,7 @@
     "Certificate: Professional Python Programmer, 2021        * Moved the order database from MySQL to Postgres and cut query time by 40%"
    ],
    "pages": 1,
-   "seconds": 3.3,
+   "seconds": 6.3,
    "error": ""
   },
   {
@@ -59,7 +59,7 @@
     "Certificate: Professional Python Programmer, 2021        * Moved the order database from MySQL to Postgres and cut query time by 40%"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.1,
    "error": ""
   },
   {
@@ -73,7 +73,7 @@
     "Data Analyst, Cedar Logistics    2020 - 2022"
    ],
    "pages": 1,
-   "seconds": 3.3,
+   "seconds": 5.8,
    "error": ""
   },
   {
@@ -87,7 +87,7 @@
     "Data Analyst, Cedar Logistics    2020 - 2022"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.1,
    "error": ""
   },
   {
@@ -104,7 +104,7 @@
     "Certificate: Microsoft Power BI Data Analyst, 2022        o Wrote SQL models that cut month-end reporting from four days to one"
    ],
    "pages": 1,
-   "seconds": 3.1,
+   "seconds": 6.1,
    "error": ""
   },
   {
@@ -121,24 +121,21 @@
     "Certificate: Microsoft Power BI Data Analyst, 2022        o Wrote SQL models that cut month-end reporting from four days to one"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.2,
    "error": ""
   },
   {
    "id": "F03",
    "variant": "standard",
    "layout": "single",
-   "line_recall": 0.8636363636363636,
-   "token_f1": 0.9781659388646288,
+   "line_recall": 1.0,
+   "token_f1": 1.0,
    "lost": [
-    "[NAME]",
-    "[EMAIL] | [PHONE] | Thomasberg",
-    "[LINK]",
     "DevOps Engineer, Skyline Payments    2021 - present",
     "System Administrator, Granite Hosting    2019 - 2021"
    ],
    "pages": 1,
-   "seconds": 3.1,
+   "seconds": 5.9,
    "error": ""
   },
   {
@@ -153,7 +150,7 @@
     "Certificate: AWS Certified Solutions Architect Associate, 2022"
    ],
    "pages": 1,
-   "seconds": 3.3,
+   "seconds": 6.1,
    "error": ""
   },
   {
@@ -170,7 +167,7 @@
     "Certificate: AWS Certified Solutions Architect Associate, 2022        Moved 30 services to Kubernetes and cut deployment time from 40 to 8 minutes"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.0,
    "error": ""
   },
   {
@@ -187,7 +184,7 @@
     "Certificate: AWS Certified Solutions Architect Associate, 2022        Moved 30 services to Kubernetes and cut deployment time from 40 to 8 minutes"
    ],
    "pages": 1,
-   "seconds": 3.3,
+   "seconds": 6.0,
    "error": ""
   },
   {
@@ -200,7 +197,7 @@
     "Frontend Developer, Pixel Mill    2024 - present"
    ],
    "pages": 1,
-   "seconds": 3.1,
+   "seconds": 5.5,
    "error": ""
   },
   {
@@ -215,15 +212,15 @@
     "Certificate: Web Accessibility Fundamentals, 2024"
    ],
    "pages": 1,
-   "seconds": 3.1,
+   "seconds": 5.8,
    "error": ""
   },
   {
    "id": "F04",
    "variant": "noisy",
    "layout": "single",
-   "line_recall": 0.8333333333333334,
-   "token_f1": 0.9625,
+   "line_recall": 1.0,
+   "token_f1": 1.0,
    "lost": [
     "[NAME]   [EMAIL] | [PHONE] | East Antonio   [LINK]",
     "BSc Software Engineering, Anatolia University, 2020 - 2024        Frontend developer with two years of experience. Builds accessible interfaces in React.",
@@ -232,7 +229,7 @@
     "Certificate: Web Accessibility Fundamentals, 2024        o Raised the accessibility score of the main site from 71 to 96"
    ],
    "pages": 1,
-   "seconds": 2.7,
+   "seconds": 5.4,
    "error": ""
   },
   {
@@ -249,7 +246,7 @@
     "Certificate: Web Accessibility Fundamentals, 2024        o Raised the accessibility score of the main site from 71 to 96"
    ],
    "pages": 1,
-   "seconds": 2.8,
+   "seconds": 6.0,
    "error": ""
   },
   {
@@ -264,7 +261,7 @@
     "Support Engineer, Maple Software    2017 - 2019"
    ],
    "pages": 1,
-   "seconds": 3.4,
+   "seconds": 6.2,
    "error": ""
   },
   {
@@ -280,15 +277,15 @@
     "Support Engineer, Maple Software    2017 - 2019"
    ],
    "pages": 1,
-   "seconds": 3.4,
+   "seconds": 6.7,
    "error": ""
   },
   {
    "id": "F05",
    "variant": "noisy",
    "layout": "single",
-   "line_recall": 0.8461538461538461,
-   "token_f1": 0.9805447470817121,
+   "line_recall": 0.9230769230769231,
+   "token_f1": 1.0,
    "lost": [
     "[NAME]   [EMAIL] | [PHONE] | Jeremyhaven   [LINK]",
     "BSc Mathematics, Black Sea University, 2012 - 2016        QA engineer with seven years in fintech and e-commerce. Moves teams from manual checks to automated suites.",
@@ -297,7 +294,7 @@
     "Certificate: ISTQB Foundation Level, 2020        o Cut the regression run from two days to three hours"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.5,
    "error": ""
   },
   {
@@ -314,24 +311,21 @@
     "Certificate: ISTQB Foundation Level, 2020        o Cut the regression run from two days to three hours"
    ],
    "pages": 1,
-   "seconds": 3.3,
+   "seconds": 6.4,
    "error": ""
   },
   {
    "id": "F06",
    "variant": "standard",
    "layout": "single",
-   "line_recall": 0.8636363636363636,
-   "token_f1": 0.9734513274336283,
+   "line_recall": 1.0,
+   "token_f1": 1.0,
    "lost": [
-    "[NAME]",
-    "[EMAIL] | [PHONE] | New Mitchell",
-    "[LINK]",
     "Project Manager, Bridgeway Solutions    2019 - present",
     "Business Analyst, Redwood Insurance    2016 - 2019"
    ],
    "pages": 1,
-   "seconds": 3.1,
+   "seconds": 5.7,
    "error": ""
   },
   {
@@ -345,7 +339,7 @@
     "Business Analyst, Redwood Insurance    2016 - 2019"
    ],
    "pages": 1,
-   "seconds": 3.3,
+   "seconds": 6.2,
    "error": ""
   },
   {
@@ -362,7 +356,7 @@
     "Certificate: Professional Scrum Master I, 2020        - Ran sprint planning and retrospectives in Scrum"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.2,
    "error": ""
   },
   {
@@ -379,7 +373,7 @@
     "Certificate: Professional Scrum Master I, 2020        - Ran sprint planning and retrospectives in Scrum"
    ],
    "pages": 1,
-   "seconds": 3.3,
+   "seconds": 6.2,
    "error": ""
   },
   {
@@ -392,7 +386,7 @@
     "Junior Data Scientist, Quartz Telecom    2025 - present"
    ],
    "pages": 1,
-   "seconds": 2.9,
+   "seconds": 5.4,
    "error": ""
   },
   {
@@ -409,7 +403,7 @@
     "Certificate: Deep Learning Specialization, 2023"
    ],
    "pages": 1,
-   "seconds": 2.9,
+   "seconds": 5.7,
    "error": ""
   },
   {
@@ -426,7 +420,7 @@
     "Certificate: Deep Learning Specialization, 2023        • Moved features to a weekly pipeline in Airflow"
    ],
    "pages": 1,
-   "seconds": 2.8,
+   "seconds": 5.4,
    "error": ""
   },
   {
@@ -443,24 +437,21 @@
     "Certificate: Deep Learning Specialization, 2023        • Moved features to a weekly pipeline in Airflow"
    ],
    "pages": 1,
-   "seconds": 2.8,
+   "seconds": 5.8,
    "error": ""
   },
   {
    "id": "F08",
    "variant": "standard",
    "layout": "single",
-   "line_recall": 0.8636363636363636,
-   "token_f1": 0.9765258215962441,
+   "line_recall": 1.0,
+   "token_f1": 1.0,
    "lost": [
-    "[NAME]",
-    "[EMAIL] | [PHONE] | Estesfurt",
-    "[LINK]",
     "Senior Accountant, Ironwood Manufacturing    2018 - present",
     "Accountant, Summit Services    2014 - 2018"
    ],
    "pages": 1,
-   "seconds": 3.0,
+   "seconds": 6.0,
    "error": ""
   },
   {
@@ -477,7 +468,7 @@
     "- Prepared the VAT returns with no late filings"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.6,
    "error": ""
   },
   {
@@ -494,7 +485,7 @@
     "Certificate: Certified Public Accountant, 2017        - Reconciled 14 bank accounts and 600 supplier invoices a month"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.0,
    "error": ""
   },
   {
@@ -511,24 +502,22 @@
     "Certificate: Certified Public Accountant, 2017        - Reconciled 14 bank accounts and 600 supplier invoices a month"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.0,
    "error": ""
   },
   {
    "id": "F09",
    "variant": "standard",
    "layout": "single",
-   "line_recall": 0.88,
-   "token_f1": 0.9805194805194806,
+   "line_recall": 1.0,
+   "token_f1": 1.0,
    "lost": [
-    "[NAME]",
-    "[EMAIL] | [PHONE] | North Danielle",
-    "[LINK]",
     "Scrum Master, House-Robinson    2014 - present",
-    "Project Manager, Bennett PLC    2011 - 2014"
+    "Project Manager, Bennett PLC    2011 - 2014",
+    "IT Manager, Diaz-Ortiz    2008 - 2008"
    ],
    "pages": 1,
-   "seconds": 3.6,
+   "seconds": 5.9,
    "error": ""
   },
   {
@@ -543,15 +532,15 @@
     "IT Manager, Diaz-Ortiz    2008 - 2008"
    ],
    "pages": 1,
-   "seconds": 3.5,
+   "seconds": 6.3,
    "error": ""
   },
   {
    "id": "F09",
    "variant": "noisy",
    "layout": "single",
-   "line_recall": 0.6666666666666666,
-   "token_f1": 0.9795918367346939,
+   "line_recall": 0.7333333333333333,
+   "token_f1": 1.0,
    "lost": [
     "[NAME]   [EMAIL] | [PHONE] | North Danielle   [LINK]",
     "B.S. in Computer Science, Donaldson, Lewis and Nicholson University, 2004 - 2008        Scrum Master with 18 years of experience. Works with Scrum Master and Project Management.",
@@ -560,7 +549,7 @@
     "        › Trained 8 new colleagues on the tools of the team"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.2,
    "error": ""
   },
   {
@@ -577,7 +566,7 @@
     "        * Wrote guides on Project Management for the team"
    ],
    "pages": 1,
-   "seconds": 3.4,
+   "seconds": 6.6,
    "error": ""
   },
   {
@@ -592,7 +581,7 @@
     "Java/J2EE Developer, Holmes-Arnold    2014 - 2016"
    ],
    "pages": 1,
-   "seconds": 3.4,
+   "seconds": 6.0,
    "error": ""
   },
   {
@@ -607,15 +596,15 @@
     "Java/J2EE Developer, Holmes-Arnold    2014 - 2016"
    ],
    "pages": 1,
-   "seconds": 3.5,
+   "seconds": 7.0,
    "error": ""
   },
   {
    "id": "F10",
    "variant": "noisy",
    "layout": "single",
-   "line_recall": 0.6666666666666666,
-   "token_f1": 0.9787234042553191,
+   "line_recall": 0.7333333333333333,
+   "token_f1": 1.0,
    "lost": [
     "[NAME]   [EMAIL] | [PHONE] | West Elizabethshire   [LINK]",
     "Technology, Huff, Jefferson and Rodriguez University, 2010 - 2014        Java Developer with 12 years of experience. Works with Java and J2EE.",
@@ -624,7 +613,7 @@
     "        • Handled the daily tasks of the role"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.6,
    "error": ""
   },
   {
@@ -641,7 +630,7 @@
     "        * Wrote guides on J2EE for the team"
    ],
    "pages": 1,
-   "seconds": 3.6,
+   "seconds": 6.9,
    "error": ""
   },
   {
@@ -655,7 +644,7 @@
     "Front- End Web Developer, Chase LLC    2006 - 2010"
    ],
    "pages": 1,
-   "seconds": 3.3,
+   "seconds": 5.8,
    "error": ""
   },
   {
@@ -669,7 +658,7 @@
     "Front- End Web Developer, Chase LLC    2006 - 2010"
    ],
    "pages": 1,
-   "seconds": 3.5,
+   "seconds": 6.2,
    "error": ""
   },
   {
@@ -686,7 +675,7 @@
     "        Front- End Web Developer, Chase LLC 2006 - 2010"
    ],
    "pages": 1,
-   "seconds": 3.1,
+   "seconds": 6.2,
    "error": ""
   },
   {
@@ -703,7 +692,7 @@
     "        › Wrote guides on CSS3 for the team"
    ],
    "pages": 1,
-   "seconds": 3.1,
+   "seconds": 6.2,
    "error": ""
   },
   {
@@ -718,7 +707,7 @@
     "Programmer Analyst, Larson-King    2010 - 2011"
    ],
    "pages": 1,
-   "seconds": 3.4,
+   "seconds": 6.0,
    "error": ""
   },
   {
@@ -733,7 +722,7 @@
     "Programmer Analyst, Larson-King    2010 - 2011"
    ],
    "pages": 1,
-   "seconds": 3.4,
+   "seconds": 6.3,
    "error": ""
   },
   {
@@ -750,7 +739,7 @@
     "        › Reported progress to the team every week"
    ],
    "pages": 1,
-   "seconds": 3.4,
+   "seconds": 6.5,
    "error": ""
   },
   {
@@ -767,24 +756,22 @@
     "        Wrote guides on Configure for the team"
    ],
    "pages": 1,
-   "seconds": 3.4,
+   "seconds": 6.9,
    "error": ""
   },
   {
    "id": "F13",
    "variant": "standard",
    "layout": "single",
-   "line_recall": 0.88,
-   "token_f1": 0.9802631578947368,
+   "line_recall": 1.0,
+   "token_f1": 1.0,
    "lost": [
-    "[NAME]",
-    "[EMAIL] | [PHONE] | South Michaelshire",
-    "[LINK]",
     "Java Developer, Phillips Rosario and Barr    2018 - present",
-    "Java Developer, Ayala-Nicholson    2016 - 2018"
+    "Java Developer, Ayala-Nicholson    2016 - 2018",
+    "Java/J2EE Developer, Carr-Wright    2014 - 2016"
    ],
    "pages": 1,
-   "seconds": 3.5,
+   "seconds": 6.1,
    "error": ""
   },
   {
@@ -799,7 +786,7 @@
     "Java/J2EE Developer, Carr-Wright    2014 - 2016"
    ],
    "pages": 1,
-   "seconds": 3.9,
+   "seconds": 6.4,
    "error": ""
   },
   {
@@ -816,7 +803,7 @@
     "        › Handled the daily tasks of the role"
    ],
    "pages": 1,
-   "seconds": 3.7,
+   "seconds": 6.6,
    "error": ""
   },
   {
@@ -833,24 +820,23 @@
     "        o Wrote guides on Multithreading for the team"
    ],
    "pages": 1,
-   "seconds": 3.6,
+   "seconds": 6.9,
    "error": ""
   },
   {
    "id": "F14",
    "variant": "standard",
    "layout": "single",
-   "line_recall": 0.88,
-   "token_f1": 0.9832775919732442,
+   "line_recall": 0.96,
+   "token_f1": 0.993421052631579,
    "lost": [
-    "[NAME]",
     "[EMAIL] | [PHONE] | Mcclureshire",
-    "[LINK]",
     "IT Manager, Robinson Group    2015 - present",
-    "IT Director, Smith Rosario and Riley    2008 - 2015"
+    "IT Director, Smith Rosario and Riley    2008 - 2015",
+    "Network Administrator, Watts-Edwards    2005 - 2007"
    ],
    "pages": 1,
-   "seconds": 3.4,
+   "seconds": 6.0,
    "error": ""
   },
   {
@@ -867,7 +853,7 @@
     "BS in Computer Science, Bonilla and Sons University, 2001 - 2005"
    ],
    "pages": 1,
-   "seconds": 3.5,
+   "seconds": 6.3,
    "error": ""
   },
   {
@@ -883,7 +869,7 @@
     "Project: a .NET guide for the team        – Used .NET in daily work across 6 projects"
    ],
    "pages": 1,
-   "seconds": 3.5,
+   "seconds": 6.5,
    "error": ""
   },
   {
@@ -900,24 +886,21 @@
     "        › Reported progress to the team every week"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.3,
    "error": ""
   },
   {
    "id": "F15",
    "variant": "standard",
    "layout": "single",
-   "line_recall": 0.8571428571428571,
-   "token_f1": 0.9758064516129031,
+   "line_recall": 1.0,
+   "token_f1": 1.0,
    "lost": [
-    "[NAME]",
-    "[EMAIL] | [PHONE] | Port Sarah",
-    "[LINK]",
     "Help Desk Analyst, Jones Arellano and Stafford    2014 - 2014",
     "Help Desk Analyst, Young PLC    2008 - 2009"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 5.8,
    "error": ""
   },
   {
@@ -931,15 +914,15 @@
     "Help Desk Analyst, Young PLC    2008 - 2009"
    ],
    "pages": 1,
-   "seconds": 3.3,
+   "seconds": 6.3,
    "error": ""
   },
   {
    "id": "F15",
    "variant": "noisy",
    "layout": "single",
-   "line_recall": 0.6363636363636364,
-   "token_f1": 0.9747899159663865,
+   "line_recall": 0.7272727272727273,
+   "token_f1": 1.0,
    "lost": [
     "[NAME]   [EMAIL] | [PHONE] | Port Sarah   [LINK]",
     "B.S. in Business Administration, Marsh, Hardin and Burns University, 2004 - 2008        Help Desk Analyst with 6 years of experience. Works with Sharepoint and Active directory.",
@@ -948,7 +931,7 @@
     "        › Reported progress to the team every week"
    ],
    "pages": 1,
-   "seconds": 3.0,
+   "seconds": 6.0,
    "error": ""
   },
   {
@@ -965,7 +948,7 @@
     "        Wrote guides on Active directory for the team"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.1,
    "error": ""
   },
   {
@@ -980,7 +963,7 @@
     "Software Engineer, Howell Ltd    2014 - 2014"
    ],
    "pages": 1,
-   "seconds": 3.5,
+   "seconds": 6.0,
    "error": ""
   },
   {
@@ -995,15 +978,15 @@
     "Software Engineer, Howell Ltd    2014 - 2014"
    ],
    "pages": 1,
-   "seconds": 3.5,
+   "seconds": 6.3,
    "error": ""
   },
   {
    "id": "F16",
    "variant": "noisy",
    "layout": "single",
-   "line_recall": 0.9333333333333333,
-   "token_f1": 0.9828178694158076,
+   "line_recall": 1.0,
+   "token_f1": 1.0,
    "lost": [
     "[NAME]   [EMAIL] | [PHONE] | Nancyhaven   [LINK]",
     "Master of Science in Information Systems, Martin-Hughes University, 2010 - 2014        Senior Java Developer with 3 years of experience. Works with Java and Eclipse IDE.",
@@ -1011,7 +994,7 @@
     "Project: a Java guide for the team        • Used Java in daily work across 11 projects"
    ],
    "pages": 1,
-   "seconds": 3.2,
+   "seconds": 6.3,
    "error": ""
   },
   {
@@ -1028,7 +1011,7 @@
     "        o Wrote guides on Eclipse IDE for the team"
    ],
    "pages": 1,
-   "seconds": 3.4,
+   "seconds": 6.6,
    "error": ""
   }
  ],
@@ -1823,7 +1806,7 @@
    "kind": "synonym",
    "skill": "unit testing",
    "expected": "met",
-   "given": "partial"
+   "given": "met"
   },
   {
    "id": "F04",
@@ -2164,7 +2147,7 @@
    "kind": "education",
    "skill": "bachelor's degree",
    "expected": "met",
-   "given": "unknown"
+   "given": "met"
   },
   {
    "id": "F06",
@@ -4991,7 +4974,7 @@
    "kind": "synonym",
    "skill": "unit testing",
    "expected": "met",
-   "given": "partial"
+   "given": "met"
   },
   {
    "id": "F04",
@@ -5332,7 +5315,7 @@
    "kind": "education",
    "skill": "bachelor's degree",
    "expected": "met",
-   "given": "unknown"
+   "given": "met"
   },
   {
    "id": "F06",
