@@ -37,6 +37,15 @@ every page is measured the same way (`read --long`). Expectation, written
 before it was run: later pages lose parts too, fewer than 5 in 100, and at
 their start.
 
+That run found four pages with no answer in 300 s. Reading such a page
+without its border was tried next: three were answered and one was not, and
+one of the three was written with lines repeated, which counting the missing
+lines had not shown. The application now cuts such a page in two halves after
+`config.OCR_PAGE_SECONDS`. Expectation, written on 2026-11-28 before the run
+with it (halves cut at the exact middle had answered all four): all four are
+answered, they hold at least 95 in 100 of their words with no stretch
+repeated, and no page answered whole comes near the limit.
+
 A line of a page counts as read when at least half of its words of three
 letters or more are in the page's text. A page has a skip when three lines
 in a row are missing, or a tenth of its lines.
@@ -184,6 +193,10 @@ def failed_row(drawn: list[str]) -> dict:
         "chars": 0,
         **judged(drawn, ""),
         "failed": True,
+        "halved": False,
+        "own_repeats": 0,
+        "late_top": False,
+        "seconds": 0.0,
         "runaway": False,
         "top_missing": 0,
         "marked": False,
@@ -213,15 +226,19 @@ def read(reader: Callable[[bytes], str], long: bool = False) -> list[dict]:
             zip(pngs, drawn_pages(text, layout), strict=False)
         ):
             place = {"id": key, "layout": layout, "page": number + 1}
+            since = time.monotonic()
             try:
-                got = reader(png)
-                top = reader(ocr.top_of_page(png))
+                # The application's own way: in halves when the page gets
+                # no answer, and a late second look only marks.
+                got, halved = ocr.read_whole_or_halved(reader, png)
+                took = time.monotonic() - since
+                top = ocr.second_look(reader, png)
             except ocr.OcrError:
                 # Kept and counted: the application would answer 503.
                 rows.append({**place, **failed_row(drawn)})
                 continue
-            absent = ocr.top_lines_missing(top, got)
-            mended = ocr.repaired(top, got)
+            absent = ocr.top_lines_missing(top or "", got)
+            mended = ocr.repaired(top or "", got)
             page_text = "\n".join(drawn)
             rows.append(
                 {
@@ -229,10 +246,20 @@ def read(reader: Callable[[bytes], str], long: bool = False) -> list[dict]:
                     "ink": ink_of(png),
                     "chars": len(got),
                     "failed": False,
+                    "halved": halved,
+                    # What the reading itself writes more often than the
+                    # page: missing lines alone did not show it.
+                    "own_repeats": repeats(page_text, got),
+                    "words": round(words_held(page_text, got), 3),
+                    "late_top": top is None,
+                    "seconds": round(took, 1),
                     "runaway": runaway(drawn, got),
                     "top_missing": absent,
                     # What the application does with this page.
-                    "marked": mended != got or absent >= config.OCR_TOP_LINES,
+                    "marked": halved
+                    or top is None
+                    or mended != got
+                    or absent >= config.OCR_TOP_LINES,
                     "repaired": mended != got,
                     "repeated": max(
                         repeats(page_text, mended) - repeats(page_text, got), 0
@@ -268,6 +295,13 @@ def in_order(drawn: str, got: str) -> float:
     blocks = difflib.SequenceMatcher(None, want, have, autojunk=False)
     same = sum(block.size for block in blocks.get_matching_blocks())
     return same / len(want) if want else 1.0
+
+
+def words_held(drawn: str, got: str) -> float:
+    """The share of the drawn page's words the text holds, in any order."""
+    want = Counter(tokens(drawn))
+    held = sum((want & Counter(tokens(got))).values())
+    return held / want.total() if want else 1.0
 
 
 def stretches(text: str) -> Counter:
@@ -376,10 +410,11 @@ def long_lines(rows: list[dict]) -> list[str]:
         "",
         f"{LONG_PARTS} texts joined into one document, two to five pages. "
         "The application looks twice at the first page only; here every "
-        "page was, to see what that leaves out.",
+        "page was, to see what that leaves out. Marked counts what the "
+        "application marks, a page read in halves included.",
         "",
-        "| Pages | Count | With a skip | At the top | A second look would "
-        "mark | of which with a skip |",
+        "| Pages | Count | With a skip | At the top | Marked | of which with "
+        "a skip |",
         "|---|---|---|---|---|---|",
     ]
     for name, mine in (
@@ -400,6 +435,8 @@ def long_lines(rows: list[dict]) -> list[str]:
         f"{RUNAWAY} times the page): {named(rows, 'runaway')}. A page with "
         "no answer counts as a skip above.",
     ]
+    if rows and "halved" in rows[0]:
+        lines += halved_lines(rows)
     later = [r for r in rows if r["page"] > 1 and (r["marked"] or r["skip"])]
     lines += [
         "",
@@ -417,6 +454,30 @@ def long_lines(rows: list[dict]) -> list[str]:
         + ".",
     ]
     return lines
+
+
+def halved_lines(rows: list[dict]) -> list[str]:
+    """The pages answered only in halves, repeats and the times."""
+    cut = [
+        f"{r['id']} {r['layout']} page {r['page']} ({r['missing']} of "
+        f"{r['lines']} lines missing, {r['words']:.0%} of the words held, "
+        f"{r['own_repeats']} stretches repeated, {r['seconds']:.0f} s)"
+        for r in rows
+        if r["halved"]
+    ]
+    whole = [r for r in rows if not r["halved"] and not r["failed"]]
+    times = [r["seconds"] for r in whole]
+    again = [r["own_repeats"] for r in whole]
+    return [
+        "",
+        f"A page with no answer in {config.OCR_PAGE_SECONDS} s is read in two "
+        f"halves. Read that way: {'; '.join(cut) or 'none'}. Late second "
+        f"looks: {named(rows, 'late_top')}. A page answered whole took "
+        f"{statistics.median(times or [0]):.0f} s in the middle and "
+        f"{max(times or [0]):.0f} s at most; "
+        f"{sum(n > 0 for n in again)} of them hold a stretch more often than "
+        f"drawn, {max(again or [0])} stretches at most.",
+    ]
 
 
 def repair_lines(rows: list[dict]) -> list[str]:

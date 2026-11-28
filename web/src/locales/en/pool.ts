@@ -77,6 +77,6 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.identity.cancel': 'Cancel',
   'pool.identity.done': '{pseudonym} is confirmed.',
   'pool.partly.chip': 'Read in part',
-  'pool.partly.note': 'The first reading missed a part at the top of this file. What a second reading found there was added; check the content, or add a clearer scan.',
+  'pool.partly.note': 'This file was not read cleanly at the first try, so a part of it may be missing or wrong. Check the content, or add a clearer scan.',
   'pool.partly.notice': '{count} CVs were read only in part: check their content, their scores may rest on less than their files hold.',
 }

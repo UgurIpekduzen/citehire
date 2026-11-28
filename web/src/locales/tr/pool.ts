@@ -75,6 +75,6 @@ export const pool = {
   'pool.identity.cancel': 'Vazgeç',
   'pool.identity.done': '{pseudonym} doğrulandı.',
   'pool.partly.chip': 'Eksik okundu',
-  'pool.partly.note': 'İlk okuma bu dosyanın üst kısmındaki bir bölümü atladı. İkinci okumada orada bulunanlar eklendi; içeriği kontrol edin ya da daha net bir tarama ekleyin.',
+  'pool.partly.note': 'Bu dosya ilk denemede düzgün okunamadı; bir bölümü eksik ya da yanlış olabilir. İçeriği kontrol edin ya da daha net bir tarama ekleyin.',
   'pool.partly.notice': '{count} CV eksik okundu: içeriklerini kontrol edin, skorları dosyalarında olandan azına dayanabilir.',
 } as const

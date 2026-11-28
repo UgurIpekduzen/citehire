@@ -243,6 +243,25 @@ an image loses its digest or an action is pinned by tag.
   the top, of one line or on a later page is not seen. Measured on clean
   renders in one font; how often a real scan loses a part, and where, is
   not known.
+- The OCR model can write a part of a page twice, with no error and no
+  mark. In the long CVs 8 of the pages answered whole held stretches of
+  four words more often than drawn, seven of them of two columns; the worst
+  had 457 words for a page of 294, every one of them a word of the page
+  (`ocr_skip.md`, 2026-11-28). Nothing finds or removes this: the lines
+  are the CV's own, written again, and what that does to a score or to the
+  years counted was not measured.
+- The OCR model can also give no answer at all for a page. In 31 made-up
+  long CVs four dense two-column pages had none in 300 s (`ocr_skip.md`,
+  2026-11-28). A page with no answer in `config.OCR_PAGE_SECONDS` (90 s) is
+  cut in two between two lines near its middle, the halves are read and the
+  CV is marked "read in part". Two columns then come out as the upper part
+  of both and the lower part of both, so a job cut in two can stand apart
+  from its dates; what that does to a score was not measured. A half with
+  no answer refuses the whole file (503). Such a page makes the upload
+  about 100 s longer, and a document made of such pages can hold the model
+  that long for each. On a slower machine, or while the model is busy with
+  other work, the limit can be passed by a page that would have been
+  answered.
 - The OCR model skipped text near the top edge of a sparse page: the name
   line was missing in 15 of 34 made-up pages (`identity_holdout.md`). Every
   page now goes to it with a white border (`ocr.PAGE_BORDER`), with which the

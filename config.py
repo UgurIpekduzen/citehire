@@ -58,6 +58,13 @@ OCR_MAX_FILE_BYTES = 10 * 1024 * 1024
 # values every skipped page was marked and none of the 246 others.
 OCR_TOP_SHARE = 0.4
 OCR_TOP_LINES = 2
+# How long one page may take before it is given up. A page is read in a few
+# seconds on the GPU; on 2026-11-28 four of 161 dense pages gave no answer in
+# 300 s, and cut in two halves all four were read in 7 to 8 s, so waiting
+# longer does not help. Such a page is then cut in two, each half under the
+# same limit. A machine without a GPU is far slower and
+# may need a higher value.
+OCR_PAGE_SECONDS = 90
 # A CV longer than this is refused: each page costs one model call
 # (seconds on the GPU), and a long document is not a CV.
 OCR_MAX_PAGES = 5

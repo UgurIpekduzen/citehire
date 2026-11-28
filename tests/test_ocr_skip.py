@@ -103,3 +103,20 @@ def test_a_reading_far_longer_than_the_page_runs_away() -> None:
     drawn = ["alpha bravo charlie"] * 10
     assert not ocr_skip.runaway(drawn, "\n".join(drawn))
     assert ocr_skip.runaway(drawn, "alpha " * 2000)
+
+
+def test_pages_read_in_halves_are_named() -> None:
+    row = {"id": "long-05", "layout": "double", "page": 1, "lines": 40}
+    row |= {"failed": False, "missing": 0, "words": 1.0}
+    rows = [
+        {**row, "halved": True, "own_repeats": 0, "seconds": 96.0},
+        {**row, "halved": False, "own_repeats": 3, "seconds": 7.0},
+    ]
+    got = "\n".join(ocr_skip.halved_lines(rows))
+    assert "0 of 40 lines missing, 100% of the words held, 0 stretches" in got
+    assert "7 s at most; 1 of them hold" in got
+
+
+def test_words_held_do_not_ask_for_order() -> None:
+    assert ocr_skip.words_held("alpha bravo", "bravo alpha") == 1.0
+    assert ocr_skip.words_held("alpha alpha bravo", "alpha bravo") == 2 / 3

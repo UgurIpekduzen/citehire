@@ -16,6 +16,11 @@ top of the first page is read a second time by itself; lines found there and
 not in the page's text mark the CV as read in part, and a lost beginning of
 the page is put back.
 
+Some dense two-column pages get no answer at all. A page with no answer within
+`config.OCR_PAGE_SECONDS` is cut across, between two lines near its middle,
+the halves are read one after the other, and the CV is marked: two columns
+come out as the upper part of both and then the lower part of both.
+
 Checks that give a clear error instead of a crash or an empty result:
 
 - the file type is decided from its first bytes, not its name: a PDF, a
@@ -36,7 +41,8 @@ pays the swap once per batch and not once per CV.
 
 What is not done here: structuring the text (cv_structure.py) or
 judging it. Nothing here knows identity. A part left out below the top, a
-single line, or a part of a later page is not seen.
+single line, or a part of a later page is not seen. A page with a half that
+gets no answer fails the whole file.
 """
 
 import base64
@@ -62,9 +68,17 @@ PAGE_SCALE = 2.0
 # the name line was read on 21 of 34 made-up pages as drawn and on 34 of 34
 # with this border (trial of 2026-11-27); a word in the prompt did not help.
 PAGE_BORDER = 0.08
+# A pixel darker than this is ink when a place to cut a page is looked for.
+INK_LEVEL = 128
+# How far from the middle, as a share of the height, a page may be cut to
+# pass between two lines; with no gap so near, it is cut at the middle.
+CUT_REACH = 0.25
+# Rows kept between a cut and the ink next to it, where the gap allows.
+CUT_MARGIN = 4
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 JPEG_SIGNATURE = b"\xff\xd8\xff"
 PDF_SIGNATURE = b"%PDF-"
+# For the call that unloads the model; a page has its own limit in config.
 REQUEST_TIMEOUT_SECONDS = 300
 # What the OCR model is asked; plain text, no layout markup.
 OCR_PROMPT = "Free OCR."
@@ -76,6 +90,10 @@ class CvFileError(Exception):
 
 class OcrError(Exception):
     """The OCR model could not give a usable text."""
+
+
+class OcrTimeoutError(OcrError):
+    """The model gave no answer for a page within the time limit."""
 
 
 class NoTextError(OcrError):
@@ -93,7 +111,8 @@ class OcrResult:
     text: str
     pages: int
     seconds: float
-    # True when the top of the first page held lines the text lacks.
+    # True when the top of the first page held lines the text lacks, or a
+    # page gave an answer only in two halves.
     partly_read: bool = False
 
 
@@ -187,6 +206,7 @@ def recognise_page(png: bytes) -> str:
     """Send one page image to the OCR model and return its text.
 
     Raises:
+        OcrTimeoutError: If no answer came within the time limit for a page.
         OcrError: If the server cannot be reached or answers badly.
     """
     body = {
@@ -209,12 +229,15 @@ def recognise_page(png: bytes) -> str:
     )
     try:
         with urllib.request.urlopen(
-            request, timeout=REQUEST_TIMEOUT_SECONDS
+            request, timeout=config.OCR_PAGE_SECONDS
         ) as response:
             answer = json.loads(response.read())
         return answer["message"]["content"]
     except (OSError, KeyError, ValueError) as error:
-        raise OcrError(
+        # urllib hands a late connection over wrapped, a late answer bare.
+        late = isinstance(getattr(error, "reason", error), TimeoutError)
+        kind = OcrTimeoutError if late else OcrError
+        raise kind(
             f"the OCR model did not give a usable answer: "
             f"{type(error).__name__}"
         ) from error
@@ -312,6 +335,91 @@ def top_of_page(png: bytes) -> bytes:
     return buffer.getvalue()
 
 
+def unframed(png: bytes) -> bytes:
+    """A framed page without its white border."""
+    with Image.open(io.BytesIO(png)) as framed:
+        border = round(framed.width * PAGE_BORDER / (1 + 2 * PAGE_BORDER))
+        page = framed.crop(
+            (border, border, framed.width - border, framed.height - border)
+        )
+    buffer = io.BytesIO()
+    page.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def blank_runs(page: Image.Image) -> list[tuple[int, int]]:
+    """The runs of rows with no ink, as (first row, row after the last)."""
+    grey = page.convert("L")
+    runs: list[tuple[int, int]] = []
+    start = None
+    for row in range(grey.height + 1):
+        blank = row < grey.height and (
+            grey.crop((0, row, grey.width, row + 1)).getextrema()[0]
+            >= INK_LEVEL
+        )
+        if blank and start is None:
+            start = row
+        elif not blank and start is not None:
+            runs.append((start, row))
+            start = None
+    return runs
+
+
+def cut_row(page: Image.Image) -> int:
+    """The row to cut a page at: in the gap nearest its middle."""
+    middle = page.height // 2
+    near = []
+    for start, end in blank_runs(page):
+        margin = min((end - start) // 2, CUT_MARGIN)
+        row = min(max(middle, start + margin), end - margin)
+        if abs(row - middle) <= page.height * CUT_REACH:
+            near.append(row)
+    return min(near, key=lambda row: abs(row - middle), default=middle)
+
+
+def halves(png: bytes) -> list[bytes]:
+    """A framed page as two framed halves, the upper one first."""
+    with Image.open(io.BytesIO(unframed(png))) as page:
+        row = cut_row(page)
+        return [
+            to_png(page.crop((0, 0, page.width, row))),
+            to_png(page.crop((0, row, page.width, page.height))),
+        ]
+
+
+def read_whole_or_halved(
+    read_page: PageReader, png: bytes
+) -> tuple[str, bool]:
+    """Read a page, in two halves when it gets no answer whole.
+
+    Reading it without its border was tried first (2026-11-28): one page of
+    four stayed unanswered and one was written with its lines repeated.
+
+    Returns:
+        The text, and whether the page had to be cut.
+
+    Raises:
+        OcrError: If the model fails, also when a half gets no answer in
+            time.
+    """
+    try:
+        return read_page(png), False
+    except OcrTimeoutError:
+        parts = [read_page(half).strip() for half in halves(png)]
+        return "\n".join(part for part in parts if part), True
+
+
+def second_look(read_page: PageReader, png: bytes) -> str | None:
+    """Read the top of a page again; None when no answer came in time.
+
+    The pages are read by now: a late second look must not lose the file.
+    """
+    try:
+        return read_page(top_of_page(png))
+    except OcrTimeoutError:
+        return None
+
+
 def plain_word(text: str) -> str:
     """A text with case and accents set aside."""
     plain = unicodedata.normalize("NFKD", text.casefold().replace("ı", "i"))
@@ -407,10 +515,11 @@ def repaired(top: str, text: str) -> str:
 def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
     """Turn a CV file into text, and say when a page was read in part.
 
-        When the second look holds something before the page's first words, or
-    lines the page's text lacks, the result says `partly_read`; a lost
-    beginning is put back (`repaired`). A person should look at such a
-    CV.
+    The result says `partly_read` when a page was answered only in halves,
+    when the second look at the first page got no answer, or when
+    that look holds something before the page's first words or lines the
+    page's text lacks; a lost beginning is put back (`repaired`). A person
+    should look at such a CV.
 
     Args:
         data: The bytes of a PDF, PNG or JPEG file.
@@ -423,18 +532,24 @@ def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
     """
     pages = load_pages(data)
     started = time.perf_counter()
-    texts = [read_page(png) for png in pages]
+    answers = [read_whole_or_halved(read_page, png) for png in pages]
+    texts = [text for text, _ in answers]
+    partly = any(halved for _, halved in answers)
     if not any(t.strip() for t in texts):
         raise NoTextError("no text was found in the file")
-    top = read_page(top_of_page(pages[0]))
-    # Either sign is enough: lines the text lacks, or something standing
-    # before the page's first words. Counting lines alone missed a lost
-    # name whose words the e-mail address repeats.
-    mended = repaired(top, texts[0])
-    partly = (
-        mended != texts[0]
-        or top_lines_missing(top, texts[0]) >= config.OCR_TOP_LINES
-    )
-    texts[0] = mended
+    top = second_look(read_page, pages[0])
+    if top is None:
+        partly = True
+    else:
+        # Either sign is enough: lines the text lacks, or something
+        # standing before the page's first words. Counting lines alone
+        # missed a lost name whose words the e-mail address repeats.
+        mended = repaired(top, texts[0])
+        partly = (
+            partly
+            or mended != texts[0]
+            or top_lines_missing(top, texts[0]) >= config.OCR_TOP_LINES
+        )
+        texts[0] = mended
     text = "\n\n".join(t.strip() for t in texts if t.strip())
     return OcrResult(text, len(pages), time.perf_counter() - started, partly)
