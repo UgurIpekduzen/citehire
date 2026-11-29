@@ -258,6 +258,11 @@ tasks:
     cmds:
       - uv run python -m eval.identity_unseen {{.CLI_ARGS}}
 
+  eval-identity-column:
+    desc: "A street address in a side column, broken over short lines (`eval/identity_column.py`, made-up addresses, no model, a few seconds); `-- pages` first reads sidebar pages with made-up contacts (needs `task up` and the GPU); writes eval/results/identity_column.md"
+    cmds:
+      - uv run python -m eval.identity_column {{.CLI_ARGS}}
+
   eval-identity-wrapped:
     desc: "Addresses and e-mail addresses broken over lines (`eval/identity_wrapped.py`; made-up CVs of the held-out sets, rules alone, no model, a few seconds): writes eval/results/identity_wrapped.md"
     cmds:
@@ -267,6 +272,26 @@ tasks:
     desc: "The unseen sets read from page images (`eval/identity_unseen_ocr.py`): `-- read` draws them as PDFs and reads them with the OCR model (needs `task up` and the GPU, about 15 minutes), `-- report` judges them (needs `task tagger`); writes eval/results/identity_unseen_ocr.md"
     cmds:
       - uv run python -m eval.identity_unseen_ocr {{.CLI_ARGS}}
+
+  eval-ocr-columns:
+    desc: "Reading the two columns of a page apart (`eval/ocr_columns.py`, made-up CVs): `-- find` looks for columns on drawn pages (no model), `-- read` reads them whole and by columns, `-- marks` runs the application's reading and second look on them, `-- three` tries pages of three columns (both need `task up` and the GPU, about half an hour), `-- report` writes eval/results/ocr_columns.md"
+    cmds:
+      - uv run python -m eval.ocr_columns {{.CLI_ARGS}}
+
+  eval-ocr-detect:
+    desc: "Whether a part written twice can be noticed (`eval/ocr_detect.py`, made-up CVs): `-- read` makes second readings (needs `task up`, the GPU and the files of eval-ocr-repeat), `-- report` writes eval/results/ocr_detect.md"
+    cmds:
+      - uv run python -m eval.ocr_detect {{.CLI_ARGS}}
+
+  eval-ocr-impact:
+    desc: "What the faults of a reading do to counted years and judgements (`eval/ocr_impact.py`, made-up CVs): `-- run` and `-- control` (need `task up`, the GPU and the files of eval-ocr-repeat), `-- report` writes eval/results/ocr_impact.md"
+    cmds:
+      - uv run python -m eval.ocr_impact {{.CLI_ARGS}}
+
+  eval-ocr-repeat:
+    desc: "How often the OCR model writes a part of a page twice (`eval/ocr_repeat.py`): `-- read` draws made-up CVs as pages and reads them (needs `task up` and the GPU, about 40 minutes), `-- report` writes eval/results/ocr_repeat.md"
+    cmds:
+      - uv run python -m eval.ocr_repeat {{.CLI_ARGS}}
 
   eval-ocr-skip:
     desc: "How often the OCR model leaves a part of a page unread (`eval/ocr_skip.py`): `-- read` draws made-up CVs as pages and reads them (needs `task up` and the GPU, about half an hour), `-- report` writes eval/results/ocr_skip.md"

@@ -62,8 +62,13 @@ WATCHED = (
     "eval.identity_holdout",
     "eval.identity_final",
     "eval.identity_invariants",
+    "eval.identity_column",
     "eval.identity_unseen",
     "eval.ocr_skip",
+    "eval.ocr_repeat",
+    "eval.ocr_columns",
+    "eval.ocr_impact",
+    "eval.ocr_detect",
     "trial_predict",
     "src.mcp_server",
 )
