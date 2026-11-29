@@ -961,10 +961,22 @@ def reads_as_address(line: str) -> bool:
 # over. A value broken over more is not found.
 WRAP_LINES = 5
 # A line of an address that stops before its end: after a comma, after a word
-# that waits for its number ("No:", "Daire", "Kat") or after a postcode that
-# waits for its town.
+# that waits for its number ("No:", "Daire", "Kat", "Apt.", "Suite", "D:") or
+# after a postcode that waits for its town.
 UNFINISHED = re.compile(
-    r"(?:,|\b(?:no|daire|kat)[ \t]*[:.]?|,[ \t]*\d{5})$", re.IGNORECASE
+    r"(?:,|\b(?:no|daire|kat|apt|suite|flat)[ \t]*[:.]?|\bd[ \t]*:"
+    r"|,[ \t]*\d{5})$",
+    re.IGNORECASE,
+)
+# A line that begins with the kind of a street ("Caddesi", "Sok.") has its
+# name above it: up to four capitalised words or ordinals.
+STREET_KIND_FIRST = re.compile(
+    r"(?:mah(?:alle(?:si)?|\.)?|sok(?:ak|ağı|\.)?|cad(?:de(?:si)?|\.)?"
+    r"|bulvar[ıi]?|blv\.?)(?=\W|$)",
+    re.IGNORECASE,
+)
+STREET_NAME = re.compile(
+    r"(?:(?:[A-ZÇĞİÖŞÜ][^\W\d_]*|\d+\.)(?:[ \t]+|$)){1,4}"
 )
 # A region and a four digit code at a line's end ("NSW 2046"): a postcode
 # that reads as a year.
@@ -1048,14 +1060,25 @@ def splits_a_code(before: str, line: str) -> bool:
     return bool(found) and found.start() < len(before)
 
 
-def starts_address(part: str) -> tuple[int, int] | None:
-    """The address a single line begins with, as places in it."""
+def starts_address(part: str, below: str = "") -> tuple[int, int] | None:
+    """The address a single line begins with, as places in it.
+
+    `below` is the next line: a short line with a street word begins one
+    when the house number opens the line under it.
+    """
     label = ADDRESS_LABEL.match(part)
     if label:
         return label.span("rest")
     # A Turkish street whose number is on the next line.
     waits = UNFINISHED.search(part) and part.rstrip(":. ").lower()
     if waits and waits.endswith("no") and TURKISH_ADDRESS_WORDS.search(part):
+        return 0, len(part)
+    if (
+        HOUSE_NUMBER.match(below)
+        and len(part.split()) <= CONTINUED_WORDS
+        and TURKISH_ADDRESS_WORDS.search(part)
+        and not DATED.search(part)
+    ):
         return 0, len(part)
     return address_span(part)
 
@@ -1095,7 +1118,8 @@ def take_wrapped_addresses(lines: list[str]) -> int:
     number = 0
     while number < len(lines) and WRAP_LINES > 1:
         parts = [each.strip() for each in lines[number : number + WRAP_LINES]]
-        found = starts_address(parts[0]) if parts[0] else None
+        below = parts[1] if len(parts) > 1 else ""
+        found = starts_address(parts[0], below) if parts[0] else None
         end_line = 0
         across = first_crossing(parts)
         if across:
@@ -1145,18 +1169,100 @@ def take_wrapped_emails(text: str) -> tuple[str, list[str]]:
     return "\n".join(lines), found
 
 
+# What is left of a link broken in the middle of a word: one lower case run
+# of the characters a link holds.
+LINK_TAIL = re.compile(r"[ \t]*(?P<tail>[a-z0-9][\w.%/-]*)[ \t]*")
+
+
+def take_link_tails(text: str) -> str:
+    """Replace the second half of a link broken over two lines.
+
+    Only under a line that ends in a link with a path ("linkedin.com/in/…"),
+    since half of a profile link is often half of a name.
+    """
+    lines = text.split("\n")
+    for number in range(len(lines) - 1):
+        links = list(LINK_PATTERN.finditer(lines[number]))
+        if not links or links[-1].end() < len(lines[number].rstrip()):
+            continue
+        tail = LINK_TAIL.fullmatch(lines[number + 1])
+        if (
+            "/" not in links[-1].group(0).split("//")[-1].rstrip("/")
+            or not tail
+            or DATED.search(tail.group("tail"))
+        ):
+            continue
+        lines[number + 1] = replace_span(
+            lines[number + 1], *tail.span("tail"), LINK
+        )
+    return "\n".join(lines)
+
+
 def take_below_label(lines: list[str]) -> int:
     """Replace the address under a label on its own line; count them."""
     count = 0
     waiting = False
     for number, line in enumerate(lines):
-        if ADDRESS_HEADING.match(line):
+        # A heading may come marked (`**Address**`, `# Address`).
+        if ADDRESS_HEADING.match(unmarked(line)):
             waiting = True
         elif waiting and line.strip():
             waiting = False
             if reads_as_address(line):
                 lines[number] = replace_span(line, 0, len(line), ADDRESS)
                 count += 1
+    return count
+
+
+def heads_street(above: str, below: str) -> bool:
+    """Tell whether a line is the first part of the address under it.
+
+    It is short, holds no date, contact or bullet and is no heading, and it
+    either carries a street word itself or is the name of the street kind
+    the line under it begins with.
+    """
+    if not above or len(above.split()) > CONTINUED_WORDS:
+        return False
+    if (
+        "@" in above
+        or "[" in above
+        or above[0] in "-•*"
+        or DATED.search(above)
+    ):
+        return False
+    bare = unmarked(above)
+    heading = bare.rstrip(" :").translate(FOLDED).lower()
+    if heading in SECTION_HEADINGS or ADDRESS_HEADING.match(bare):
+        return False
+    if TURKISH_ADDRESS_WORDS.search(above):
+        return True
+    return bool(
+        STREET_KIND_FIRST.match(below) and STREET_NAME.fullmatch(above)
+    )
+
+
+def take_street_heads(written: list[str], cut: list[str]) -> int:
+    """Replace the lines above a cut address that belong to it; count them.
+
+    A narrow column puts a street's name on lines of its own above the line
+    the address is recognised on. From the bottom up, so that a line taken
+    here is looked above in turn.
+
+    Args:
+        written: The lines as they were before anything was cut.
+        cut: The same lines with the addresses replaced; changed in place.
+    """
+    count = 0
+    for number in range(len(cut) - 1, 0, -1):
+        above = number - 1
+        if not cut[number].lstrip().startswith(ADDRESS):
+            continue
+        if ADDRESS in cut[above]:
+            continue
+        if heads_street(written[above].strip(), written[number].strip()):
+            line = cut[above]
+            cut[above] = replace_span(line, 0, len(line.rstrip()), ADDRESS)
+            count += 1
     return count
 
 
@@ -1169,10 +1275,12 @@ def take_addresses(text: str) -> tuple[str, int]:
     broken over up to `WRAP_LINES` lines is read as one. A line is read
     for a Turkish street address (two of mah., sok., cad., bulvar, apt.,
     daire, one beside "No: 12", or "Cd." / "Sk." before a number) and an
-    English one ("221 Baker Street, London"). A city or a district alone is
+    English one ("221 Baker Street, London"). Lines above one that are part
+    of it go with it (`take_street_heads`). A city or a district alone is
     left, because where a candidate lives is part of the content a match is
     read on.
     """
+    written = text.split("\n")
     # Broken ones first: a label's rule would cut the first line of one and
     # leave the rest without what marks it.
     broken = text.split("\n")
@@ -1190,6 +1298,7 @@ def take_addresses(text: str) -> tuple[str, int]:
         cut, count = address_line(line)
         lines.append(cut)
         found += count
+    found += take_street_heads(written, lines)
     return "\n".join(lines), found
 
 
@@ -1810,7 +1919,7 @@ def separate(text: str, known: Known | None = None) -> Separated:
     cleared, broken = take_wrapped_emails(cleared)
     body, emails = take_pattern(cleared, EMAIL_PATTERN, EMAIL)
     emails = list(dict.fromkeys([*broken, *emails]))
-    body, links = take_pattern(body, LINK_PATTERN, LINK)
+    body, links = take_pattern(take_link_tails(body), LINK_PATTERN, LINK)
     # The identity numbers come before the phones: a national ID is eleven
     # digits, which the phone pattern would take for a number.
     body, ids = take_ids(body)

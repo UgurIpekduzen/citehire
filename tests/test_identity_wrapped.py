@@ -110,6 +110,60 @@ def test_the_rest_of_an_address_goes(name: str) -> None:
     assert "Analyst, 2019 - 2021" in got
 
 
+@pytest.mark.parametrize("at", ["em|ma-roe", "emma-r|oe", "emma-|roe"])
+def test_the_rest_of_a_broken_link_goes(at: str) -> None:
+    got = content("linkedin.com/in/" + at.replace("|", "\n"))
+    assert "roe\n" not in got and "ma-" not in got and "\noe" not in got
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        "linkedin.com/in/emma\nSKILLS",
+        "linkedin.com/in/emma\n\npython",
+        "linkedin.com/in/emma\nexcel and sql",
+        "example.com\npython",
+    ],
+)
+def test_what_is_no_link_tail_stays(lines: str) -> None:
+    assert lines.split("\n")[-1] in content(lines)
+
+
+# A street's name on lines above the one the address is recognised on.
+HEADED = {
+    "name, then kind": "Mimar Sinan\nCaddesi No: 41,\nAlsancak, Izmir",
+    "kind on the line above": "Atatürk Caddesi\nNo: 112 Daire 5,\nIzmir",
+    "over three lines": "Cumhuriyet\nMahallesi 1456\nSokak No: 8, Konak",
+    "number under the street": "Fethi Bey Caddesi\nNo: 55 Kat: 3,\nIzmir",
+    "flat number below": "Gazi Mah. Lale Sok. No: 3 D:\n9, Bursa",
+    "apartment number below": "221 Linden Avenue, Apt.\n14, Ankara",
+}
+STREET_PARTS = ("Mimar", "Sinan", "Atatürk", "Cumhuriyet", "1456", "Fethi")
+STREET_PARTS += ("Caddesi", "Mahallesi", "9,", "14,")
+
+
+@pytest.mark.parametrize("name", HEADED)
+def test_the_start_of_an_address_goes(name: str) -> None:
+    got = content("CONTACT\n" + HEADED[name])
+    assert not [v for v in STREET_PARTS if v in got], got
+    assert "CONTACT" in got and "Analyst, 2019 - 2021" in got
+
+
+BEFORE = {
+    "a heading": "EXPERIENCE",
+    "a job with its dates": "Cadde Store, Assistant 2016 - 2018",
+    "a bullet": "- Ran the Sokak Festival stand",
+    "a long line": "I ran the office of the Daire for a year",
+    "a skill": "Reporting",
+}
+
+
+@pytest.mark.parametrize("name", BEFORE)
+def test_what_stands_above_an_address_stays(name: str) -> None:
+    got = content(f"{BEFORE[name]}\nAtatürk Caddesi No: 112 Daire 5")
+    assert BEFORE[name] in got and "112" not in got, got
+
+
 AFTER = {
     "a heading": "Address: 12 Elm Road, Leeds\nPROFILE",
     "a skill line": "74 Kendall Square, Cambridge, MA 02139\n"

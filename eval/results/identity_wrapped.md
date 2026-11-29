@@ -4,8 +4,8 @@
 
 | Width | Addresses | Part back, line by line | Part back, across lines | E-mails | Part back, line by line | Part back, across lines | Other words removed | Dates lost |
 |---|---|---|---|---|---|---|---|---|
-| 18 | 201 | 201 | 22 | 259 | 11 | 11 | 0 | 0 |
-| 24 | 201 | 198 | 12 | 259 | 6 | 6 | 0 | 0 |
+| 18 | 201 | 201 | 19 | 259 | 11 | 11 | 0 | 0 |
+| 24 | 201 | 198 | 9 | 259 | 6 | 6 | 0 | 0 |
 | 30 | 201 | 184 | 3 | 259 | 5 | 5 | 1 | 0 |
 | 40 | 201 | 115 | 5 | 259 | 4 | 4 | 0 | 0 |
 | 60 | 201 | 8 | 1 | 259 | 2 | 2 | 0 | 0 |
