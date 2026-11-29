@@ -21,7 +21,10 @@ first (`page_columns.py`): read whole, the model wrote parts of such pages
 twice, dropped others and sometimes gave no answer. A page that would come
 apart in more than `config.OCR_MAX_PIECES` is read whole. A page with a
 narrow side column is read whole and that column once more, added when the
-page's text lacks it.
+page's text lacks it. On such pages the model also went past whole jobs
+with no error and nothing at the top to show it, so the page is read once
+more in two halves; when those hold `config.OCR_HALVES_GAIN` words or more
+beyond the first reading, their text is taken and the CV is marked.
 
 Some pages get no answer at all. A page with no answer within
 `config.OCR_PAGE_SECONDS` is cut across, between two lines near its middle,
@@ -47,9 +50,9 @@ files with the OCR model loaded once and then unloads it, so the caller
 pays the swap once per batch and not once per CV.
 
 What is not done here: structuring the text (cv_structure.py) or
-judging it. Nothing here knows identity. A part left out below the top or a
-single line lost there is not seen. A page with a half that gets no answer
-fails the whole file.
+judging it. Nothing here knows identity. A part left out below the top of a
+page with no side column, or a single line lost there, is not seen. A page
+with a half that gets no answer fails the whole file.
 """
 
 import base64
@@ -59,6 +62,7 @@ import re
 import time
 import unicodedata
 import urllib.request
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -467,10 +471,8 @@ def narrow_column(png: bytes) -> bytes | None:
         return None if side is None else to_png(side)
 
 
-def with_the_column(
-    read_page: PageReader, png: bytes, text: str
-) -> tuple[str, bool, str]:
-    """Add a page's narrow column when the page's text lacks it.
+def with_the_column(text: str, column: str) -> tuple[str, str]:
+    """Add a page's side column when the page's text lacks it.
 
     Read whole, a page can leave a sidebar out altogether; read by columns,
     a column of dates would stand away from its rows. So the page is read
@@ -478,18 +480,57 @@ def with_the_column(
     least half of its lines are not in the page's text.
 
     Returns:
-        The text, whether a piece had to be cut in two for an answer, and
-        what was added at the end (empty when nothing was).
+        The text, and what was added at its end (empty when nothing was).
     """
-    side = narrow_column(png)
-    if side is None:
-        return text, False, ""
-    column, halved = read_whole_or_halved(read_page, side)
     lines = [line for line in column.splitlines() if line_words(line)]
     if not lines or len(lines_missing(lines, text)) * 2 < len(lines):
-        return text, halved, ""
+        return text, ""
     added = column.strip()
-    return f"{text.rstrip()}\n{added}", halved, added
+    return f"{text.rstrip()}\n{added}", added
+
+
+def words_beyond(second: str, first: str) -> int:
+    """Words a second reading holds more often than the first."""
+    counts = [
+        Counter(re.findall(r"\w+", plain_word(text)))
+        for text in (second, first)
+    ]
+    return (counts[0] - counts[1]).total()
+
+
+def read_beside_column(
+    read_page: PageReader, png: bytes, side: bytes, text: str
+) -> tuple[str, bool, str]:
+    """Check a page with a side column against two more readings.
+
+    The column is read by itself and added when the page lacks it. Then the
+    page is read in halves: the model went past whole jobs on such pages.
+    Halves that hold clearly more than the page's reading and its column
+    replace it, the column added again when they lack it.
+
+    Args:
+        read_page: The function that reads one page image.
+        png: The framed page.
+        side: Its narrow column, framed by itself.
+        text: What reading the page whole gave.
+
+    Returns:
+        The text, whether it must be marked (a piece had to be cut, the
+        halves replaced the first reading or got no answer in time), and
+        what was added at its end.
+    """
+    column, halved = read_whole_or_halved(read_page, side)
+    whole, added = with_the_column(text, column)
+    try:
+        parts = [read_page(half).strip() for half in halves(png)]
+    except OcrTimeoutError:
+        # The page is read by now: a late check must not lose the file.
+        return whole, True, added
+    again = "\n".join(part for part in parts if part)
+    if words_beyond(again, whole) < config.OCR_HALVES_GAIN:
+        return whole, halved, added
+    text, added = with_the_column(again, column)
+    return text, True, added
 
 
 def read_page_image(
@@ -498,8 +539,8 @@ def read_page_image(
     """Read one page of a file, column by column when it has two.
 
     Returns:
-        The text, whether any piece had to be cut in two for an answer, and
-        the narrow column added at its end (empty when none was).
+        The text, whether the page must be marked as read in part, and the
+        narrow column added at its end (empty when none was).
 
     Raises:
         OcrError: If the model fails or a half of a piece gets no answer.
@@ -508,11 +549,11 @@ def read_page_image(
     read = [read_whole_or_halved(read_page, p) for p in parts]
     text = "\n".join(part.strip() for part, _ in read if part.strip())
     halved = any(cut for _, cut in read)
-    column = ""
-    if len(parts) == 1:
-        text, cut, column = with_the_column(read_page, png, text)
-        halved = halved or cut
-    return text, halved, column
+    side = narrow_column(png) if len(parts) == 1 else None
+    if side is None:
+        return text, halved, ""
+    text, marked, added = read_beside_column(read_page, png, side, text)
+    return text, halved or marked, added
 
 
 def second_look(read_page: PageReader, png: bytes) -> str | None:

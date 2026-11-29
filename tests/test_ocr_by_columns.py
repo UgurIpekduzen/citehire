@@ -93,7 +93,7 @@ SIDE = "Skills\nPython reporting\nEducation\nLakeside University\n"
 
 
 def test_a_narrow_column_is_read_after_the_page() -> None:
-    reader = InTurn(MAIN, SIDE, MAIN)
+    reader = InTurn(MAIN, SIDE, MAIN, SIDE, MAIN)
     result = ocr.read_cv(png(*NARROW), reader)
     assert result.text == (MAIN + SIDE).strip()
     assert reader.sizes[0] == (WIDTH, HEIGHT)
@@ -102,14 +102,14 @@ def test_a_narrow_column_is_read_after_the_page() -> None:
 
 def test_a_column_the_page_holds_is_not_added() -> None:
     """Dates beside their jobs are in the whole reading already."""
-    reader = InTurn(MAIN + SIDE, SIDE, MAIN)
+    reader = InTurn(MAIN + SIDE, SIDE, MAIN, SIDE, MAIN)
     result = ocr.read_cv(png(*NARROW), reader)
     assert result.text == (MAIN + SIDE).strip()
 
 
 def test_one_line_missing_of_it_adds_nothing() -> None:
     held = MAIN + "Skills\nPython reporting\nEducation\n"
-    reader = InTurn(held, SIDE, MAIN)
+    reader = InTurn(held, SIDE, held, "", MAIN)
     assert ocr.read_cv(png(*NARROW), reader).text == held.strip()
 
 
@@ -142,7 +142,7 @@ CONTACTS = "Zerrin Kavakli\nCONTACT\nkavakli desk line\nSkills\n"
 def test_a_column_that_opens_the_page_moves_up() -> None:
     """The name stands once, at the front, and nothing counts as lost."""
     top = CONTACTS + SUMMARY
-    reader = InTurn(SUMMARY, CONTACTS, top)
+    reader = InTurn(SUMMARY, CONTACTS, SUMMARY, "", top)
     result = ocr.read_cv(png(*NARROW), reader)
     assert result.text == (CONTACTS + SUMMARY).strip()
     assert not result.partly_read
@@ -162,6 +162,42 @@ def test_a_lost_line_is_added_once_with_a_column() -> None:
     got = ocr.repaired(top, SUMMARY + column, column)
     assert got.startswith("Curriculum vitae page\nZerrin Kavakli\nSUMMARY")
     assert got.count("Zerrin Kavakli") == 1
+
+
+JOB = "Warehouse clerk at Cedar Logistics until spring\n"
+
+
+def test_halves_that_hold_more_replace_the_page() -> None:
+    """The page's reading went past a job; the CV is marked."""
+    reader = InTurn(MAIN + SIDE, SIDE, MAIN + JOB, SIDE, MAIN)
+    result = ocr.read_cv(png(*NARROW), reader)
+    assert result.text == (MAIN + JOB + SIDE).strip()
+    assert result.partly_read
+
+
+def test_halves_with_little_more_change_nothing() -> None:
+    reader = InTurn(
+        MAIN + SIDE, SIDE, MAIN + "four words more here", SIDE, MAIN
+    )
+    result = ocr.read_cv(png(*NARROW), reader)
+    assert result.text == (MAIN + SIDE).strip() and not result.partly_read
+
+
+def test_late_halves_keep_the_page_and_mark_it() -> None:
+    reader = InTurn(MAIN + SIDE, SIDE, None, MAIN)
+    result = ocr.read_cv(png(*NARROW), reader)
+    assert result.text == (MAIN + SIDE).strip() and result.partly_read
+
+
+def test_halves_that_lack_the_column_get_it_again() -> None:
+    reader = InTurn(MAIN, SIDE, MAIN + JOB, "", MAIN)
+    result = ocr.read_cv(png(*NARROW), reader)
+    assert result.text == (MAIN + JOB + SIDE).strip()
+
+
+def test_words_are_counted_by_how_often() -> None:
+    line = "Tested backup jobs\n"
+    assert ocr.words_beyond(line * 3, line) == 6
 
 
 def test_a_page_with_no_narrow_column_is_read_once() -> None:

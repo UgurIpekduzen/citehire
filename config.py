@@ -73,6 +73,13 @@ OCR_MAX_PAGES = 5
 # pieces are a header and three columns; a page that would give more is read
 # whole.
 OCR_MAX_PIECES = 4
+# A page with a narrow side column is read once more in two halves; that
+# reading is taken when it holds this many words or more beyond the first,
+# counted by how often each stands. On such pages the model went past whole
+# jobs with no error (2026-11-29): the halves held every lost word on 8 of
+# 8 pages (5 words or more), and 40 pages that lost nothing gained 2 at
+# most. Costs two reads on such a page.
+OCR_HALVES_GAIN = 5
 
 # --- Pool size ------------------------------------------------------------
 

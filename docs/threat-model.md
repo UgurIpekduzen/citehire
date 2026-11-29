@@ -271,6 +271,20 @@ an image loses its digest or an action is pinned by tag.
   24 places). The second half of a profile link broken in the middle is cut
   too. A given name, e-mail address and phone are cut as given and are not
   part of this.
+- On a page with a narrow side column the OCR model went past whole jobs
+  (the line with the years and its duty lines) with no error, nothing at
+  the top to show it and no mark. Since 2026-11-29 such a page is read once
+  more in two halves, and that reading is taken, and the CV marked, when it
+  holds `config.OCR_HALVES_GAIN` (5) words or more beyond the first. On 192
+  pages never read before, 2 lost a job as before and none with the halves;
+  pages with a duty line lost went from 14 to 6, each of those 6 by one
+  line, none of the 178 pages that lost nothing was marked, and the page
+  took 6.6 s more on 9.7 (`ocr_jobs.md`). Years of a thing moved from the
+  drawn page's in 7 of 140 cases against 15; the judgements moved in 3
+  either way. A loss of less than 5 words is not seen. Pages with no side
+  column are not read twice: none of 48 lost a job, but a loss there would
+  not be seen. The threshold and the way were chosen on made-up pages of one
+  font.
 - The OCR model can write a part of a page twice, drop lines of it or give
   no answer, with no error. Seen on dense pages of two columns, most of all
   when lines come back from job to job as people write them: of 27 such
