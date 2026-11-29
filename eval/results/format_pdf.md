@@ -6,10 +6,10 @@ The standard and the noisy CVs of the format set (`eval/format_set.py`) drawn as
 
 | Shape | Layout | CVs | Lines found word for word | Word match | Seconds a CV (mean) |
 |---|---|---|---|---|---|
-| standard | single | 16 | 0.998 | 1.000 | 6.2 |
-| standard | double | 16 | 0.997 | 0.998 | 6.3 |
-| noisy | single | 16 | 0.828 | 0.999 | 6.2 |
-| noisy | double | 16 | 0.822 | 1.000 | 6.3 |
+| standard | single | 16 | 0.998 | 1.000 | 7.0 |
+| standard | double | 16 | 0.995 | 0.999 | 8.5 |
+| noisy | single | 16 | 0.828 | 0.999 | 7.0 |
+| noisy | double | 16 | 0.778 | 0.999 | 8.5 |
 
 PDFs that could not be read: 0 of 64.
 
@@ -17,28 +17,27 @@ PDFs that could not be read: 0 of 64.
 
 | Shape | As text | PDF, one column | PDF, two columns |
 |---|---|---|---|
-| standard | 142/144 = 0.99 (0.95-1.00) | 142/144 = 0.99 (0.95-1.00) | 138/144 = 0.96 (0.91-0.98) |
+| standard | 142/144 = 0.99 (0.95-1.00) | 142/144 = 0.99 (0.95-1.00) | 140/144 = 0.97 (0.93-0.99) |
 | noisy | 142/144 = 0.99 (0.95-1.00) | 140/144 = 0.97 (0.93-0.99) | 136/144 = 0.94 (0.89-0.97) |
 
 By kind of cell (judgements as expected):
 
 | Kind | As text | PDF, one column | PDF, two columns |
 |---|---|---|---|
-| direct | 64/64 | 64/64 | 62/64 |
-| synonym | 32/32 | 32/32 | 30/32 |
+| direct | 64/64 | 64/64 | 64/64 |
+| synonym | 32/32 | 32/32 | 32/32 |
 | education | 64/64 | 64/64 | 62/64 |
-| years | 64/64 | 62/64 | 60/64 |
+| years | 64/64 | 62/64 | 58/64 |
 | absent | 60/64 | 60/64 | 60/64 |
 
 ## Cells right as text and wrong as a PDF
 
-6 cells (in any repeat).
+5 cells (in any repeat).
 
 - F02 SQL (years, noisy, double): partial (expected met)
-- F02 degree in a quantitative field (education, standard, double): partial (expected met)
-- F04 React (direct, standard, double): unknown (expected met)
-- F04 unit testing (synonym, noisy, double): partial (expected met)
+- F02 degree in a quantitative field (education, standard, double): unknown (expected met)
 - F06 project management (years, noisy, double): unknown (expected met)
+- F14 .NET (years, noisy, double): unknown (expected partial)
 - F16 Java (years, noisy, single): met (expected partial)
 
 ## Lines the reading lost (examples)
@@ -48,7 +47,7 @@ By kind of cell (judgements as expected):
 - F01 noisy single: [NAME]   [EMAIL] | [PHONE] | Lisamouth   [LINK]; BSc Computer Engineering, Aegean Technical University, 2013 ; Languages: Python, SQL, Bash        Backend Developer, North
 - F01 noisy double: [NAME]   [EMAIL] | [PHONE] | Lisamouth   [LINK]; BSc Computer Engineering, Aegean Technical University, 2013 ; Languages: Python, SQL, Bash        Backend Developer, North
 - F02 standard single: Senior Data Analyst, Harbor Retail Group    2022 - present; Data Analyst, Cedar Logistics    2020 - 2022
-- F02 standard double: Senior Data Analyst, Harbor Retail Group    2022 - present; Data Analyst, Cedar Logistics    2020 - 2022
+- F02 standard double: Senior Data Analyst, Harbor Retail Group    2022 - present; Data Analyst, Cedar Logistics    2020 - 2022; BA Economics, Lakeside University, 2015 - 2019
 
 ## Limits
 

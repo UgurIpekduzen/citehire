@@ -21,8 +21,8 @@
 
 | Group | Texts | Left after the rules | Left after rules and tagger |
 |---|---|---|---|
-| fuzz/in | 57 | 0 | 0 |
-| fuzz/out | 19 | 18 | 11 |
+| fuzz/in | 58 | 0 | 0 |
+| fuzz/out | 18 | 17 | 10 |
 | name/Last, First | 48 | 48 | 48 |
 | name/a birth date | 48 | 36 | 12 |
 | name/a mentor | 48 | 42 | 0 |
@@ -46,7 +46,7 @@ Cut by the rules alone in the texts that held no identity to begin with (the dem
 | format set | 64 | 0 |
 | kaggle | 150 | 0 |
 
-Tagger: 0.024 s a text.
+Tagger: 0.027 s a text.
 
 ## Pages read by the OCR model
 

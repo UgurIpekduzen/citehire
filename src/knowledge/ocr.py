@@ -16,7 +16,14 @@ top of every page is read a second time by itself; lines found there and not
 in the page's text mark the CV as read in part, and a lost beginning of the
 page is put back. A page therefore costs two reads.
 
-Some dense two-column pages get no answer at all. A page with no answer within
+A page of columns is read one column at a time, a header across the page
+first (`page_columns.py`): read whole, the model wrote parts of such pages
+twice, dropped others and sometimes gave no answer. A page that would come
+apart in more than `config.OCR_MAX_PIECES` is read whole. A page with a
+narrow side column is read whole and that column once more, added when the
+page's text lacks it.
+
+Some pages get no answer at all. A page with no answer within
 `config.OCR_PAGE_SECONDS` is cut across, between two lines near its middle,
 the halves are read one after the other, and the CV is marked: two columns
 come out as the upper part of both and then the lower part of both.
@@ -59,6 +66,7 @@ import pypdfium2
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 import config
+from src.knowledge import page_columns
 
 # Pages are drawn at this scale (1.0 is 72 dpi). Chosen by
 # trial; see the comment at the call in `render_pdf`.
@@ -202,8 +210,34 @@ def load_pages(data: bytes) -> list[bytes]:
     raise CvFileError("the file is not a PDF, PNG or JPEG")
 
 
+# Markdown the model puts around headings, most of all when it is shown one
+# column (8 of 28 two column pages on 2026-11-29, none read whole): a `#`
+# opening a line, a line that is bold as a whole, a bold label with a colon.
+HASH_HEADING = re.compile(r"^([ \t]*)#{1,6}[ \t]+(?=\S)", re.MULTILINE)
+BOLD_LINE = re.compile(
+    r"^([ \t]*)\*\*((?:(?!\*\*).)+)\*\*([ \t]*:?[ \t]*)$", re.MULTILINE
+)
+BOLD_LABEL = re.compile(
+    r"^([ \t]*)\*\*([^*\n]{1,40}?)(?:(:)\*\*|\*\*(?=[ \t]*:))", re.MULTILINE
+)
+
+
+def plain_headings(text: str) -> str:
+    """A page's text with the markdown marks of its headings taken off.
+
+    Readers of headings expect the words alone: `**Address**` was not seen
+    as an address heading, `**Skills**: ...` not as a list of skills. Marks
+    inside a line are left, as the page may really hold them.
+    """
+    text = HASH_HEADING.sub(r"\1", text)
+    text = BOLD_LINE.sub(r"\1\2\3", text)
+    return BOLD_LABEL.sub(r"\1\2\3", text)
+
+
 def recognise_page(png: bytes) -> str:
     """Send one page image to the OCR model and return its text.
+
+    The markdown marks of headings are taken off (`plain_headings`).
 
     Raises:
         OcrTimeoutError: If no answer came within the time limit for a page.
@@ -232,8 +266,8 @@ def recognise_page(png: bytes) -> str:
             request, timeout=config.OCR_PAGE_SECONDS
         ) as response:
             answer = json.loads(response.read())
-        return answer["message"]["content"]
-    except (OSError, KeyError, ValueError) as error:
+        return plain_headings(answer["message"]["content"])
+    except (OSError, KeyError, TypeError, ValueError) as error:
         # urllib hands a late connection over wrapped, a late answer bare.
         late = isinstance(getattr(error, "reason", error), TimeoutError)
         kind = OcrTimeoutError if late else OcrError
@@ -335,13 +369,18 @@ def top_of_page(png: bytes) -> bytes:
     return buffer.getvalue()
 
 
+def without_border(framed: Image.Image) -> Image.Image:
+    """The page inside a framed image."""
+    border = round(framed.width * PAGE_BORDER / (1 + 2 * PAGE_BORDER))
+    return framed.crop(
+        (border, border, framed.width - border, framed.height - border)
+    )
+
+
 def unframed(png: bytes) -> bytes:
     """A framed page without its white border."""
     with Image.open(io.BytesIO(png)) as framed:
-        border = round(framed.width * PAGE_BORDER / (1 + 2 * PAGE_BORDER))
-        page = framed.crop(
-            (border, border, framed.width - border, framed.height - border)
-        )
+        page = without_border(framed)
     buffer = io.BytesIO()
     page.save(buffer, format="PNG")
     return buffer.getvalue()
@@ -407,6 +446,73 @@ def read_whole_or_halved(
     except OcrTimeoutError:
         parts = [read_page(half).strip() for half in halves(png)]
         return "\n".join(part for part in parts if part), True
+
+
+def column_pieces(png: bytes) -> list[bytes]:
+    """The pieces a framed page is read in: itself, or header and columns.
+
+    Itself too when there would be more than `config.OCR_MAX_PIECES`.
+    """
+    with Image.open(io.BytesIO(png)) as framed:
+        parts = page_columns.all_pieces(without_border(framed))
+        if not 1 < len(parts) <= config.OCR_MAX_PIECES:
+            return [png]
+        return [to_png(part) for part in parts]
+
+
+def narrow_column(png: bytes) -> bytes | None:
+    """The narrow column of a framed page, framed by itself, if any."""
+    with Image.open(io.BytesIO(png)) as framed:
+        side = page_columns.narrow_side(without_border(framed))
+        return None if side is None else to_png(side)
+
+
+def with_the_column(
+    read_page: PageReader, png: bytes, text: str
+) -> tuple[str, bool, str]:
+    """Add a page's narrow column when the page's text lacks it.
+
+    Read whole, a page can leave a sidebar out altogether; read by columns,
+    a column of dates would stand away from its rows. So the page is read
+    whole and the column by itself, and it is added at the end only when at
+    least half of its lines are not in the page's text.
+
+    Returns:
+        The text, whether a piece had to be cut in two for an answer, and
+        what was added at the end (empty when nothing was).
+    """
+    side = narrow_column(png)
+    if side is None:
+        return text, False, ""
+    column, halved = read_whole_or_halved(read_page, side)
+    lines = [line for line in column.splitlines() if line_words(line)]
+    if not lines or len(lines_missing(lines, text)) * 2 < len(lines):
+        return text, halved, ""
+    added = column.strip()
+    return f"{text.rstrip()}\n{added}", halved, added
+
+
+def read_page_image(
+    read_page: PageReader, png: bytes
+) -> tuple[str, bool, str]:
+    """Read one page of a file, column by column when it has two.
+
+    Returns:
+        The text, whether any piece had to be cut in two for an answer, and
+        the narrow column added at its end (empty when none was).
+
+    Raises:
+        OcrError: If the model fails or a half of a piece gets no answer.
+    """
+    parts = column_pieces(png)
+    read = [read_whole_or_halved(read_page, p) for p in parts]
+    text = "\n".join(part.strip() for part, _ in read if part.strip())
+    halved = any(cut for _, cut in read)
+    column = ""
+    if len(parts) == 1:
+        text, cut, column = with_the_column(read_page, png, text)
+        halved = halved or cut
+    return text, halved, column
 
 
 def second_look(read_page: PageReader, png: bytes) -> str | None:
@@ -480,7 +586,23 @@ def held_share(added: str, text: str) -> float:
     return sum(s in theirs for s in mine) / len(mine) if mine else 0.0
 
 
-def repaired(top: str, text: str) -> str:
+def line_keys(text: str) -> set[tuple[str, ...]]:
+    """Each line with words, as its words, case and accents aside."""
+    return {
+        tuple(re.findall(r"\w+", plain_word(line)))
+        for line in text.splitlines()
+        if line_words(line)
+    }
+
+
+def lines_without(text: str, keys: set[tuple[str, ...]]) -> str:
+    """A text less the lines that are among the keys."""
+    return "\n".join(
+        line for line in text.splitlines() if not line_keys(line) & keys
+    )
+
+
+def repaired(top: str, text: str, column: str = "") -> str:
     """Put back the beginning a page's reading lost.
 
     Every skip seen was at the start of the page. The first words of the
@@ -489,7 +611,13 @@ def repaired(top: str, text: str) -> str:
     changes: when those words are not found, or nothing stands before them,
     the text stays as it is (the CV is still marked). Comparing line by line
     was tried first: a name in the header that a sentence repeats was taken
-    for read.
+    for read. Nothing is added either when each of its lines stands in the
+    text as a line of its own.
+
+    `column` is the side column added at the end of the text. Lines of it
+    that open the page are moved to the front, not copied: added as new
+    they wrote the name twice, and left at the end the name was too far
+    down to be found.
     """
     first = [plain_word(w) for w in re.findall(r"\w+", text)[:START_WORDS]]
     if len(first) < START_WORDS:
@@ -504,22 +632,31 @@ def repaired(top: str, text: str) -> str:
         # From the line the match opens, not from the middle of one.
         cut = top.rfind("\n", 0, found[at].start()) + 1
         before = top[:cut].rstrip()
-        # A rule of signs or a stray mark is not a part of the page lost, and
-        # neither is what the text holds further down.
-        if not line_words(before) or held_share(before, text) > HELD_SHARE:
+        # A rule of signs or a stray mark is not a part of the page lost.
+        if not line_words(before):
             return text
+        opening = line_keys(before)
+        # Otherwise what the text holds further down is not lost either.
+        if not (column and opening <= line_keys(column)) and (
+            held_share(before, text) > HELD_SHARE or opening <= line_keys(text)
+        ):
+            return text
+        if column:
+            page = text.removesuffix(column)
+            text = f"{page}{lines_without(column, opening)}"
         return f"{before}\n{text}".rstrip("\n")
     return text
 
 
 def checked_page(
-    read_page: PageReader, png: bytes, text: str
+    read_page: PageReader, png: bytes, text: str, column: str = ""
 ) -> tuple[str, bool]:
     """Hold a page's text against a second look at its top.
 
     Either sign marks the page: lines the text lacks, or something standing
     before its first words. Counting lines alone missed a lost name whose
-    words the e-mail address repeats.
+    words the e-mail address repeats. Lines only moved to the front from the
+    added column do not mark it: nothing was lost.
 
     Returns:
         The text, a lost beginning put back, and whether to mark the CV
@@ -528,9 +665,10 @@ def checked_page(
     top = second_look(read_page, png)
     if top is None:
         return text, True
-    mended = repaired(top, text)
+    mended = repaired(top, text, column)
+    added = line_keys(mended) - line_keys(text)
     missing = top_lines_missing(top, text)
-    return mended, mended != text or missing >= config.OCR_TOP_LINES
+    return mended, bool(added) or missing >= config.OCR_TOP_LINES
 
 
 def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
@@ -551,13 +689,16 @@ def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
     """
     pages = load_pages(data)
     started = time.perf_counter()
-    answers = [read_whole_or_halved(read_page, png) for png in pages]
-    texts = [text for text, _ in answers]
-    partly = any(halved for _, halved in answers)
+    answers = [read_page_image(read_page, png) for png in pages]
+    texts = [text for text, _, _ in answers]
+    partly = any(halved for _, halved, _ in answers)
     if not any(t.strip() for t in texts):
         raise NoTextError("no text was found in the file")
     for number, png in enumerate(pages):
-        texts[number], marked = checked_page(read_page, png, texts[number])
+        column = answers[number][2]
+        texts[number], marked = checked_page(
+            read_page, png, texts[number], column
+        )
         partly = partly or marked
     text = "\n\n".join(t.strip() for t in texts if t.strip())
     return OcrResult(text, len(pages), time.perf_counter() - started, partly)

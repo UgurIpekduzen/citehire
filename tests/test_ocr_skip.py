@@ -1,7 +1,9 @@
 """How a page's skip is judged; no OCR runs."""
 
+import json
+
 import config
-from eval import format_pdf, ocr_skip
+from eval import format_pdf, identity_unseen, ocr_skip
 from src.knowledge import ocr
 
 DRAWN = [f"line number {n} about warehouse planning" for n in range(20)]
@@ -66,7 +68,20 @@ def test_a_moved_block_lowers_the_share_in_order() -> None:
     assert ocr_skip.in_order(page, moved) == 0.5
 
 
-def test_a_long_cv_has_pages_after_the_first() -> None:
+def without_the_pasted_sets(tmp_path, monkeypatch) -> None:
+    """Stand-ins for the held-out sets, which are under data/ and so not in
+    a fresh copy of the repository.
+    """
+    texts = [t for _, t in ocr_skip.committed_sources()]
+    made = [{"id": f"U{n}", "text": texts[n % len(texts)]} for n in range(60)]
+    path = tmp_path / "set.json"
+    path.write_text(json.dumps(made), encoding="utf-8")
+    monkeypatch.setattr(identity_unseen, "set_path", lambda number: path)
+    monkeypatch.setattr(identity_unseen, "pasted", lambda author: made[:20])
+
+
+def test_a_long_cv_has_pages_after_the_first(tmp_path, monkeypatch) -> None:
+    without_the_pasted_sets(tmp_path, monkeypatch)
     long = ocr_skip.long_sources()
     assert len(long) >= 20
     pages = [len(ocr_skip.drawn_pages(text, "single")) for _, text in long]
@@ -120,3 +135,18 @@ def test_pages_read_in_halves_are_named() -> None:
 def test_words_held_do_not_ask_for_order() -> None:
     assert ocr_skip.words_held("alpha bravo", "bravo alpha") == 1.0
     assert ocr_skip.words_held("alpha alpha bravo", "alpha bravo") == 2 / 3
+
+
+SUMMARY = "SUMMARY\nTwenty years in operations work.\n"
+
+
+def test_a_name_held_as_a_line_is_not_added() -> None:
+    """A side column added after the page starts with the top's name."""
+    text = SUMMARY + "Jesse Logan\nCONTACT\n"
+    assert ocr.repaired("Jesse Logan\n" + SUMMARY, text) == text
+
+
+def test_a_name_only_a_longer_line_holds_is_added() -> None:
+    text = SUMMARY + "jesse.logan@example.com\n"
+    got = ocr.repaired("Jesse Logan\n" + SUMMARY, text)
+    assert got.startswith("Jesse Logan\nSUMMARY")

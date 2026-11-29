@@ -26,7 +26,7 @@
 
 ## Does the tagger's cut move a judgement?
 
-Format set CVs whose content the tagger changes: 18. Cells: 80; as expected after the rules 79, after rules and tagger 79; cells that differ between the two 0; CVs whose counted years differ 0.
+Format set CVs whose content the tagger changes: 17. Cells: 76; as expected after the rules 76, after rules and tagger 76; cells that differ between the two 0; CVs whose counted years differ 0.
 
 ## Pages
 

@@ -240,41 +240,94 @@ an image loses its digest or an action is pinned by tag.
   first form of the repair wrote one column twice on three such pages).
   The CV is still ranked and stays marked: what lay below the part read
   again is not recovered, and the second reading can misread. In the long
-  CVs the second look changed 7 of 99 later pages, each by putting words
-  of the page back. A skip below the part read again, or of one line
-  there, is not seen: one first page lost a block of three lines in the
-  middle of a column and was not marked. A page costs two reads. Measured on clean
-  renders in one font; how often a real scan loses a part, and where, is
-  not known.
+  CVs the second look marked 6 of 99 later pages. A skip below the part
+  read again, or of one line there, is not seen: before two columns were
+  read apart, one first page lost a block of three lines in the middle of a
+  column and was not marked. A page costs two reads, and more when it is
+  read in columns. Measured on clean renders in one font; how often a real
+  scan loses a part, and where, is not known. A date in a column of its own
+  can be dropped too: on a continuation page with a single job the model
+  left out "1998 - 2000" at its left, read whole as well, and the page was
+  not marked (1 of 15 such pages, 2026-11-29). The years of that job are
+  then not counted.
 - A narrow column breaks an address over several lines. Until 2026-11-28
   every recogniser read one line at a time, so such an address stayed in the
   content (and so did the domain of an e-mail address broken at its at
   sign). Lines are now read together and an address that begins or only
   shows there is followed to its end (`identity_wrapped.md`: of 201 made-up
-  addresses a part still comes back in 22 when wrapped at 18 characters, 12
-  at 24, 3 at 30, 5 at 40 and 1 at 60). What is left is mostly a street name
-  on the line before its street word and a town alone on its line; a page of
-  one very narrow column is the weak case. A given name, e-mail address and
-  phone are cut as given and are not part of this.
-- The OCR model can write a part of a page twice, with no error and no
-  mark. In the long CVs 8 of the pages answered whole held stretches of
-  four words more often than drawn, seven of them of two columns; the worst
-  had 457 words for a page of 294, every one of them a word of the page
-  (`ocr_skip.md`, 2026-11-28). Nothing finds or removes this: the lines
-  are the CV's own, written again, and what that does to a score or to the
-  years counted was not measured.
-- The OCR model can also give no answer at all for a page. In 31 made-up
-  long CVs four dense two-column pages had none in 300 s (`ocr_skip.md`,
-  2026-11-28). A page with no answer in `config.OCR_PAGE_SECONDS` (90 s) is
-  cut in two between two lines near its middle, the halves are read and the
-  CV is marked "read in part". Two columns then come out as the upper part
-  of both and the lower part of both, so a job cut in two can stand apart
-  from its dates; what that does to a score was not measured. A half with
-  no answer refuses the whole file (503). Such a page makes the upload
-  about 100 s longer, and a document made of such pages can hold the model
-  that long for each. On a slower machine, or while the model is busy with
-  other work, the limit can be passed by a page that would have been
-  answered.
+  addresses a part still comes back in 19 when wrapped at 18 characters, 9
+  at 24, 3 at 30, 5 at 40 and 1 at 60). A page of one very narrow column is
+  the weak case, and a side column read by itself brings such lines into the
+  content (below). Since 2026-11-29 the lines of a street's name above the
+  line an address is recognised on go too, and a number on the line under
+  "Apt.", "D:" or the street word (`identity_column.md`: of made-up Turkish
+  and English addresses in a side column none of 48 wrappings kept a street
+  word in the set looked at while the rules were written, 2 of 60 in a
+  second set that is no longer unseen; on 12 drawn sidebar pages none). What
+  is left: a street name that runs over two lines above its kind, and a town
+  or a district, which stays by design. A form the rules do not know on one
+  line ("86085 Meyer Ramp") is not cut wrapped or unwrapped, and the first
+  letters of an e-mail address broken inside its first word can stay (1 of
+  24 places). The second half of a profile link broken in the middle is cut
+  too. A given name, e-mail address and phone are cut as given and are not
+  part of this.
+- The OCR model can write a part of a page twice, drop lines of it or give
+  no answer, with no error. Seen on dense pages of two columns, most of all
+  when lines come back from job to job as people write them: of 27 such
+  pages of one person's long CVs 16 gained a duty line the page did not
+  have there and 11 lost one (`ocr_repeat.md`, 2026-11-28). Pages of one
+  column were read right. A page of columns is now read one column at a
+  time, a header across the page first (`src/knowledge/page_columns.py`):
+  on the same pages the part written twice and the unanswered pages were
+  gone and a duty line was added or lost on a few (`ocr_columns.md`,
+  `ocr_impact.md`). The columns are found as a blank strip of the page, and
+  each piece is looked at again, so that three columns come out as three
+  (24 pages in one form: no part twice, all lines held). A side is cut off
+  only when it holds a quarter of the ink or more, so that a column of
+  dates or labels stays with its rows; a narrow side column is therefore
+  read with the page, and the model then dropped all of it (a sidebar of 23
+  lines, 12 of 12 pages, 2026-11-29). Such a column is now also read by
+  itself and added after the page's text when the page lacks half its lines
+  or more: nothing of the sidebar was missing then, but it stands at the
+  end and not beside its rows, and a sidebar the page lacks less than half
+  of is not added. What a side column holds is often the contacts, so it now
+  goes through identity separation like the rest. Lines of it that the
+  second look shows at the page's top are moved to the front, not copied:
+  copied, they wrote the name twice, and left at the end, a name that stood
+  only there was not guessed (7 of 12 pages held back as uncertain, 1 after
+  the move, as many as read whole; 2026-11-29). When the second look does
+  not show them, such a CV is still held back until its identity is typed.
+  A page that would come apart in more than `config.OCR_MAX_PIECES`
+  (4) pieces is read whole, so that a drawn page cannot ask for a model call
+  for every strip. A column of labels with long text, holding a quarter of the ink, would still
+  be cut. A line or a shade between columns, a footer across the page,
+  columns of other forms and a skewed scan were not tried; such a page, or
+  one where no strip is found, is read whole with the faults above, and the
+  application does not notice a part written twice there. A way to notice it
+  was measured and is not in the application: a second reading of the page
+  in halves held fewer words on 22 of 22 pages with a part twice and on 3 of
+  243 without (`ocr_detect.md`, 2026-11-29), at two reads a page. The judge
+  also gives the same content other statuses when only its lines are broken
+  otherwise (5 of 240, `ocr_impact.md`), and the model puts markdown marks
+  around headings when it reads one column (8 of 28 two column pages, none
+  read whole, 2026-11-29). The marks of heading lines and bold labels are
+  taken off every answer (`ocr.plain_headings`): a marked address heading
+  was not seen as one. The judge turned one of 144 cells from met to
+  unknown on the text without them, the same three times; the layout's
+  count stayed above that of the pages read whole (140 against 138,
+  `format_pdf.md`). Marks inside a line are left.
+- The OCR model can also give no answer at all for a page. In made-up long
+  CVs of two columns four pages had none in 300 s; they were in documents
+  that held the same CV twice (a flaw of the test data, found later), and a
+  broken layout alone set it off too (`ocr_skip.md`, `ocr_repeat.md`,
+  2026-11-28), so how often a real CV does it is not known. A page or column
+  with no answer in `config.OCR_PAGE_SECONDS` (90 s) is cut in two between
+  two lines near its middle, the halves are read and the CV is marked "read
+  in part". A half with no answer refuses the whole file (503). Such a page
+  makes the upload about 100 s longer, and a document made of such pages
+  can hold the model that long for each. On a slower machine, or while the
+  model is busy with other work, the limit can be passed by a page that
+  would have been answered.
 - The OCR model skipped text near the top edge of a sparse page: the name
   line was missing in 15 of 34 made-up pages (`identity_holdout.md`). Every
   page now goes to it with a white border (`ocr.PAGE_BORDER`), with which the

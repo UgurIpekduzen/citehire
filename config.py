@@ -68,6 +68,11 @@ OCR_PAGE_SECONDS = 90
 # A CV longer than this is refused: each page costs one model call
 # (seconds on the GPU), and a long document is not a CV.
 OCR_MAX_PAGES = 5
+# A page read column by column costs a model call for each piece, and a page
+# drawn with sixteen narrow columns came apart in sixteen (2026-11-29). Four
+# pieces are a header and three columns; a page that would give more is read
+# whole.
+OCR_MAX_PIECES = 4
 
 # --- Pool size ------------------------------------------------------------
 

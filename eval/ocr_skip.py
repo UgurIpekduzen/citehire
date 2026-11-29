@@ -35,7 +35,9 @@ was known of the pages after the first, which the application did not look
 at twice then (it does since the same day). Four texts are joined into one
 document of two to five pages, and every page is measured the same way
 (`read --long`). Expectation, written before it was run: later pages lose
-parts too, fewer than 5 in 100, and at their start.
+parts too, fewer than 5 in 100, and at their start. A flaw found later the
+same day: neighbouring texts are often the same CV as written and with its
+layout broken, so the first eight documents hold a CV twice.
 
 That run found four pages with no answer in 300 s. Reading such a page
 without its border was tried next: three were answered and one was not, and
@@ -100,8 +102,8 @@ INK_LEVEL = 128
 # The second look is the application's own (`ocr.top_of_page`).
 
 
-def sources() -> list[tuple[str, str]]:
-    """The made-up CV texts: an id and the text, each once."""
+def committed_sources() -> list[tuple[str, str]]:
+    """The made-up CV texts that are part of the repository."""
     rows = [
         (f"format-{i['id']}-{i['variant']}", i["text"])
         for i in format_set.read_items()
@@ -112,6 +114,15 @@ def sources() -> list[tuple[str, str]]:
         for c in demo_set.CANDIDATES
         if not c.refused
     ]
+    return rows
+
+
+def sources() -> list[tuple[str, str]]:
+    """The made-up CV texts: an id and the text, each once.
+
+    With the held-out sets of the identity trials, which are under data/.
+    """
+    rows = committed_sources()
     for name, entries in (
         (
             "unseen4",
@@ -228,9 +239,9 @@ def read(reader: Callable[[bytes], str], long: bool = False) -> list[dict]:
             place = {"id": key, "layout": layout, "page": number + 1}
             since = time.monotonic()
             try:
-                # The application's own way: in halves when the page gets
-                # no answer, and a late second look only marks.
-                got, halved = ocr.read_whole_or_halved(reader, png)
+                # The application's own way: by columns, in halves when a
+                # piece gets no answer; a late second look only marks.
+                got, halved, column = ocr.read_page_image(reader, png)
                 took = time.monotonic() - since
                 top = ocr.second_look(reader, png)
             except ocr.OcrError:
@@ -238,7 +249,7 @@ def read(reader: Callable[[bytes], str], long: bool = False) -> list[dict]:
                 rows.append({**place, **failed_row(drawn)})
                 continue
             absent = ocr.top_lines_missing(top or "", got)
-            mended = ocr.repaired(top or "", got)
+            mended = ocr.repaired(top or "", got, column)
             page_text = "\n".join(drawn)
             rows.append(
                 {
@@ -410,7 +421,10 @@ def long_lines(rows: list[dict]) -> list[str]:
         "",
         f"{LONG_PARTS} texts joined into one document, two to five pages. "
         "The application looks at the top of every page a second time. "
-        "Marked counts what it marks, a page read in halves included.",
+        "Marked counts what it marks, a page read in halves included. The "
+        "first eight documents join the same CV twice (as written and with "
+        "its layout broken), which no real CV does; every page with no "
+        "answer was among them (`ocr_repeat.md`).",
         "",
         "| Pages | Count | With a skip | At the top | Marked | of which with "
         "a skip |",
