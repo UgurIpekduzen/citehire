@@ -281,7 +281,9 @@ an image loses its digest or an action is pinned by tag.
   line, none of the 178 pages that lost nothing was marked, and the page
   took 6.6 s more on 9.7 (`ocr_jobs.md`). Years of a thing moved from the
   drawn page's in 7 of 140 cases against 15; the judgements moved in 3
-  either way. A loss of less than 5 words is not seen. Pages with no side
+  either way. A loss of less than 5 words is not seen: on 17 of the 48 pages the
+  threshold was chosen on, the first line of the side column's e-mail
+  address was lost that way. Pages with no side
   column are not read twice: none of 48 lost a job, but a loss there would
   not be seen. The threshold and the way were chosen on made-up pages of one
   font.

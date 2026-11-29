@@ -43,6 +43,18 @@ Expectations, written on 2026-11-29 before that run:
 - of the pages that lost no duty line before, fewer than 3 in 100 are marked
   because of the halves.
 
+`choose` repeats the trial the second reading and its threshold were chosen
+on, first run on 2026-11-29 by a script that was not kept, so its numbers
+were known when this was written. The same pages are drawn: those that lost
+a line or a job (five of the layouts here and three side column CVs of the
+identity trials) and 40 side column pages that lost nothing. Each is read as
+the application did before, then in halves and with the main column alone;
+a way is counted by the words it holds beyond the first reading, at four
+thresholds. A third way needing no model, the text rows on the page against
+the lines read, is counted here and on the whole readings `ocr_repeat`
+stored, where lines wrap. Expected: the halves hold every lacked word of
+every page that lacked one, and at 5 words flag none of the 40.
+
 `impact` takes the pages of `confirm` that lost a duty line before and holds
 three texts of each against another: the page as drawn, the reading before
 and the reading now. For each of the ten things a duty line is about it
@@ -58,7 +70,9 @@ jobs without their line had, counted by how often each stands.
 Steps: `task eval-ocr-jobs -- read` and `-- read --kind recur` (each needs
 `task up` and the GPU, about 50 minutes; progress lines for `task follow`),
 `-- confirm` (about
-an hour), `-- impact` (a few minutes), then `-- report` writes
+an hour), `-- impact` (a few minutes), `-- choose`
+(about 15 minutes; the rows on the stored readings also need the files of
+eval-ocr-repeat), then `-- report` writes
 `eval/results/ocr_jobs.md` (counts and ids, no text).
 
 What this does not do: say how often it happens to real scans (clean render,
@@ -66,6 +80,7 @@ one font), or read the pages after the first.
 """
 
 import argparse
+import io
 import json
 import re
 import sys
@@ -77,8 +92,10 @@ from pathlib import Path
 
 from PIL import Image
 
+import config
 from eval import (
     format_pdf,
+    identity_column,
     ocr_cases,
     ocr_columns,
     ocr_impact,
@@ -86,13 +103,31 @@ from eval import (
     ocr_skip,
     progress,
 )
-from src.knowledge import experience, ocr, requirement_match
+from src.knowledge import experience, ocr, page_columns, requirement_match
 
 HERE = Path(__file__).parent
 WORK = HERE.parent / "data" / "ocr-jobs"
 PAGES_PATH = WORK / "pages.json"
 CONFIRM_PATH = WORK / "confirm.json"
 IMPACT_PATH = WORK / "impact.json"
+CHOICE_PATH = WORK / "choice.json"
+# The pages of the choice that had lost something, and the people and
+# layouts of the pages that had lost nothing.
+LOSSY = (
+    ("recur", 2, "left"),
+    ("recur", 2, "right"),
+    ("recur", 2, "left long"),
+    ("recur", 9, "left"),
+    ("recur", 23, "right long"),
+)
+CLEAN_PEOPLE = (3, 4, 5, 6)
+# Side column CVs of the identity trials that lost a job: where the column
+# stands, where the name is and the number of the person and document.
+EARLIER = (("left", "side", 1), ("left", "main", 4), ("right", "side", 1))
+THRESHOLDS = (3, 5, 10, 20)
+ROWS_SHORT = 4
+# Words lacked by a page that lost one short line and nothing of a job.
+SMALL_LOSS = 2
 FORMS = ("drawn", "before", "now")
 # Seeds no page of which was read before the threshold was chosen.
 HELD_OUT = range(24, 72)
@@ -452,6 +487,231 @@ def impact_lines(rows: list[dict]) -> list[str]:
     return lines
 
 
+def text_rows(png: bytes) -> int:
+    """Rows of ink on a page, each column counted by itself."""
+    with Image.open(io.BytesIO(ocr.unframed(png))) as page:
+        columns = page_columns.find(page, page_columns.NARROW)
+        parts = (
+            [page] if columns is None else page_columns.pieces(page, columns)
+        )
+        count = 0
+        for part in parts:
+            ink = part.convert("L").point(lambda v: 255 if v < 128 else 0)
+            filled = [
+                ink.crop((0, y, ink.width, y + 1)).getbbox() is not None
+                for y in range(ink.height)
+            ]
+            count += sum(
+                now and not before
+                for before, now in zip([False, *filled], filled, strict=False)
+            )
+    return count
+
+
+def rows_short(png: bytes, text: str) -> int:
+    """How many fewer lines were read than the page has rows of ink."""
+    return text_rows(png) - sum(bool(x.strip()) for x in text.split("\n"))
+
+
+def main_column(png: bytes) -> bytes:
+    """The wide column of a page with a narrow one beside it."""
+    with Image.open(io.BytesIO(ocr.unframed(png))) as page:
+        columns = page_columns.find(page, page_columns.NARROW)
+        parts = page_columns.pieces(page, columns)[-2:]
+        return ocr.to_png(max(parts, key=ink_pixels))
+
+
+def ink_pixels(image: Image.Image) -> int:
+    """Count the dark pixels of an image."""
+    return sum(image.convert("L").histogram()[:128])
+
+
+def earlier_page(place: str, name_at: str, number: int) -> tuple[bytes, str]:
+    """A side column page of the identity trials, with the words drawn."""
+    who = identity_column.person(number)
+    own = identity_column.contacts(who)
+    text = ocr_columns.documents()[number][2]
+    if name_at == "main":
+        own = own[1:]
+        text = f"{who['name']}\nOperations and software support\n\n{text}"
+    main = format_pdf.wrap(text, ocr_columns.MAIN_WIDTH)
+    main = main[: format_pdf.page_lines("single")]
+    side = [
+        line[: ocr_columns.SIDE_WIDTH]
+        for line in (*own, *identity_column.SIDE_REST)
+    ]
+    image, canvas = ocr_columns.blank_page()
+    at = RIGHT_LEFT if place == "right" else ocr_cases.MARGIN
+    ocr_columns.draw_lines(canvas, side, at, 80)
+    left = ocr_cases.MARGIN if place == "right" else ocr_columns.MAIN_LEFT
+    ocr_columns.draw_lines(canvas, main, left, 80)
+    png = ocr.load_pages(ocr_columns.pdf_of([image]))[0]
+    return png, "\n".join(side + main)
+
+
+def drawn_page(kind: str, number: int, layout: str) -> tuple[bytes, str]:
+    """A page of this module's layouts, with the words drawn."""
+    text = ocr_repeat.one_person(number - 1, recur=kind == "recur")
+    image, main = draw(text, layout)
+    png = ocr.load_pages(ocr_columns.pdf_of([image]))[0]
+    side = [line[: LAYOUTS[layout][2]] for line in LAYOUTS[layout][1]]
+    return png, "\n".join(side + main)
+
+
+def choice_pages() -> list[tuple[str, bytes, str]]:
+    """The pages of the choice: a name, the image and the words drawn."""
+    named = list(LOSSY) + [
+        (kind, number, layout)
+        for kind in KINDS
+        for number in CLEAN_PEOPLE
+        for layout in LAYOUTS
+        if layout != "none"
+    ]
+    pages = [
+        (f"{kind}-{number:02d} {layout}", *drawn_page(kind, number, layout))
+        for kind, number, layout in named
+    ]
+    pages += [
+        (f"earlier {place} {name_at} {n}", *earlier_page(place, name_at, n))
+        for place, name_at, n in EARLIER
+    ]
+    return pages
+
+
+def lacked(drawn: str, got: str) -> int:
+    """Words of the page the text holds less often than drawn."""
+    return (
+        Counter(ocr_skip.tokens(drawn)) - Counter(ocr_skip.tokens(got))
+    ).total()
+
+
+def found_words(drawn: str, first: str, second: str) -> int:
+    """Words the first reading lacked that the second holds beyond it."""
+    page, one, two = (
+        Counter(ocr_skip.tokens(text)) for text in (drawn, first, second)
+    )
+    return ((two - one) & (page - one)).total()
+
+
+def chosen_page(
+    reader: Callable[[bytes], str], name: str, png: bytes, drawn: str
+) -> dict:
+    """What each way finds beyond the first reading of one page."""
+    first = before_reading(reader, png)["text"]
+    row = {"name": name, "lacked": lacked(drawn, first)}
+    row["rows short"] = rows_short(png, first)
+    texts = {
+        "halves": "\n".join(reader(half) for half in ocr.halves(png)),
+        "main": reader(main_column(png)),
+    }
+    for way, text in texts.items():
+        row[way] = ocr.words_beyond(text, first)
+        row[f"{way} found"] = found_words(drawn, first, text)
+    return row
+
+
+def stored_rows() -> list[dict]:
+    """Rows of ink against lines read, on the stored whole readings."""
+    stored = {}
+    for path in (ocr_repeat.PAGES_PATH, ocr_repeat.TRIALS_PATH):
+        if not path.exists():
+            return []
+        for r in json.loads(path.read_text(encoding="utf-8")):
+            stored[(r["set"], r["id"], r["layout"], r["page"])] = r
+    out = []
+    for name, key, layout, text in (
+        ocr_repeat.jobs() + ocr_repeat.trial_sources()
+    ):
+        pages = [
+            (page, r)
+            for page in range(1, config.OCR_MAX_PAGES + 1)
+            if (r := stored.get((name, key, layout, page)))
+            and not r["failed"]
+            and not r.get("halved")
+        ]
+        if not pages:
+            continue
+        pngs = ocr.load_pages(format_pdf.make_pdf(text, layout))
+        out += [
+            {
+                "layout": layout,
+                "lacked": lacked(r["drawn"], r["text"]),
+                "rows short": rows_short(pngs[page - 1], r["text"]),
+            }
+            for page, r in pages
+        ]
+    return out
+
+
+def choose(reader: Callable[[bytes], str]) -> dict:
+    """Read the pages of the choice each way and keep the counts."""
+    WORK.mkdir(parents=True, exist_ok=True)
+    todo = choice_pages()
+    rows = []
+    started = time.monotonic()
+    for done, (name, png, drawn) in enumerate(todo, 1):
+        rows.append(chosen_page(reader, name, png, drawn))
+        progress.show("ocr jobs choose", done, len(todo), started)
+    out = {"pages": rows, "stored": stored_rows()}
+    CHOICE_PATH.write_text(json.dumps(out), encoding="utf-8")
+    return out
+
+
+def choice_lines(data: dict) -> list[str]:
+    """The ways side by side: what each catches and flags wrongly."""
+    lossy = [r for r in data["pages"] if r["lacked"]]
+    clean = [r for r in data["pages"] if not r["lacked"]]
+    lines = [
+        "",
+        "## How the second reading and its threshold were chosen",
+        "",
+        f"{len(lossy)} pages whose first reading lacked words, {len(clean)} "
+        "that lacked none. "
+        f"{sum(r['lacked'] <= SMALL_LOSS for r in lossy)} of the {len(lossy)} "
+        f"lacked {SMALL_LOSS} words or fewer.",
+        "",
+        "| Second reading | Threshold (words) | Lossy pages flagged | Whole "
+        "pages flagged | Lacked words found | Most beyond on a whole page |",
+        "|---|---|---|---|---|---|",
+    ]
+    words = sum(r["lacked"] for r in lossy)
+    for way in ("halves", "main"):
+        found = sum(r[f"{way} found"] for r in lossy)
+        most = max((r[way] for r in clean), default=0)
+        for threshold in THRESHOLDS:
+            lines.append(
+                f"| {way} | {threshold} | "
+                f"{sum(r[way] >= threshold for r in lossy)} of {len(lossy)} | "
+                f"{sum(r[way] >= threshold for r in clean)} of {len(clean)} | "
+                f"{found} of {words} | {most} |"
+            )
+    lines += [
+        "",
+        f"Rows of ink against lines read, flagged at {ROWS_SHORT} rows "
+        "short (no model):",
+        "",
+        "| Pages | Lossy pages flagged | Whole pages flagged |",
+        "|---|---|---|",
+    ]
+    groups = [("the pages above", data["pages"])]
+    groups += [
+        (f"stored readings, {layout}", mine)
+        for layout in format_pdf.LAYOUTS
+        if (mine := [r for r in data["stored"] if r["layout"] == layout])
+    ]
+    for label, rows in groups:
+        some = [r for r in rows if r["lacked"]]
+        none = [r for r in rows if not r["lacked"]]
+        lines.append(
+            f"| {label} | "
+            f"{sum(r['rows short'] >= ROWS_SHORT for r in some)} of "
+            f"{len(some)} | "
+            f"{sum(r['rows short'] >= ROWS_SHORT for r in none)} of "
+            f"{len(none)} |"
+        )
+    return lines
+
+
 def report(rows: list[dict]) -> str:
     """Write the counts by layout; ids only, no text."""
     lines = [
@@ -505,6 +765,8 @@ def report(rows: list[dict]) -> str:
         lines += confirm_lines(json.loads(CONFIRM_PATH.read_text("utf-8")))
     if IMPACT_PATH.exists():
         lines += impact_lines(json.loads(IMPACT_PATH.read_text("utf-8")))
+    if CHOICE_PATH.exists():
+        lines += choice_lines(json.loads(CHOICE_PATH.read_text("utf-8")))
     lines += [
         "",
         "## Limits",
@@ -519,7 +781,7 @@ def main(argv: list[str] | None = None) -> int:
     """Read the pages or write the report."""
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     cli.add_argument(
-        "command", choices=("read", "confirm", "impact", "report")
+        "command", choices=("read", "confirm", "impact", "choose", "report")
     )
     cli.add_argument("--kind", choices=KINDS, default=KINDS[0])
     args = cli.parse_args(argv)
@@ -533,6 +795,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "impact":
         impact(requirement_match.judge_each)
+        return 0
+    if args.command == "choose":
+        choose(ocr.recognise_page)
+        ocr.unload_model()
         return 0
     text = report(json.loads(PAGES_PATH.read_text(encoding="utf-8")))
     REPORT_PATH.write_text(text, encoding="utf-8")

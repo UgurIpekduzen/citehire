@@ -77,7 +77,38 @@ def test_the_impact_counts_from_the_drawn_page() -> None:
     assert "| now | 2 | 0 | 0 | 0 |" in got
 
 
+def test_the_choice_draws_its_pages() -> None:
+    pages = ocr_jobs.choice_pages()
+    assert len(pages) == 5 + 40 + 3
+    assert len({name for name, _, _ in pages}) == len(pages)
+
+
+def test_rows_of_ink_meet_the_lines_read() -> None:
+    png, drawn = ocr_jobs.drawn_page("differ", 3, "none")
+    assert ocr_jobs.rows_short(png, drawn) == 0
+    fewer = "\n".join(drawn.split("\n")[:-9])
+    assert ocr_jobs.rows_short(png, fewer) >= ocr_jobs.ROWS_SHORT
+
+
+def test_only_a_lacked_word_counts_as_found() -> None:
+    drawn = "one two two three"
+    assert ocr_jobs.found_words(drawn, "one two", "one two three") == 1
+    assert ocr_jobs.found_words(drawn, "one two", "two two nine") == 1
+
+
+def test_the_choice_counts_the_ways_apart() -> None:
+    page = {"lacked": 8, "rows short": 5, "halves": 8, "halves found": 8}
+    page |= {"main": 4, "main found": 4}
+    whole = {"lacked": 0, "rows short": 0, "halves": 2, "halves found": 0}
+    whole |= {"main": 6, "main found": 0}
+    data = {"pages": [page, whole], "stored": []}
+    got = "\n".join(ocr_jobs.choice_lines(data))
+    assert "| halves | 5 | 1 of 1 | 0 of 1 | 8 of 8 | 2 |" in got
+    assert "| main | 5 | 0 of 1 | 1 of 1 | 4 of 8 | 6 |" in got
+
+
 def test_the_report_holds_no_text(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(ocr_jobs, "CHOICE_PATH", tmp_path / "c.json")
     monkeypatch.setattr(ocr_jobs, "CONFIRM_PATH", tmp_path / "none.json")
     monkeypatch.setattr(ocr_jobs, "IMPACT_PATH", tmp_path / "no.json")
     row = {

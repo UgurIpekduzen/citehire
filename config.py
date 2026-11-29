@@ -76,9 +76,11 @@ OCR_MAX_PIECES = 4
 # A page with a narrow side column is read once more in two halves; that
 # reading is taken when it holds this many words or more beyond the first,
 # counted by how often each stands. On such pages the model went past whole
-# jobs with no error (2026-11-29): the halves held every lost word on 8 of
-# 8 pages (5 words or more), and 40 pages that lost nothing gained 2 at
-# most. Costs two reads on such a page.
+# jobs with no error (2026-11-29, `eval/results/ocr_jobs.md`): the halves
+# held every lost word, 5 or more were gained on all 8 pages that lost a
+# line of a job, and 2 at most on 40 that lost none (17 of those lacked the
+# first line of the side column's e-mail address). Costs two reads on such a
+# page.
 OCR_HALVES_GAIN = 5
 
 # --- Pool size ------------------------------------------------------------

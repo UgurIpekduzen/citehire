@@ -43,6 +43,29 @@ The 14 pages that lost a duty line before; 10 requirements a page, each held aga
 | before | 140 | 15 | 3 | 2 |
 | now | 140 | 7 | 3 | 2 |
 
+## How the second reading and its threshold were chosen
+
+25 pages whose first reading lacked words, 23 that lacked none. 17 of the 25 lacked 2 words or fewer.
+
+| Second reading | Threshold (words) | Lossy pages flagged | Whole pages flagged | Lacked words found | Most beyond on a whole page |
+|---|---|---|---|---|---|
+| halves | 3 | 8 of 25 | 0 of 23 | 220 of 220 | 0 |
+| halves | 5 | 8 of 25 | 0 of 23 | 220 of 220 | 0 |
+| halves | 10 | 5 of 25 | 0 of 23 | 220 of 220 | 0 |
+| halves | 20 | 4 of 25 | 0 of 23 | 220 of 220 | 0 |
+| main | 3 | 8 of 25 | 1 of 23 | 175 of 220 | 7 |
+| main | 5 | 8 of 25 | 1 of 23 | 175 of 220 | 7 |
+| main | 10 | 5 of 25 | 0 of 23 | 175 of 220 | 7 |
+| main | 20 | 4 of 25 | 0 of 23 | 175 of 220 | 7 |
+
+Rows of ink against lines read, flagged at 4 rows short (no model):
+
+| Pages | Lossy pages flagged | Whole pages flagged |
+|---|---|---|
+| the pages above | 4 of 25 | 0 of 23 |
+| stored readings, single | 24 of 43 | 82 of 239 |
+| stored readings, double | 40 of 46 | 160 of 219 |
+
 ## Limits
 
 - Made-up CVs, one font, a clean render; first pages only.
