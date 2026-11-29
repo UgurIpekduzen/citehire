@@ -283,6 +283,11 @@ tasks:
     cmds:
       - uv run python -m eval.ocr_detect {{.CLI_ARGS}}
 
+  eval-ocr-jobs:
+    desc: "Whole jobs left out of a page with a side column (`eval/ocr_jobs.py`, made-up CVs): `-- read` and `-- read --kind recur` (each needs `task up` and the GPU, about 50 minutes), `-- confirm` reads unseen CVs as before and with the second reading in halves, `-- impact` judges the pages that lost lines, `-- report` writes eval/results/ocr_jobs.md"
+    cmds:
+      - uv run python -m eval.ocr_jobs {{.CLI_ARGS}}
+
   eval-ocr-impact:
     desc: "What the faults of a reading do to counted years and judgements (`eval/ocr_impact.py`, made-up CVs): `-- run` and `-- control` (need `task up`, the GPU, the files of eval-ocr-repeat and `eval-ocr-columns -- long`), `-- report` writes eval/results/ocr_impact.md"
     cmds:
