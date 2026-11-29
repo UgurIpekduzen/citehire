@@ -274,7 +274,7 @@ tasks:
       - uv run python -m eval.identity_unseen_ocr {{.CLI_ARGS}}
 
   eval-ocr-columns:
-    desc: "Reading the two columns of a page apart (`eval/ocr_columns.py`, made-up CVs): `-- find` looks for columns on drawn pages (no model), `-- read` reads them whole and by columns, `-- marks` runs the application's reading and second look on them, `-- three` tries pages of three columns (both need `task up` and the GPU, about half an hour), `-- report` writes eval/results/ocr_columns.md"
+    desc: "Reading the two columns of a page apart (`eval/ocr_columns.py`, made-up CVs): `-- find` looks for columns on drawn pages (no model), `-- read` reads them whole and by columns, `-- marks` runs the application's reading and second look on them, `-- three` tries pages of three columns, `-- long` reads the long two column CVs of eval-ocr-repeat (these need `task up` and the GPU, about half an hour), `-- report` writes eval/results/ocr_columns.md"
     cmds:
       - uv run python -m eval.ocr_columns {{.CLI_ARGS}}
 
@@ -284,7 +284,7 @@ tasks:
       - uv run python -m eval.ocr_detect {{.CLI_ARGS}}
 
   eval-ocr-impact:
-    desc: "What the faults of a reading do to counted years and judgements (`eval/ocr_impact.py`, made-up CVs): `-- run` and `-- control` (need `task up`, the GPU and the files of eval-ocr-repeat), `-- report` writes eval/results/ocr_impact.md"
+    desc: "What the faults of a reading do to counted years and judgements (`eval/ocr_impact.py`, made-up CVs): `-- run` and `-- control` (need `task up`, the GPU, the files of eval-ocr-repeat and `eval-ocr-columns -- long`), `-- report` writes eval/results/ocr_impact.md"
     cmds:
       - uv run python -m eval.ocr_impact {{.CLI_ARGS}}
 

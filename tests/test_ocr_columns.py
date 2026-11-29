@@ -3,7 +3,7 @@
 import pytest
 
 import config
-from eval import ocr_columns, ocr_repeat
+from eval import ocr_columns, ocr_repeat, ocr_skip
 
 TEXT = ocr_repeat.one_person(1, recur=True)
 
@@ -56,6 +56,7 @@ def test_a_mark_on_a_whole_page_is_counted() -> None:
 def test_the_report_holds_no_text(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(ocr_columns, "MARKS_PATH", tmp_path / "none.json")
     monkeypatch.setattr(ocr_columns, "THREE_PATH", tmp_path / "no.json")
+    monkeypatch.setattr(ocr_columns, "APART_PATH", tmp_path / "apart.json")
     found = [{"layout": "double", "page": 1, "found": True, "blank": False}]
     row = {"layout": "headed", "found": True, "drawn": "secretword here"}
     row |= {"whole": "secretword", "columns": "secretword here"}
@@ -94,3 +95,30 @@ def test_the_layout_has_a_narrow_column_to_read(layout: str) -> None:
     """Else the layout tries nothing."""
     first = ocr_columns.pages_of("x", TEXT, layout)[0]
     assert ocr_columns.ocr.narrow_column(first["png"]) is not None
+
+
+def test_the_long_set_has_two_columns_only(monkeypatch) -> None:
+    """The held-out texts are not in the repository."""
+    monkeypatch.setattr(ocr_skip, "sources", ocr_skip.committed_sources)
+    names = {name for name, _, _ in ocr_columns.long_documents()}
+    assert ocr_repeat.SETS[0] not in names
+    assert {ocr_repeat.RECUR, ocr_repeat.DIFFER, ocr_repeat.TWICE} <= names
+
+
+def test_an_unanswered_page_is_counted() -> None:
+    line = "- Planned billing reports for the finance team"
+    pages = [(line, None, True), (line, f"{line}\n{line}", False)]
+    row = ocr_columns.long_row("whole", pages)
+    assert row.startswith("| whole | 2 | 1 | 1 | 0 | 1 (1) | 0 (0) |")
+
+
+def refuse(*_args):
+    """Stand for a page the model gives no answer to."""
+    raise ocr_columns.ocr.OcrError("no answer")
+
+
+def test_a_page_read_gives_up_without_text(monkeypatch) -> None:
+    monkeypatch.setattr(ocr_columns.ocr, "column_pieces", lambda _: [b""])
+    monkeypatch.setattr(ocr_columns.ocr, "read_page_image", refuse)
+    got = ocr_columns.apart_page(str, b"")
+    assert got == {"found": False, "halved": True, "text": None}

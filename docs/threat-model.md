@@ -278,9 +278,12 @@ an image loses its digest or an action is pinned by tag.
   have there and 11 lost one (`ocr_repeat.md`, 2026-11-28). Pages of one
   column were read right. A page of columns is now read one column at a
   time, a header across the page first (`src/knowledge/page_columns.py`):
-  on the same pages the part written twice and the unanswered pages were
-  gone and a duty line was added or lost on a few (`ocr_columns.md`,
-  `ocr_impact.md`). The columns are found as a blank strip of the page, and
+  on the 151 pages of the long and repeated CVs, pages with a part twice
+  went from 22 to 0, pages read in halves from 13 to 1 and pages with a
+  duty line added or lost from 18 and 15 to 5 and 1 (`ocr_columns.md`,
+  2026-11-29). Columns were found on 139 of them. The counted years no
+  longer changed; the judgements changed as often as on the whole readings
+  (6 of 240 each, `ocr_impact.md`). The columns are found as a blank strip of the page, and
   each piece is looked at again, so that three columns come out as three
   (24 pages in one form: no part twice, all lines held). A side is cut off
   only when it holds a quarter of the ink or more, so that a column of

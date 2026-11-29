@@ -55,10 +55,21 @@ cuts every such page once; one cut has fewer faults than the whole reading
 and still some, in the piece that holds two columns; cut again, no page holds
 a part twice and fewer than 5 pages in 100 gain or lose a duty line.
 
+`long` reads the 151 two column pages of the long and repeated CVs of
+`ocr_repeat` as the application does, and the report holds them against the
+whole readings `ocr_repeat` stored. The first count of this was made on
+2026-11-28 by a script that was not kept, so neither the numbers nor
+`ocr_impact` could be made again from the repository; added on 2026-11-29.
+Expectations, written before this run, with the numbers of the first count
+known (no page twice, one unanswered): no page holds a part twice, at most
+one is left unanswered, and fewer than 5 pages in 100 gain or lose a duty
+line.
+
 Steps: `task eval-ocr-columns -- find` (no model, a few minutes), `-- read`
 (needs `task up` and the GPU, about half an hour; progress lines for `task
 follow`), `-- marks` (the same, about half an hour), `-- three` (about 20
-minutes), `-- report` writes
+minutes), `-- long` (after `eval-ocr-repeat -- read`
+and `-- read --trials`; about 20 minutes), `-- report` writes
 `eval/results/ocr_columns.md` (counts and ids, no text).
 
 What this does not do: try ruled or shaded columns, a full width footer or a
@@ -86,6 +97,8 @@ PAGES_PATH = WORK / "pages.json"
 REPORT_PATH = HERE / "results" / "ocr_columns.md"
 MARKS_PATH = WORK / "marks.json"
 THREE_PATH = WORK / "three.json"
+# Written by `long` where `ocr_impact` reads it.
+APART_PATH = ocr_repeat.WORK / "columns.json"
 WAYS_OF_THREE = ("whole", "one cut", "application")
 # Where the three columns start and how many characters each line holds.
 THIRDS, THIRD_WIDTH = (60, 460, 860), 28
@@ -713,6 +726,109 @@ def read_lines(rows: list[dict]) -> list[str]:
     return lines
 
 
+def long_documents() -> list[tuple[str, str, str]]:
+    """The long and repeated CVs of two columns: set, id, text."""
+    every = ocr_repeat.jobs() + ocr_repeat.trial_sources()
+    return [
+        (name, key, text)
+        for name, key, layout, text in every
+        if layout == "double" and name != ocr_repeat.SETS[0]
+    ]
+
+
+def apart_page(reader: Callable[[bytes], str], png: bytes) -> dict:
+    """A page as the application reads it; no text when it gives up."""
+    found = len(ocr.column_pieces(png)) > 1
+    try:
+        text, halved, column = ocr.read_page_image(reader, png)
+        text, _ = ocr.checked_page(reader, png, text, column)
+    except ocr.OcrError:
+        return {"found": found, "halved": True, "text": None}
+    return {"found": found, "halved": halved, "text": text}
+
+
+def long_pages(reader: Callable[[bytes], str]) -> list[dict]:
+    """Read every long and repeated two column page, keeping the texts."""
+    rows = []
+    todo = long_documents()
+    started = time.monotonic()
+    for done, (name, key, text) in enumerate(todo, 1):
+        pngs = ocr.load_pages(format_pdf.make_pdf(text, "double"))
+        pages = ocr_skip.drawn_pages(text, "double")
+        for number, (png, drawn) in enumerate(
+            zip(pngs, pages, strict=False), 1
+        ):
+            place = {"set": name, "id": key, "page": number}
+            place["drawn"] = "\n".join(drawn)
+            rows.append({**place, **apart_page(reader, png)})
+        APART_PATH.write_text(json.dumps(rows), encoding="utf-8")
+        progress.show("ocr columns long", done, len(todo), started)
+    return rows
+
+
+def whole_readings() -> dict[tuple, dict]:
+    """The whole readings `ocr_repeat` stored, by set, id and page."""
+    rows = []
+    for path in (ocr_repeat.PAGES_PATH, ocr_repeat.TRIALS_PATH):
+        rows += json.loads(path.read_text(encoding="utf-8"))
+    return {
+        (r["set"], r["id"], r["page"]): r
+        for r in rows
+        if r["layout"] == "double"
+    }
+
+
+def long_row(way: str, pages: list[tuple[str, str | None, bool]]) -> str:
+    """One line of the long table from (drawn, text, halved) pages."""
+    got = [(drawn, text) for drawn, text, _ in pages if text is not None]
+    duty = [duty_lines(drawn, text) for drawn, text in got]
+    twice = sum(
+        ocr_repeat.counted(drawn, text)["again"] >= ocr_repeat.WRITTEN_AGAIN
+        for drawn, text in got
+    )
+    held = [words_held(drawn, text) for drawn, text in got]
+    return (
+        f"| {way} | {len(pages)} | {sum(h for _, _, h in pages)} | "
+        f"{len(pages) - len(got)} | {twice} | "
+        f"{sum(a for a, _ in duty)} ({sum(a > 0 for a, _ in duty)}) | "
+        f"{sum(b for _, b in duty)} ({sum(b > 0 for _, b in duty)}) | "
+        f"{min(held, default=0):.3f} |"
+    )
+
+
+def long_lines(rows: list[dict], whole: dict[tuple, dict]) -> list[str]:
+    """The long and repeated CVs, read whole and as the application does."""
+    before = [whole[(r["set"], r["id"], r["page"])] for r in rows]
+    return [
+        "",
+        "## The long and repeated CVs of two columns",
+        "",
+        "The pages of `ocr_repeat`. Whole: its stored readings. Application: "
+        f"read now; columns were found on {sum(r['found'] for r in rows)} of "
+        f"{len(rows)} pages.",
+        "",
+        "| Way | Pages | Read in halves | Unanswered | With a part twice | "
+        "Duty lines added (pages) | Duty lines lost (pages) | Words held, "
+        "lowest |",
+        "|---|---|---|---|---|---|---|---|",
+        long_row(
+            "whole",
+            [
+                (
+                    r["drawn"],
+                    b.get("text"),
+                    bool(b.get("halved") or b["failed"]),
+                )
+                for r, b in zip(rows, before, strict=True)
+            ],
+        ),
+        long_row(
+            "application",
+            [(r["drawn"], r["text"], r["halved"]) for r in rows],
+        ),
+    ]
+
+
 def report(found: list[dict], rows: list[dict]) -> str:
     """Write the counts; ids only, no text."""
     lines = [
@@ -738,6 +854,9 @@ def report(found: list[dict], rows: list[dict]) -> str:
         )
     if rows:
         lines += read_lines(rows)
+    if APART_PATH.exists():
+        apart = json.loads(APART_PATH.read_text("utf-8"))
+        lines += long_lines(apart, whole_readings())
     if THREE_PATH.exists():
         lines += three_lines(json.loads(THREE_PATH.read_text("utf-8")))
     if MARKS_PATH.exists():
@@ -761,7 +880,8 @@ def main(argv: list[str] | None = None) -> int:
     """Look for columns, read the pages or write the report."""
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     cli.add_argument(
-        "command", choices=("find", "read", "marks", "three", "report")
+        "command",
+        choices=("find", "read", "marks", "three", "long", "report"),
     )
     cli.add_argument("--layout", action="append", help="with marks")
     args = cli.parse_args(argv)
@@ -772,7 +892,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "find":
         find()
         return 0
-    runs = {"read": read, "marks": marks, "three": three}
+    runs = {"read": read, "marks": marks, "three": three, "long": long_pages}
     if args.command in runs:
         runs[args.command](ocr.recognise_page)
         ocr.unload_model()

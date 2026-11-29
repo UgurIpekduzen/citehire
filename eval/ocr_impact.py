@@ -1,7 +1,8 @@
 """What a reading's faults do to years and judgements.
 
 The CVs of one person whose pages were read by `ocr_repeat` (whole, as the
-application did) and by columns (`data/ocr-repeat/columns.json`) are joined
+application did) and by columns (`data/ocr-repeat/columns.json`, written by
+`ocr_columns long`) are joined
 back into documents. For each of the ten things a duty line is about, the
 years the application counts (`experience.years_for`) and the judgement of a
 requirement for three years of it are taken from the drawn text, the whole

@@ -7,7 +7,7 @@
 | one person, duty lines recur | whole | 12 | 5 | 120 | 6 | 36 | 2 | 1 | 1 |
 | one person, duty lines recur | columns | 12 | 0 | 120 | 0 | 0 | 2 | 2 | 0 |
 | one person, duty lines differ | whole | 12 | 0 | 120 | 0 | 14 | 4 | 1 | 3 |
-| one person, duty lines differ | columns | 12 | 0 | 120 | 0 | 0 | 3 | 1 | 2 |
+| one person, duty lines differ | columns | 12 | 0 | 120 | 0 | 0 | 4 | 1 | 3 |
 
 ## Judgements and the score, with the control
 
@@ -20,7 +20,7 @@ Each form against the first judgement of the drawn text. The score is the covera
 | one person, duty lines recur | again | 12 | 0 | 0 | 0.000 |
 | one person, duty lines recur | unbroken | 12 | 2 | 2 | 0.050 |
 | one person, duty lines differ | whole | 12 | 4 | 2 | 0.100 |
-| one person, duty lines differ | columns | 12 | 3 | 2 | 0.150 |
+| one person, duty lines differ | columns | 12 | 4 | 3 | 0.150 |
 | one person, duty lines differ | again | 12 | 0 | 0 | 0.000 |
 | one person, duty lines differ | unbroken | 12 | 3 | 1 | 0.100 |
 
@@ -29,7 +29,7 @@ Each form against the first judgement of the drawn text. The score is the covera
 | Reading | Words against the drawn text: lowest | mean | highest |
 |---|---|---|---|
 | whole | 0.909 | 1.021 | 1.155 |
-| columns | 0.994 | 1.000 | 1.004 |
+| columns | 0.986 | 1.000 | 1.004 |
 
 The longest reading has 4719 characters.
 

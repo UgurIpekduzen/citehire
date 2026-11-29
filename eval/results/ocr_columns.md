@@ -25,6 +25,15 @@ Pages where columns were found when this was run; the others are read whole eith
 | sidebar | whole | 12 | 0 | 0 | 1 (1) | 1 (1) | 0.869 | 0.869 |
 | sidebar | columns | 12 | 0 | 0 | 1 (1) | 2 (1) | 0.974 | 0.974 |
 
+## The long and repeated CVs of two columns
+
+The pages of `ocr_repeat`. Whole: its stored readings. Application: read now; columns were found on 139 of 151 pages.
+
+| Way | Pages | Read in halves | Unanswered | With a part twice | Duty lines added (pages) | Duty lines lost (pages) | Words held, lowest |
+|---|---|---|---|---|---|---|---|
+| whole | 151 | 13 | 0 | 22 | 71 (18) | 35 (15) | 0.429 |
+| application | 151 | 1 | 0 | 0 | 5 (5) | 1 (1) | 0.922 |
+
 ## Three columns
 
 24 pages. Pieces of a page cut once: {1: 2, 2: 22}; as the application cuts it: {1: 2, 3: 22}.
