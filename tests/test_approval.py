@@ -11,11 +11,11 @@ from src.identity.store import IdentityStore, IdentityStoreError
 
 KEY = "approval-passphrase-" + "z" * 24
 NOW = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
-# The same Monday 10:00 as three days after NOW, two years later: the
+# The same Monday 10:00 as three days after NOW, ten years later: the
 # approval service checks the real clock when it carries an action out, so a
 # start close to NOW is in the past some day and the tests fail with a
 # "time has passed" error (they did, on 2026-11-23 after 10:00 UTC).
-START = NOW + timedelta(days=3, hours=2, weeks=104)
+START = NOW + timedelta(days=3, hours=2, weeks=522)
 ROOT = Path(__file__).resolve().parent.parent
 
 

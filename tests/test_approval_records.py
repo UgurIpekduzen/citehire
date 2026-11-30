@@ -21,8 +21,12 @@ def fx(tmp_path: Path):
 
 
 def far_request(fx: Fixture, weeks: int = 8):
-    """Ask for a meeting weeks ahead, so only the approval can age."""
-    start = NOW_FOR_TESTS + timedelta(days=3, hours=2, weeks=weeks)
+    """Ask for a meeting weeks ahead, so only the approval can age.
+
+    The ten years keep the start after the real clock, which is read when
+    an action is carried out.
+    """
+    start = NOW_FOR_TESTS + timedelta(days=3, hours=2, weeks=522 + weeks)
     return fx.service.request(
         fx.pseudonym,
         "invitation",

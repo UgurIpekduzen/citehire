@@ -21,9 +21,9 @@ from tests.test_interviews import (
 from tests.test_invitation import NOW, START, Sink, World
 from tests.test_schedule import AUTH
 
-# 2026-12-01 is a Tuesday; the tests run in UTC with the default day
+# 2036-12-02 is a Tuesday; the tests run in UTC with the default day
 # (09:00-18:00, lunch 12:00-13:00).
-T = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+T = datetime(2036, 12, 2, 10, 0, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -167,7 +167,7 @@ def test_a_meeting_past_closing_moves_to_the_next_working_day(
     world: World,
 ) -> None:
     wanted = T.replace(hour=17, minute=30)  # 17:30-18:15
-    assert suggest(world, wanted) == datetime(2026, 12, 2, 9, 0, tzinfo=UTC)
+    assert suggest(world, wanted) == datetime(2036, 12, 3, 9, 0, tzinfo=UTC)
 
 
 def test_a_meeting_before_the_day_starts_moves_to_its_start(
@@ -177,8 +177,8 @@ def test_a_meeting_before_the_day_starts_moves_to_its_start(
 
 
 def test_a_weekend_goes_to_monday(world: World) -> None:
-    saturday = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)
-    assert suggest(world, saturday) == datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
+    saturday = datetime(2036, 12, 6, 10, 0, tzinfo=UTC)
+    assert suggest(world, saturday) == datetime(2036, 12, 8, 9, 0, tzinfo=UTC)
 
 
 def test_gaps_between_interviews_are_used_first(
@@ -229,7 +229,7 @@ def test_a_time_in_the_past_is_never_suggested(world: World) -> None:
 def test_a_moment_is_rounded_up_to_the_quarter_hour(
     clock: tuple, rounded: tuple
 ) -> None:
-    got = grid_up(datetime(2026, 12, 1, *clock, tzinfo=UTC))
+    got = grid_up(datetime(2036, 12, 2, *clock, tzinfo=UTC))
     assert (got.hour, got.minute, got.second, got.microsecond) == (
         *rounded,
         0,
@@ -238,26 +238,26 @@ def test_a_moment_is_rounded_up_to_the_quarter_hour(
 
 
 def test_nothing_earlier_than_the_notice_is_suggested(world: World) -> None:
-    now = datetime(2026, 12, 1, 10, 7, 13, tzinfo=UTC)  # a Tuesday
+    now = datetime(2036, 12, 2, 10, 7, 13, tzinfo=UTC)  # a Tuesday
     notice = now + timedelta(days=3)  # Friday 10:07:13
     got = world.service.suggest(
         now + timedelta(hours=1), 45, now=now, not_before=notice
     )
     # Asked for tomorrow-ish, given the first quarter hour after the notice.
-    assert got == datetime(2026, 12, 4, 10, 15, tzinfo=UTC)
+    assert got == datetime(2036, 12, 5, 10, 15, tzinfo=UTC)
 
 
 def test_the_notice_moves_only_a_too_early_time(
     world: World,
 ) -> None:
-    now = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+    now = datetime(2036, 12, 2, 10, 0, tzinfo=UTC)
     notice = now + timedelta(days=3)
-    late = datetime(2026, 12, 8, 14, 0, tzinfo=UTC)
+    late = datetime(2036, 12, 9, 14, 0, tzinfo=UTC)
     assert world.service.suggest(late, 45, now=now, not_before=notice) == late
 
 
 def test_the_gap_before_a_taken_time_stops_at_the_notice(world: World) -> None:
-    now = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+    now = datetime(2036, 12, 2, 10, 0, tzinfo=UTC)
     notice = now + timedelta(days=3)  # Friday 10:00
     ask(world, 0, notice)  # Friday 10:00-10:45 is taken
     # Without the notice the gap before it would be nearer for 10:30; with
@@ -271,14 +271,14 @@ def test_the_gap_before_a_taken_time_stops_at_the_notice(world: World) -> None:
 def test_the_notice_that_lands_on_a_weekend_goes_to_monday(
     world: World,
 ) -> None:
-    now = datetime(2026, 12, 3, 10, 0, tzinfo=UTC)  # Thursday
+    now = datetime(2036, 12, 4, 10, 0, tzinfo=UTC)  # Thursday
     notice = now + timedelta(days=3)  # Sunday
     got = world.service.suggest(notice, 45, now=now, not_before=notice)
-    assert got == datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
+    assert got == datetime(2036, 12, 8, 9, 0, tzinfo=UTC)
 
 
 def test_without_a_notice_the_answer_is_as_before(world: World) -> None:
-    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    now = datetime(2036, 12, 2, 8, 0, tzinfo=UTC)
     assert world.service.suggest(T, 45, now=now) == T
 
 
@@ -308,9 +308,9 @@ def test_the_api_gives_the_nearest_free_time(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "body",
     [
-        {"starts_at": "2030-01-01T10:00:00", "minutes": 45},
-        {"starts_at": "2030-01-01T10:00:00+00:00", "minutes": 5},
-        {"starts_at": "2030-01-01T10:00:00+00:00", "minutes": 999},
+        {"starts_at": "2040-01-01T10:00:00", "minutes": 45},
+        {"starts_at": "2040-01-01T10:00:00+00:00", "minutes": 5},
+        {"starts_at": "2040-01-01T10:00:00+00:00", "minutes": 999},
     ],
 )
 def test_the_api_refuses_a_bad_question(tmp_path: Path, body: dict) -> None:

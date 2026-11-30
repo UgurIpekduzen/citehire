@@ -8,6 +8,7 @@ The steps happen in a known order, so a record never says otherwise; a time
 changed by hand is still found.
 """
 
+import time
 from pathlib import Path
 
 from eval import redteam_flows as flows
@@ -21,7 +22,9 @@ class BackwardClock:
     """A wall clock that has stepped back each time it is read."""
 
     def __init__(self) -> None:
-        self.now = 1_800_000_000.0
+        # From today: a fixed start would age past the days an approval is
+        # good for, which the service reads from the real clock.
+        self.now = time.time()
 
     def time(self) -> float:
         """Give a time STEP seconds before the one given last."""

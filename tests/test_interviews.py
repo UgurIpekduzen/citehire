@@ -247,7 +247,7 @@ def test_only_one_change_can_wait_at_a_time(world: World) -> None:
         ),
         (
             {
-                "starts_at": datetime(2026, 11, 1, 9, 0, tzinfo=UTC),
+                "starts_at": datetime(2036, 11, 2, 9, 0, tzinfo=UTC),
                 "minutes": 45,
                 "location": "",
             },

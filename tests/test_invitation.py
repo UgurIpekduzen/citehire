@@ -18,8 +18,11 @@ from src.identity import detect
 from src.identity.store import IdentityStore
 
 KEY = "invitation-passphrase-" + "y" * 24
-NOW = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
-START = datetime(2026, 12, 1, 12, 30, tzinfo=timezone(timedelta(hours=3)))
+# Ten years ahead of the day they were written, on the same weekdays: the
+# service reads the real clock when it sends, and a start that has passed is
+# refused (the tests failed on 2026-11-30 when the first one passed).
+NOW = datetime(2036, 11, 21, 8, 0, tzinfo=UTC)
+START = datetime(2036, 12, 2, 12, 30, tzinfo=timezone(timedelta(hours=3)))
 SENDER = "recruiting@citehire.local"
 
 
@@ -115,7 +118,7 @@ def test_the_body_says_when_how_long_where_and_nothing_else(
     first = world.cases[0].name.split()[0]
     assert f"Hello {first}," in body
     assert "first interview" in body
-    assert "2026-12-01 09:30 (UTC+00:00)" in body
+    assert "2036-12-02 09:30 (UTC+00:00)" in body
     assert "60 minutes" in body and "Where: Room 4" in body
     for pseudonym in world.pseudonyms:
         assert pseudonym not in str(message)
