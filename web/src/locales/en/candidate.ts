@@ -27,6 +27,18 @@ export const candidate: Record<keyof typeof tr, string> = {
   'candidate.evidence.noInfo': 'No information found in the CV',
   'candidate.evidence.noQuote':
     'No quote was found, so no claim is shown for this requirement.',
+  'candidate.note.apart': 'Check this: the years are not stated in a sentence about the thing. Shown with it: {have} years, asked: {asked}. Verify it yourself.',
+  'candidate.note.short': 'The CV shows {have} years, {asked} are asked.',
+  'candidate.note.yearsLine': 'The quote was replaced with the line the years were counted from.',
+  'candidate.note.limited': 'The quote was limited to one of its pieces.',
+  'candidate.note.notInCv': 'The model’s quote was not found in the CV; its answer was not used.',
+  'candidate.note.noQuote': 'The model gave no quote; its answer was not used.',
+  'candidate.note.notShown': 'The quote does not show this requirement; the answer was not used.',
+  'candidate.note.unreadable': 'The model’s answer could not be read.',
+  'candidate.note.noYears': 'The CV shows no years.',
+  'candidate.note.noYearsLine': 'No line shows the years counted.',
+  'candidate.note.listOnly': 'Named only in a list of skills.',
+  'candidate.note.tooLong': 'The CV is too long for the model’s window and was not read.',
   'candidate.cv.title': 'CV (Identity Removed) · Quotes Highlighted',
   'candidate.cv.hint':
     'The highlighted places are where the evidence above and the answers come from in the CV.',

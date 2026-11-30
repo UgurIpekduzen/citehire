@@ -119,7 +119,10 @@ def test_review_can_turn_a_quoteless_answer_into_a_checked_one() -> None:
         [SPARK], CV, chat, review=True
     ).judgements[0]
     assert judgement.status == "met" and judgement.quote
-    assert judgement.note == "" and judgement.first_note
+    # No note of a changed answer; the warning that the 5 years are not
+    # stated for Spark stands (since 2026-11-30).
+    assert judgement.note.startswith(requirement_match.APART)
+    assert judgement.first_note
 
 
 def test_an_untrusted_answer_keeps_both_notes() -> None:

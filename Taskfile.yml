@@ -298,6 +298,16 @@ tasks:
     cmds:
       - uv run python -m eval.judge_shape {{.CLI_ARGS}}
 
+  eval-years-ask:
+    desc: "Whether the model can tell whom a stated number of years belongs to (`eval/years_ask.py`, hand written cases and the format set lines; needs `task up` and the GPU, a minute or two): writes eval/results/years_ask.md"
+    cmds:
+      - uv run python -m eval.years_ask
+
+  eval-years-figures:
+    desc: "Which thing a stated number of years belongs to (`eval/years_figures.py`, labelled cases, no model): writes eval/results/years_figures.md"
+    cmds:
+      - uv run python -m eval.years_figures
+
   eval-years-dates:
     desc: "Whether dates under a line count as a job or a study (`eval/years_dates.py`, labelled cases, no model): writes eval/results/years_dates.md"
     cmds:

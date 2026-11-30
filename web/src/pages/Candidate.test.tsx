@@ -178,6 +178,19 @@ describe('the candidate card', () => {
     expect(within(row).queryByText('Meets')).not.toBeInTheDocument()
   })
 
+  it('shows the warning of a judgement beside its quote', async () => {
+    const warned: Judgement = {
+      ...item('.NET', 'required', 'met', 'Works with .NET'),
+      note: 'the years are stated apart from the thing: 11 of 15 years are shown with it',
+    }
+    await setup('en', [{ ...RANKED, judgements: [warned] }])
+    const row = (await screen.findAllByRole('listitem')).find((r) =>
+      r.classList.contains('evidence-row'),
+    ) as HTMLElement
+    expect(within(row).getByText('Meets')).toBeInTheDocument()
+    expect(within(row).getByText(/Shown with it: 11 years, asked: 15/)).toHaveClass('judge-warn')
+  })
+
   it('marks the quotes in the CV', async () => {
     await setup()
     await screen.findByRole('heading', { level: 1, name: 'C-1001' })

@@ -7,6 +7,7 @@ import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { usePosting, type ShortlistSnapshot } from '../posting/context'
 import { shownDetail } from '../lib/detail'
+import { shownNotes } from '../lib/note'
 
 // How many candidates the shortlist shows before "show all".
 export const TOP = 5
@@ -20,6 +21,15 @@ function bestQuote(candidate: RankedCandidate) {
     ) ??
     candidate.judgements.find((j) => j.status === status && j.quote.trim() !== '')
   return found('met') ?? found('partial') ?? null
+}
+
+// The requirements whose met carries a warning (years stated apart from the
+// thing): the list is where candidates are sifted, so it says so too and not
+// only the card.
+function toCheck(candidate: RankedCandidate) {
+  return candidate.judgements
+    .filter((j) => shownNotes(j.note).some((n) => n.warning))
+    .map((j) => j.skill)
 }
 
 export function Shortlist({ api: given }: { api?: Api }) {
@@ -194,6 +204,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
                 const unknown = candidate.judgements.filter((j) => j.status === 'unknown').length
                 const met = candidate.judgements.filter((j) => j.status === 'met')
                 const quote = bestQuote(candidate)
+                const check = toCheck(candidate)
                 return (
                   <li key={candidate.pseudonym} className="card candidate">
                     <ScoreRing score={candidate.score} />
@@ -208,6 +219,15 @@ export function Shortlist({ api: given }: { api?: Api }) {
                             aria-label={t('shortlist.partly.note')}
                           >
                             {t('shortlist.partly.chip')}
+                          </span>
+                        )}
+                        {check.length > 0 && (
+                          <span
+                            className="chip warn"
+                            title={t('shortlist.check.note')}
+                            aria-description={t('shortlist.check.note')}
+                          >
+                            {t('shortlist.check.chip', { skills: check.join(', ') })}
                           </span>
                         )}
                         {required.length > 0 && (

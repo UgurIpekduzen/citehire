@@ -107,6 +107,17 @@ describe('the shortlist screen', () => {
     expect(await screen.findAllByText('Read in part')).toHaveLength(1)
   })
 
+  it('marks a candidate whose years need a check', async () => {
+    const apart = {
+      ...GOOD[0],
+      skill: '.NET',
+      note: 'the years are stated apart from the thing: 11 of 15 years are shown with it',
+    }
+    await setup([candidate(1, 0.86, [apart]), candidate(2, 0.31, WEAK)])
+    expect(await screen.findAllByText(/^Check the years/)).toHaveLength(1)
+    expect(screen.getByText('Check the years: .NET')).toBeInTheDocument()
+  })
+
   it('links each candidate to the card', async () => {
     await setup([candidate(1, 0.86, GOOD)])
     const link = await screen.findByRole('link', { name: 'Open the card of C-1001' })

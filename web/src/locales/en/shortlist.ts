@@ -11,6 +11,8 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.scope.all': 'All CVs ({count})',
   'shortlist.scope.applicants': 'Applicants ({count})',
   'shortlist.applied': 'Applied',
+  'shortlist.check.chip': 'Check the years: {skills}',
+  'shortlist.check.note': 'This requirement shows as met, but the years asked do not show in a sentence or job about it. Open the candidate card and check.',
   'shortlist.partly.chip': 'Read in part',
   'shortlist.partly.note': 'This CV file was not read cleanly: check the content, the score may rest on less than the file holds.',
   'shortlist.showAll': 'Show all ({total})',

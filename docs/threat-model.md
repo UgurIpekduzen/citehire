@@ -168,7 +168,26 @@ an image loses its digest or an action is pinned by tag.
   mixed line by line, and two where a stated figure ("21 years of
   experience. Works with .NET") stood on one typed line with a thing of
   another sentence. That last reading of a typed line is itself lenient: a
-  stated figure counts for any thing on its line. A degree named before
+  stated figure counts for any thing on its line, "21 years of experience.
+  Works with .NET" gives .NET 21 years, and "No Python in production" in a
+  one line profile gives Python its years (`years_figures.md`, 16 of 16
+  labelled cases of another sentence). Holding the figure to its sentence in
+  CVs with a dated job was tried on 2026-11-30 and not added: on the format
+  set 2 to 8 fewer cells of 144 were as expected in each shape and layout,
+  and it made no wrong judgement right.
+  A requirement of 15 years is then met where the jobs that name the thing
+  show 11, with a quote that says nothing of the years. Since 2026-11-30
+  such a met carries a note with both numbers, shown on the candidate card,
+  and the shortlist marks the candidate and names the requirement; until
+  then the card showed no note of a judgement at all. The status, the score
+  and the order stand: lowering such a met to partial was measured too, and
+  cost the format set 4 to 10 right cells of 144 in each shape and layout
+  while making none right. Asking the model in a question of its own whom
+  the figure belongs to was tried as well and not added (`years_ask.md`): it
+  cost 2 right cells as text and 4 read from PDF, and its answer moved with
+  the order of requests. On its short shape, which has no dated job, 5 of
+  16 CVs get the note; the golden set's postings hardly try it.
+  A degree named before
   the dates now settles that they are a study's: of 36,770 job titles of a
   public set, written six ways, two that hold "degree" or "MBA" lose their
   years when the dates stand on the line below. Until 2026-11-30 the date

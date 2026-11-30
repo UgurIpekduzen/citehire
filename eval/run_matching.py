@@ -97,8 +97,10 @@ class MatchRanker:
                 key = (posting, cv, requirement.skill)
                 self.cells.setdefault(key, []).append(judgement.status)
                 self.statuses[judgement.status] += 1
-                if judgement.note:
-                    self.notes[judgement.note.split(":")[-1].strip()] += 1
+                # The warning about a figure stated apart changes no answer.
+                said = judgement.note.split(requirement_match.APART)[0]
+                if said:
+                    self.notes[said.rstrip("; ").split(":")[-1].strip()] += 1
                 if judgement.first_note:
                     self.first_notes[
                         judgement.first_note.split(":")[-1].strip()

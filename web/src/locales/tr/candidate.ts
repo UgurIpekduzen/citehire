@@ -25,6 +25,18 @@ export const candidate = {
   'candidate.evidence.noInfo': 'CV’de bilgi bulunamadı',
   'candidate.evidence.noQuote':
     'Alıntı bulunamadığı için bu gereksinim için bir iddia gösterilmiyor.',
+  'candidate.note.apart': 'Dikkat: bu yıl, konunun geçtiği cümlede söylenmemiş. Konuyla birlikte görünen: {have} yıl, istenen: {asked}. Kendiniz doğrulayın.',
+  'candidate.note.short': 'CV {have} yıl gösteriyor, istenen {asked} yıl.',
+  'candidate.note.yearsLine': 'Alıntı, yılların sayıldığı satırla değiştirildi.',
+  'candidate.note.limited': 'Alıntı, parçalarından biriyle sınırlandı.',
+  'candidate.note.notInCv': 'Modelin alıntısı CV’de bulunamadı; cevabı kullanılmadı.',
+  'candidate.note.noQuote': 'Model alıntı vermedi; cevabı kullanılmadı.',
+  'candidate.note.notShown': 'Alıntı bu gereksinimi göstermiyor; cevap kullanılmadı.',
+  'candidate.note.unreadable': 'Modelin cevabı okunamadı.',
+  'candidate.note.noYears': 'CV yıl göstermiyor.',
+  'candidate.note.noYearsLine': 'Sayılan yılları gösteren bir satır bulunamadı.',
+  'candidate.note.listOnly': 'Yalnız beceri listesinde geçiyor.',
+  'candidate.note.tooLong': 'CV, modelin sınırına sığmayacak kadar uzun; okunmadı.',
   'candidate.cv.title': 'CV (Kimliksiz) · Alıntılar Vurgulu',
   'candidate.cv.hint':
     'Vurgulanan yerler, yukarıdaki kanıtların ve cevapların CV’deki karşılığıdır.',

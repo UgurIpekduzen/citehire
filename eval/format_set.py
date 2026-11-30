@@ -1148,6 +1148,15 @@ def cell_text(rows: list[dict]) -> str:
     return f"{right}/{total} = {right / total:.2f} ({low:.2f}-{high:.2f})"
 
 
+def not_as_given(note: str) -> bool:
+    """Tell whether a note says the answer was changed.
+
+    The warning about a figure stated apart changes nothing and is no such
+    note.
+    """
+    return bool(note) and not note.startswith(requirement_match.APART)
+
+
 def report() -> str:
     """Write the report of the kept judgements."""
     rows = json.loads(RUNS_PATH.read_text(encoding="utf-8"))
@@ -1234,7 +1243,8 @@ def report() -> str:
         "",
         f"Answers kept with no quote: {len(shown)} of {len(rows)}. "
         "Answers the check did not use as given (a quote not in the CV, "
-        f"or years): {sum(bool(r['note']) for r in rows)} of {len(rows)}.",
+        "or years): "
+        f"{sum(not_as_given(r['note']) for r in rows)} of {len(rows)}.",
     ]
     if RANK_RUNS_PATH.exists():
         lines += rank_lines(

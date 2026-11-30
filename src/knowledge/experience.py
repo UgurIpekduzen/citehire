@@ -433,6 +433,29 @@ def sentences(text: str) -> list[str]:
     return joined
 
 
+# A sentence ends at its mark when what follows does not start in lower case.
+SENTENCE_END = re.compile(
+    r"(?<=[.!?])\s+(?=[^\sa-z\u00e7\u011f\u0131\u00f6\u015f\u00fc])"
+)
+# A full stop after these does not end one ("8 yrs. Java", "e.g. Maven").
+ABBREVIATED = re.compile(
+    r"\b(?:yrs?|exp|e\.g|i\.e|etc|approx|incl|sr|jr|dr|mr|mrs|ms|st|inc|ltd"
+    r"|co|vs|no|min|max|[a-z])\.$",
+    re.IGNORECASE,
+)
+
+
+def parted(line: str) -> list[str]:
+    """The sentences of one line, abbreviations kept whole."""
+    found: list[str] = []
+    for piece in SENTENCE_END.split(line):
+        if found and ABBREVIATED.search(found[-1]):
+            found[-1] = f"{found[-1]} {piece}"
+        else:
+            found.append(piece)
+    return found
+
+
 def unwrap(text: str) -> list[str]:
     """Give the lines of a CV with what the page cut put back together.
 
@@ -584,7 +607,10 @@ def same_word(seen: str, word: str) -> bool:
 
 
 def years_for(
-    text: str, scope: str, today: date | None = None
+    text: str,
+    scope: str,
+    today: date | None = None,
+    own_sentence: bool = False,
 ) -> Shown | None:
     """Return the years a CV shows for one skill, employer or role.
 
@@ -598,6 +624,10 @@ def years_for(
         text: The identity-free CV text.
         scope: The skill, employer or role the years are asked for.
         today: What "present" means; the day of the call when not given.
+        own_sentence: Take a stated figure only from the sentence that names
+            the thing. Not how the years are counted (holding every CV to it
+            cost right answers, 2026-11-30); used to tell the reader when a
+            count rests on a figure of another sentence.
     """
     today = today or date.today()
     words = scope_words(scope)
@@ -607,10 +637,11 @@ def years_for(
     named = [j for j in jobs if names_whole(j.block, words)]
     spans = [(j.start, j.end) for j in named]
     stated = [
-        (float(m.group(1).replace(",", ".")), line)
+        (float(m.group(1).replace(",", ".")), piece)
         for line in sentences(text)
-        if names_whole(line, words)
-        for m in STATED.finditer(line)
+        for piece in (parted(line) if own_sentence else [line])
+        if names_whole(piece, words)
+        for m in STATED.finditer(piece)
     ]
     figures = [figure for figure, _ in stated]
     where = tuple(j.block for j in named)

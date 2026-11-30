@@ -1016,6 +1016,19 @@ details summary {
 .weak {
   font-weight: 500;
 }
+.evidence-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+/* A warning on one requirement: the reader has to check the years. */
+.judge-warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
 .quote {
   font-size: 12.5px;
   color: var(--muted);

@@ -531,6 +531,38 @@ def settle_years(
     )
 
 
+# The note of a met whose years come from a figure the CV states apart from
+# the thing ("21 years of experience. Works with .NET."). The status stands;
+# the reader is told, with the years shown for the thing itself.
+APART = "the years are stated apart from the thing"
+
+
+def warn_apart(
+    judgement: Judgement, requirement: Requirement, cv: str
+) -> Judgement:
+    """Add the note to a met of years that holds only by such a figure.
+
+    Called last: a note makes the judge ask again, and this one must not
+    change any answer.
+    """
+    if judgement.status != "met" or not requirement.min_years:
+        return judgement
+    own = experience.years_for(cv, requirement.skill, own_sentence=True)
+    have = own.years if own else 0.0
+    if have >= requirement.min_years:
+        return judgement
+    said = (
+        f"{APART}: {have:g} of {requirement.min_years} years are shown with it"
+    )
+    return Judgement(
+        judgement.skill,
+        judgement.status,
+        judgement.quote,
+        f"{judgement.note}; {said}" if judgement.note else said,
+        judgement.first_note,
+    )
+
+
 # A list of skills is a claim, and an honest short CV is made of little
 # else, so one list does not lower anything (lowering every met that only a
 # list shows cost the format set 20 of 144 judgements in the short shape,
@@ -727,7 +759,12 @@ def judge_each(
             seconds += asked.seconds
         judgement = settle_years(requirement, judgement, shown, cv)
         judgements.append(judgement)
-    judgements = stuffed(judgements, cv, requirements)
+    judgements = [
+        warn_apart(judgement, requirement, cv)
+        for judgement, requirement in zip(
+            stuffed(judgements, cv, requirements), requirements, strict=True
+        )
+    ]
     return CvResult(
         tuple(judgements), calls, prompt, output, seconds, left_out
     )

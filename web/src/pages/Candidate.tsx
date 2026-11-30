@@ -15,6 +15,7 @@ import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { segments } from '../lib/highlight'
 import { shownReason } from '../lib/reason'
+import { shownNotes } from '../lib/note'
 import { shownStatus } from '../lib/status'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
@@ -296,17 +297,24 @@ export function Candidate({ api: given }: { api?: Api }) {
                     <span className={STATUS_CHIP[status]}>
                       {t(`candidate.status.${status}` as TextKey)}
                     </span>
-                    {status === 'unknown' ? (
-                      <span className="muted small">
-                        {item.status !== 'unknown'
-                          ? t('candidate.evidence.noQuote')
-                          : t('candidate.evidence.noInfo')}
-                      </span>
-                    ) : (
-                      <q className="quote mono" translate="no">
-                        {visible(item.quote)}
-                      </q>
-                    )}
+                    <span className="evidence-text">
+                      {status === 'unknown' ? (
+                        <span className="muted small">
+                          {item.status !== 'unknown'
+                            ? t('candidate.evidence.noQuote')
+                            : t('candidate.evidence.noInfo')}
+                        </span>
+                      ) : (
+                        <q className="quote mono" translate="no">
+                          {visible(item.quote)}
+                        </q>
+                      )}
+                      {shownNotes(item.note).map((note, index) => (
+                        <span key={index} className={note.warning ? 'judge-warn small' : 'muted small'}>
+                          {'key' in note ? t(note.key, note.values) : visible(note.raw)}
+                        </span>
+                      ))}
+                    </span>
                   </li>
                 )
               })}

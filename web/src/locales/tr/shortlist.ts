@@ -9,6 +9,8 @@ export const shortlist = {
   'shortlist.scope.all': 'Tüm CV’ler ({count})',
   'shortlist.scope.applicants': 'Başvuranlar ({count})',
   'shortlist.applied': 'Başvurdu',
+  'shortlist.check.chip': 'Yılı doğrulayın: {skills}',
+  'shortlist.check.note': 'Bu gereksinim karşılanıyor görünüyor, ama istenen yıl konunun geçtiği cümlede ya da işlerde görünmüyor. Aday kartını açıp kontrol edin.',
   'shortlist.partly.chip': 'Eksik okundu',
   'shortlist.partly.note': 'Bu CV dosyası düzgün okunamadı: içeriği kontrol edin, skor dosyada olandan azına dayanabilir.',
   'shortlist.showAll': 'Tümünü gösterin ({total})',
