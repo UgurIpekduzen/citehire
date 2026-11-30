@@ -298,6 +298,11 @@ tasks:
     cmds:
       - uv run python -m eval.judge_shape {{.CLI_ARGS}}
 
+  eval-years-dates:
+    desc: "Whether dates under a line count as a job or a study (`eval/years_dates.py`, labelled cases, no model): writes eval/results/years_dates.md"
+    cmds:
+      - uv run python -m eval.years_dates
+
   eval-years-read:
     desc: "Years counted from a read or wrapped CV against those of the typed one (`eval/years_read.py`, the kept PDF texts, no model): writes eval/results/years_read.md"
     cmds:

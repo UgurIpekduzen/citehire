@@ -35,11 +35,31 @@ from datetime import date
 from src.sections import heading_kind
 
 YEAR = r"(?:19|20)\d{2}"
-# An optional month before a year: "Jan 2019", "March 2021", "03/2019".
-MONTH = r"(?:[A-Za-zÇĞİÖŞÜçğıöşü]{3,9}\.?\s+|\d{1,2}[/.]\s*)?"
+# Month names a line break may part from their year, English and Turkish.
+MONTH_NAMES = (
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?"
+    r"|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?"
+    r"|dec(?:ember)?|ocak|\u015fubat|mart|nisan|may\u0131s|haziran|temmuz"
+    r"|a\u011fustos|eyl\u00fcl|ekim|kas\u0131m|aral\u0131k)"
+)
+# An optional month before a year: "Jan 2019", "March 2021", "03/2019". Any
+# word may be one (another language), and after a range's mark it may stand
+# on the line above its year.
+ANY_WORD = (
+    r"[A-Za-z\u00c7\u011e\u0130\u00d6\u015e\u00dc"
+    r"\u00e7\u011f\u0131\u00f6\u015f\u00fc]{3,9}"
+)
+MONTH = rf"(?:{ANY_WORD}\.?\s+|\d{{1,2}}[/.]\s*)?"
+# Before the first year of a range only a month's name may stand on the line
+# above. Any word was taken across the break until 2026-11-30, and
+# "Receptionist, Hill School" over its dates made the job a study.
+FIRST_MONTH = (
+    rf"(?:(?<!\w){MONTH_NAMES}\.?\s+|{ANY_WORD}\.?[^\S\n]+"
+    r"|\d{1,2}[/.][^\S\n]*)?"
+)
 OPEN_END = r"present|now|current|today|halen|günümüz|devam"
 SPAN = re.compile(
-    rf"\b{MONTH}({YEAR})\s*(?:-|–|—|to|until|ile)\s*{MONTH}"
+    rf"\b{FIRST_MONTH}({YEAR})\s*(?:-|–|—|to|until|ile)\s*{MONTH}"
     rf"({YEAR}|{OPEN_END})\b",
     re.IGNORECASE,
 )
@@ -58,7 +78,8 @@ LONGEST_SPAN = 50
 STUDY_WORDS = re.compile(
     r"\b(?:bsc|msc|b\.sc|m\.sc|phd|mba|bachelors?|master['\u2019]s"
     r"|masters degree|master of|degree|diploma|university|college|school"
-    r"|lisans|y\u00fcksek lisans|doktora|\u00fcniversite\w*|okul\w*)\b",
+    r"|lisans|y\u00fcksek lisans|doktora|\u00fcniversite\w*|okul\w*"
+    r"|lise|lisesi)\b",
     re.IGNORECASE,
 )
 JOB_WORDS = re.compile(
@@ -67,6 +88,13 @@ JOB_WORDS = re.compile(
     r"|officer|technician|coordinator|supervisor|representative"
     r"|accountant|nurse|teacher|lecturer|professor|researcher|scrum master"
     r"|stajyer|asistan|m\u00fchendis|uzman|m\u00fcd\u00fcr)\b",
+    re.IGNORECASE,
+)
+# A school leaving names no degree. A line that ends on the school, or has
+# a mark after it, is a study's unless it stands under an experience heading
+# ("Caretaker, Hill High School"); "High School Based Coach" is a title.
+SCHOOL_LEAVING = re.compile(
+    r"\b(?:high school|lise(?:si)?)(?=\s*(?:[,;|(\u2013\u2014-]|$))",
     re.IGNORECASE,
 )
 STUDY_CAPS = re.compile(r"\b(?:BA|MA|BS|MS|BEng|MEng)\b")
@@ -155,21 +183,30 @@ def union_years(spans: list[tuple[int, int]]) -> int:
 
 
 def join_study_dates(text: str) -> str:
-    """Put a study's dates back on the line that names its degree.
+    """Put a study's dates back on the line that names it.
 
-    Only a line with a degree and no job takes the dates under it: joining
-    as `unwrap` does would also make a study of a job at a university
-    ("IT Support, Lake University" with its dates on the next line), which
-    the count of the whole CV had counted.
+    A line with no job takes the dates under it when it names a degree, a
+    place of study under an education heading, or a school leaving outside
+    an experience heading. Joining every such line as
+    `unwrap` does would also make a study of a job at a university ("IT
+    Support, Lake University" with its dates on the next line), which the
+    count of the whole CV had counted.
     """
     joined: list[str] = []
+    part = None
     for line in text.splitlines():
         before = joined[-1] if joined else ""
+        part = heading_kind(before) or part
+        named = (
+            DEGREE_WORDS.search(before)
+            or (part == "education" and STUDY_WORDS.search(before))
+            or (part != "experience" and SCHOOL_LEAVING.search(before))
+        )
         span = SPAN.search(line)
         if (
             span is not None
             and len(line[: span.start()].split()) <= TITLE_TAIL_WORDS
-            and DEGREE_WORDS.search(before)
+            and named
             and not JOB_WORDS.search(before)
             and not SPAN.search(before)
         ):

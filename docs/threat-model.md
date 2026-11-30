@@ -171,9 +171,12 @@ an image loses its digest or an action is pinned by tag.
   stated figure counts for any thing on its line. A degree named before
   the dates now settles that they are a study's: of 36,770 job titles of a
   public set, written six ways, two that hold "degree" or "MBA" lose their
-  years when the dates stand on the line below. Also seen, as before: the
-  date pattern can take the last word of the line above for a month ("Hill
-  School" over its dates), which makes a job at a school a study.
+  years when the dates stand on the line below. Until 2026-11-30 the date
+  pattern also took the last word of the line above for a month, so a job
+  at a school with its dates below was a study; now only a month's name
+  crosses a line there (`years_dates.md`). A school or university with its
+  dates below counts as work when it names no degree and stands under no
+  education heading (a school leaving that ends its line aside).
 - The judge can give the same content another status when only its shape
   changes. Over forms that keep every word, 2 statuses of the format set
   changed (one education cell, not met any more) and 6 of long made-up CVs,
