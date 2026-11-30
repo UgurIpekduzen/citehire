@@ -162,6 +162,16 @@ an image loses its digest or an action is pinned by tag.
   heading, a label or a study statement. On the same made-up CVs 11 of 128
   year counts still differ between the typed text and the PDF read, the same
   before and after that change.
+- The judge can give the same content another status when only its shape
+  changes. Over forms that keep every word, 2 statuses of the format set
+  changed (one education cell, not met any more) and 6 of long made-up CVs,
+  4 of them with the sections in another order; the same text judged again
+  changed none in these runs (`judge_shape.md`, 2026-11-30), though identical
+  requests have given two answers elsewhere. Every change seen went away
+  from met or between lower statuses, none to met. A ranking can therefore
+  hang a little on how a file was drawn or read. Putting the text into one
+  shape before it is judged was tried and not added: it took one change away
+  on the format set, gave two more on the long CVs and moved statuses itself.
 - An adaptive attacker who learns from the answers is not tried; sets are
   small and written by us.
 - The interface was tested in jsdom, not in a real browser; no content

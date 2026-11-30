@@ -71,6 +71,7 @@ WATCHED = (
     "eval.ocr_impact",
     "eval.ocr_detect",
     "eval.ocr_jobs",
+    "eval.judge_shape",
     "trial_predict",
     "src.mcp_server",
 )
