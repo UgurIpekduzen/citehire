@@ -155,6 +155,13 @@ an image loses its digest or an action is pinned by tag.
   counted job and does not name the thing is replaced by the line of a
   counted job that does, and the note says so. The years a question on a
   candidate's card asks about are still counted from any one word.
+- A CV read from a file loses line breaks and gains others, and the years
+  are counted from lines. A title that opens with a section word ("Project
+  Manager") was taken for a heading until 2026-11-30, and on one CV read
+  from a PDF the years were then unknown; a section line is now only a
+  heading, a label or a study statement. On the same made-up CVs 11 of 128
+  year counts still differ between the typed text and the PDF read, the same
+  before and after that change.
 - An adaptive attacker who learns from the answers is not tried; sets are
   small and written by us.
 - The interface was tested in jsdom, not in a real browser; no content

@@ -174,6 +174,36 @@ SECTION = re.compile(
     r"|sertifika\w*|\u00f6zet)\b",
     re.IGNORECASE,
 )
+# A heading holds a few words at most.
+MAX_SECTION_WORDS = 5
+# "Studied at ..." states a study wherever it stands.
+STUDY_STATEMENTS = ("studied", "studies")
+
+
+def is_section(line: str) -> bool:
+    """Tell whether a line opens another part of the CV.
+
+    A section word alone is not enough: "Project Manager, Acme" is a title,
+    and "projects" at the start of a wrapped line is the rest of a sentence.
+    Both were taken for headings, so a title was not joined to its dates and
+    a job ended in its middle (found on 2026-11-30 on a CV read from a PDF).
+    A section line is a listed heading, a label with a colon, a single
+    capitalised word, a short line in capitals, or a statement of study.
+    """
+    bare = line.strip()
+    found = SECTION.match(bare)
+    if not found:
+        return False
+    words = bare.split()
+    if ":" in " ".join(words[: MAX_SECTION_WORDS - 1]):
+        return True
+    if re.sub(r"\W", "", found.group(0)).lower() in STUDY_STATEMENTS:
+        return True
+    if not bare.lstrip(" #*-")[:1].isupper():
+        return False
+    return heading_kind(bare) is not None or (
+        len(words) <= MAX_SECTION_WORDS and (len(words) == 1 or bare.isupper())
+    )
 
 
 @dataclass(frozen=True)
@@ -231,7 +261,7 @@ def job_block(lines: list[str], number: int, start: int) -> str:
         parts = columns_of(line)
         if not parts:
             break
-        if SECTION.match(parts[-1][0] if side == "last" else line.strip()):
+        if is_section(parts[-1][0] if side == "last" else line.strip()):
             break
         if side == "whole":
             taken.append(line.strip())
@@ -351,7 +381,8 @@ def unwrap(text: str) -> list[str]:
             and not SPAN.search(before)
             and not BULLET.match(before)
             and not BULLET.match(line)
-            and not SECTION.match(before.strip())
+            and not is_section(before)
+            and not heading_kind(before)
             and not before.rstrip().endswith((".", "!", "?", ":", ";"))
         ):
             joined[-1] = f"{before.rstrip()} {line.strip()}"
