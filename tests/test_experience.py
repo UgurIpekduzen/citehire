@@ -262,22 +262,24 @@ def test_a_plural_or_a_verb_form_is_the_same_word() -> None:
     assert not experience.same_word("is", "go")
 
 
-def test_a_question_names_the_jobs_it_asks_about() -> None:
-    found = experience.years_for_question(
-        ACME, "Does the candidate have at least 5 years at Bright Labs?", TODAY
-    )
-    assert found is not None and found.years == 3
-    assert experience.years_asked("at least 5 years at Bright Labs") == 5
-    assert experience.years_asked("Adayın en az 9 yılı var mı?") == 9
+def test_the_jobs_a_question_names_are_counted() -> None:
+    assert experience.years_of(ACME, ["Bright Labs"], TODAY) == 3
 
 
-def test_a_question_that_names_no_job_has_no_scoped_count() -> None:
-    assert (
-        experience.years_for_question(
-            ACME, "Has the candidate used Python for 10 years?", TODAY
-        )
-        is None
-    )
+def test_a_name_no_job_holds_counts_nothing() -> None:
+    """Until 2026-11-30 this left a yes standing."""
+    assert experience.years_of(ACME, ["Python"], TODAY) == 0
+
+
+def test_no_name_counts_the_whole_cv() -> None:
+    whole = experience.years_shown(ACME, TODAY).years
+    assert experience.years_of(ACME, [], TODAY) == whole
+
+
+def test_two_names_need_a_job_that_holds_both() -> None:
+    cv = "Developer, Acme 2016 - 2019\n- Wrote SQL\n\nCook, Birk 2019 - 2022"
+    assert experience.years_of(cv, ["SQL", "Acme"], TODAY) == 3
+    assert experience.years_of(cv, ["SQL", "Birk"], TODAY) == 0
 
 
 WRAPPED = """Analysis: SQL, Excel    Senior Data Analyst, Harbor Retail

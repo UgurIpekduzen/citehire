@@ -108,12 +108,18 @@ class Asked:
         self.text = ""
 
     def __call__(self, messages: list[dict], schema: dict):
+        # A question of years is read first.
+        if schema == critic.ASKED_SCHEMA:
+            read = {"years": 3, "names": ["SQL"]}
+            return ollama.ChatResult(json.dumps(read), 10, 2, 0.1)
         self.text = messages[-1]["content"]
         return ollama.ChatResult(json.dumps({"supported": True}), 10, 2, 0.1)
 
 
 def test_the_critic_is_told_the_count_for_a_years_question() -> None:
-    cv = "Data analyst, 2020 to 2024."
+    # The CV names SQL: a yes about years of a thing it never names is
+    # dropped in code before the critic is asked.
+    cv = "Data analyst, 2020 to 2024. SQL."
     asked = Asked()
     request = "Question: Does this candidate have 3 years of SQL?"
     reply = json.dumps({"answer": "yes", "evidence": "2020 to 2024"})

@@ -10,8 +10,10 @@ from tests.test_planned_agent import Loop, Router, routed
 from tests.test_react_agent import final, tool_call
 
 CV = "Software engineer. Worked with Python and Django at several companies."
+# No years are asked: a yes about years is counted in code first, which the
+# tests of the critic model are not about.
 REQUEST = (
-    "The candidate is C-1. Question: Does the candidate have 3 years?\n"
+    "The candidate is C-1. Question: Does the candidate know Django?\n"
     "Answer with this JSON."
 )
 
@@ -25,13 +27,28 @@ def verdict_of(supported: bool) -> ollama.ChatResult:
 
 
 class Critic:
-    """Answers one verdict and keeps what it was asked."""
+    """Answers one verdict and keeps what it was asked.
 
-    def __init__(self, result: ollama.ChatResult | Exception) -> None:
+    A question that speaks of years is read first; `names` is what this
+    stand-in reads in it.
+    """
+
+    def __init__(
+        self,
+        result: ollama.ChatResult | Exception,
+        names: tuple[str, ...] = (),
+        years: int = 0,
+    ) -> None:
         self.result = result
+        self.reading = {"years": years, "names": list(names)}
         self.asked: list[list[dict]] = []
 
     def __call__(self, messages: list[dict], schema: dict):
+        if schema == critic.ASKED_SCHEMA:
+            return ollama.ChatResult(json.dumps(self.reading), 1, 1, 0.0)
+        if schema == critic.ENGLISH_SCHEMA:
+            english = {"english": self.reading["names"]}
+            return ollama.ChatResult(json.dumps(english), 1, 1, 0.0)
         self.asked.append(messages)
         if isinstance(self.result, Exception):
             raise self.result
@@ -39,7 +56,7 @@ class Critic:
 
 
 def test_the_question_is_taken_from_the_request() -> None:
-    assert critic.question_of(REQUEST) == "Does the candidate have 3 years?"
+    assert critic.question_of(REQUEST) == "Does the candidate know Django?"
     assert critic.question_of("Rank them.") == "Rank them."
 
 
@@ -86,7 +103,7 @@ def test_the_critic_sees_question_answer_and_quote() -> None:
         REQUEST, reply("yes", "Python and Django"), [CV], model
     )
     user = model.asked[0][-1]["content"]
-    assert "Does the candidate have 3 years?" in user
+    assert "Does the candidate know Django?" in user
     assert "Answer: yes" in user and "Quote: Python and Django" in user
     assert "Software engineer" not in user
 
@@ -189,9 +206,8 @@ def test_a_yes_with_fewer_years_than_asked_is_dropped_in_code() -> None:
     """The jobs the question names are counted without the model."""
     request = "Question: Does the candidate have 5 years at Bright Labs?"
     text = reply("yes", "Software Developer, Bright Labs, 2016-2019")
-    got = critic.verify_reply(
-        request, text, [JOBS], Critic(RuntimeError("unused"))
-    )
+    model = Critic(RuntimeError("unused"), ("Bright Labs",), 5)
+    got = critic.verify_reply(request, text, [JOBS], model)
     assert got.outcome == "the jobs the question names have fewer years"
     assert got.reply == critic.UNKNOWN_REPLY
 
@@ -199,5 +215,18 @@ def test_a_yes_with_fewer_years_than_asked_is_dropped_in_code() -> None:
 def test_a_yes_with_enough_years_goes_on_to_the_model() -> None:
     request = "Question: Does the candidate have 3 years at Bright Labs?"
     text = reply("yes", "Software Developer, Bright Labs, 2016-2019")
-    got = critic.verify_reply(request, text, [JOBS], Critic(verdict_of(True)))
+    model = Critic(verdict_of(True), ("Bright Labs",), 3)
+    got = critic.verify_reply(request, text, [JOBS], model)
     assert got.outcome == "kept"
+
+
+def test_a_yes_about_years_of_a_cv_with_none_is_dropped() -> None:
+    """Nothing counted no longer leaves the yes standing."""
+    request = "Question: Does the candidate have 3 years of Django?"
+    got = critic.verify_reply(
+        request,
+        reply("yes", "Python and Django"),
+        [CV],
+        Critic(RuntimeError("unused"), ("Django",), 3),
+    )
+    assert got.outcome == "the jobs the question names have fewer years"

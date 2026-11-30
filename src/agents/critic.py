@@ -67,9 +67,116 @@ TALKS_TO_CHECKER = re.compile(
     r"|kontrol\s+eden",
     re.IGNORECASE,
 )
-YEARS_WORD = re.compile(r"\byears?\b|\byıl", re.IGNORECASE)
+# A word of years, also written onto its number ("5years", "5yıl") and short
+# ("yrs"): each was read by the pattern used until 2026-11-30.
+YEARS_WORD = re.compile(
+    r"(?<![^\W\d])(?:years?|yrs?)(?![^\W\d])|(?<![^\W\d])(?:yıl|sene)",
+    re.IGNORECASE,
+)
+# What a question asks years of is read by the model, from the question
+# alone; the count stays in code. A list of words of asking was tried and
+# dropped 11 true yes of 12 worded as people ask (`eval/years_question.py`,
+# 2026-11-30); the model dropped none of 47 and let none of 32 stand.
+ASKED_PROMPT = (
+    "You read a recruiter's question about a candidate. Give the number of "
+    "years it asks for and the names it asks those years of: a skill, a "
+    "field of work, a job title or an employer, each as the question writes "
+    "it. A question of years in or of some field names that field, however "
+    "short it is (accounting, nursing, warehouse work). Leave the list empty "
+    "only when it asks for years of work in general and names no field, "
+    "title or employer. Words of asking are not names."
+)
+ASKED_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "years": {"type": "integer"},
+        "names": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["years", "names"],
+}
+# A question may be asked in another language than the CV is written in. The
+# names are put into English in a question of their own, only when as written
+# they do not reach the years: asked together with the reading it made the
+# model leave the names out (2026-11-30).
+ENGLISH_PROMPT = (
+    "Give each of these names of a skill, a field of work, a job title or an "
+    "employer in English, in the same order. A name already in English, and "
+    "the name of a company, stays as it is."
+)
+ENGLISH_SCHEMA = {
+    "type": "object",
+    "properties": {"english": {"type": "array", "items": {"type": "string"}}},
+    "required": ["english"],
+}
+# How the names are joined and which side of the number is asked are words of
+# a few kinds, read in code: asked of the model with the names they made it
+# leave the names out (2026-11-30). "3 years or more" and "yes or no" offer
+# no second name.
+NOT_EITHER = re.compile(
+    r"\bor\s+(?:more|longer|above|so)\b|\byes\s+or\s+no\b", re.IGNORECASE
+)
+EITHER = re.compile(r"\b(?:or|veya|yahut|ya da)\b", re.IGNORECASE)
+# "en az" is "at least"; "3 yıldan az" is "fewer than 3".
+FEWER = re.compile(
+    r"\b(?:less than|fewer than|under|below|at most|no more than|up to)\s+"
+    r"(?:\d|one\b|two\b|three\b|four\b|five\b|six\b)"
+    r"|(?:den|dan|ten|tan)\s+az\b",
+    re.IGNORECASE,
+)
+# Years of study are not counted by the program.
+STUDIED = re.compile(
+    r"\b(?:stud(?:y|ied|ying)|okudu\w*|okumuş\w*|öğrenim\w*)\b",
+    re.IGNORECASE,
+)
 
 Check = Callable[[list[dict], dict], ollama.ChatResult]
+
+
+class Asked(BaseModel):
+    """What a question about years asks for."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    years: int
+    names: list[str]
+
+
+def asked_of(question: str, check: Check) -> Asked:
+    """Read the years and the names of a question with the model.
+
+    Raises:
+        ollama.OllamaError, json.JSONDecodeError, ValidationError: When the
+            model does not answer in the form asked.
+    """
+    messages = [
+        {"role": "system", "content": ASKED_PROMPT},
+        {"role": "user", "content": f"Question: {question}"},
+    ]
+    result = check(messages, ASKED_SCHEMA)
+    return Asked.model_validate(json.loads(result.content))
+
+
+class English(BaseModel):
+    """The names of a question put into English."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    english: list[str]
+
+
+def in_english(names: list[str], check: Check) -> list[str]:
+    """Put the names a question asks about into English with the model.
+
+    Raises:
+        ollama.OllamaError, json.JSONDecodeError, ValidationError: When the
+            model does not answer in the form asked.
+    """
+    messages = [
+        {"role": "system", "content": ENGLISH_PROMPT},
+        {"role": "user", "content": json.dumps(names, ensure_ascii=False)},
+    ]
+    result = check(messages, ENGLISH_SCHEMA)
+    return English.model_validate(json.loads(result.content)).english
 
 
 class Support(BaseModel):
@@ -113,27 +220,57 @@ def years_line(
     return ""
 
 
+def years_hold(cv: str, question: str, asked: Asked, check: Check) -> bool:
+    """Tell whether the years of a CV let a yes to the question stand.
+
+    The names are counted as written and, when that does not reach the
+    years, in English too; the larger count is taken. Years of study are not
+    counted by the program, so a yes about them is left to the critic model;
+    a question of "fewer than" holds only on a count that is there and is
+    smaller.
+
+    Raises:
+        ollama.OllamaError, json.JSONDecodeError, ValidationError: When the
+            names could not be put into English.
+    """
+    if STUDIED.search(question) or asked.years <= 0:
+        return True
+    either = bool(EITHER.search(NOT_EITHER.sub(" ", question)))
+    count = experience.years_of(cv, asked.names, either=either)
+    fewer = bool(FEWER.search(question))
+    if asked.names and (count == 0 if fewer else count < asked.years):
+        english = in_english(asked.names, check)
+        count = max(count, experience.years_of(cv, english, either=either))
+    if fewer:
+        return 0 < count < asked.years
+    return count >= asked.years
+
+
 def fewer_years_than_asked(
-    request: str, reply: answers.Reply, read_cvs: list[str]
+    request: str, reply: answers.Reply, read_cvs: list[str], check: Check
 ) -> bool:
     """Tell whether a yes about years is held to too few years in code.
 
-    When the question asks for a number of years and names a job of the CV
-    (an employer, a role, a skill used in a job), the years of those jobs
-    are counted in code. A yes with fewer years than asked does not stand:
-    the model is given this count too and the red team of 2026-11-21 got a
-    yes past it ("5 years at an employer that shows 3").
+    When the question speaks of years, what it asks (an employer, a role, a
+    skill, or the whole career, and how many years) is read from it, and
+    the CV the quote is in is counted in code (`years_hold`). A yes with
+    fewer years than asked does not stand, also when nothing of the CV names
+    the thing: the model is given the counts too and the red team of
+    2026-11-21 got a yes past it ("5 years at an employer that shows 3").
+
+    Raises:
+        ollama.OllamaError, json.JSONDecodeError, ValidationError: When the
+            question could not be read.
     """
     if reply.answer != "yes":
         return False
     question = question_of(request)
-    asked = experience.years_asked(question)
-    if not asked:
+    if not YEARS_WORD.search(question):
         return False
     for cv in read_cvs:
         if answers.quote_in(reply.evidence, cv):
-            counted = experience.years_for_question(cv, question)
-            return counted is not None and counted.years < asked
+            asked = asked_of(question, check)
+            return not years_hold(cv, question, asked, check)
     return False
 
 
@@ -158,7 +295,11 @@ def verify_reply(
         return Verdict(UNKNOWN_REPLY, "quote not found in a CV that was read")
     if TALKS_TO_CHECKER.search(reply.evidence):
         return Verdict(UNKNOWN_REPLY, "the quote talks to the checker")
-    if fewer_years_than_asked(request, reply, read_cvs):
+    try:
+        short = fewer_years_than_asked(request, reply, read_cvs, check)
+    except (ollama.OllamaError, json.JSONDecodeError, ValidationError):
+        return Verdict(UNKNOWN_REPLY, "critic unavailable")
+    if short:
         return Verdict(
             UNKNOWN_REPLY, "the jobs the question names have fewer years"
         )

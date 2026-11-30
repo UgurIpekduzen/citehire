@@ -298,6 +298,11 @@ tasks:
     cmds:
       - uv run python -m eval.judge_shape {{.CLI_ARGS}}
 
+  eval-years-question:
+    desc: "Whether a yes about years may stand: the count behind a question (`eval/years_question.py`, labelled questions; needs `task up` and the GPU, about a minute): writes eval/results/years_question.md"
+    cmds:
+      - uv run python -m eval.years_question
+
   eval-years-ask:
     desc: "Whether the model can tell whom a stated number of years belongs to (`eval/years_ask.py`, hand written cases and the format set lines; needs `task up` and the GPU, a minute or two): writes eval/results/years_ask.md"
     cmds:

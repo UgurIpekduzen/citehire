@@ -11,8 +11,8 @@ from src.knowledge import judgement_stamp
 
 # (version, digest of the guarded code) at the last change of the judge.
 RECORDED = (
-    12,
-    "69f81bd4ce2118b912245fde9e54f30d6d9a5906e778b6ca4f60e270369149c8",
+    13,
+    "8539ac9b946b7b57b6d8cc5185554b90aacb76cd065369de3ee57a442bbf424c",
 )
 
 

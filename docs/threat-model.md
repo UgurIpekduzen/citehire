@@ -153,8 +153,20 @@ an image loses its digest or an action is pinned by tag.
   twelve agents" for "team lead") now has no count, so the requirement is
   unknown; one such probe case is lost. A quote of years that is not from a
   counted job and does not name the thing is replaced by the line of a
-  counted job that does, and the note says so. The years a question on a
-  candidate's card asks about are still counted from any one word.
+  counted job that does, and the note says so. For a question on a
+  candidate's card the local model reads what is asked (from the question,
+  never from a CV) and the code counts it; a yes the count does not reach is
+  dropped, also when nothing of the CV names the thing (`years_question.md`,
+  2026-11-30: of 32 labelled questions that should not stand none did, none
+  of 47 true ones was dropped; until then one shared word in a job was enough
+  and a question naming no job was not held; with the wordings added after
+  a search for gaps, 0 of 46 stood and 2 of 60 true were dropped). A name
+  that does not reach the years is tried in English too; "or", "fewer than"
+  and study are known by a few words, and a yes about study is not counted.
+  A question without a word of years (months among them) is not counted, a
+  yes about a thing a CV words otherwise ("nursing" for "Nurse") becomes
+  unknown, and the reading is one model's: another wording of its examples
+  let 2 yes stand.
 - A CV read from a file loses line breaks and gains others, and the years
   are counted from lines. A title that opens with a section word ("Project
   Manager") was taken for a heading until 2026-11-30, and on one CV read

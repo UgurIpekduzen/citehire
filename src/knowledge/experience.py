@@ -668,54 +668,35 @@ def years_for(
     return Shown(from_figures, how, where)
 
 
-ASKED = re.compile(
-    r"\b(\d{1,2})\s*\+?\s*(?:years?|yrs?|y\u0131l\w*)\b", re.IGNORECASE
-)
-# Words of a question about years that name no job, employer or skill.
-QUESTION_WORDS = frozenset(
-    "does did has have had the candidate adayın aday least more than"
-    " years year yıl yılı experience many long how mı mi var sahip kaç"
-    " worked work working used use uses using".split()
-)
+def years_of(
+    text: str,
+    names: list[str],
+    today: date | None = None,
+    either: bool = False,
+) -> float:
+    """The years a CV shows for what a question asks about; 0 when none.
 
-
-def years_asked(question: str) -> int | None:
-    """Read the number of years a question asks about, or None."""
-    match = ASKED.search(question)
-    return int(match.group(1)) if match else None
-
-
-def years_for_question(
-    text: str, question: str, today: date | None = None
-) -> Shown | None:
-    """Count the years of the jobs a question names, or None.
-
-    The words of the question that appear in a job of the CV (its line or
-    the lines under it, not the skills list) pick the jobs; their dates are
-    counted with overlaps once. None when no job is named: the question may
-    be about the whole CV or about a skill that is only in a list.
+    No name is the whole CV; one name is counted as a requirement of years
+    is (`years_for`); with several ("PostgreSQL at Bright Labs") the jobs
+    that hold every one of them, each on a line of its own, are counted,
+    and with `either` the name that counts most ("Python or Java").
+    Until 2026-11-30 one word of the question in a job was enough, and
+    "project management" was answered by an "Office Management Assistant";
+    and a question naming no job left a yes standing.
     """
     today = today or date.today()
-    words = [
-        w
-        for w in scope_words(question)
-        if w not in QUESTION_WORDS and not w.isdigit()
-    ]
-    if not words:
-        return None
+    if either and len(names) > 1:
+        return max(years_of(text, [name], today) for name in names)
+    if len(names) < 2:
+        shown = years_for(text, names[0] if names else "", today)
+        return shown.years if shown else 0.0
+    words = [w for w in (scope_words(name) for name in names) if w]
     spans = [
         (j.start, j.end)
         for j in jobs_in(text, today)
-        if names_scope(j.block, words)
+        if all(names_whole(j.block, w) for w in words)
     ]
-    if not spans:
-        return None
-    first = min(s for s, _ in spans)
-    last = max(e for _, e in spans)
-    return Shown(
-        float(union_years(spans)),
-        f"dates of the jobs the question names: {first} to {last}",
-    )
+    return float(union_years(spans))
 
 
 def breakdown(text: str, today: date | None = None) -> str:
