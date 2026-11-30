@@ -70,6 +70,17 @@ JOB_WORDS = re.compile(
     re.IGNORECASE,
 )
 STUDY_CAPS = re.compile(r"\b(?:BA|MA|BS|MS|BEng|MEng)\b")
+# Words that name a degree itself, not only a place of study. A degree
+# before the dates, with no job word before them, makes them its own: a
+# read page glued the summary beside it to the line ("BSc ..., 2015 - 2019
+# DevOps engineer with five years ..."), and the engineer of the summary made
+# the study a job (found on 2026-11-30).
+DEGREE_WORDS = re.compile(
+    r"\b(?:bsc|msc|b\.sc|m\.sc|(?:b|m)\. ?(?:s|a)\.(?= in\b)|phd|mba"
+    r"|bachelors?|master['\u2019]s|masters degree|master of|degree|diploma"
+    r"|lisans|y\u00fcksek lisans|doktora)(?!\w)",
+    re.IGNORECASE,
+)
 # A layout that reads as plain text puts two columns on one line, a run of
 # spaces or a tab apart.
 COLUMN_GAP = re.compile(r"\s{3,}|\t")
@@ -80,6 +91,9 @@ def is_study(text: str, start: int) -> bool:
 
     The column of the line that holds the span is read, not the whole
     line, so a job beside a degree in a two-column layout still counts.
+    A degree named before the dates (since any earlier dates) settles it
+    when no job is named there; else a job word anywhere in the column
+    makes the dates a job's.
     """
     begin = text.rfind("\n", 0, start) + 1
     end = text.find("\n", start)
@@ -90,6 +104,12 @@ def is_study(text: str, start: int) -> bool:
         found = line.find(column, offset)
         offset = found + len(column)
         if found <= position < offset:
+            # Up to the first digit: the span takes the word before the
+            # year for a month, and that word may be the job's title.
+            head = re.match(r"\D*", column[position - found :]).group(0)
+            before = SPAN.split(column[: position - found] + head)[-1]
+            if DEGREE_WORDS.search(before) and not JOB_WORDS.search(before):
+                return True
             studies = STUDY_WORDS.search(column) or STUDY_CAPS.search(column)
             return bool(studies) and not JOB_WORDS.search(column)
     return False
@@ -134,15 +154,43 @@ def union_years(spans: list[tuple[int, int]]) -> int:
     return total
 
 
+def join_study_dates(text: str) -> str:
+    """Put a study's dates back on the line that names its degree.
+
+    Only a line with a degree and no job takes the dates under it: joining
+    as `unwrap` does would also make a study of a job at a university
+    ("IT Support, Lake University" with its dates on the next line), which
+    the count of the whole CV had counted.
+    """
+    joined: list[str] = []
+    for line in text.splitlines():
+        before = joined[-1] if joined else ""
+        span = SPAN.search(line)
+        if (
+            span is not None
+            and len(line[: span.start()].split()) <= TITLE_TAIL_WORDS
+            and DEGREE_WORDS.search(before)
+            and not JOB_WORDS.search(before)
+            and not SPAN.search(before)
+        ):
+            joined[-1] = f"{before.rstrip()} {line.strip()}"
+        else:
+            joined.append(line)
+    return "\n".join(joined)
+
+
 def years_shown(text: str, today: date | None = None) -> Shown | None:
     """Return the years a CV shows, or None when it shows none.
+
+    A study's dates cut onto a line of their own are joined to their degree
+    first (`join_study_dates`); they were counted as work until 2026-11-30.
 
     Args:
         text: The identity-free CV text.
         today: What "present" means; the day of the call when not given.
     """
     today = today or date.today()
-    spans = spans_in(text, today)
+    spans = spans_in(join_study_dates(text), today)
     figures = [
         float(m.group(1).replace(",", ".")) for m in STATED.finditer(text)
     ]

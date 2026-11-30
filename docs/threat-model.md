@@ -160,8 +160,20 @@ an image loses its digest or an action is pinned by tag.
   Manager") was taken for a heading until 2026-11-30, and on one CV read
   from a PDF the years were then unknown; a section line is now only a
   heading, a label or a study statement. On the same made-up CVs 11 of 128
-  year counts still differ between the typed text and the PDF read, the same
-  before and after that change.
+  year counts then differed between the typed text and the PDF read. Two
+  causes were closed the same day (`years_read.md`): the count of the whole
+  CV did not join a study's dates cut onto their own line, and a degree
+  glued by the reading to the summary beside it was taken for a job. Three
+  counts still differ, all lower than typed: one where two columns came out
+  mixed line by line, and two where a stated figure ("21 years of
+  experience. Works with .NET") stood on one typed line with a thing of
+  another sentence. That last reading of a typed line is itself lenient: a
+  stated figure counts for any thing on its line. A degree named before
+  the dates now settles that they are a study's: of 36,770 job titles of a
+  public set, written six ways, two that hold "degree" or "MBA" lose their
+  years when the dates stand on the line below. Also seen, as before: the
+  date pattern can take the last word of the line above for a month ("Hill
+  School" over its dates), which makes a job at a school a study.
 - The judge can give the same content another status when only its shape
   changes. Over forms that keep every word, 2 statuses of the format set
   changed (one education cell, not met any more) and 6 of long made-up CVs,
