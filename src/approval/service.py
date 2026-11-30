@@ -245,12 +245,21 @@ class HostLink:
     closes_at: datetime
 
 
+def no_hold(pseudonym: str) -> str:
+    """Hold nothing back: the service alone knows of no open check."""
+    return ""
+
+
 class ApprovalService:
     """Requests, decisions and approved openings over one identity store."""
 
     def __init__(self, store: IdentityStore) -> None:
         """Keep the store and make sure the approval tables exist."""
         self.store = store
+        # Says why an invitation to a candidate may not go yet, or "". The
+        # application sets it: what waits for a person's check is known
+        # where the judgements are kept.
+        self.hold: Callable[[str], str] = no_hold
         self.hours = ScheduleStore(store)
         self.log = ApprovalLog(store)
 
@@ -951,12 +960,26 @@ class ApprovalService:
                 "a request cannot be decided by whoever asked", "self-decision"
             )
         written = clean_text("note", note, required=False)
+        if approve:
+            self._check_hold(asked)
         status = "approved" if approve else "rejected"
         if not self.log.decide(request_id, status, who, written):
             raise StateError(
                 f"request {request_id} was already decided", "already-decided"
             )
         return self.get(request_id)
+
+    def _check_hold(self, request: Request) -> None:
+        """Refuse an invitation while something waits for a person.
+
+        Only the first invitation is held: a move or a cancel is about a
+        meeting the candidate already knows of.
+        """
+        if request.action != "invitation":
+            return
+        why = self.hold(request.pseudonym)
+        if why:
+            raise StateError(why, "years-unchecked")
 
     def _carry_out(
         self,
@@ -991,6 +1014,8 @@ class ApprovalService:
             raise StateError(
                 f"request {request_id} is {found.status}", "not-approved"
             )
+        # Again at the send: the pool may have been judged since the approval.
+        self._check_hold(found)
         moment = datetime.now(UTC) if now is None else now
         if found.decided_at is not None and moment.timestamp() > (
             found.decided_at + config.APPROVAL_VALID_DAYS * 86400

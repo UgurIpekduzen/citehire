@@ -15,7 +15,8 @@ import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { segments } from '../lib/highlight'
 import { shownReason } from '../lib/reason'
-import { shownNotes } from '../lib/note'
+import { YearsCheck } from '../components/YearsCheck'
+import { shownNotes, warnedYears } from '../lib/note'
 import { shownStatus } from '../lib/status'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
@@ -103,6 +104,8 @@ export function Candidate({ api: given }: { api?: Api }) {
   const [problem, setProblem] = useState<string | null>(null)
 
   const key = `${postingId}/${pseudonym}/${applicantsOnly ? 'applicants' : 'all'}`
+  // Counts a person's answers, so the card is read again after one.
+  const [answers, setAnswers] = useState(0)
 
   useEffect(() => {
     if (postingId === null) return
@@ -124,7 +127,7 @@ export function Candidate({ api: given }: { api?: Api }) {
     return () => {
       current = false
     }
-  }, [api, postingId, pseudonym, applicantsOnly, key, t])
+  }, [api, postingId, pseudonym, applicantsOnly, key, t, answers])
 
   if (postingId === null) {
     return (
@@ -314,6 +317,15 @@ export function Candidate({ api: given }: { api?: Api }) {
                           {'key' in note ? t(note.key, note.values) : visible(note.raw)}
                         </span>
                       ))}
+                      {warnedYears(item.note) && (
+                        <YearsCheck
+                          api={api}
+                          postingId={postingId}
+                          pseudonym={pseudonym}
+                          skill={item.skill}
+                          onAnswered={() => setAnswers((count) => count + 1)}
+                        />
+                      )}
                     </span>
                   </li>
                 )

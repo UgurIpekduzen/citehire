@@ -26,6 +26,7 @@ export const candidate = {
   'candidate.evidence.noQuote':
     'Alıntı bulunamadığı için bu gereksinim için bir iddia gösterilmiyor.',
   'candidate.note.apart': 'Dikkat: bu yıl, konunun geçtiği cümlede söylenmemiş. Konuyla birlikte görünen: {have} yıl, istenen: {asked}. Kendiniz doğrulayın.',
+  'candidate.note.apartSeen': 'Bu yıl, konunun geçtiği cümlede söylenmemişti. Konuyla birlikte görünen: {have} yıl, istenen: {asked}.',
   'candidate.note.short': 'CV {have} yıl gösteriyor, istenen {asked} yıl.',
   'candidate.note.yearsLine': 'Alıntı, yılların sayıldığı satırla değiştirildi.',
   'candidate.note.limited': 'Alıntı, parçalarından biriyle sınırlandı.',
@@ -37,6 +38,13 @@ export const candidate = {
   'candidate.note.noYearsLine': 'Sayılan yılları gösteren bir satır bulunamadı.',
   'candidate.note.listOnly': 'Yalnız beceri listesinde geçiyor.',
   'candidate.note.tooLong': 'CV, modelin sınırına sığmayacak kadar uzun; okunmadı.',
+  'candidate.check.name': 'Kararı veren',
+  'candidate.check.group': '{skill} için yıl kararı',
+  'candidate.check.met': 'Karşılıyor say',
+  'candidate.check.partial': 'Kısmen say',
+  'candidate.check.needsName': 'Adınızı yazın.',
+  'candidate.note.confirmed': 'Bir kişi yılları doğruladı.',
+  'candidate.note.lowered': 'Bir kişi yılları kısmen karşılıyor saydı.',
   'candidate.cv.title': 'CV (Kimliksiz) · Alıntılar Vurgulu',
   'candidate.cv.hint':
     'Vurgulanan yerler, yukarıdaki kanıtların ve cevapların CV’deki karşılığıdır.',

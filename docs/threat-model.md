@@ -176,17 +176,18 @@ an image loses its digest or an action is pinned by tag.
   set 2 to 8 fewer cells of 144 were as expected in each shape and layout,
   and it made no wrong judgement right.
   A requirement of 15 years is then met where the jobs that name the thing
-  show 11, with a quote that says nothing of the years. Since 2026-11-30
-  such a met carries a note with both numbers, shown on the candidate card,
-  and the shortlist marks the candidate and names the requirement; until
-  then the card showed no note of a judgement at all. The status, the score
-  and the order stand: lowering such a met to partial was measured too, and
-  cost the format set 4 to 10 right cells of 144 in each shape and layout
-  while making none right. Asking the model in a question of its own whom
-  the figure belongs to was tried as well and not added (`years_ask.md`): it
-  cost 2 right cells as text and 4 read from PDF, and its answer moved with
-  the order of requests. On its short shape, which has no dated job, 5 of
-  16 CVs get the note; the golden set's postings hardly try it.
+  show 11, with a quote that says nothing of the years. Since 2026-11-30 such
+  a met carries a note with both numbers, shown on the candidate card, and
+  the shortlist marks the candidate and names the requirement; until then the
+  card showed no note of a judgement at all. Until a person answers, the
+  status, the score and the order stand: lowering such a met to partial was
+  measured too, and cost the format set 4 to 10 right cells of 144 in each
+  shape and layout while making none right. Asking the model in a question of
+  its own whom the figure belongs to was tried as well and not added
+  (`years_ask.md`): it cost 2 right cells as text and 4 read from PDF, and
+  its answer moved with the order of requests. On its short shape, which has
+  no dated job, 5 of 16 CVs get the note; the golden set's postings hardly
+  try it.
   A degree named before
   the dates now settles that they are a study's: of 36,770 job titles of a
   public set, written six ways, two that hold "degree" or "MBA" lose their
@@ -206,6 +207,16 @@ an image loses its digest or an action is pinned by tag.
   hang a little on how a file was drawn or read. Putting the text into one
   shape before it is judged was tried and not added: it took one change away
   on the format set, gave two more on the long CVs and moved statuses itself.
+- A person settles a warned requirement of years (since 2026-11-30): on the
+  candidate card they count it as met or as partly met under their name, the
+  score follows, and while one waits the candidate's first invitation is
+  refused at the approval and again at the send (code `years-unchecked`).
+  What it does not do: check that the person was right; hold a move or a
+  cancel; hold a candidate who has not been judged since the requirements or
+  the judge changed (editing the requirements makes earlier answers void and
+  the hold ends until the pool is judged again); reach the ranking of the
+  agent and the MCP server, which work on a copy and show no answer. The name
+  is typed, not a login.
 - An adaptive attacker who learns from the answers is not tried; sets are
   small and written by us.
 - The interface was tested in jsdom, not in a real browser; no content

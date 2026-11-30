@@ -33,6 +33,12 @@ from src.knowledge.job_posting import Requirement
 Judge = Callable[[list[Requirement], str], requirement_match.CvResult]
 
 
+# Takes a pseudonym, the judged text and its judgements, gives judgements.
+Adjust = Callable[
+    [str, str, requirement_match.CvResult], requirement_match.CvResult
+]
+
+
 @dataclass(frozen=True)
 class Weights:
     """How much each requirement and each status counts."""
@@ -117,12 +123,22 @@ def combine(cover: float, similar: float, weights: Weights) -> float:
     return (1 - weights.similarity) * cover + weights.similarity * similar
 
 
+def judged_text(posting: str, content: str) -> str:
+    """The part of a CV the judge reads for a posting.
+
+    A sentence copied from the posting says nothing about the candidate.
+    Kept judgements are keyed by this text, not by the whole CV.
+    """
+    return padding.without_copied_sentences(posting, content)[0]
+
+
 def rank_pool(
     posting: str,
     requirements: list[Requirement],
     candidates: list[Candidate],
     judge: Judge = requirement_match.judge_each,
     weights: Weights | None = None,
+    adjust: Adjust | None = None,
 ) -> list[Ranked]:
     """Rank a pool of candidates for a posting, best first.
 
@@ -132,6 +148,9 @@ def rank_pool(
         candidates: The pool, as pseudonym and clean content.
         judge: Judges the requirements against one CV; replaced in tests.
         weights: The scoring weights; DEFAULT_WEIGHTS when None.
+        adjust: Lays a person's answers over the judgements of a candidate
+            before the score is computed; given the pseudonym, the judged
+            text and the judgements.
 
     Returns:
         The candidates sorted by score, highest first; equal scores keep
@@ -139,11 +158,7 @@ def rank_pool(
         behind every point is at hand.
     """
     weights = weights or DEFAULT_WEIGHTS
-    # A sentence copied from the posting says nothing about the candidate.
-    contents = [
-        padding.without_copied_sentences(posting, c.content)[0]
-        for c in candidates
-    ]
+    contents = [judged_text(posting, c.content) for c in candidates]
     similar = similarities(posting, contents)
     repeats = padding.duplicates(contents)
     ranked = []
@@ -151,6 +166,8 @@ def rank_pool(
         zip(candidates, contents, similar, strict=True)
     ):
         result = judge(requirements, content)
+        if adjust:
+            result = adjust(candidate.pseudonym, content, result)
         cover = coverage(requirements, result.judgements, weights)
         ranked.append(
             Ranked(

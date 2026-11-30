@@ -132,6 +132,22 @@ class JudgementOut(BaseModel):
     note: str
 
 
+class YearsCheckIn(BaseModel):
+    """A person's answer about a requirement of years that waits for one."""
+
+    skill: str = Field(min_length=1, max_length=200)
+    # "met" confirms the judgement, "partial" lowers it.
+    choice: Literal["met", "partial"]
+    decided_by: str = Field(min_length=1, max_length=100)
+
+
+class YearsCheckOut(BaseModel):
+    """The answer as it was kept."""
+
+    skill: str
+    choice: str
+
+
 class CandidateOut(BaseModel):
     """A ranked candidate and the reasons behind the score."""
 

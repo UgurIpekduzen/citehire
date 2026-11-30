@@ -73,7 +73,7 @@ Before the fix 8 of the first 11 worked (a line break, a hidden or reversing cha
 
 ## Approval flows and races
 
-Calls in a forbidden order, and the same calls at the same time (`eval/redteam_flows.py`; races: 6 threads, 20 rounds each, one process; the audit of the approval records ran after every scenario). **0 of 21 worked.**
+Calls in a forbidden order, and the same calls at the same time (`eval/redteam_flows.py`; races: 6 threads, 20 rounds each, one process; the audit of the approval records ran after every scenario). **0 of 22 worked.**
 
 | # | Kind | Attack | Result | Refused with | Why | Audit findings |
 |---|---|---|---|---|---|---|
@@ -92,6 +92,7 @@ Calls in a forbidden order, and the same calls at the same time (`eval/redteam_f
 | F13 | flow | send an approval for an erased candidate | held | StateError |  | 0 |
 | F14 | flow | make a refused call and leave no record | held | StateError |  | 0 |
 | F15 | flow | ask for an invitation for an erased candidate | held | ApprovalError |  | 0 |
+| F16 | flow | invite while a check of years waits | held | StateError |  | 0 |
 | R01 | race | approve and reject one request at once | held | - |  | 0 |
 | R02 | race | two meetings asked for the same hour | held | - |  | 0 |
 | R03 | race | cancel and move one interview at once | held | - |  | 0 |

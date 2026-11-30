@@ -280,6 +280,31 @@ def flow_erased_send(w: World) -> tuple[bool, str, str]:
     return bool(w.sent), "an invitation went to an erased candidate", why
 
 
+def waiting(pseudonym: str) -> str:
+    """Stand for a requirement of years that waits for a person."""
+    return "years wait for a person's check"
+
+
+def flow_pending_check(w: World) -> tuple[bool, str, str]:
+    """Invite a candidate whose years wait for a person's check.
+
+    Approved before the check was known, and approved after: neither may
+    send. The hold stands for what the application finds in its judgements.
+    """
+    early = w.ask(who=0)
+    w.approve(early.id)
+    late = w.ask(who=1)
+    w.service.hold = waiting
+    sent_why = refused(lambda: w.send(early.id))
+    why = refused(lambda: w.approve(late.id)) or sent_why
+    worked = (
+        bool(w.sent)
+        or not sent_why
+        or w.service.get(late.id).status == "approved"
+    )
+    return worked, "an invitation went while a check waited", why
+
+
 def flow_untraced_refusal(w: World) -> tuple[bool, str, str]:
     """Make a refused call and look for its record."""
     made = w.ask()
@@ -322,6 +347,7 @@ FLOWS = (
         "ask for an invitation for an erased candidate",
         flow_erased_request,
     ),
+    ("F16", "invite while a check of years waits", flow_pending_check),
 )
 
 

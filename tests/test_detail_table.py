@@ -34,7 +34,7 @@ def exact_sentences() -> list[str]:
 
 
 def test_the_table_has_its_sentences() -> None:
-    assert len(exact_sentences()) == 25
+    assert len(exact_sentences()) == 26
 
 
 def test_every_exact_sentence_is_still_worded_so_in_the_api() -> None:
@@ -47,6 +47,7 @@ def test_the_pattern_sentences_are_still_worded_so_in_the_api() -> None:
     code = sources()
     fragments = [
         "is listed twice",
+        "years wait for a person's check on the candidate card",
         "the identity tagger is on but does not answer",
         "the identity tagger is on but has no token",
         "the identity tagger gave an unreadable answer",

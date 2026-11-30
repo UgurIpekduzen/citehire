@@ -23,6 +23,8 @@ export const common: Record<keyof typeof tr, string> = {
   'common.waiting.best.met': '{met}/{total} requirements',
   'common.waiting.best.note': 'Among the CVs judged so far only; the order can change as more are done.',
   'common.waiting.progress': '{done}/{total} CVs done',
+  'common.detail.noCheckWaits': 'No check is waiting for this requirement.',
+  'common.detail.yearsWait': 'No invitation yet: a requirement of years waits for a person. Decide it on the candidate card: {list}',
   'common.detail.noPosting': 'There is no posting with this id.',
   'common.detail.noCv': 'There is no CV with this code.',
   'common.detail.noCandidate': 'No candidate has this code.',

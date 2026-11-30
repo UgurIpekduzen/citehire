@@ -191,6 +191,32 @@ describe('the candidate card', () => {
     expect(within(row).getByText(/Shown with it: 11 years, asked: 15/)).toHaveClass('judge-warn')
   })
 
+  it('keeps the answer of a person about the years', async () => {
+    const warned: Judgement = {
+      ...item('.NET', 'required', 'met', 'Works with .NET'),
+      note: 'the years are stated apart from the thing: 11 of 15 years are shown with it',
+    }
+    const { api, user } = await setup('en', [{ ...RANKED, judgements: [warned] }])
+    await user.type(await screen.findByPlaceholderText('Decided by'), 'Deniz')
+    await user.click(screen.getByRole('button', { name: 'Count as partly' }))
+    expect(api.yearChecks).toEqual([['C-1001', '.NET', 'partial', 'Deniz']])
+    expect(await screen.findByText('A person counted the years as partly met.')).toBeInTheDocument()
+    expect(screen.getByText(/Shown with it: 11 years/)).not.toHaveClass('judge-warn')
+    expect(screen.queryByText(/Verify it yourself/)).not.toBeInTheDocument()
+  })
+
+  it('asks for a name before an answer', async () => {
+    const warned: Judgement = {
+      ...item('.NET', 'required', 'met', 'Works with .NET'),
+      note: 'the years are stated apart from the thing: 11 of 15 years are shown with it',
+    }
+    window.sessionStorage.clear()
+    const { api, user } = await setup('en', [{ ...RANKED, judgements: [warned] }])
+    await user.click(await screen.findByRole('button', { name: 'Count as met' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Write your name.')
+    expect(api.yearChecks).toEqual([])
+  })
+
   it('marks the quotes in the CV', async () => {
     await setup()
     await screen.findByRole('heading', { level: 1, name: 'C-1001' })

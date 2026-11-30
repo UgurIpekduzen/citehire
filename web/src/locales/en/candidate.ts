@@ -28,6 +28,7 @@ export const candidate: Record<keyof typeof tr, string> = {
   'candidate.evidence.noQuote':
     'No quote was found, so no claim is shown for this requirement.',
   'candidate.note.apart': 'Check this: the years are not stated in a sentence about the thing. Shown with it: {have} years, asked: {asked}. Verify it yourself.',
+  'candidate.note.apartSeen': 'The years were not stated in a sentence about the thing. Shown with it: {have} years, asked: {asked}.',
   'candidate.note.short': 'The CV shows {have} years, {asked} are asked.',
   'candidate.note.yearsLine': 'The quote was replaced with the line the years were counted from.',
   'candidate.note.limited': 'The quote was limited to one of its pieces.',
@@ -39,6 +40,13 @@ export const candidate: Record<keyof typeof tr, string> = {
   'candidate.note.noYearsLine': 'No line shows the years counted.',
   'candidate.note.listOnly': 'Named only in a list of skills.',
   'candidate.note.tooLong': 'The CV is too long for the model’s window and was not read.',
+  'candidate.check.name': 'Decided by',
+  'candidate.check.group': 'Years decision for {skill}',
+  'candidate.check.met': 'Count as met',
+  'candidate.check.partial': 'Count as partly',
+  'candidate.check.needsName': 'Write your name.',
+  'candidate.note.confirmed': 'A person confirmed the years.',
+  'candidate.note.lowered': 'A person counted the years as partly met.',
   'candidate.cv.title': 'CV (Identity Removed) · Quotes Highlighted',
   'candidate.cv.hint':
     'The highlighted places are where the evidence above and the answers come from in the CV.',

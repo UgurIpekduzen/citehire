@@ -487,6 +487,26 @@ export class FakeApi implements Api {
     }
   }
 
+  readonly yearChecks: [string, string, string, string][] = []
+
+  async checkYears(
+    _id: string,
+    pseudonym: string,
+    input: { skill: string; choice: 'met' | 'partial'; decided_by: string },
+  ): Promise<{ skill: string; choice: string }> {
+    this.guard()
+    this.yearChecks.push([pseudonym, input.skill, input.choice, input.decided_by])
+    const found = this.ranking.find((c) => c.pseudonym === pseudonym)
+    const said = input.choice === 'met' ? 'a person confirmed the years' : 'a person counted the years as partly met'
+    found?.judgements.forEach((j) => {
+      if (j.skill === input.skill) {
+        j.status = input.choice
+        j.note = `${j.note}; ${said}`
+      }
+    })
+    return { skill: input.skill, choice: input.choice }
+  }
+
   async decide(id: number, approve: boolean, approver: string): Promise<Approval> {
     this.guard()
     this.decisions.push([id, approve, approver])

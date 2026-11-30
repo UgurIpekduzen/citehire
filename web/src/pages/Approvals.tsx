@@ -13,6 +13,7 @@ import { PlaceLine } from '../components/PlaceLine'
 import { SlotSuggestion } from '../components/SlotSuggestion'
 import { ScheduleHint } from '../components/ScheduleHint'
 import { TokenGate } from '../components/TokenGate'
+import { APPROVER_KEY, storedApprover } from '../lib/approver'
 import { useAuth } from '../auth/context'
 import { useApi } from '../api/context'
 import { useSchedule } from '../api/useSchedule'
@@ -29,7 +30,6 @@ const REASONS = [
   ['offer discussion', 'offer_discussion'],
 ] as const
 
-const APPROVER_KEY = 'citehire.approver'
 
 type State = 'pending' | 'approved' | 'sent' | 'rejected'
 
@@ -46,14 +46,6 @@ function auditKey(action: string, kind: 'requested' | 'approved' | 'rejected' | 
     if (kind === 'sent') return 'approvals.audit.sentChange'
   }
   return `approvals.audit.${kind}` as TextKey
-}
-
-function storedApprover(): string {
-  try {
-    return window.sessionStorage.getItem(APPROVER_KEY) ?? ''
-  } catch {
-    return ''
-  }
 }
 
 // The wanted start of a new proposal until the server has suggested one:

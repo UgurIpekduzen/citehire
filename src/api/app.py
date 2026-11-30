@@ -108,6 +108,7 @@ from src.approval.service import (
     LinkNotYetError,
     NotFoundError,
     StateError,
+    clean_text,
 )
 from src.guardrails import profile
 from src.guardrails.profile import FieldNotAllowedError
@@ -119,6 +120,7 @@ from src.knowledge import (
     ollama,
     ranking,
     requirement_match,
+    years_check,
 )
 from src.knowledge.job_posting import Requirement
 from src.tools import card
@@ -332,6 +334,51 @@ def pool_for(
     return {p: c for p, c in cvs.items() if p in applied}
 
 
+def person_checks(
+    posting_id: str,
+    repository: Repository,
+    pseudonym: str,
+    content: str,
+    result: requirement_match.CvResult,
+) -> requirement_match.CvResult:
+    """Lay a person's answers over the judgements of one candidate."""
+    return years_check.applied(
+        result, repository.checks(posting_id, pseudonym, content)
+    )
+
+
+def waiting_checks(repository: Repository, pseudonym: str) -> str:
+    """Say why an invitation may not go yet, or "".
+
+    Looks at every posting this candidate was judged for with the judge and
+    the requirements of today; a candidate not judged waits for nothing.
+    """
+    content = repository.cvs().get(pseudonym)
+    if content is None:
+        return ""
+    found = []
+    for posting_id in repository.posting_ids():
+        stored = repository.get_posting(posting_id)
+        read = ranking.judged_text(stored.text, content)
+        kept = repository.get_judgement(posting_id, read)
+        if kept is None:
+            continue
+        shown = person_checks(
+            posting_id, repository, pseudonym, read, kept
+        ).judgements
+        found += [
+            f"{j.skill} ({posting_id})"
+            for j in shown
+            if years_check.pending(j)
+        ]
+    if not found:
+        return ""
+    return (
+        "years wait for a person's check on the candidate card: "
+        + ", ".join(found)
+    )
+
+
 def ranked_pool(
     posting_id: str, services: Services, applicants_only: bool = False
 ) -> tuple[StoredPosting, list[Requirement], list[ranking.Ranked]]:
@@ -350,6 +397,7 @@ def ranked_pool(
             requirements,
             candidates,
             PostingJudge(posting_id, services),
+            adjust=partial(person_checks, posting_id, services.repository),
         )
     except ollama.OllamaError as error:
         raise model_error(error) from error
@@ -1132,7 +1180,11 @@ def read_progress(
     ]
     requirements = list(stored.extraction.requirements)
     ranked = ranking.rank_pool(
-        stored.text, requirements, judged, KeptJudge(kept)
+        stored.text,
+        requirements,
+        judged,
+        KeptJudge(kept),
+        adjust=partial(person_checks, posting_id, services.repository),
     )
     return schemas.ProgressOut(
         posting_id=posting_id,
@@ -1225,6 +1277,44 @@ def read_card(
                 )
             )
     raise HTTPException(404, "no CV with this pseudonym")
+
+
+@router.post(
+    "/postings/{posting_id}/candidates/{pseudonym}/checks",
+    response_model=schemas.YearsCheckOut,
+    dependencies=[Approver],
+)
+def check_years(
+    posting_id: str,
+    pseudonym: str,
+    body: schemas.YearsCheckIn,
+    services: ServicesDep,
+) -> schemas.YearsCheckOut:
+    """Keep a person's answer about a requirement of years that waits.
+
+    Only a requirement whose judgement carries the warning can be answered,
+    and the answer may be given again: the newest counts. No model is asked.
+    """
+    stored = stored_posting(posting_id, services)
+    content = services.repository.cvs().get(pseudonym)
+    if content is None:
+        raise HTTPException(404, "no CV with this pseudonym")
+    read = ranking.judged_text(stored.text, content)
+    kept = services.repository.get_judgement(posting_id, read)
+    waits = kept is not None and any(
+        j.skill == body.skill and years_check.pending(j)
+        for j in kept.judgements
+    )
+    if not waits:
+        raise HTTPException(409, "this requirement waits for no check")
+    try:
+        who = clean_text("decided_by", body.decided_by)
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    services.repository.add_check(
+        posting_id, pseudonym, read, body.skill, body.choice, who
+    )
+    return schemas.YearsCheckOut(skill=body.skill, choice=body.choice)
 
 
 @router.post(
@@ -1626,6 +1716,9 @@ def create_app(
         ApprovalService(identities),
         token=token,
         **services,
+    )
+    app.state.services.approvals.hold = partial(
+        waiting_checks, app.state.services.repository
     )
     app.middleware("http")(screen_replies)
     app.add_middleware(

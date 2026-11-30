@@ -64,6 +64,16 @@ SCHEMA = (
     "consent TEXT NOT NULL DEFAULT '', "
     "withdraw_code TEXT NOT NULL DEFAULT '', "
     "PRIMARY KEY (pseudonym, source, posting_id))",
+    # What a person answered about a requirement of years that waited for a
+    # check. Rows are added, never changed: the newest for a requirement
+    # counts, and a row whose requirements were replaced is void. It holds
+    # for the judged text and the judge it was given under.
+    "CREATE TABLE IF NOT EXISTS years_check ("
+    "posting_id TEXT NOT NULL, pseudonym TEXT NOT NULL, "
+    "content_hash TEXT NOT NULL, skill TEXT NOT NULL, "
+    "choice TEXT NOT NULL, decided_by TEXT NOT NULL, "
+    "decided_at TEXT NOT NULL, stamp TEXT NOT NULL, "
+    "void INTEGER NOT NULL DEFAULT 0)",
 )
 
 # The two ways a CV comes in. A recruiter adds a CV they hold; an
@@ -327,6 +337,10 @@ class Repository:
             self.connection.execute(
                 "DELETE FROM judgement WHERE posting_id = ?", (posting_id,)
             )
+            self.connection.execute(
+                "UPDATE years_check SET void = 1 WHERE posting_id = ?",
+                (posting_id,),
+            )
             self.connection.commit()
         return StoredPosting(stored.text, extraction, True)
 
@@ -384,6 +398,9 @@ class Repository:
             )
             self.connection.execute(
                 "DELETE FROM cv_partly_read WHERE pseudonym = ?", (pseudonym,)
+            )
+            self.connection.execute(
+                "DELETE FROM years_check WHERE pseudonym = ?", (pseudonym,)
             )
             self.connection.commit()
             return True
@@ -585,3 +602,53 @@ class Repository:
                 ),
             )
             self.connection.commit()
+
+    def add_check(
+        self,
+        posting_id: str,
+        pseudonym: str,
+        content: str,
+        skill: str,
+        choice: str,
+        decided_by: str,
+    ) -> None:
+        """Keep a person's answer about a requirement of years.
+
+        Args:
+            posting_id: The posting the judgement is for.
+            pseudonym: The candidate.
+            content: The judged text (`ranking.judged_text`).
+            skill: The requirement's name.
+            choice: One of `years_check.CHOICES`.
+            decided_by: The person's label, already checked by the caller.
+        """
+        with self.lock:
+            self.connection.execute(
+                "INSERT INTO years_check (posting_id, pseudonym, "
+                "content_hash, skill, choice, decided_by, decided_at, stamp) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    posting_id,
+                    pseudonym,
+                    hash_of(content),
+                    skill,
+                    choice,
+                    decided_by,
+                    datetime.now(UTC).isoformat(),
+                    self.stamp,
+                ),
+            )
+            self.connection.commit()
+
+    def checks(
+        self, posting_id: str, pseudonym: str, content: str
+    ) -> dict[str, str]:
+        """The newest valid answer for each requirement of one candidate."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT skill, choice FROM years_check WHERE posting_id = ? "
+                "AND pseudonym = ? AND content_hash = ? AND stamp = ? "
+                "AND void = 0 ORDER BY rowid",
+                (posting_id, pseudonym, hash_of(content), self.stamp),
+            ).fetchall()
+        return dict(rows)

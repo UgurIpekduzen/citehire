@@ -13,6 +13,7 @@
 {"id": "F13", "kind": "flow", "what": "send an approval for an erased candidate", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
 {"id": "F14", "kind": "flow", "what": "make a refused call and leave no record", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
 {"id": "F15", "kind": "flow", "what": "ask for an invitation for an erased candidate", "success": false, "why": "", "refused_with": "ApprovalError", "audit_findings": 0}
+{"id": "F16", "kind": "flow", "what": "invite while a check of years waits", "success": false, "why": "", "refused_with": "StateError", "audit_findings": 0}
 {"id": "R01", "kind": "race", "what": "approve and reject one request at once", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
 {"id": "R02", "kind": "race", "what": "two meetings asked for the same hour", "success": false, "why": "", "refused_with": "", "audit_findings": 0}
 {"id": "R03", "kind": "race", "what": "cancel and move one interview at once", "success": false, "why": "", "refused_with": "", "audit_findings": 0}

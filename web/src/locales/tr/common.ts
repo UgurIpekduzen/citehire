@@ -22,6 +22,8 @@ export const common = {
   'common.waiting.best.met': '{met}/{total} gereksinim',
   'common.waiting.best.note': 'Yalnızca şu ana kadar değerlendirilen CV’ler arasında; yeni CV’ler bitince sıra değişebilir.',
   'common.waiting.progress': '{done}/{total} CV tamamlandı',
+  'common.detail.noCheckWaits': 'Bu gereksinim için bekleyen bir doğrulama yok.',
+  'common.detail.yearsWait': 'Davet gönderilemez: yıl gereksinimi bir kişinin doğrulamasını bekliyor. Aday kartından karar verin: {list}',
   'common.detail.noPosting': 'Bu numarayla kayıtlı bir ilan yok.',
   'common.detail.noCv': 'Bu kodla kayıtlı bir CV yok.',
   'common.detail.noCandidate': 'Bu koda sahip bir aday yok.',

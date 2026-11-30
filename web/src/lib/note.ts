@@ -14,6 +14,8 @@ export type ShownNote = (
 const KNOWN: [RegExp, TextKey, string[]?][] = [
   [/^the years are stated apart from the thing: ([\d.]+) of (\d+) years are shown with it$/, 'candidate.note.apart', ['have', 'asked']],
   [/^(?:met: )?the CV shows ([\d.]+) years of (\d+)$/, 'candidate.note.short', ['have', 'asked']],
+  [/^a person confirmed the years$/, 'candidate.note.confirmed'],
+  [/^a person counted the years as partly met$/, 'candidate.note.lowered'],
   [/^the quote was replaced with the line the years come from$/, 'candidate.note.yearsLine'],
   [/^the quote was limited to one of its pieces$/, 'candidate.note.limited'],
   [/^(?:met|partial|not_met): quote not in CV$/, 'candidate.note.notInCv'],
@@ -27,7 +29,21 @@ const KNOWN: [RegExp, TextKey, string[]?][] = [
   [/^the CV is too long for the model's window and was not read$/, 'candidate.note.tooLong'],
 ]
 
+// What a person's answer adds to a warned note.
+const ANSWERED = /a person (confirmed the years|counted the years as partly met)/
+
+// A warned judgement waits until a person has answered it.
+export function waitsForPerson(note: string): boolean {
+  return shownNotes(note).some((n) => n.warning)
+}
+
+// Whether the judgement carries the warning at all, answered or not.
+export function warnedYears(note: string): boolean {
+  return note.includes('the years are stated apart from the thing')
+}
+
 export function shownNotes(note: string): ShownNote[] {
+  const answered = ANSWERED.test(note)
   return note
     .split('; ')
     .map((part) => part.trim())
@@ -37,6 +53,10 @@ export function shownNotes(note: string): ShownNote[] {
         const found = pattern.exec(part)
         if (!found) continue
         const values = names && Object.fromEntries(names.map((name, i) => [name, found[i + 1]]))
+        // Once a person has answered, the note no longer asks them to.
+        if (key === 'candidate.note.apart' && answered) {
+          return { key: 'candidate.note.apartSeen' as TextKey, values, warning: false }
+        }
         return { key, values, warning: key === 'candidate.note.apart' }
       }
       return { raw: part }

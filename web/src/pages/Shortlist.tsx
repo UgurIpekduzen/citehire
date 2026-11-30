@@ -7,7 +7,7 @@ import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { usePosting, type ShortlistSnapshot } from '../posting/context'
 import { shownDetail } from '../lib/detail'
-import { shownNotes } from '../lib/note'
+import { waitsForPerson, warnedYears } from '../lib/note'
 
 // How many candidates the shortlist shows before "show all".
 export const TOP = 5
@@ -27,9 +27,13 @@ function bestQuote(candidate: RankedCandidate) {
 // thing): the list is where candidates are sifted, so it says so too and not
 // only the card.
 function toCheck(candidate: RankedCandidate) {
-  return candidate.judgements
-    .filter((j) => shownNotes(j.note).some((n) => n.warning))
-    .map((j) => j.skill)
+  return candidate.judgements.filter((j) => waitsForPerson(j.note)).map((j) => j.skill)
+}
+
+// A person has answered every warned requirement of this candidate.
+function allChecked(candidate: RankedCandidate) {
+  const warned = candidate.judgements.filter((j) => warnedYears(j.note))
+  return warned.length > 0 && warned.every((j) => !waitsForPerson(j.note))
 }
 
 export function Shortlist({ api: given }: { api?: Api }) {
@@ -229,6 +233,9 @@ export function Shortlist({ api: given }: { api?: Api }) {
                           >
                             {t('shortlist.check.chip', { skills: check.join(', ') })}
                           </span>
+                        )}
+                        {allChecked(candidate) && (
+                          <span className="chip ok">{t('shortlist.check.done')}</span>
                         )}
                         {required.length > 0 && (
                           <span className={metRequired === required.length ? 'chip ok' : 'chip warn'}>

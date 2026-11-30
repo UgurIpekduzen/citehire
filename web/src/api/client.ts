@@ -294,6 +294,12 @@ export interface Judgement {
   note: string
 }
 
+export interface YearsCheckInput {
+  skill: string
+  choice: 'met' | 'partial'
+  decided_by: string
+}
+
 export interface RankedCandidate {
   rank: number
   pseudonym: string
@@ -394,6 +400,7 @@ export function setAuthToken(token: string | null): void {
 // Whether the API asks for the token on this call.
 function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/approvals')) return true
+  if (path.startsWith('/postings/') && path.endsWith('/checks')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/identity')) return true
   return path.startsWith('/schedule') && (init?.method ?? 'GET') !== 'GET'
 }
@@ -457,6 +464,11 @@ export const api = {
     request<Answer>(
       `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/questions`,
       json('POST', { question }),
+    ),
+  checkYears: (id: string, pseudonym: string, input: YearsCheckInput) =>
+    request<{ skill: string; choice: string }>(
+      `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/checks`,
+      json('POST', input),
     ),
   readHealth: () => request<Health>('/health'),
   listApprovals: () => request<Approval[]>('/approvals'),

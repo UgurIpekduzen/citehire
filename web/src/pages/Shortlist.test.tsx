@@ -118,6 +118,16 @@ describe('the shortlist screen', () => {
     expect(screen.getByText('Check the years: .NET')).toBeInTheDocument()
   })
 
+  it('says when a person has checked the years', async () => {
+    const answered = {
+      ...GOOD[0],
+      note: 'the years are stated apart from the thing: 11 of 15 years are shown with it; a person confirmed the years',
+    }
+    await setup([candidate(1, 0.86, [answered])])
+    expect(await screen.findByText('Years decided')).toBeInTheDocument()
+    expect(screen.queryByText(/^Check the years/)).not.toBeInTheDocument()
+  })
+
   it('links each candidate to the card', async () => {
     await setup([candidate(1, 0.86, GOOD)])
     const link = await screen.findByRole('link', { name: 'Open the card of C-1001' })

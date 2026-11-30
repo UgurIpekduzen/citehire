@@ -8,6 +8,7 @@ import type { TextKey } from '../locales'
 // translated text.
 const EXACT: Record<string, TextKey> = {
   'no posting with this id': 'common.detail.noPosting',
+  'this requirement waits for no check': 'common.detail.noCheckWaits',
   'no CV with this pseudonym': 'common.detail.noCv',
   'no candidate has this pseudonym': 'common.detail.noCandidate',
   'the candidate has no usable e-mail address': 'common.detail.noAddress',
@@ -38,6 +39,11 @@ type Pattern = [RegExp, TextKey, string[]]
 
 // Each pattern lists the names of its captured values, in order.
 const PATTERNS: Pattern[] = [
+  [
+    /^years wait for a person's check on the candidate card: (.*)$/s,
+    'common.detail.yearsWait',
+    ['list'],
+  ],
   [/^'(.*)' is listed twice$/s, 'common.detail.listedTwice', ['skill']],
   [
     /^'(.*)' touches a protected attribute \((.*)\) and cannot be a requirement$/s,
