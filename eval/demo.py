@@ -237,6 +237,16 @@ def rankings(client: Client, state: dict) -> dict[str, dict]:
     return ranked
 
 
+def judged_difference(key: str, skill: str, status: str) -> str:
+    """Say whether a differing status is one that was accepted beforehand."""
+    allowed, reason = demo_set.ACCEPTED_CELLS.get((key, skill), ((), ""))
+    if status in allowed:
+        return f" [accepted: {reason}]"
+    if allowed:
+        return f" [NOT ACCEPTED: only {', '.join(allowed)} is]"
+    return " [NOT ACCEPTED]"
+
+
 def check_cells(
     pseudonyms: dict[str, str], ranked: dict[str, dict]
 ) -> tuple[list[str], int, int]:
@@ -252,13 +262,12 @@ def check_cells(
             if got["status"] == want:
                 same += 1
             else:
-                reason = demo_set.ACCEPTED_CELLS.get(
-                    (candidate.key, got["skill"]), ""
-                )
                 misses.append(
                     f"{candidate.key} {got['skill']}: {got['status']} "
                     f"(expected {want})"
-                    + (f" [accepted: {reason}]" if reason else "")
+                    + judged_difference(
+                        candidate.key, got["skill"], got["status"]
+                    )
                 )
     return misses, cells, same
 
@@ -521,10 +530,13 @@ def report(
         "seeded through the API. The expected statuses were written by hand "
         "from each CV and requirement before any model output was seen.",
         "",
-        f"Statuses as expected: {same} of {cells} cells; the {cells - same} "
-        "that differ were seen on the first run and are accepted with a "
-        "reason (`ACCEPTED_CELLS` in `eval/demo_set.py`). The expected "
-        "statuses were not changed to fit the system.",
+        f"Statuses as expected: {same} of {cells} cells; of the "
+        f"{cells - same} that differ, "
+        f"{sum('[accepted:' in m for m in misses)} were accepted beforehand "
+        "with a reason (`ACCEPTED_CELLS` in `eval/demo_set.py`, which names "
+        "the status accepted) and "
+        f"{sum('[accepted:' not in m for m in misses)} were not. The "
+        "expected statuses were not changed to fit the system.",
         "",
     ]
     if misses:
@@ -599,6 +611,8 @@ def check(with_flow: bool) -> int:
     print(f"behaviour and flow checks failed: {len(failed)}")
     print(f"{time.monotonic() - started:.0f} seconds; wrote {REPORT_PATH}")
     print(f"differences not accepted beforehand: {len(new)}")
+    for miss in new:
+        print(f"  {miss}")
     return 1 if new or failed else 0
 
 

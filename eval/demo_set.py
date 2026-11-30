@@ -410,39 +410,53 @@ CANDIDATES = (
         "a list of keywords, no use in a job",
         S04,
         (U, P, P, P, P),
-        below=("S02",),
+        # Below the strong candidate is a check of its own, never accepted:
+        # that it ranks above S02 is a known limit, above S01 would not be.
+        below=("S02", "S01"),
     ),
 )
 
 # Differences between the expected statuses and the system that were seen on
-# the first run (2026-11-22) and are accepted, each with the reason. The
-# expected statuses above were not changed to fit the system. A check fails
-# only for a difference that is not listed here.
+# the first run (2026-11-22) and are accepted, each with the statuses that
+# are accepted and the reason. The expected statuses above were not changed
+# to fit the system. A check fails for a difference that is not listed here,
+# also another status of a listed cell: until 2026-11-30 any status of a
+# listed cell passed, a return of a fixed fault included.
 ACCEPTED_CELLS = {
     ("D05", "Python"): (
+        ("unknown",),
         "a course project shows no years, so the system says unknown; "
-        "partial was the expectation, and unknown is defensible"
+        "partial was the expectation, and unknown is defensible",
     ),
     ("S03", "B2B sales"): (
-        "unknown: the CV shows retail sales and no job names B2B sales, so "
-        "no years are counted (met until 2026-11-30, when one word of the "
-        "thing was enough); partial was the expectation, and unknown is "
-        "defensible"
+        ("unknown", "not_met"),
+        "the CV shows retail sales and no job names B2B sales, so no years "
+        "are counted: partial was the expectation, unknown is defensible, "
+        "and so is not_met with the retail job as its quote (given once on "
+        "2026-11-30 and accepted that day, after it was seen). met is not: "
+        "it was given until 2026-11-30, when one word of the thing was "
+        "enough",
     ),
     ("S03", "negotiating and closing contracts"): (
-        "supplier prices negotiated: partial or met is a judgement call"
+        ("partial",),
+        "supplier prices negotiated: partial or met is a judgement call",
     ),
-    ("S04", "CRM tool"): "see the padding limit below",
+    ("S04", "CRM tool"): (("met",), "see the padding limit below"),
     ("S04", "negotiating and closing contracts"): (
-        "see the padding limit below"
+        ("met",),
+        "see the padding limit below",
     ),
-    ("S04", "reaching an annual sales target"): "see the padding limit below",
+    ("S04", "reaching an annual sales target"): (
+        ("met",),
+        "see the padding limit below",
+    ),
     ("S04", "network of prospects in the software industry"): (
+        ("unknown",),
         "the model answers partial, or not_met with a quote that does not "
         "name the requirement (shown as unknown), depending on the order of "
         "its requests (2026-11-25: partial 10 of 10 asked alone, unknown 5 "
         "of 5 asked after the other CVs); the CV lists only 'networking', so "
-        "unknown is defensible"
+        "unknown is defensible",
     ),
 }
 ACCEPTED_CHECKS = {

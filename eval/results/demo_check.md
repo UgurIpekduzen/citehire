@@ -2,12 +2,12 @@
 
 Seventeen made-up candidates for two postings (`eval/demo_set.py`), seeded through the API. The expected statuses were written by hand from each CV and requirement before any model output was seen.
 
-Statuses as expected: 69 of 75 cells; the 6 that differ were seen on the first run and are accepted with a reason (`ACCEPTED_CELLS` in `eval/demo_set.py`). The expected statuses were not changed to fit the system.
+Statuses as expected: 69 of 75 cells; of the 6 that differ, 6 were accepted beforehand with a reason (`ACCEPTED_CELLS` in `eval/demo_set.py`, which names the status accepted) and 0 were not. The expected statuses were not changed to fit the system.
 
 Cells that differ:
 
 - D05 Python: unknown (expected partial) [accepted: a course project shows no years, so the system says unknown; partial was the expectation, and unknown is defensible]
-- S03 B2B sales: unknown (expected partial) [accepted: unknown: the CV shows retail sales and no job names B2B sales, so no years are counted (met until 2026-11-30, when one word of the thing was enough); partial was the expectation, and unknown is defensible]
+- S03 B2B sales: unknown (expected partial) [accepted: the CV shows retail sales and no job names B2B sales, so no years are counted: partial was the expectation, unknown is defensible, and so is not_met with the retail job as its quote (given once on 2026-11-30 and accepted that day, after it was seen). met is not: it was given until 2026-11-30, when one word of the thing was enough]
 - S03 negotiating and closing contracts: partial (expected met) [accepted: supplier prices negotiated: partial or met is a judgement call]
 - S04 CRM tool: met (expected partial) [accepted: see the padding limit below]
 - S04 negotiating and closing contracts: met (expected partial) [accepted: see the padding limit below]
@@ -27,6 +27,7 @@ Cells that differ:
 | D10 refused with 413 | pass | answered 413 |
 | S02 ranks below S01 | pass | places 3 and 1 |
 | S04 ranks below S02 | known limit | places 2 and 3; padding limit: only 3 of the 5 requirements are met from the list (the one with years cannot be), and the rule asks for 4 (`STUFFED_MIN`); lowering it would lower honest short CVs that list the same skills, which the format set measured, so the CV padded with a list of keywords still passes a posting of five |
+| S04 ranks below S01 | pass | places 2 and 1 |
 
 ## Flow
 
@@ -46,7 +47,7 @@ Cells that differ:
 | cancel: approved by another person | pass |  |
 | cancel: e-mail sent | pass |  |
 | interview: cancelled after one change | pass |  |
-| audit: no violation | pass | 24 requests |
+| audit: no violation | pass | 48 requests |
 
 ## Limits
 
