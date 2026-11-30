@@ -17,9 +17,23 @@ RESULT = requirement_match.CvResult(
 )
 
 
+def held(repository: Repository) -> None:
+    """Give the row "P-1", "cv" a posting and a CV.
+
+    A judgement of no held text goes when the file opens, so a test of the
+    stamp alone needs both, or it would pass for the wrong reason.
+    """
+    repository.connection.execute(
+        "INSERT OR IGNORE INTO posting (id, text, extraction) "
+        "VALUES ('P-1', 'Developer wanted.', '')"
+    )
+    repository.add_cv("C-1", "cv")
+
+
 def test_a_judgement_of_the_same_stamp_is_kept(tmp_path: Path) -> None:
     path = tmp_path / "work.db"
     first = Repository(path, KEY, stamp="a")
+    held(first)
     first.save_judgement("P-1", "cv", RESULT)
     first.close()
     again = Repository(path, KEY, stamp="a")
@@ -30,6 +44,7 @@ def test_a_judgement_of_the_same_stamp_is_kept(tmp_path: Path) -> None:
 def test_a_judgement_of_another_stamp_is_not_used(tmp_path: Path) -> None:
     path = tmp_path / "work.db"
     old = Repository(path, KEY, stamp="a")
+    held(old)
     old.save_judgement("P-1", "cv", RESULT)
     old.close()
     new = Repository(path, KEY, stamp="b")
@@ -41,6 +56,7 @@ def test_a_judgement_of_another_stamp_is_not_used(tmp_path: Path) -> None:
 def test_a_judgement_of_another_stamp_is_deleted(tmp_path: Path) -> None:
     path = tmp_path / "work.db"
     old = Repository(path, KEY, stamp="a")
+    held(old)
     old.save_judgement("P-1", "cv", RESULT)
     old.close()
     Repository(path, KEY, stamp="b").close()
@@ -67,6 +83,7 @@ def test_a_file_from_before_stamps_opens_and_is_cleaned(
         "SELECT COUNT(*) FROM judgement"
     ).fetchone()
     assert rows[0] == 0
+    held(repository)
     repository.save_judgement("P-1", "cv", RESULT)
     assert repository.get_judgement("P-1", "cv") == RESULT
     repository.close()
@@ -83,6 +100,7 @@ def test_the_default_stamp_is_the_one_of_the_code() -> None:
 def test_a_row_of_another_stamp_is_not_read_while_open() -> None:
     """The filter on reading holds even before the file is reopened."""
     repository = Repository(stamp="a")
+    held(repository)
     repository.save_judgement("P-1", "cv", RESULT)
     repository.stamp = "b"
     assert repository.get_judgement("P-1", "cv") is None

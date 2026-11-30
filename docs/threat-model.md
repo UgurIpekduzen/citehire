@@ -249,6 +249,14 @@ an image loses its digest or an action is pinned by tag.
 - A name typed in the middle of a free-text note is not found by the scan.
 - An erasure does not reach backups (`data/backup-*`); retention and the right
   to erase are legal decisions.
+- A kept judgement holds quotes of a CV and goes with the text it was made
+  from: at deletion, when an identity confirmation changes the text, when a CV
+  is added again, and when the store opens (`tests/test_erasure_judgements.py`).
+  Until 2026-11-30 deletion looked for the hash of the whole CV, so a CV with
+  a sentence copied from the posting left its judgement behind, as did the old
+  text of a confirmed identity and a CV erased while it was being judged.
+  Deleted rows are removed from the tables; whether their bytes stay in the
+  free pages of the encrypted file was not checked.
 - The refusal record has a burst warning but no alarm that anyone reads.
 - A supply chain lock fixes what was chosen, not that it was safe; a new
   vulnerability is found only after it is reported.

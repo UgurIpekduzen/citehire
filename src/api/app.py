@@ -186,7 +186,7 @@ class PostingJudge:
         kept = repository.get_judgement(self.posting_id, cv)
         if kept is None:
             kept = self.services.judge(requirements, cv)
-            repository.save_judgement(self.posting_id, cv, kept)
+            repository.save_if_held(self.posting_id, cv, kept)
         return kept
 
 

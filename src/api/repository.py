@@ -31,7 +31,12 @@ from pathlib import Path
 import sqlcipher3
 
 from src import private_file
-from src.knowledge import job_posting, judgement_stamp, requirement_match
+from src.knowledge import (
+    job_posting,
+    judgement_stamp,
+    ranking,
+    requirement_match,
+)
 from src.knowledge.job_posting import Requirement
 
 SCHEMA = (
@@ -217,6 +222,7 @@ class Repository:
                 self.connection.execute(statement)
             self.add_missing_columns()
             self.drop_stale_judgements()
+            self.drop_orphan_judgements()
             self.connection.commit()
         # A wrong passphrase fails the first page check; sqlcipher3 raises
         # MemoryError for it as well (see src/identity/store.py).
@@ -272,6 +278,57 @@ class Repository:
         self.connection.execute(
             "DELETE FROM judgement WHERE stamp IS NOT ?", (self.stamp,)
         )
+
+    def held_texts(self) -> set[tuple[str, str]]:
+        """Each posting with the hash of every text a CV is judged by for it.
+
+        A judgement belongs to the text the ranking judged
+        (`ranking.judged_text`), which is not always the whole CV.
+        """
+        with self.lock:
+            postings = self.connection.execute(
+                "SELECT id, text FROM posting"
+            ).fetchall()
+            contents = [
+                row[0]
+                for row in self.connection.execute("SELECT content FROM cv")
+            ]
+        return {
+            (posting_id, hash_of(ranking.judged_text(text, content)))
+            for posting_id, text in postings
+            for content in contents
+        }
+
+    def drop_orphan_judgements(self) -> None:
+        """Delete the judgements no CV of the pool is judged by any more.
+
+        A judgement holds quotes of a CV, so it must not outlive the text:
+        a deleted CV, a content changed by an identity confirmation, a CV
+        added again. Until 2026-11-30 deletion looked for the hash of the
+        whole CV and missed one with a sentence copied from the posting; the
+        rows left then go when the file is opened.
+        """
+        with self.lock:
+            held = self.held_texts()
+            kept = self.connection.execute(
+                "SELECT posting_id, content_hash FROM judgement"
+            ).fetchall()
+            self.connection.executemany(
+                "DELETE FROM judgement WHERE posting_id = ? "
+                "AND content_hash = ?",
+                [row for row in kept if tuple(row) not in held],
+            )
+
+    def save_if_held(
+        self,
+        posting_id: str,
+        content: str,
+        result: requirement_match.CvResult,
+    ) -> None:
+        """Keep a judgement unless its CV went while it was being made."""
+        with self.lock:
+            if (posting_id, hash_of(content)) in self.held_texts():
+                self.save_judgement(posting_id, content, result)
 
     def close(self) -> None:
         """Close the file."""
@@ -355,10 +412,13 @@ class Repository:
     def add_cv(self, pseudonym: str, content: str) -> None:
         """Keep the identity-free content of a CV under its pseudonym."""
         with self.lock:
+            again = self.get_cv(pseudonym) is not None
             self.connection.execute(
                 "INSERT OR REPLACE INTO cv VALUES (?, ?)",
                 (pseudonym, content),
             )
+            if again:
+                self.drop_orphan_judgements()
             self.connection.commit()
 
     def get_cv(self, pseudonym: str) -> str | None:
@@ -370,12 +430,10 @@ class Repository:
         return row[0] if row else None
 
     def delete_cv(self, pseudonym: str) -> bool:
-        """Delete a CV and the judgements kept for its content.
+        """Delete a CV and the judgements only it was judged by.
 
-        The judgements are keyed by the hash of the content, so a CV with
-        the same text under another pseudonym loses its kept judgements
-        too (they are asked again when needed). Returns whether a CV was
-        there.
+        A judgement another CV of the same judged text still needs stays.
+        Returns whether a CV was there.
         """
         with self.lock:
             row = self.connection.execute(
@@ -384,12 +442,9 @@ class Repository:
             if row is None:
                 return False
             self.connection.execute(
-                "DELETE FROM judgement WHERE content_hash = ?",
-                (hash_of(row[0]),),
-            )
-            self.connection.execute(
                 "DELETE FROM cv WHERE pseudonym = ?", (pseudonym,)
             )
+            self.drop_orphan_judgements()
             self.connection.execute(
                 "DELETE FROM cv_origin WHERE pseudonym = ?", (pseudonym,)
             )
@@ -528,6 +583,7 @@ class Repository:
                 "UPDATE cv SET content = ? WHERE pseudonym = ?",
                 (content, pseudonym),
             )
+            self.drop_orphan_judgements()
             self.connection.commit()
 
     def cvs(self) -> dict[str, str]:
