@@ -16,11 +16,11 @@ the Linux side, not of the whole Windows machine.
 
 It only reads: process list, load and /proc/stat, the sensors of /sys,
 `nvidia-smi`, Ollama's `/api/ps` and one output file. It starts and stops
-nothing and changes no file. The output files are the git-ignored results
-under data/.
+nothing and changes no file. The output files are the git-ignored
+`data/run-*.txt` logs, removed when a run succeeds.
 
 Needs nothing but the output file; GPU and Ollama rows are left out when
-they cannot be read. Run `task follow` (newest file under data/ is
+they cannot be read. Run `task follow` (the newest run log is
 followed) or `task follow -- path/to/output.txt`. `--once` prints one
 frame and exits.
 """
@@ -213,8 +213,12 @@ def tail(path: Path, count: int) -> list[str]:
 
 
 def newest_output(folder: Path = DATA) -> Path | None:
-    """Return the most recently written .txt file under a folder."""
-    files = [p for p in folder.rglob("*.txt") if p.is_file()]
+    """Return the most recently written run log of a folder.
+
+    Only `run-*.txt` at the top: a finished run removes its log, and the
+    other text files under data/ are not runs.
+    """
+    files = [p for p in folder.glob("run-*.txt") if p.is_file()]
     return max(files, key=lambda p: p.stat().st_mtime, default=None)
 
 

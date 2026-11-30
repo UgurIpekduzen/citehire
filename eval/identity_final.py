@@ -20,7 +20,8 @@ results: the reports are read by a person.
 
 Run `task eval-identity-final` (needs the GPU, about an hour); `-- --list`
 shows the steps, `-- --only NAME ...` runs some of them, `-- --from NAME`
-resumes. The output is appended to `data/run-identity-final.txt`.
+resumes. The output is appended to `data/run-identity-final.txt`, which the
+task removes when every step passed.
 """
 
 import argparse

@@ -26,14 +26,21 @@ def test_the_tail_keeps_the_last_cleaned_lines(tmp_path: Path) -> None:
     assert follow.tail(tmp_path / "missing.txt", 3) == []
 
 
-def test_the_newest_output_file_is_found(tmp_path: Path) -> None:
-    (tmp_path / "a").mkdir()
-    old, new = tmp_path / "a" / "old.txt", tmp_path / "new.txt"
+def test_the_newest_run_log_is_found(tmp_path: Path) -> None:
+    old, new = tmp_path / "run-old.txt", tmp_path / "run-new.txt"
     old.write_text("x")
     new.write_text("y")
     os.utime(old, (1, 1))
     assert follow.newest_output(tmp_path) == new
-    assert follow.newest_output(tmp_path / "a" / "none") is None
+    assert follow.newest_output(tmp_path / "none") is None
+
+
+def test_other_text_files_are_no_run_log(tmp_path: Path) -> None:
+    """A finished run leaves none; old results must not be shown."""
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "run-kept.txt").write_text("x")
+    (tmp_path / "notes.txt").write_text("y")
+    assert follow.newest_output(tmp_path) is None
 
 
 def test_the_gpu_line_is_read() -> None:

@@ -220,38 +220,48 @@ tasks:
       - uv run python -m eval.privacy_fuzz {{.CLI_ARGS}}
 
   eval-second-pass:
-    desc: "Trial of a local model as a second pass after the identity rules (`eval/identity_second_pass.py`; made-up texts only; every step is started by hand): `-- make`, then `task eval-second-pass-openmed`, then `-- qwen --passes 3`, `-- qwen --passes 3 --after openmed`, `-- inject --passes 3`, `-- variants` (the classifier on the hostile texts and twice more), `-- inject --passes 3 --after openmed`, `-- report` (writes eval/results/identity_second_pass.md). The output of every step is appended to data/run-second-pass.txt with progress lines, so `task follow` shows it; needs `task up` and the GPU for the qwen and inject steps"
+    desc: "Trial of a local model as a second pass after the identity rules (`eval/identity_second_pass.py`; made-up texts only; every step is started by hand): `-- make`, then `task eval-second-pass-openmed`, then `-- qwen --passes 3`, `-- qwen --passes 3 --after openmed`, `-- inject --passes 3`, `-- variants` (the classifier on the hostile texts and twice more), `-- inject --passes 3 --after openmed`, `-- report` (writes eval/results/identity_second_pass.md). The output of every step is appended to data/run-second-pass.txt with progress lines, so `task follow` shows it while it runs (removed when the step succeeds); needs `task up` and the GPU for the qwen and inject steps"
     cmds:
       - mkdir -p data
       - echo "== second pass {{.CLI_ARGS}} ==" >> data/run-second-pass.txt
       - uv run python -m eval.identity_second_pass {{.CLI_ARGS}} >> data/run-second-pass.txt 2>&1
+      # A task stops at the first failure, so a failed run keeps its log.
+      - rm -f data/run-second-pass.txt
 
   eval-second-pass-openmed:
-    desc: "The classifier step of the second-pass trial: reads the texts `task eval-second-pass -- make` wrote in the tagger environment (needs `task tagger-install`) and writes data/second-pass/predictions.json; the output is appended to data/run-second-pass.txt with progress lines for `task follow`"
+    desc: "The classifier step of the second-pass trial: reads the texts `task eval-second-pass -- make` wrote in the tagger environment (needs `task tagger-install`) and writes data/second-pass/predictions.json; the output is appended to data/run-second-pass.txt with progress lines for `task follow` while it runs (removed when the step succeeds)"
     cmds:
       - echo "== second pass openmed ==" >> data/run-second-pass.txt
       - cd data/second-pass && ../tagger/.venv/bin/python ../../tagger/trial_predict.py openmed >> ../run-second-pass.txt 2>&1
+      # A task stops at the first failure, so a failed run keeps its log.
+      - rm -f data/run-second-pass.txt
 
   eval-identity-hybrid:
-    desc: "Measure the identity separation with the tagger and on pages read by the OCR model (`eval/identity_hybrid.py`; made-up values): `-- ocr` (needs `task up` and the GPU), `-- tag` (needs a running `task tagger`), `-- report` (writes eval/results/identity_hybrid.md); the output is appended to data/run-identity-hybrid.txt with progress lines for `task follow`"
+    desc: "Measure the identity separation with the tagger and on pages read by the OCR model (`eval/identity_hybrid.py`; made-up values): `-- ocr` (needs `task up` and the GPU), `-- tag` (needs a running `task tagger`), `-- report` (writes eval/results/identity_hybrid.md); the output is appended to data/run-identity-hybrid.txt with progress lines for `task follow` while it runs (removed when the step succeeds)"
     cmds:
       - mkdir -p data
       - echo "== identity hybrid {{.CLI_ARGS}} ==" >> data/run-identity-hybrid.txt
       - uv run python -m eval.identity_hybrid {{.CLI_ARGS}} >> data/run-identity-hybrid.txt 2>&1
+      # A task stops at the first failure, so a failed run keeps its log.
+      - rm -f data/run-identity-hybrid.txt
 
   eval-identity-holdout:
-    desc: "The set held back for the end of the identity hardening (`eval/identity_holdout.py`; made-up values; run once, no rule is changed because of it): `-- ocr` (needs `task up` and the GPU), `-- tag` (needs a running `task tagger`), `-- judge` (needs `task up`), `-- report` writes eval/results/identity_holdout.md; the output is appended to data/run-identity-holdout.txt with progress lines for `task follow`"
+    desc: "The set held back for the end of the identity hardening (`eval/identity_holdout.py`; made-up values; run once, no rule is changed because of it): `-- ocr` (needs `task up` and the GPU), `-- tag` (needs a running `task tagger`), `-- judge` (needs `task up`), `-- report` writes eval/results/identity_holdout.md; the output is appended to data/run-identity-holdout.txt with progress lines for `task follow` while it runs (removed when the step succeeds)"
     cmds:
       - mkdir -p data
       - echo "== identity holdout {{.CLI_ARGS}} ==" >> data/run-identity-holdout.txt
       - uv run python -m eval.identity_holdout {{.CLI_ARGS}} >> data/run-identity-holdout.txt 2>&1
+      # A task stops at the first failure, so a failed run keeps its log.
+      - rm -f data/run-identity-holdout.txt
 
   eval-identity-final:
-    desc: "Run every measurement of the identity work with the final code (`eval/identity_final.py`; needs `task up`, `task demo-api` and the GPU, about an hour; it starts and stops the tagger itself): `-- --list`, `-- --only NAME ...`, `-- --from NAME`; the output is appended to data/run-identity-final.txt with progress lines for `task follow`"
+    desc: "Run every measurement of the identity work with the final code (`eval/identity_final.py`; needs `task up`, `task demo-api` and the GPU, about an hour; it starts and stops the tagger itself): `-- --list`, `-- --only NAME ...`, `-- --from NAME`; the output is appended to data/run-identity-final.txt with progress lines for `task follow` while it runs (removed when the step succeeds)"
     cmds:
       - mkdir -p data
       - echo "== identity final {{.CLI_ARGS}} ==" >> data/run-identity-final.txt
       - uv run python -m eval.identity_final {{.CLI_ARGS}} >> data/run-identity-final.txt 2>&1
+      # A task stops at the first failure, so a failed run keeps its log.
+      - rm -f data/run-identity-final.txt
 
   eval-identity-unseen:
     desc: "A held-out set for the identity separation written by the attacker model (`eval/identity_unseen.py`): `-- make [--round N]` asks for 60 made-up CVs through the cloud gate (needs DATA_MODE=demo and EVAL_OPENAI_API_KEY), `-- run [--round N]` judges them once (needs `task tagger`) and writes eval/results/identity_unseen_N.md"
