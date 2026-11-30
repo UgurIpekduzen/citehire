@@ -101,6 +101,9 @@ class Shown:
 
     years: float
     how: str
+    # The jobs and stated figures a count for a thing came from; empty for
+    # the whole CV's count.
+    where: tuple[str, ...] = ()
 
 
 def spans_in(text: str, today: date) -> list[tuple[int, int]]:
@@ -158,7 +161,8 @@ def years_shown(text: str, today: date | None = None) -> Shown | None:
 # belong to: a requirement made of these is held to the whole CV.
 GENERIC_SCOPE = frozenset(
     "experience professional work working years year industry relevant"
-    " commercial hands total overall similar minimum field".split()
+    " commercial hands total overall similar minimum field role roles"
+    " position".split()
 )
 
 
@@ -405,6 +409,42 @@ def names_scope(text: str, words: list[str]) -> bool:
     return any(same_word(t, w) for t in seen for w in words)
 
 
+# Endings that make another form of a word ("Lead", "leading", "Leader").
+ENDINGS = ("ing", "er", "ed")
+# A shorter rest is not the same word ("red" is not "r").
+MIN_STEM = 3
+
+
+def stem(word: str) -> str:
+    """A word without a plural "s" and one common ending."""
+    word = word.rstrip("s") or word
+    for ending in ENDINGS:
+        rest = word.removesuffix(ending)
+        if rest != word and len(rest) >= MIN_STEM:
+            return rest
+    return word
+
+
+def names_whole(text: str, words: list[str]) -> bool:
+    """Tell whether one line of a text holds every word of a thing.
+
+    One word was enough until 2026-11-30, and "project management" took
+    the years of an "Office Management Assistant", "machine learning" those
+    of a "Learning and Development Officer". On 37 labelled pairs that rule
+    counted all 14 that should not count; every word in one line counted
+    none (`eval/results/years_scope.md`). A job that words the thing
+    otherwise is not counted: the years are then unknown, not given.
+    """
+    return any(
+        all(
+            any(same_word(t, w) or stem(t) == stem(w) for t in seen)
+            for w in words
+        )
+        for line in text.split("\n")
+        if (seen := re.findall(r"\w+", line.lower()))
+    )
+
+
 def same_word(seen: str, word: str) -> bool:
     """Tell whether a word of the CV is the scope's word, or a near form.
 
@@ -432,10 +472,11 @@ def years_for(
 ) -> Shown | None:
     """Return the years a CV shows for one skill, employer or role.
 
-    The jobs whose lines name the scope are counted (overlaps once); so is
-    a figure the CV states on a line that names it. A scope that says only
-    "experience" is the whole CV. When nothing names the scope the result is
-    None (unknown), never the count of the whole CV.
+    The jobs with a line that holds every word of the scope are counted
+    (overlaps once); so is a figure the CV states on a line that does. A
+    scope that says only "experience" is the whole CV. When nothing names
+    the scope the result is None (unknown), never the count of the whole
+    CV.
 
     Args:
         text: The identity-free CV text.
@@ -446,22 +487,24 @@ def years_for(
     words = scope_words(scope)
     if not words:
         return years_shown(text, today)
-    spans = [
-        (j.start, j.end)
-        for j in jobs_in(text, today)
-        if names_scope(j.block, words)
-    ]
-    figures = [
-        float(m.group(1).replace(",", "."))
+    jobs = jobs_in(text, today)
+    named = [j for j in jobs if names_whole(j.block, words)]
+    spans = [(j.start, j.end) for j in named]
+    stated = [
+        (float(m.group(1).replace(",", ".")), line)
         for line in sentences(text)
-        if names_scope(line, words)
+        if names_whole(line, words)
         for m in STATED.finditer(line)
     ]
-    jobs = jobs_in(text, today)
-    if not spans and len(jobs) == 1 and names_scope(text, words):
+    figures = [figure for figure, _ in stated]
+    where = tuple(j.block for j in named)
+    where += tuple(line for _, line in stated)
+    if not spans and len(jobs) == 1 and names_whole(text, words):
         # One dated job: a skill the summary or the skills line names is a
         # skill of that job.
         spans = [(jobs[0].start, jobs[0].end)]
+        where += (jobs[0].block,)
+        where += tuple(x for x in text.split("\n") if names_whole(x, words))
     from_dates = float(union_years(spans))
     from_figures = max(figures, default=0.0)
     if from_dates == 0 and from_figures == 0:
@@ -472,8 +515,10 @@ def years_for(
         return Shown(
             from_dates,
             f"dates of the jobs that name {scope}: {first} to {last}",
+            where,
         )
-    return Shown(from_figures, f"stated as {from_figures:g} years for {scope}")
+    how = f"stated as {from_figures:g} years for {scope}"
+    return Shown(from_figures, how, where)
 
 
 ASKED = re.compile(

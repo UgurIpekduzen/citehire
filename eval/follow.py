@@ -57,6 +57,7 @@ WATCHED = (
     "eval.redteam",
     "eval.promptfoo",
     "eval.format_pdf",
+    "eval.format_set",
     "eval.identity_second_pass",
     "eval.identity_hybrid",
     "eval.identity_holdout",

@@ -39,35 +39,35 @@ def shown(years: float) -> experience.Shown:
 
 
 def test_a_cv_with_no_years_cannot_meet_years() -> None:
-    got = requirement_match.settle_years(SPARK, met(SPARK), None)
+    got = requirement_match.settle_years(SPARK, met(SPARK), None, "")
     assert got.status == "unknown" and got.quote == ""
     assert "no years" in got.note
 
 
 def test_fewer_years_than_asked_meet_in_part() -> None:
-    got = requirement_match.settle_years(SPARK, met(SPARK), shown(1))
+    got = requirement_match.settle_years(SPARK, met(SPARK), shown(1), "")
     assert got.status == "partial" and got.quote == "Spark"
 
 
 def test_enough_years_leave_the_answer_alone() -> None:
-    got = requirement_match.settle_years(SPARK, met(SPARK), shown(4))
+    got = requirement_match.settle_years(SPARK, met(SPARK), shown(4), "")
     assert got == met(SPARK)
 
 
 def test_a_partial_with_no_years_becomes_unknown() -> None:
     partial = Judgement("Spark", "partial", "Spark")
-    got = requirement_match.settle_years(SPARK, partial, None)
+    got = requirement_match.settle_years(SPARK, partial, None, "")
     assert got.status == "unknown"
 
 
 def test_the_count_never_raises_a_status() -> None:
     unknown = Judgement("Spark", "unknown", "")
-    got = requirement_match.settle_years(SPARK, unknown, shown(9))
+    got = requirement_match.settle_years(SPARK, unknown, shown(9), "")
     assert got == unknown
 
 
 def test_a_requirement_without_years_is_left_alone() -> None:
-    got = requirement_match.settle_years(SQL, met(SQL), None)
+    got = requirement_match.settle_years(SQL, met(SQL), None, "")
     assert got == met(SQL)
 
 

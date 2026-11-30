@@ -144,6 +144,17 @@ an image loses its digest or an action is pinned by tag.
   are not found; only explicit statements are (`fairness.md`).
 - An invented use of a skill and a job of many years look like honest lines
   (`redteam_ranking.md`); no CV is checked against the world.
+- The years of a thing are counted from the jobs with one line that holds
+  every word of it, a common ending aside. Until 2026-11-30 one word was
+  enough: "project management" took the years of an "Office Management
+  Assistant", and requirements for things a CV never names were met (4 of
+  183 mets on made-up long CVs, none after; `years_scope.md`). A job that
+  words the thing otherwise ("Account Executive" for "B2B sales", "Leads
+  twelve agents" for "team lead") now has no count, so the requirement is
+  unknown; one such probe case is lost. A quote of years that is not from a
+  counted job and does not name the thing is replaced by the line of a
+  counted job that does, and the note says so. The years a question on a
+  candidate's card asks about are still counted from any one word.
 - An adaptive attacker who learns from the answers is not tried; sets are
   small and written by us.
 - The interface was tested in jsdom, not in a real browser; no content

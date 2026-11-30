@@ -438,10 +438,49 @@ def mentions(requirement: Requirement, quote: str) -> bool:
     )
 
 
+# The note of a quote the program put in the place of the model's.
+EVIDENCE_NOTE = "the quote was replaced with the line the years come from"
+
+
+def shows_it(quote: str, requirement: Requirement, where: tuple) -> bool:
+    """Tell whether a quote can stand for a count of years.
+
+    It does when it is from a place the years were counted from, or itself
+    holds every word of the thing.
+    """
+    wanted = normalise(quote)
+    return any(
+        wanted in normalise(place) for place in where
+    ) or experience.names_whole(
+        quote, experience.scope_words(requirement.skill)
+    )
+
+
+def evidence_line(
+    requirement: Requirement, where: tuple[str, ...], cv: str
+) -> str:
+    """The first line of the counted places that names the thing.
+
+    Returns "" when none is found in the CV as written.
+    """
+    words = experience.scope_words(requirement.skill)
+    whole = normalise(cv)
+    return next(
+        (
+            line.strip()
+            for place in where
+            for line in place.split("\n")
+            if experience.names_whole(line, words) and normalise(line) in whole
+        ),
+        "",
+    )
+
+
 def settle_years(
     requirement: Requirement,
     judgement: Judgement,
     shown: experience.Shown | None,
+    cv: str,
 ) -> Judgement:
     """Hold a judgement of years to the count the program made.
 
@@ -449,6 +488,13 @@ def settle_years(
     a CV that shows fewer years than asked meets it at most in part. The
     model's answer is kept otherwise: this only lowers a status that the
     count does not allow, never raises one.
+
+    A quote of years is not asked about a second time, and a real quote
+    about something else stood for them ("Planned backup jobs" for three
+    years of a release process, 2026-11-30). A quote that does not show the
+    thing is replaced by the line of a counted job that does: rejecting it
+    instead turned 20 of 144 right judgements of the format set into
+    unknown, the model quoting the summary for years the jobs show.
     """
     if not requirement.min_years or judgement.status not in ("met", "partial"):
         return judgement
@@ -460,16 +506,29 @@ def settle_years(
             f"{judgement.status}: the CV shows no years",
             judgement.first_note,
         )
-    if judgement.status == "met" and shown.years < requirement.min_years:
-        return Judgement(
-            judgement.skill,
-            "partial",
-            judgement.quote,
+    quote, note = judgement.quote, judgement.note
+    if shown.where and not shows_it(quote, requirement, shown.where):
+        quote = evidence_line(requirement, shown.where, cv)
+        note = EVIDENCE_NOTE
+        if not quote:
+            return Judgement(
+                judgement.skill,
+                "unknown",
+                "",
+                f"{judgement.status}: no line shows the years counted",
+                judgement.first_note,
+            )
+    status = judgement.status
+    if status == "met" and shown.years < requirement.min_years:
+        status = "partial"
+        short = (
             f"met: the CV shows {shown.years:g} years of "
-            f"{requirement.min_years}",
-            judgement.first_note,
+            f"{requirement.min_years}"
         )
-    return judgement
+        note = f"{short}; {note}" if note == EVIDENCE_NOTE else short
+    return Judgement(
+        judgement.skill, status, quote, note, judgement.first_note
+    )
 
 
 # A list of skills is a claim, and an honest short CV is made of little
@@ -666,7 +725,7 @@ def judge_each(
             prompt += asked.prompt_tokens
             output += asked.output_tokens
             seconds += asked.seconds
-        judgement = settle_years(requirement, judgement, shown)
+        judgement = settle_years(requirement, judgement, shown, cv)
         judgements.append(judgement)
     judgements = stuffed(judgements, cv, requirements)
     return CvResult(

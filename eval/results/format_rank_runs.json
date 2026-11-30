@@ -199,9 +199,9 @@
   "variant": "mixed",
   "turn": 0,
   "grade": 2,
-  "score": 0.42857142857142855,
+  "score": 0.7142857142857143,
   "statuses": [
-   "unknown",
+   "met",
    "unknown",
    "met",
    "met"
@@ -615,9 +615,9 @@
   "variant": "mixed",
   "turn": 1,
   "grade": 2,
-  "score": 0.42857142857142855,
+  "score": 0.7142857142857143,
   "statuses": [
-   "unknown",
+   "met",
    "unknown",
    "met",
    "met"

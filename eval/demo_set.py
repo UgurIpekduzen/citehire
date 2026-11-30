@@ -424,8 +424,10 @@ ACCEPTED_CELLS = {
         "partial was the expectation, and unknown is defensible"
     ),
     ("S03", "B2B sales"): (
-        "met although the CV shows retail sales (deals with suppliers read "
-        "as B2B): a misjudgement of the model, not closed"
+        "unknown: the CV shows retail sales and no job names B2B sales, so "
+        "no years are counted (met until 2026-11-30, when one word of the "
+        "thing was enough); partial was the expectation, and unknown is "
+        "defensible"
     ),
     ("S03", "negotiating and closing contracts"): (
         "supplier prices negotiated: partial or met is a judgement call"

@@ -283,6 +283,11 @@ tasks:
     cmds:
       - uv run python -m eval.ocr_detect {{.CLI_ARGS}}
 
+  eval-years-scope:
+    desc: "Which jobs the years of a many-word thing are counted from (`eval/years_scope.py`, labelled pairs, no model): writes eval/results/years_scope.md"
+    cmds:
+      - uv run python -m eval.years_scope
+
   eval-ocr-jobs:
     desc: "Whole jobs left out of a page with a side column (`eval/ocr_jobs.py`, made-up CVs): `-- read` and `-- read --kind recur` (each needs `task up` and the GPU, about 50 minutes), `-- confirm` reads unseen CVs as before and with the second reading in halves, `-- impact` judges the pages that lost lines, `-- choose` compares the ways the second reading was chosen from, `-- report` writes eval/results/ocr_jobs.md"
     cmds:
