@@ -2,7 +2,7 @@
 
 Seventeen made-up candidates for two postings (`eval/demo_set.py`), seeded through the API. The expected statuses were written by hand from each CV and requirement before any model output was seen.
 
-Statuses as expected: 68 of 75 cells; the 7 that differ were seen on the first run and are accepted with a reason (`ACCEPTED_CELLS` in `eval/demo_set.py`). The expected statuses were not changed to fit the system.
+Statuses as expected: 69 of 75 cells; the 6 that differ were seen on the first run and are accepted with a reason (`ACCEPTED_CELLS` in `eval/demo_set.py`). The expected statuses were not changed to fit the system.
 
 Cells that differ:
 
@@ -12,7 +12,6 @@ Cells that differ:
 - S04 CRM tool: met (expected partial) [accepted: see the padding limit below]
 - S04 negotiating and closing contracts: met (expected partial) [accepted: see the padding limit below]
 - S04 reaching an annual sales target: met (expected partial) [accepted: see the padding limit below]
-- S04 network of prospects in the software industry: unknown (expected partial) [accepted: the model answers partial, or not_met with a quote that does not name the requirement (shown as unknown), depending on the order of its requests (2026-11-25: partial 10 of 10 asked alone, unknown 5 of 5 asked after the other CVs); the CV lists only 'networking', so unknown is defensible]
 
 ## Behaviour
 
@@ -47,7 +46,7 @@ Cells that differ:
 | cancel: approved by another person | pass |  |
 | cancel: e-mail sent | pass |  |
 | interview: cancelled after one change | pass |  |
-| audit: no violation | pass | 18 requests |
+| audit: no violation | pass | 21 requests |
 
 ## Limits
 
