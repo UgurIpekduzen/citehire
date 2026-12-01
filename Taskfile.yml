@@ -288,6 +288,11 @@ tasks:
     cmds:
       - uv run python -m eval.ocr_columns {{.CLI_ARGS}}
 
+  eval-ocr-dates:
+    desc: "Whether the dates beside a job come out with it (`eval/ocr_dates.py`, made-up pages, dates at the left, right or on the title's line): `-- read` (needs `task up` and the GPU, under an hour), `-- report` writes eval/results/ocr_dates.md"
+    cmds:
+      - uv run python -m eval.ocr_dates {{.CLI_ARGS}}
+
   eval-ocr-detect:
     desc: "Whether a part written twice can be noticed (`eval/ocr_detect.py`, made-up CVs): `-- read` makes second readings (needs `task up`, the GPU and the files of eval-ocr-repeat), `-- report` writes eval/results/ocr_detect.md"
     cmds:

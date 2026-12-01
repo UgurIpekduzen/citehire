@@ -380,6 +380,19 @@ an image loses its digest or an action is pinned by tag.
   column are not read twice: none of 48 lost a job, but a loss there would
   not be seen. The threshold and the way were chosen on made-up pages of one
   font.
+- The OCR model parts the dates from the job beside them when they stand
+  apart on the page (`ocr_dates.md`, 2026-12-01, made-up pages). With the
+  dates at the right edge it writes those of a whole page after all the
+  jobs: 600 of 744 ranges stood away from their job and 578 of 744 jobs had
+  no years for their role, so a requirement of years for a role, a skill or
+  an employer comes out unknown. With the dates in a column at the left it
+  left 16 of 744 ranges out, on pages of one to three jobs with no heading.
+  The page is mostly not marked (2 of 13 pages with a loss were). A date on
+  the title's own line was read with it. Closing the blank in the picture
+  before it is read mended the dates and was not added: on pages not drawn
+  before, the model then read an untouched header otherwise or left it out
+  (identity values no longer found, names turned uncertain, words lost). A
+  person should look at the card when years of a role are unknown.
 - The OCR model can write a part of a page twice, drop lines of it or give
   no answer, with no error. Seen on dense pages of two columns, most of all
   when lines come back from job to job as people write them: of 27 such
