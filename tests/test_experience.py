@@ -485,3 +485,39 @@ def test_other_lines_are_not_touched(line: str) -> None:
 def test_a_job_keeps_the_whole_name(line: str, label: str) -> None:
     """The word before a year was taken for a month and cut."""
     assert experience.jobs_in(line, date(2026, 1, 1))[0].label == label
+
+
+@pytest.mark.parametrize("word", ["Python", "Chess", "Ankara", "Maya"])
+def test_a_word_that_is_no_month_opens_no_range(word: str) -> None:
+    match = experience.SPAN.search(f"{word}   2018 - 2020")
+    assert match.group(0) == "2018 - 2020"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Sept. 2018 - Dec. 2020",
+        "März 2018 - Mai 2020",
+        "avril 2018 - août 2020",
+        "Ocak 2018 - Haziran 2020",
+    ],
+)
+def test_a_listed_month_opens_a_range(text: str) -> None:
+    assert experience.SPAN.search(text).group(0) == text
+
+
+@pytest.mark.parametrize("years", ["2018 - 2020", "Sep 2018 - Sep 2020"])
+def test_a_title_over_company_and_city(years: str) -> None:
+    """A job's title beside the date keeps it, whatever stands below."""
+    text = (
+        f"Systems Analyst   {years}\nAcme   Ankara\n- Built\n\n"
+        "Baker, Mill Lane 2010 - 2011"
+    )
+    got = experience.years_for(text, "Systems Analyst", date(2026, 1, 1))
+    assert got is not None and got.years == 2
+
+
+def test_a_range_cut_after_a_wide_blank_keeps_its_job() -> None:
+    text = "Operations Lead, Orchard Labs    2020 -\n2021\n- Planned"
+    (job,) = experience.jobs_in(text, date(2026, 1, 1))
+    assert job.label == "Operations Lead, Orchard Labs"

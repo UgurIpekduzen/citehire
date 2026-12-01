@@ -48,6 +48,19 @@ as expected) and 2 of 6 of two (not none), "joined" on 0 and 4, "alone" on
 in 9 (4 wrong before). So the expectation that "alone" is right on all of
 two columns failed, by cases no rule here touches.
 
+Later the same day only month names were taken before a year
+(`eval/years_months.py`), and the cases that word had failed are right: 0
+wrong of 14 and of 9.
+
+Taking only month names before a year then lost what that word had saved
+by accident: a title and its dates over "Acme   Ankara" no longer counted.
+A date beside words that name a job's title is now put back whatever the
+line under it holds; `LATER` was written with that rule. A title no list
+holds stays unknown there. Known and left too: a company or a city standing
+with the date in one column two spaces apart ("Acme    Ankara  2023 -
+2025") leaves the title out of the job; seen only on readings of pages whose
+picture had been changed in a trial.
+
 Steps: `task eval-years-columns` writes `eval/results/years_columns.md`.
 
 What this does not do: read a page, or part two columns of words that the
@@ -291,6 +304,52 @@ HELD_OUT: tuple[tuple, ...] = (
 )
 
 
+def under(title: str, years: str) -> str:
+    """A title and its dates over a company and a city a wide blank apart."""
+    return (
+        f"{title}   {years}\nAcme   Ankara\n- Built reports\n\n"
+        "Baker, Mill Lane 2010 - 2011\n- Baked"
+    )
+
+
+# Added on 2026-12-01, after the runs above, for the rule of a job's title.
+LATER: tuple[tuple, ...] = (
+    (
+        ONE,
+        "company and city under a title",
+        under("Systems Analyst", "2018 - 2020"),
+        "Systems Analyst",
+        2,
+        3,
+    ),
+    (
+        ONE,
+        "the same with month names",
+        under("Project Manager", "Sep 2018 - Sep 2020"),
+        "Project Manager",
+        2,
+        3,
+    ),
+    (
+        ONE,
+        "a title no list holds",
+        under("Beekeeper", "2018 - 2020"),
+        "Beekeeper",
+        2,
+        3,
+    ),
+    (
+        TWO,
+        "a skill over a job column",
+        "Excel        2018 - 2020\nSQL           Cook, Zenith\n\n"
+        "Baker, Mill Lane 2010 - 2011\n- Baked",
+        "Excel",
+        None,
+        3,
+    ),
+)
+
+
 def says(text: str, thing: str) -> tuple[float | None, float | None]:
     """The years the count gives the thing and the whole CV."""
     own = experience.years_for(text, thing, TODAY)
@@ -324,7 +383,8 @@ def report() -> str:
         "|---|---|---|---|",
     ]
     faults = []
-    for group, cases in (("chosen on", CASES), ("held out", HELD_OUT)):
+    groups = (("chosen on", CASES), ("held out", HELD_OUT), ("later", LATER))
+    for group, cases in groups:
         bad = wrong(cases)
         faults += [(group, *f) for f in bad]
         for kind in (ONE, TWO):

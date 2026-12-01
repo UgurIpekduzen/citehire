@@ -35,28 +35,37 @@ from datetime import date
 from src.sections import heading_kind
 
 YEAR = r"(?:19|20)\d{2}"
-# Month names a line break may part from their year, English and Turkish.
+# Month names and their short forms: English, Turkish, German, French,
+# Spanish, Italian, Portuguese and Dutch. Only these open a range of dates.
+# Any word did until 2026-12-01, and "Python  2018 - 2020" was a date that
+# started at "Python".
 MONTH_NAMES = (
     r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?"
     r"|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?"
-    r"|dec(?:ember)?|ocak|\u015fubat|mart|nisan|may\u0131s|haziran|temmuz"
-    r"|a\u011fustos|eyl\u00fcl|ekim|kas\u0131m|aral\u0131k)"
+    r"|dec(?:ember)?"
+    r"|ocak|\u015fubat|mart|nisan|may\u0131s|haziran|temmuz|a\u011fustos"
+    r"|eyl\u00fcl|ekim|kas\u0131m|aral\u0131k"
+    r"|januar|februar|m\u00e4rz|mai|juni|juli|oktober|dezember"
+    r"|janvier|f\u00e9vrier|mars|avril|juin|juillet|ao\u00fbt|septembre"
+    r"|octobre|novembre|d\u00e9cembre"
+    r"|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre"
+    r"|octubre|noviembre|diciembre"
+    r"|gennaio|febbraio|aprile|maggio|giugno|luglio|settembre|ottobre"
+    r"|dicembre"
+    r"|janeiro|fevereiro|mar\u00e7o|maio|junho|julho|setembro|outubro"
+    r"|dezembro"
+    r"|januari|februari|maart|mei|augustus)"
 )
-# An optional month before a year: "Jan 2019", "March 2021", "03/2019". Any
-# word may be one (another language), and after a range's mark it may stand
-# on the line above its year.
+# A month after a range's mark: a listed name, or any word (another
+# language); it may stand on the line above its year.
 ANY_WORD = (
     r"[A-Za-z\u00c7\u011e\u0130\u00d6\u015e\u00dc"
     r"\u00e7\u011f\u0131\u00f6\u015f\u00fc]{3,9}"
 )
-MONTH = rf"(?:{ANY_WORD}\.?\s+|\d{{1,2}}[/.]\s*)?"
-# Before the first year of a range only a month's name may stand on the line
-# above. Any word was taken across the break until 2026-11-30, and
-# "Receptionist, Hill School" over its dates made the job a study.
-FIRST_MONTH = (
-    rf"(?:(?<!\w){MONTH_NAMES}\.?\s+|{ANY_WORD}\.?[^\S\n]+"
-    r"|\d{1,2}[/.][^\S\n]*)?"
-)
+MONTH = rf"(?:(?:{MONTH_NAMES}|{ANY_WORD})\.?\s+|\d{{1,2}}[/.]\s*)?"
+# Before the first year of a range only a month's name or a month in figures
+# stands, on the same line or the line above.
+FIRST_MONTH = rf"(?:(?<!\w){MONTH_NAMES}\.?\s+|\d{{1,2}}[/.][^\S\n]*)?"
 OPEN_END = r"present|now|current|today|halen|günümüz|devam"
 SPAN = re.compile(
     rf"\b{FIRST_MONTH}({YEAR})\s*(?:-|–|—|to|until|ile)\s*{MONTH}"
@@ -129,6 +138,19 @@ def worded_columns(line: str) -> int:
     )
 
 
+def words_before(line: str, span: re.Match[str]) -> int:
+    """The words of a line before its dates, a last short word aside.
+
+    One short word right before the year is not counted, month or not: so a
+    title is joined to "Manufacturing Group Services 2018 - 2021" under it
+    as it was while any word was taken for a month.
+    """
+    words = line[: span.start(1)].split()
+    if words and re.fullmatch(rf"{ANY_WORD}\.?", words[-1]):
+        words = words[:-1]
+    return len(words)
+
+
 def close_date_gaps(text: str) -> str:
     """Put a date that stands alone in its column back beside its text.
 
@@ -136,7 +158,8 @@ def close_date_gaps(text: str) -> str:
     years of the role were unknown, and the dates of a degree written so
     were counted as work (found on 2026-12-01). The line is left as it is
     when a line next to it holds two columns of words, as a page of two
-    columns does.
+    columns does, unless the words beside the date are a job's title: a
+    company and a city often stand under a title and its dates.
     """
     lines = text.splitlines()
     closed = list(lines)
@@ -145,7 +168,8 @@ def close_date_gaps(text: str) -> str:
         if len(columns) < 2 or not any(map(date_alone, columns)):
             continue
         near = lines[max(number - 1, 0) : number] + lines[number + 1 :][:1]
-        if all(worded_columns(other) < 2 for other in near):
+        titled = worded_columns(line) == 1 and JOB_WORDS.search(line)
+        if titled or all(worded_columns(other) < 2 for other in near):
             closed[number] = " ".join(columns)
     return "\n".join(closed)
 
@@ -168,8 +192,8 @@ def is_study(text: str, start: int) -> bool:
         found = line.find(column, offset)
         offset = found + len(column)
         if found <= position < offset:
-            # Up to the first digit: the span takes the word before the
-            # year for a month, and that word may be the job's title.
+            # Up to the first digit: a span that opens with a month leaves
+            # the words before it as the column's.
             head = re.match(r"\D*", column[position - found :]).group(0)
             before = SPAN.split(column[: position - found] + head)[-1]
             if DEGREE_WORDS.search(before) and not JOB_WORDS.search(before):
@@ -230,7 +254,7 @@ def join_study_dates(text: str) -> str:
     """
     joined: list[str] = []
     part = None
-    for line in close_date_gaps(text).splitlines():
+    for line in text.splitlines():
         before = joined[-1] if joined else ""
         part = heading_kind(before) or part
         named = (
@@ -241,7 +265,7 @@ def join_study_dates(text: str) -> str:
         span = SPAN.search(line)
         if (
             span is not None
-            and len(line[: span.start()].split()) <= TITLE_TAIL_WORDS
+            and words_before(line, span) <= TITLE_TAIL_WORDS
             and named
             and not JOB_WORDS.search(before)
             and not SPAN.search(before)
@@ -249,7 +273,7 @@ def join_study_dates(text: str) -> str:
             joined[-1] = f"{before.rstrip()} {line.strip()}"
         else:
             joined.append(line)
-    return "\n".join(joined)
+    return close_date_gaps("\n".join(joined))
 
 
 def years_shown(text: str, today: date | None = None) -> Shown | None:
@@ -505,7 +529,7 @@ def unwrap(text: str) -> list[str]:
     most `TITLE_TAIL_WORDS` words, and the one before has no dates, is not a
     list item or a heading and does not end a sentence.
     """
-    lines = close_date_gaps(text).splitlines()
+    lines = text.splitlines()
     joined: list[str] = []
     for line in lines:
         before = joined[-1] if joined else ""
@@ -520,7 +544,7 @@ def unwrap(text: str) -> list[str]:
         span = SPAN.search(line)
         if (
             span is not None
-            and len(line[: span.start()].split()) <= TITLE_TAIL_WORDS
+            and words_before(line, span) <= TITLE_TAIL_WORDS
             and before.strip()
             and not SPAN.search(before)
             and not BULLET.match(before)
@@ -532,22 +556,8 @@ def unwrap(text: str) -> list[str]:
             joined[-1] = f"{before.rstrip()} {line.strip()}"
         else:
             joined.append(line)
-    return joined
-
-
-def dates_of(match: re.Match[str]) -> str:
-    """The dates of a span match, without a word that is not a month.
-
-    The pattern takes any word before the first year for a month, so the
-    last word of an employer ("Northwind Tech 2020") was cut from the
-    job's name.
-    """
-    whole = match.group(0)
-    year = match.start(1) - match.start(0)
-    before = whole[:year].strip(" .")
-    month = re.fullmatch(MONTH_NAMES, before, re.IGNORECASE)
-    kept = whole if month or not before.isalpha() else whole[year:]
-    return " ".join(kept.split())
+    # After the joins: a range cut at the line's end is a date only by now.
+    return close_date_gaps("\n".join(joined)).splitlines()
 
 
 def jobs_in(text: str, today: date | None = None) -> list[Job]:
@@ -564,7 +574,8 @@ def jobs_in(text: str, today: date | None = None) -> list[Job]:
                 continue
             block = job_block(lines, number, match.start())
             first = block.split("\n")[0]
-            first = " ".join(first.split()).replace(dates_of(match), " ")
+            dates = " ".join(match.group(0).split())
+            first = " ".join(first.split()).replace(dates, " ")
             label = re.sub(
                 r"[\s,;|\u2013\u2014-]+$|^[\s,;|\u2013\u2014-]+", "", first
             )

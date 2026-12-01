@@ -5,12 +5,10 @@
 | Group | Kind | Cases | Wrong |
 |---|---|---|---|
 | chosen on | one column | 8 | 0 |
-| chosen on | two columns | 6 | 2 |
+| chosen on | two columns | 6 | 0 |
 | held out | one column | 6 | 0 |
-| held out | two columns | 3 | 1 |
+| held out | two columns | 3 | 0 |
+| later | one column | 3 | 1 |
+| later | two columns | 1 | 0 |
 
-- chosen on, a skill list beside dates: wanted (None, 3), said (2.0, 3.0)
-
-- chosen on, a contact column beside dates: wanted (None, 4), said (3.0, 4.0)
-
-- held out, hobbies beside dates: wanted (None, 4), said (3.0, 4.0)
+- later, a title no list holds: wanted (2, 3), said (None, 3.0)
