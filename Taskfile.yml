@@ -323,6 +323,11 @@ tasks:
     cmds:
       - uv run python -m eval.years_months
 
+  eval-address-trial:
+    desc: "Whether a model finds street addresses no list of forms knows (`eval/address_trial.py`, made-up text): `-- make-local` or `-- make-set` (cloud, through the gate) write a set of CVs, `-- pages` reads them as pages (needs the GPU), `-- make` writes the texts; then `../tagger/.venv/bin/python ../../tagger/trial_predict.py openmed pii` in data/address-trial (offline); `-- score` writes eval/results/address_trial.md"
+    cmds:
+      - uv run python -m eval.address_trial {{.CLI_ARGS}}
+
   eval-years-columns:
     desc: "Whether a job and its dates a wide blank apart are counted together (`eval/years_columns.py`, lines made by hand, no model): writes eval/results/years_columns.md"
     cmds:

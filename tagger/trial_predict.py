@@ -9,14 +9,22 @@ with its config pointing to the local copy of the encoder. It writes
 `predictions.json` (the models of this run replace their own entries and
 the others are kept), which `python -m eval.ner_trial score` reads.
 
+A GLiNER model reads a text as the application's server does, in pieces
+(`serve.tag`): until 2026-12-01 a whole text was given at once, and what
+stood past the model's window was not read. `--device cuda` runs on the GPU
+and prints the peak memory; `--limit N` only times the first N texts and
+writes nothing.
+
 It is a research harness, not part of the application: the application's
 tagger is `tagger/serve.py`.
 """
 
+import argparse
 import json
 import sys
 import time
 
+import serve
 from gliner import GLiNER
 
 MODELS = {
@@ -67,6 +75,7 @@ def token_spans(model, tokenizer, text: str) -> list[dict]:
             piece, return_offsets_mapping=True, return_tensors="pt"
         )
         marks = batch.pop("offset_mapping")[0].tolist()
+        batch = batch.to(model.device)
         with torch.no_grad():
             probs = model(**batch).logits[0].softmax(-1)
         mass = {k: probs[:, ids].sum(-1).tolist() for k, ids in kinds.items()}
@@ -99,16 +108,21 @@ def token_spans(model, tokenizer, text: str) -> list[dict]:
 
 def main() -> int:
     """Predict the spans of every trial text with each chosen model."""
+    cli = argparse.ArgumentParser()
+    cli.add_argument("models", nargs="*", default=list(MODELS))
+    cli.add_argument("--device", default="cpu", choices=("cpu", "cuda"))
+    cli.add_argument("--limit", type=int)
+    args = cli.parse_args()
     with open("inputs.json", encoding="utf-8") as handle:
         inputs = json.load(handle)
-    labels = inputs["labels"]
+    cases = inputs["cases"][: args.limit]
     out: dict = {"models": {}}
     try:
         with open("predictions.json", encoding="utf-8") as handle:
             out = json.load(handle)
     except FileNotFoundError:
         pass
-    for name in sys.argv[1:] or list(MODELS):
+    for name in args.models:
         started = time.time()
         if name in TOKEN_MODELS:
             from transformers import (
@@ -122,43 +136,50 @@ def main() -> int:
             ).eval()
         else:
             model = GLiNER.from_pretrained(MODELS[name], local_files_only=True)
+        model = model.to(args.device)
         load = time.time() - started
         runs = []
         started = time.time()
-        total = len(inputs["cases"])
-        for done, case in enumerate(inputs["cases"], 1):
+        total = len(cases)
+        for done, case in enumerate(cases, 1):
+            text = case["after_rules"]
             if name in TOKEN_MODELS:
-                spans = token_spans(model, tokenizer, case["after_rules"])
+                spans = token_spans(model, tokenizer, text)
             else:
-                found = model.predict_entities(
-                    case["after_rules"], labels, threshold=0.3
-                )
-                spans = [
-                    {
-                        "start": e["start"],
-                        "end": e["end"],
-                        "label": e["label"],
-                        "score": round(float(e["score"]), 4),
-                        "text": e["text"],
-                    }
-                    for e in found
-                ]
+                spans = serve.tag(model, text)
             runs.append({"id": case["id"], "spans": spans})
-            if done % 25 == 0 or done == total:
-                # `task follow` reads lines that start with "progress ".
-                spent = time.time() - started
-                left = spent / done * (total - done)
-                print(
-                    f"progress {name} spans: {done}/{total}, "
-                    f"{spent:.0f} s spent, about {left:.0f} s left",
-                    flush=True,
-                )
+            # `task follow` reads lines that start with "progress ".
+            spent = time.time() - started
+            left = spent / done * (total - done)
+            print(
+                f"progress {name} spans: {done}/{total}, "
+                f"{spent:.0f} s spent, about {left:.0f} s left",
+                flush=True,
+            )
         out["models"][name] = {
             "cases": runs,
             "load_seconds": load,
             "seconds_per_text": (time.time() - started) / len(runs),
         }
+        peak = 0
+        if args.device == "cuda":
+            import torch
+
+            peak = torch.cuda.max_memory_reserved() // 2**20
+            torch.cuda.reset_peak_memory_stats()
+        out["models"][name] |= {"device": args.device, "peak_mb": peak}
+        print(
+            f"RESULT {name} on {args.device}: "
+            f"{out['models'][name]['seconds_per_text']:.3f} s a text, "
+            f"peak {peak} MB",
+            flush=True,
+        )
+        del model
+        if args.device == "cuda":
+            torch.cuda.empty_cache()
         print(name, "done", flush=True)
+    if args.limit:
+        return 0
     with open("predictions.json", "w", encoding="utf-8") as handle:
         json.dump(out, handle, ensure_ascii=False)
     return 0
