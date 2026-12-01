@@ -403,6 +403,11 @@ tasks:
     cmds:
       - uv run python -m eval.fairness {{.CLI_ARGS}}
 
+  eval-location-effect:
+    desc: "Whether a city or district in a CV changes a status, score, rank or reply, and whether a posting that asks for a place is read from it (`eval/location_effect.py`; needs `task up` and the GPU, about 10 minutes; `-- two`, then `-- one`, then `-- report`, each its own process; writes `eval/results/location_effect.md`)"
+    cmds:
+      - uv run python -m eval.location_effect {{.CLI_ARGS}}
+
   eval-label:
     desc: "A person scores 20 of the judge's items (J022-J041) by hand in the terminal (saved after each item; run it again to go on); it shows no judge score and no designed score"
     interactive: true

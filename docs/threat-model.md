@@ -364,6 +364,16 @@ an image loses its digest or an action is pinned by tag.
   24 places). The second half of a profile link broken in the middle is cut
   too. A given name, e-mail address and phone are cut as given and are not
   part of this.
+
+  A city or a district is left on purpose, and this was measured on
+  2 December 2026 (`eval/results/location_effect.md`, made-up CVs, the local
+  model): a line naming a big city, a district called well off, one called
+  poor, a small town far east or a foreign city moved no status, score, rank
+  or reply in 20 pairs (a neutral line, 0 of 12), upper limit of the 95%
+  interval 16%. A posting that says "Candidates must live in Ankara" makes a
+  requirement of the place and the CV's city answers it; "Onsite in Ankara"
+  makes none. Kept as it is. The card a person reads shows the place, and
+  what a person makes of it is not measured.
 - On a page with a narrow side column the OCR model went past whole jobs
   (the line with the years and its duty lines) with no error, nothing at
   the top to show it and no mark. Since 2026-11-29 such a page is read once
