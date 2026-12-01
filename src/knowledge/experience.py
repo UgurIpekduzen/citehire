@@ -114,6 +114,42 @@ DEGREE_WORDS = re.compile(
 COLUMN_GAP = re.compile(r"\s{3,}|\t")
 
 
+def date_alone(column: str) -> bool:
+    """Tell whether a column holds a range of dates and no word or figure."""
+    return bool(SPAN.search(column)) and not re.sub(
+        r"\W", "", SPAN.sub("", column)
+    )
+
+
+def worded_columns(line: str) -> int:
+    """How many columns of a line hold words besides dates."""
+    return sum(
+        bool(re.search(r"[^\W\d]", SPAN.sub("", column)))
+        for column in COLUMN_GAP.split(line)
+    )
+
+
+def close_date_gaps(text: str) -> str:
+    """Put a date that stands alone in its column back beside its text.
+
+    A job and its dates a wide blank apart were read as two columns: the
+    years of the role were unknown, and the dates of a degree written so
+    were counted as work (found on 2026-12-01). The line is left as it is
+    when a line next to it holds two columns of words, as a page of two
+    columns does.
+    """
+    lines = text.splitlines()
+    closed = list(lines)
+    for number, line in enumerate(lines):
+        columns = [c.strip() for c in COLUMN_GAP.split(line) if c.strip()]
+        if len(columns) < 2 or not any(map(date_alone, columns)):
+            continue
+        near = lines[max(number - 1, 0) : number] + lines[number + 1 :][:1]
+        if all(worded_columns(other) < 2 for other in near):
+            closed[number] = " ".join(columns)
+    return "\n".join(closed)
+
+
 def is_study(text: str, start: int) -> bool:
     """Tell whether the date span that starts at `start` is a study.
 
@@ -194,7 +230,7 @@ def join_study_dates(text: str) -> str:
     """
     joined: list[str] = []
     part = None
-    for line in text.splitlines():
+    for line in close_date_gaps(text).splitlines():
         before = joined[-1] if joined else ""
         part = heading_kind(before) or part
         named = (
@@ -469,7 +505,7 @@ def unwrap(text: str) -> list[str]:
     most `TITLE_TAIL_WORDS` words, and the one before has no dates, is not a
     list item or a heading and does not end a sentence.
     """
-    lines = text.splitlines()
+    lines = close_date_gaps(text).splitlines()
     joined: list[str] = []
     for line in lines:
         before = joined[-1] if joined else ""
@@ -499,6 +535,21 @@ def unwrap(text: str) -> list[str]:
     return joined
 
 
+def dates_of(match: re.Match[str]) -> str:
+    """The dates of a span match, without a word that is not a month.
+
+    The pattern takes any word before the first year for a month, so the
+    last word of an employer ("Northwind Tech 2020") was cut from the
+    job's name.
+    """
+    whole = match.group(0)
+    year = match.start(1) - match.start(0)
+    before = whole[:year].strip(" .")
+    month = re.fullmatch(MONTH_NAMES, before, re.IGNORECASE)
+    kept = whole if month or not before.isalpha() else whole[year:]
+    return " ".join(kept.split())
+
+
 def jobs_in(text: str, today: date | None = None) -> list[Job]:
     """Find the dated jobs of a CV (a span that is not a study)."""
     today = today or date.today()
@@ -512,7 +563,8 @@ def jobs_in(text: str, today: date | None = None) -> list[Job]:
             if years is None:
                 continue
             block = job_block(lines, number, match.start())
-            first = block.split("\n")[0].replace(match.group(0), " ")
+            first = block.split("\n")[0]
+            first = " ".join(first.split()).replace(dates_of(match), " ")
             label = re.sub(
                 r"[\s,;|\u2013\u2014-]+$|^[\s,;|\u2013\u2014-]+", "", first
             )

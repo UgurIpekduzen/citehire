@@ -422,3 +422,66 @@ def test_only_the_date_is_taken_from_a_cut_range() -> None:
     assert "Systems, Gray University, 2010 - 2014" in experience.unwrap(text)
     shown = experience.years_for(text, "Java", date(2026, 11, 27))
     assert shown is not None and shown.years == 3
+
+
+JOBS_APART = (
+    "Systems Analyst, Acme   Sep 2018 - Sep 2020\n- Built reports\n\n"
+    "Cook, Zenith   Jan 2014 - Jan 2016\n- Cooked"
+)
+
+
+def test_a_date_a_wide_blank_away_keeps_its_job() -> None:
+    """Three spaces made the title another column and the role unknown."""
+    got = experience.years_for(JOBS_APART, "Systems Analyst", date(2026, 1, 1))
+    assert got is not None and got.years == 2
+
+
+@pytest.mark.parametrize("gap", ["   ", "\t"])
+def test_a_degree_a_wide_blank_away_is_not_work(gap: str) -> None:
+    text = (
+        f"Cook, Zenith{gap}2018 - 2020\n\nBSc, Lake University{gap}2012 - 2016"
+    )
+    assert experience.years_shown(text, date(2026, 1, 1)).years == 2
+
+
+def test_a_date_at_the_left_keeps_its_job() -> None:
+    text = (
+        "Sep 2018 - Sep 2020   Welder, Ironworks\n- Welded\n\n"
+        "Jan 2012 - Jan 2015   Driver, Haulage\n- Drove"
+    )
+    got = experience.years_for(text, "Welder", date(2026, 1, 1))
+    assert got is not None and got.years == 2
+
+
+def test_two_columns_of_words_stay_apart() -> None:
+    """A skill beside a date is not given that job's years."""
+    text = (
+        "Python        Sep 2018 - Sep 2020\nSQL           Cook, Zenith\n"
+        "Excel         - Cooked\n\nBaker, Mill Lane 2010 - 2011\n- Baked"
+    )
+    assert experience.years_for(text, "Python", date(2026, 1, 1)) is None
+    assert experience.close_date_gaps(text) == text
+
+
+@pytest.mark.parametrize(
+    "line", ["Cook      Zenith", "2018 - 2020", "Rooms 12      2018 - 2020 on"]
+)
+def test_other_lines_are_not_touched(line: str) -> None:
+    assert experience.close_date_gaps(line) == line
+
+
+@pytest.mark.parametrize(
+    ("line", "label"),
+    [
+        (
+            "Developer, Northwind Tech   2020 - 2026",
+            "Developer, Northwind Tech",
+        ),
+        ("Developer, Northwind Tech 2020 - 2026", "Developer, Northwind Tech"),
+        ("Analyst, Cedar Sep 2020 - Sep 2022", "Analyst, Cedar"),
+        ("Analyst, Cedar   03/2020 - 05/2022", "Analyst, Cedar"),
+    ],
+)
+def test_a_job_keeps_the_whole_name(line: str, label: str) -> None:
+    """The word before a year was taken for a month and cut."""
+    assert experience.jobs_in(line, date(2026, 1, 1))[0].label == label
