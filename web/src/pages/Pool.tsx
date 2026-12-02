@@ -1,22 +1,32 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { ApiError, NO_IDENTITY, type Api, type CvSummary, type IdentityInput } from '../api/client'
+import { ApiError, type Api, type CvSummary, type IdentityInput } from '../api/client'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
+import { DEFAULT_SORT, addedAt, nextSort, shownRows, type Sort, type SortKey } from '../lib/poolOrder'
+import type { TextKey } from '../locales'
+import { AddPanel } from '../components/AddPanel'
 import { ConfirmIdentity } from '../components/ConfirmIdentity'
 import { CvDialog } from '../components/CvDialog'
-import { IdentityFields } from '../components/IdentityFields'
-import { FileDrop } from '../components/FileDrop'
-import type { Picked } from '../lib/picked'
-import { UploadQueue, type QueueItem, type QueueState } from '../components/UploadQueue'
+import { EraseDialog } from '../components/EraseDialog'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
+// The columns a click on the header sorts, with their titles.
+const SORTED: { key: SortKey; label: TextKey }[] = [
+  { key: 'added', label: 'pool.table.added' },
+  { key: 'size', label: 'pool.table.size' },
+  { key: 'source', label: 'pool.table.source' },
+  { key: 'identity', label: 'pool.table.identity' },
+]
+
+// The CV pool: the table takes the page and scrolls in its own box (the
+// pool holds up to 500 CVs, so no pages); adding CVs opens a side panel.
 export function Pool({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
-  const { t, number } = useI18n()
+  const { t, number, lang } = useI18n()
   const [cvs, setCvs] = useState<CvSummary[] | null>(null)
   // The titles of the postings people applied to; an id stands in for a
   // title that cannot be read.
@@ -24,24 +34,21 @@ export function Pool({ api: given }: { api?: Api }) {
   const [selected, setSelected] = useState<string | null>(null)
   // What was read last, with the pseudonym it belongs to: showing it only
   // while that pseudonym is the chosen one needs no resetting.
-  const [loaded, setLoaded] = useState<{ pseudonym: string; content: string } | null>(
-    null,
-  )
+  const [loaded, setLoaded] = useState<{ pseudonym: string; content: string } | null>(null)
   const content = loaded !== null && loaded.pseudonym === selected ? loaded.content : null
-  const [busy, setBusy] = useState(false)
-  // The files of the batch and for how long the one being read has been
-  // read: a scanned page takes seconds.
-  const [queue, setQueue] = useState<QueueItem[]>([])
-  const [seconds, setSeconds] = useState(0)
   const [notice, setNotice] = useState<Notice>(null)
-  // What a person typed for the one file to be added, and the CV whose
-  // identity is being confirmed.
-  const [identity, setIdentity] = useState<IdentityInput>(NO_IDENTITY)
+  const [adding, setAdding] = useState(false)
   const [confirming, setConfirming] = useState<string | null>(null)
-  const typed = Object.values(identity).some((value) => value.trim() !== '')
+  const [erasing, setErasing] = useState<string | null>(null)
+  const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
+  const [query, setQuery] = useState('')
+  // Where the focus goes once an erased row is gone with its button.
+  const search = useRef<HTMLInputElement>(null)
   const waiting = (cvs ?? []).filter((cv) => cv.identity === 'uncertain').length
   const inPart = (cvs ?? []).filter((cv) => cv.partly_read).length
   const apart = (cvs ?? []).filter((cv) => cv.dates_apart).length
+  const rows = cvs === null ? [] : shownRows(cvs, sort, query)
+  const when = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
 
   const describe = useCallback(
     (error: unknown): string => {
@@ -107,159 +114,76 @@ export function Pool({ api: given }: { api?: Api }) {
     }
   }, [api, selected, describe])
 
-  function mark(id: number, state: QueueState, reason?: string) {
-    setQueue((items) => items.map((item) => (item.id === id ? { ...item, state, reason } : item)))
-  }
-
-  // Send the files one after the other, so the order of the pool is the order
-  // they were given, and report what went in and what did not. The loop stops
-  // when the pool is full (every file after it would be refused as well).
-  async function addAll({ files, skipped }: Picked) {
-    setBusy(true)
-    setNotice(null)
-    const items: QueueItem[] = files.map((file, index) => ({
-      id: index,
-      name: file.name,
-      state: 'waiting',
-    }))
-    setQueue(items)
-    let done = 0
-    let unchanged = 0
-    let updated = 0
-    let failed = 0
-    let firstError: unknown = null
-    let stopped = false
-    for (const [index, file] of files.entries()) {
-      if (stopped) {
-        mark(index, 'skipped')
-        continue
-      }
-      mark(index, 'reading')
-      const timer = startReading()
-      try {
-        const created = await api.uploadCvFile(file, typed ? identity : undefined)
-        // The typed values belong to the CV that just went in.
-        if (typed) setIdentity(NO_IDENTITY)
-        if (created.status === 'unchanged') unchanged += 1
-        else if (created.status === 'updated') updated += 1
-        else done += 1
-        mark(index, created.status === 'unchanged' ? 'known' : created.status)
-      } catch (error) {
-        failed += 1
-        firstError ??= error
-        mark(index, 'failed', describe(error))
-        // 409: the pool is full. No answer at all: nothing will be read.
-        if (error instanceof ApiError && (error.status === 409 || error.unreachable)) {
-          stopped = true
-        }
-      } finally {
-        stopReading(timer)
-      }
-    }
+  // The window stays open on a failure, with what was typed, and says why.
+  async function confirm(pseudonym: string, typed: IdentityInput): Promise<string | null> {
     try {
-      await refresh()
+      await api.confirmIdentity(pseudonym, typed)
     } catch (error) {
-      firstError ??= error
+      return describe(error)
     }
-    setBusy(false)
-    const left =
-      skipped > 0 ? ' ' + t('pool.add.skippedFiles', { count: number(skipped) }) : ''
-    if (failed === 0) {
-      // What went in, what was already there and what was replaced.
-      const parts = [
-        done > 0 || (unchanged === 0 && updated === 0)
-          ? t('pool.add.done', { count: done })
-          : null,
-        updated > 0 ? t('pool.add.updated', { count: updated }) : null,
-        unchanged > 0 ? t('pool.add.known', { count: unchanged }) : null,
-      ].filter((part) => part !== null)
-      setNotice({ kind: 'ok', text: parts.join(' ') + left })
-    } else if (done === 0) {
-      setNotice({ kind: 'error', text: describe(firstError) + left })
-    } else {
-      setNotice({ kind: 'error', text: t('pool.add.partial', { done, failed }) + left })
-    }
-  }
-
-  // Every file goes to the API as it is: the CV text comes from the reading
-  // model alone (a few seconds a page), never from the browser.
-  async function onPicked(picked: Picked) {
-    if (picked.files.length === 0) {
-      setNotice({
-        kind: 'error',
-        text: t('pool.add.skippedFiles', { count: number(picked.skipped) }),
-      })
-      return
-    }
-    if (typed && picked.files.length > 1) {
-      setNotice({ kind: 'error', text: t('pool.identity.oneFile') })
-      return
-    }
-    await addAll(picked)
-  }
-
-  async function confirm(pseudonym: string, given: IdentityInput) {
+    setConfirming(null)
+    setNotice({ kind: 'ok', text: t('pool.identity.done', { pseudonym }) })
     try {
-      await api.confirmIdentity(pseudonym, given)
-      setConfirming(null)
-      setNotice({ kind: 'ok', text: t('pool.identity.done', { pseudonym }) })
       await refresh()
     } catch (error) {
       setNotice({ kind: 'error', text: describe(error) })
     }
+    return null
   }
 
-  function startReading(): number {
-    const started = Date.now()
-    setSeconds(0)
-    return window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
+  async function erased(pseudonym: string) {
+    setErasing(null)
+    if (selected === pseudonym) setSelected(null)
+    setNotice({ kind: 'ok', text: t('pool.erase.done', { pseudonym }) })
+    try {
+      await refresh()
+    } catch (error) {
+      setNotice({ kind: 'error', text: describe(error) })
+    }
+    search.current?.focus()
   }
 
-  function stopReading(timer: number) {
-    window.clearInterval(timer)
-    setSeconds(0)
+  function header(key: SortKey, label: TextKey) {
+    const on = sort.key === key
+    const arrow = on ? (sort.dir === 'asc' ? '▲' : '▼') : '▲▼'
+    return (
+      <th
+        scope="col"
+        key={key}
+        aria-sort={on ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+      >
+        <button type="button" className="sort" onClick={() => setSort(nextSort(sort, key))}>
+          {t(label)}
+          <span className="sort-arrow" aria-hidden="true">
+            {arrow}
+          </span>
+        </button>
+      </th>
+    )
   }
 
   return (
-    <div className="stack-lg">
-      <div className="stack">
-        <h1 className="h1">{t('pool.title')}</h1>
-        <div className="row">
+    <div className="pool-page">
+      <div className="pool-head">
+        <div className="pool-title">
+          <h1 className="h1">{t('pool.title')}</h1>
           <p className="lead">{t('pool.intro')}</p>
-          <Link className="btn primary push-right" to="/shortlist">
+        </div>
+        <div className="row pool-actions">
+          <button type="button" className="btn ghost" onClick={() => setAdding(true)}>
+            {t('pool.add.open')}
+          </button>
+          <Link className="btn primary" to="/shortlist">
             {t('pool.next')}
           </Link>
         </div>
       </div>
 
-      <section className="card stack" aria-labelledby="add-title">
-        <h2 id="add-title" className="h2">
-          {t('pool.add.title')}
-        </h2>
-        <p className="muted small">{t('pool.add.hint')}</p>
-        <details className="optional">
-          <summary>{t('pool.identity.optional')}</summary>
-          <div className="stack">
-            <p className="muted small">{t('pool.identity.optionalHint')}</p>
-            <IdentityFields value={identity} onChange={setIdentity} disabled={busy} />
-          </div>
-        </details>
-        <FileDrop disabled={busy} onPicked={(picked) => void onPicked(picked)} />
-        <UploadQueue
-          items={queue}
-          seconds={seconds}
-          busy={busy}
-          onClear={() => setQueue([])}
-        />
-        <div role="status" aria-live="polite">
-          {notice && (
-            <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>
-              {notice.text}
-            </p>
-          )}
-        </div>
-      </section>
-
+      <div role="status" aria-live="polite" className="pool-notices">
+        {notice && (
+          <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>{notice.text}</p>
+        )}
+      </div>
       {waiting > 0 && (
         <p className="notice bad">{t('pool.identity.waiting', { count: number(waiting) })}</p>
       )}
@@ -269,138 +193,223 @@ export function Pool({ api: given }: { api?: Api }) {
       {apart > 0 && (
         <p className="notice bad">{t('pool.apart.notice', { count: number(apart) })}</p>
       )}
-      {confirming !== null && (
-        <ConfirmIdentity
-          key={confirming}
-          pseudonym={confirming}
-          onConfirm={(given) => confirm(confirming, given)}
-          onClose={() => setConfirming(null)}
-        />
-      )}
 
-      <section className="card flush" aria-label={t('pool.table.label')}>
+      <section className="card flush pool-card" aria-label={t('pool.table.label')}>
         {cvs === null ? (
           <p className="muted pad">{t('common.loading')}</p>
         ) : cvs.length === 0 ? (
           <p className="muted pad">{t('pool.empty')}</p>
         ) : (
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('pool.table.candidate')}</th>
-                  <th scope="col">{t('pool.table.size')}</th>
-                  <th scope="col">{t('pool.table.source')}</th>
-                  <th scope="col">{t('pool.table.identity')}</th>
-                  <th scope="col">{t('pool.table.output')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cvs.map((cv) => (
-                  <tr
-                    key={cv.pseudonym}
-                    className={cv.pseudonym === selected ? 'picked' : undefined}
-                  >
-                    <td className="mono">{cv.pseudonym}</td>
-                    <td>{t('pool.table.sizeValue', { count: number(cv.characters) })}</td>
-                    <td>
-                      <span className="row">
-                        {cv.origins.map((origin) => {
-                          const applicant = origin.source === 'application'
-                          // The chip is short; the posting is in its tooltip and
-                          // its label for a screen reader.
-                          const note = applicant
-                            ? t('pool.table.fromApplicantNote', {
-                                posting: titles.get(origin.posting_id) ?? origin.posting_id,
-                                consent: origin.consent,
-                              })
-                            : t('pool.table.fromRecruiterNote')
-                          return (
+          <>
+            <div className="row pool-tools">
+              <input
+                ref={search}
+                type="search"
+                className="text-input pool-search"
+                aria-label={t('pool.search.label')}
+                placeholder={t('pool.search.placeholder')}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              <span className="muted small push-right" aria-live="polite">
+                {query.trim() === ''
+                  ? t('pool.search.count', { count: number(cvs.length) })
+                  : t('pool.search.found', {
+                      count: number(rows.length),
+                      total: number(cvs.length),
+                    })}
+              </span>
+            </div>
+            <div className="pool-table" tabIndex={0} aria-label={t('pool.table.label')}>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('pool.table.candidate')}</th>
+                    {SORTED.map((column) => header(column.key, column.label))}
+                    <th scope="col">{t('pool.table.output')}</th>
+                    <th scope="col">
+                      <span className="visually-hidden">{t('pool.erase.column')}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((cv) => {
+                    const at = addedAt(cv)
+                    return (
+                      <tr
+                        key={cv.pseudonym}
+                        className={cv.pseudonym === selected ? 'picked' : undefined}
+                      >
+                        <td className="mono">{cv.pseudonym}</td>
+                        <td className="nowrap">
+                          {at === null ? (
                             <span
-                              key={`${origin.source}/${origin.posting_id}`}
-                              className={applicant ? 'chip ok' : 'chip neutral'}
-                              title={note}
-                              aria-label={note}
+                              className="muted"
+                              title={t('pool.table.noDate')}
+                              aria-label={t('pool.table.noDate')}
                             >
-                              {applicant
-                                ? t('pool.table.fromApplicant')
-                                : t('pool.table.fromRecruiter')}
+                              —
                             </span>
-                          )
-                        })}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="row">
-                        <span
-                          className={
-                            cv.identity === 'confirmed'
-                              ? 'chip ok'
-                              : cv.identity === 'uncertain'
-                                ? 'chip warn'
-                                : 'chip neutral'
-                          }
-                        >
-                          {t(`pool.identity.state.${cv.identity ?? 'guessed'}`)}
-                        </span>
-                        {cv.partly_read && (
-                          <span
-                            className="chip warn"
-                            title={t('pool.partly.note')}
-                            aria-label={t('pool.partly.note')}
-                          >
-                            {t('pool.partly.chip')}
+                          ) : (
+                            <time dateTime={at}>{when.format(new Date(at))}</time>
+                          )}
+                        </td>
+                        <td className="nowrap">
+                          {t('pool.table.sizeValue', { count: number(cv.characters) })}
+                        </td>
+                        <td>
+                          <span className="row">
+                            {cv.origins.map((origin) => {
+                              const applicant = origin.source === 'application'
+                              // The chip is short; the posting is in its tooltip
+                              // and its label for a screen reader.
+                              const note = applicant
+                                ? t('pool.table.fromApplicantNote', {
+                                    posting: titles.get(origin.posting_id) ?? origin.posting_id,
+                                    consent: origin.consent,
+                                  })
+                                : t('pool.table.fromRecruiterNote')
+                              return (
+                                <span
+                                  key={`${origin.source}/${origin.posting_id}`}
+                                  className={applicant ? 'chip ok' : 'chip neutral'}
+                                  title={note}
+                                  aria-label={note}
+                                >
+                                  {applicant
+                                    ? t('pool.table.fromApplicant')
+                                    : t('pool.table.fromRecruiter')}
+                                </span>
+                              )
+                            })}
                           </span>
-                        )}
-                        {cv.dates_apart && (
-                          <span
-                            className="chip warn"
-                            title={t('pool.apart.note')}
-                            aria-label={t('pool.apart.note')}
-                          >
-                            {t('pool.apart.chip')}
+                        </td>
+                        <td>
+                          <span className="row">
+                            <span
+                              className={
+                                cv.identity === 'confirmed'
+                                  ? 'chip ok'
+                                  : cv.identity === 'uncertain'
+                                    ? 'chip warn'
+                                    : 'chip neutral'
+                              }
+                            >
+                              {t(`pool.identity.state.${cv.identity ?? 'guessed'}`)}
+                            </span>
+                            {cv.partly_read && (
+                              <span
+                                className="chip warn"
+                                title={t('pool.partly.note')}
+                                aria-label={t('pool.partly.note')}
+                              >
+                                {t('pool.partly.chip')}
+                              </span>
+                            )}
+                            {cv.dates_apart && (
+                              <span
+                                className="chip warn"
+                                title={t('pool.apart.note')}
+                                aria-label={t('pool.apart.note')}
+                              >
+                                {t('pool.apart.chip')}
+                              </span>
+                            )}
+                            {cv.pending_cv && (
+                              <span
+                                className="chip warn"
+                                title={t('pool.pending.note')}
+                                aria-label={t('pool.pending.note')}
+                              >
+                                {t('pool.pending.chip')}
+                              </span>
+                            )}
+                            {cv.identity !== 'confirmed' && (
+                              <button
+                                type="button"
+                                className="btn ghost small"
+                                aria-label={t('pool.identity.confirmLabel', {
+                                  pseudonym: cv.pseudonym,
+                                })}
+                                onClick={() => setConfirming(cv.pseudonym)}
+                              >
+                                {t('pool.identity.confirm')}
+                              </button>
+                            )}
                           </span>
-                        )}
-                        {cv.pending_cv && (
-                          <span
-                            className="chip warn"
-                            title={t('pool.pending.note')}
-                            aria-label={t('pool.pending.note')}
-                          >
-                            {t('pool.pending.chip')}
-                          </span>
-                        )}
-                        {cv.identity === 'uncertain' && (
+                        </td>
+                        <td>
                           <button
                             type="button"
                             className="btn ghost small"
-                            aria-label={t('pool.identity.confirmLabel', { pseudonym: cv.pseudonym })}
-                            onClick={() => setConfirming(cv.pseudonym)}
+                            aria-label={t('pool.table.inspectLabel', { pseudonym: cv.pseudonym })}
+                            onClick={() => setSelected(cv.pseudonym)}
                           >
-                            {t('pool.identity.confirm')}
+                            {t('pool.table.inspect')}
                           </button>
-                        )}
-                      </span>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn ghost small"
-                        aria-label={t('pool.table.inspectLabel', { pseudonym: cv.pseudonym })}
-                        onClick={() => setSelected(cv.pseudonym)}
-                      >
-                        {t('pool.table.inspect')}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="icon-btn small erase"
+                            aria-label={t('pool.erase.label', { pseudonym: cv.pseudonym })}
+                            title={t('pool.erase.label', { pseudonym: cv.pseudonym })}
+                            onClick={() => setErasing(cv.pseudonym)}
+                          >
+                            <svg
+                              width="16"
+                              height="16"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                            </svg>
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+              {rows.length === 0 && <p className="muted pad">{t('pool.search.none')}</p>}
+            </div>
+          </>
         )}
       </section>
 
-
+      {adding && (
+        <AddPanel
+          api={api}
+          onChanged={refresh}
+          onDone={(report) => {
+            setAdding(false)
+            setNotice({ kind: 'ok', text: report })
+          }}
+          onClose={() => setAdding(false)}
+        />
+      )}
+      {confirming !== null && (
+        <ConfirmIdentity
+          key={confirming}
+          pseudonym={confirming}
+          onConfirm={(typed) => confirm(confirming, typed)}
+          onClose={() => setConfirming(null)}
+        />
+      )}
+      {erasing !== null && (
+        <EraseDialog
+          key={erasing}
+          api={api}
+          pseudonym={erasing}
+          onErased={(pseudonym) => void erased(pseudonym)}
+          onClose={() => setErasing(null)}
+        />
+      )}
       {selected !== null && (
         <CvDialog pseudonym={selected} content={content} onClose={() => setSelected(null)} />
       )}

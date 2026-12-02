@@ -53,7 +53,9 @@ async function journey(lang: Lang) {
   // 1. The CV pool (the second item of the menu; the job screen is the first).
   expect(await screen.findByRole('heading', { level: 1, name: t('pool.title') })).toBeInTheDocument()
   expect(thumb()).toBe('1')
+  await user.click(screen.getByRole('button', { name: t('pool.add.open') }))
   await user.upload(screen.getByLabelText(t('pool.add.files')), sampleFiles())
+  await user.click(screen.getByRole('button', { name: t('pool.stage.start', { count: 6 }) }))
   expect(await screen.findByText(t('pool.add.done', { count: 6 }))).toBeInTheDocument()
   const pool = await api.listCvs()
   expect(pool).toHaveLength(6)

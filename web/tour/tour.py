@@ -48,6 +48,8 @@ EN = {
     "Ana menü": "Main menu",
     "CV eklendi": "CVs added",
     "Dosya seçin (.pdf, .png, .jpg)": "Choose files (.pdf, .png, .jpg)",
+    "+ CV ekleyin": "+ Add CVs",
+    "CV’yi ekleyin": "CVs",
     "adayının çıktısını incele": "Inspect the output of candidate",
     "Yakınlaştırın": "Zoom in",
     "Özgün boyuta dönün": "Back to the original size",
@@ -232,16 +234,25 @@ def expect_started(page: Page, name: str) -> None:
 
 
 def pool(page: Page) -> None:
-    """Screen 1: add six CV files; the OCR model reads each page."""
+    """Screen 1: add six CV files; the OCR model reads each page.
+
+    The files are chosen in the side panel, listed, and sent with the
+    panel's add button; a batch where every file went in closes the panel.
+    """
     # The job screen is the first one of the menu and the page the app opens
     # on; the CV pool is its own address.
     page.goto(f"{BASE_URL}/pool?lang={LANG}")
     pause(page)
     files = sorted(str(p) for p in CV_DIR.glob("*.pdf"))
-    page.get_by_label(
+    page.get_by_role("button", name=t("+ CV ekleyin")).click()
+    panel = page.get_by_role("dialog")
+    panel.get_by_label(
         t("Dosya seçin (.pdf, .png, .jpg)"), exact=True
     ).set_input_files(files)
+    pause(page)
+    panel.get_by_role("button", name=t("CV’yi ekleyin")).click()
     page.get_by_text(t("CV eklendi")).wait_for(timeout=SLOW_MS)
+    panel.wait_for(state="detached")
     pause(page)
     # The output window: what the agent reads of one CV, zoomed in and back.
     page.get_by_role(

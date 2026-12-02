@@ -21,6 +21,7 @@ import {
   type CvContent,
   type PendingCv,
   type CvSummary,
+  type Erasure,
   type IdentityInput,
   type IdentityStatus,
   type Member,
@@ -659,6 +660,21 @@ export class FakeApi implements Api {
     if (take) this.cvs.set(pseudonym, newer)
     this.pending.delete(pseudonym)
     return { pseudonym, taken: take }
+  }
+
+  // The erasures made, as (pseudonym, erased by); a name off the team list
+  // is refused as the server does.
+  readonly erasures: [string, string][] = []
+
+  async eraseCv(pseudonym: string, erasedBy: string): Promise<Erasure> {
+    this.guard()
+    const who = this.team.find((m) => m.name.toLowerCase() === erasedBy.trim().toLowerCase())
+    if (who === undefined) throw new ApiError(422, 'erased_by is not on the team list')
+    if (!this.cvs.has(pseudonym)) throw new ApiError(404, 'no candidate with this pseudonym')
+    this.cvs.delete(pseudonym)
+    this.statuses.delete(pseudonym)
+    this.erasures.push([pseudonym, who.name])
+    return { pseudonym, cv_removed: true, identity_removed: true, requests_closed: 0 }
   }
 
   async readCv(pseudonym: string): Promise<CvContent> {

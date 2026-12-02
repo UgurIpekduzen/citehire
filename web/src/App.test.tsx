@@ -36,6 +36,7 @@ describe('the language switch', () => {
     expect(within(menu).getByText('CV Pool')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'CV Pool' })).toBeInTheDocument()
 
+    await user.click(screen.getByRole('button', { name: '+ Add CVs' }))
     await user.click(screen.getByRole('button', { name: 'TR' }))
 
     const trMenu = screen.getByRole('navigation', { name: 'Ana menü' })
@@ -87,7 +88,9 @@ describe('the language switch', () => {
     stubApi()
     const user = userEvent.setup()
     renderWithProviders(<App />, { lang: 'en', route: '/pool' })
+    await user.click(await screen.findByRole('button', { name: '+ Add CVs' }))
     await user.upload(screen.getByLabelText('Choose files (.pdf, .png, .jpg)'), sampleFiles())
+    await user.click(screen.getByRole('button', { name: 'Add 6 CVs' }))
     await screen.findByText('6 CVs added.')
     // Sizes carry a thousands separator in English and a dot in Turkish.
     await user.click(screen.getByRole('button', { name: 'TR' }))

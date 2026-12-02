@@ -2,16 +2,15 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { FakeApi, renderWithProviders } from '../test/render'
+import { addFiles } from '../test/pool'
 import { Pool } from './Pool'
-
-const FILES = 'Choose files (.pdf, .png, .jpg)'
 
 async function addFile(apart: boolean) {
   const api = new FakeApi()
   api.nextApart = apart
   const user = userEvent.setup()
-  renderWithProviders(<Pool api={api} />, { token: 'a-token' })
-  await user.upload(screen.getByLabelText(FILES), new File(['Developer'], 'cv.png', { type: 'image/png' }))
+  renderWithProviders(<Pool api={api} />, { api, token: 'a-token' })
+  await addFiles(user, new File(['Developer'], 'cv.png', { type: 'image/png' }))
   await screen.findByText('1 CVs added.')
 }
 

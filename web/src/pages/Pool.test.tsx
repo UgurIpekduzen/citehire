@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError, MAX_TEXT_CHARS } from '../api/client'
 import { SAMPLE_CVS, sampleFiles } from '../test/sampleCvs'
 import { FakeApi, renderWithProviders } from '../test/render'
+import { FILES, addFiles, openPanel, sendListed } from '../test/pool'
 import { Pool } from './Pool'
 
 const CV = `Ayşe Örnek
@@ -14,18 +15,16 @@ Backend developer, 5 years. Python and PostgreSQL.`
 function setup() {
   const api = new FakeApi()
   const user = userEvent.setup()
-  renderWithProviders(<Pool api={api} />)
+  renderWithProviders(<Pool api={api} />, { api })
   return { api, user }
 }
-
-const FILES = 'Choose files (.pdf, .png, .jpg)'
 
 // A picture whose text the stand-in reading model gives back as it is.
 const picture = (text: string, name = 'cv.png') =>
   new File([text], name, { type: 'image/png' })
 
 async function addCv(user: ReturnType<typeof userEvent.setup>, text = CV) {
-  await user.upload(screen.getByLabelText(FILES), picture(text))
+  await addFiles(user, picture(text))
 }
 
 async function inspect(user: ReturnType<typeof userEvent.setup>, pseudonym: string) {
@@ -86,7 +85,7 @@ describe('the CV pool screen', () => {
 
   it('adds six sample files as CVs', async () => {
     const { api, user } = setup()
-    await user.upload(screen.getByLabelText(FILES), sampleFiles())
+    await addFiles(user, sampleFiles())
     expect(await screen.findByText('6 CVs added.')).toBeInTheDocument()
     expect(api.uploads).toHaveLength(6)
     expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(6)
@@ -94,10 +93,9 @@ describe('the CV pool screen', () => {
 
   it('does not add the same six files twice', async () => {
     const { user } = setup()
-    const load = screen.getByLabelText(FILES)
-    await user.upload(load, sampleFiles())
+    await addFiles(user, sampleFiles())
     await screen.findByText('6 CVs added.')
-    await user.upload(load, sampleFiles())
+    await addFiles(user, sampleFiles())
     expect(
       await screen.findByText('6 CVs were already in the pool and were not added again.'),
     ).toBeInTheDocument()
@@ -109,7 +107,7 @@ describe('the CV pool screen', () => {
     const { user } = setup()
     await addCv(user, 'Ada Test\nPython developer.')
     await screen.findByText('1 CVs added.')
-    await user.upload(screen.getByLabelText(FILES), [
+    await addFiles(user, [
       picture('Ada Test\nPython and SQL developer.'),
       picture('Ada Test\nPython and SQL developer.'),
       picture('Bo New\nAnalyst.'),
@@ -125,7 +123,7 @@ describe('the CV pool screen', () => {
   it('reports what went in when some CVs fail', async () => {
     const { api, user } = setup()
     api.failFrom = 3
-    await user.upload(screen.getByLabelText(FILES), sampleFiles())
+    await addFiles(user, sampleFiles())
     expect(await screen.findByText('2 CVs added, 4 could not be added.')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(2)
   })
@@ -133,7 +131,7 @@ describe('the CV pool screen', () => {
   it('says so when the API cannot be reached', async () => {
     const api = new FakeApi()
     api.unreachable = true
-    renderWithProviders(<Pool api={api} />)
+    renderWithProviders(<Pool api={api} />, { api })
     expect(await screen.findByText(/The API cannot be reached/)).toBeInTheDocument()
   })
 
@@ -146,7 +144,7 @@ describe('the CV pool screen', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Candidate', 'Size', 'Source', 'Identity', 'Output'])
+    ).toEqual(['Candidate', 'Added▼', 'Size▲▼', 'Source▲▼', 'Identity▲▼', 'Output', 'Erase'])
     expect(within(table).getByText(/characters/)).toBeInTheDocument()
   })
 
@@ -271,7 +269,7 @@ describe('the CV pool screen', () => {
 
   it('does not open the window by itself when CVs are added', async () => {
     const { user } = setup()
-    await user.upload(screen.getByLabelText(FILES), sampleFiles())
+    await addFiles(user, sampleFiles())
     await screen.findByText('6 CVs added.')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
@@ -299,7 +297,7 @@ describe('adding a CV as a file', () => {
 
   it('sends a PDF as a file, not as text, and reports it like any CV', async () => {
     const { api, user } = setup()
-    await user.upload(screen.getByLabelText(FILES), pdf('ada.pdf'))
+    await addFiles(user, pdf('ada.pdf'))
     expect(await screen.findByText('1 CVs added.')).toBeInTheDocument()
     expect(api.fileUploads).toEqual(['ada.pdf'])
     expect(api.uploads).toHaveLength(1)
@@ -308,20 +306,21 @@ describe('adding a CV as a file', () => {
   it('sends an image as a file too', async () => {
     const { api, user } = setup()
     const image = new File(['x'], 'scan.png', { type: 'image/png' })
-    await user.upload(screen.getByLabelText(FILES), image)
+    await addFiles(user, image)
     await screen.findByText('1 CVs added.')
     expect(api.fileUploads).toEqual(['scan.png'])
   })
 
   it('keeps the order of the files', async () => {
     const { api, user } = setup()
-    await user.upload(screen.getByLabelText(FILES), [picture('Bo New\nAnalyst.', 'bo.png'), pdf()])
+    await addFiles(user, [picture('Bo New\nAnalyst.', 'bo.png'), pdf()])
     await screen.findByText('2 CVs added.')
     expect(api.fileUploads).toEqual(['bo.png', 'cv.pdf'])
   })
 
-  it('takes no text file: the CV text comes from the reading model', () => {
-    setup()
+  it('takes no text file: the CV text comes from the reading model', async () => {
+    const { user } = setup()
+    await openPanel(user)
     const input = screen.getByLabelText(FILES) as HTMLInputElement
     expect(input.accept).not.toContain('text/plain')
     expect(input.accept).not.toContain('.txt')
@@ -330,7 +329,7 @@ describe('adding a CV as a file', () => {
   it('says a broken or protected PDF cannot be opened, in the screen language', async () => {
     const { api, user } = setup()
     api.fileError = new ApiError(422, 'the PDF cannot be opened: it is broken or needs a password')
-    await user.upload(screen.getByLabelText(FILES), pdf())
+    await addFiles(user, pdf())
     expect(
       (await screen.findAllByText(/The PDF cannot be opened: it is broken or needs a password/)).length,
     ).toBeGreaterThan(0)
@@ -344,13 +343,14 @@ describe('adding a CV as a file', () => {
       ['the OCR model did not give a usable answer: URLError', /reading model did not answer/],
     ] as const) {
       api.fileError = new ApiError(422, detail)
-      await user.upload(screen.getByLabelText(FILES), pdf())
+      await addFiles(user, pdf())
       expect((await screen.findAllByText(shown)).length).toBeGreaterThan(0)
     }
   })
 
-  it('accepts the file types the API reads', () => {
-    setup()
+  it('accepts the file types the API reads', async () => {
+    const { user } = setup()
+    await openPanel(user)
     const input = screen.getByLabelText(FILES) as HTMLInputElement
     expect(input.accept).toContain('application/pdf')
     expect(input.accept).toContain('image/png')
@@ -365,8 +365,9 @@ describe('adding many CVs at once', () => {
   const many = (count: number) =>
     Array.from({ length: count }, (_, index) => pdf(`cv-${index + 1}.pdf`))
 
-  it('says that many files can be added, by drop, choice or folder', () => {
-    setup()
+  it('says that many files can be added, by drop, choice or folder', async () => {
+    const { user } = setup()
+    await openPanel(user)
     expect(screen.getByText('Drop CV files here')).toBeInTheDocument()
     expect(screen.getByText(/You can add many CVs at once/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Choose files' })).toBeInTheDocument()
@@ -376,36 +377,40 @@ describe('adding many CVs at once', () => {
     expect(screen.getByLabelText(FOLDER)).toHaveAttribute('webkitdirectory')
   })
 
-  it('shows every file of a batch with how far it has come', async () => {
+  it('closes the panel and reports on the page when every file went in', async () => {
     const { api, user } = setup()
-    await user.upload(screen.getByLabelText(FILES), many(3))
+    await addFiles(user, many(3))
+    expect(await screen.findByText('3 CVs added.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Add CVs' })).not.toBeInTheDocument()
+    expect(api.fileUploads).toEqual(['cv-1.pdf', 'cv-2.pdf', 'cv-3.pdf'])
+    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(3)
+  })
+
+  it('keeps the list of a batch with a failure in a box that scrolls', async () => {
+    const { api, user } = setup()
+    api.failFrom = 2
+    await addFiles(user, many(3))
     expect(await screen.findByText('3 of 3 files')).toBeInTheDocument()
     const list = screen.getByRole('list', { name: 'Files of this batch' })
     expect(within(list).getAllByRole('listitem')).toHaveLength(3)
-    expect(within(list).getAllByText('Added')).toHaveLength(3)
-    expect(api.fileUploads).toEqual(['cv-1.pdf', 'cv-2.pdf', 'cv-3.pdf'])
-    expect(await screen.findByText('3 CVs added.')).toBeInTheDocument()
-  })
-
-  it('keeps the list in its own box that scrolls and takes the keyboard', async () => {
-    const { user } = setup()
-    await user.upload(screen.getByLabelText(FILES), many(2))
-    const list = await screen.findByRole('list', { name: 'Files of this batch' })
     expect(list).toHaveClass('scroll-y')
     expect(list).toHaveAttribute('tabindex', '0')
   })
 
   it('takes files dropped on the area and leaves out the others', async () => {
-    const { api } = setup()
+    const { api, user } = setup()
+    await openPanel(user)
     const zone = document.querySelector('.drop-zone') as HTMLElement
     const notes = new File(['x'], 'notes.txt', { type: 'text/plain' })
     fireEvent.drop(zone, { dataTransfer: { files: [pdf('a.pdf'), notes, pdf('b.pdf')] } })
+    await sendListed(user)
     expect(await screen.findByText(/2 CVs added\. 1 files were left out/)).toBeInTheDocument()
     expect(api.fileUploads).toEqual(['a.pdf', 'b.pdf'])
   })
 
   it('says so when only unsupported files were dropped', async () => {
-    const { api } = setup()
+    const { api, user } = setup()
+    await openPanel(user)
     const zone = document.querySelector('.drop-zone') as HTMLElement
     const notes = new File(['x'], 'notes.txt', { type: 'text/plain' })
     fireEvent.drop(zone, { dataTransfer: { files: [notes] } })
@@ -420,7 +425,7 @@ describe('adding many CVs at once', () => {
       if (file.name === 'cv-2.pdf') throw new ApiError(422, 'no text was found in the file')
       return send(file)
     }
-    await user.upload(screen.getByLabelText(FILES), many(3))
+    await addFiles(user, many(3))
     expect(await screen.findByText('2 CVs added, 1 could not be added.')).toBeInTheDocument()
     const list = screen.getByRole('list', { name: 'Files of this batch' })
     expect(within(list).getByText('Failed')).toBeInTheDocument()
@@ -434,25 +439,28 @@ describe('adding many CVs at once', () => {
       if (file.name === 'cv-2.pdf') throw new ApiError(409, 'the pool holds at most 500 CVs')
       return send(file)
     }
-    await user.upload(screen.getByLabelText(FILES), many(4))
+    await addFiles(user, many(4))
     await screen.findByText('1 CVs added, 1 could not be added.')
     const list = screen.getByRole('list', { name: 'Files of this batch' })
     expect(within(list).getAllByText('Not tried')).toHaveLength(2)
   })
 
   it('clears the list when the batch is done', async () => {
-    const { user } = setup()
-    await user.upload(screen.getByLabelText(FILES), many(2))
+    const { api, user } = setup()
+    api.failFrom = 2
+    await addFiles(user, many(2))
     await screen.findByText('2 of 2 files')
     await user.click(screen.getByRole('button', { name: 'Clear the list' }))
     expect(screen.queryByRole('list', { name: 'Files of this batch' })).not.toBeInTheDocument()
   })
 
   it('chooses the files of a folder and keeps the CV files only', async () => {
-    const { api } = setup()
+    const { api, user } = setup()
+    await openPanel(user)
     const folder = screen.getByLabelText(FOLDER)
     const inside = [pdf('a.pdf'), new File(['x'], 'readme.md'), new File(['x'], 'b.png', { type: 'image/png' })]
     fireEvent.change(folder, { target: { files: inside } })
+    await sendListed(user)
     expect(await screen.findByText(/2 CVs added\. 1 files were left out/)).toBeInTheDocument()
     expect(api.fileUploads).toEqual(['a.pdf', 'b.png'])
   })
@@ -478,7 +486,7 @@ describe('where a CV came from', () => {
         consent: '2-tr',
       },
     ])
-    renderWithProviders(<Pool api={api} />)
+    renderWithProviders(<Pool api={api} />, { api })
     const chip = await screen.findByTitle('Applied to Backend Engineer · consent 2-tr')
     expect(chip).toHaveTextContent('Candidate')
     expect(screen.queryByText('HR')).not.toBeInTheDocument()
@@ -495,7 +503,7 @@ describe('where a CV came from', () => {
         consent: '2-en',
       },
     ])
-    renderWithProviders(<Pool api={api} />)
+    renderWithProviders(<Pool api={api} />, { api })
     expect(await screen.findByTitle('Applied to P-9 · consent 2-en')).toHaveTextContent('Candidate')
   })
 
@@ -511,7 +519,7 @@ describe('where a CV came from', () => {
         consent: '2-tr',
       },
     ])
-    renderWithProviders(<Pool api={api} />, { lang: 'tr' })
+    renderWithProviders(<Pool api={api} />, { api, lang: 'tr' })
     expect(await screen.findByText('İK')).toHaveAttribute('title', 'İK ekledi')
     expect(screen.getByTitle('P-9 ilanına başvurdu · onam 2-tr')).toHaveTextContent('Aday')
   })

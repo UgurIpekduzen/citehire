@@ -75,7 +75,12 @@ list, picked in the top bar, and the one who asked may not decide.
 
 **Adding CVs.** A CV enters as a file (PDF, PNG or JPEG) and every page is
 read by the OCR model, about 17 seconds a page. In the interface the CV pool
-page takes several files at once. For a folder, with the API running:
+page adds several files at once from a side panel: the files are listed
+first, and the candidate's details can be typed under each one (they go
+with that file only). The pool's table sorts by the time added, size, source
+and identity, searches the candidate codes, and erases a candidate after a
+confirmation, in the name of the person picked in the top bar. For a folder,
+with the API running:
 
 ```bash
 task cv-import -- path/to/folder              # one line a file, a summary at the end
@@ -505,7 +510,6 @@ There is no separate threat model document yet.
   enumeration of skills in one sentence.
 - A decision on partial credit for a skill shown without stated years, and the
   held-out side measured again after the years repair.
-- A way to remove a CV from the pool (there is none yet, which also makes the pool ceiling a ceiling and not a sliding window).
 - Names of other people that no cue introduces, and the street addresses,
   birth dates and ID numbers that no word names (the separation cuts them
   only after their word).

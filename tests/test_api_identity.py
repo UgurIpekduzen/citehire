@@ -180,3 +180,24 @@ def test_an_application_with_both_is_confirmed(env: Env) -> None:
 
 def test_a_recruiters_cv_needs_no_identity(env: Env) -> None:
     assert add(env, NAMELESS).status_code == 200
+
+
+def test_a_guessed_cv_can_be_confirmed(env: Env) -> None:
+    """A guess may be a job title: a person may type the name over it.
+
+    The typed name is cut from the kept text, the CV becomes confirmed and
+    it stays in the ranking.
+    """
+    posting_id = posting(env)
+    made = add(env, "Zerrin Koç\nBackend Developer\nSkills: Python\n").json()
+    assert made["identity"] == "guessed"
+    pseudonym = made["pseudonym"]
+    reply = env.client.post(
+        f"/cvs/{pseudonym}/identity",
+        json={"name": NAME, "email": EMAIL},
+        headers=AUTH,
+    )
+    assert reply.status_code == 200
+    assert env.client.get("/cvs").json()[0]["identity"] == "confirmed"
+    assert "Zerrin" not in content_of(env, pseudonym)
+    assert pseudonym in ranked(env, posting_id)

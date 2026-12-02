@@ -43,6 +43,14 @@ export interface PendingCv {
 // CV is not ranked or asked about until someone types its identity.
 export type IdentityStatus = 'confirmed' | 'guessed' | 'uncertain'
 
+// What an erasure removed; no identity value comes back.
+export interface Erasure {
+  pseudonym: string
+  cv_removed: boolean
+  identity_removed: boolean
+  requests_closed: number
+}
+
 export interface IdentityInput {
   name: string
   email: string
@@ -442,6 +450,8 @@ function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/postings/') && path.endsWith('/checks')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/identity')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/pending')) return true
+  // Erasing a candidate; the address carries who erases as a query.
+  if (path.startsWith('/cvs/') && init?.method === 'DELETE') return true
   return path.startsWith('/schedule') && (init?.method ?? 'GET') !== 'GET'
 }
 
@@ -557,6 +567,14 @@ export const api = {
     request<{ pseudonym: string; identity: IdentityStatus }>(
       `/cvs/${encodeURIComponent(pseudonym)}/identity`,
       json('POST', identity),
+    ),
+  // Erase a candidate for good: the CV, its judgements and the identity
+  // record; requests not yet carried out are closed. `erasedBy` is a person
+  // of the team list.
+  eraseCv: (pseudonym: string, erasedBy: string) =>
+    request<Erasure>(
+      `/cvs/${encodeURIComponent(pseudonym)}?erased_by=${encodeURIComponent(erasedBy)}`,
+      { method: 'DELETE' },
     ),
   readPendingCv: (pseudonym: string) =>
     request<PendingCv>(`/cvs/${encodeURIComponent(pseudonym)}/pending`),

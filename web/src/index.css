@@ -381,6 +381,23 @@ body {
 .row > .push-right {
   margin-left: auto;
 }
+.row.end {
+  justify-content: flex-end;
+}
+/* A link inside a notice takes the notice's colour, underlined. */
+.notice a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.nowrap {
+  white-space: nowrap;
+}
 .h1 {
   margin: 0;
   font-size: 40px;
@@ -1594,30 +1611,44 @@ span.cal-dayname { cursor: default; text-decoration: none; }
   }
 }
 
-/* Scrollbars follow the theme and the shape of the screens: thin, no track,
-   a rounded thumb that takes the accent colour when pointed at. The
-   standard properties are inherited, so one rule on the root covers the page
-   and every box that scrolls (the text boxes, the CV window, the list of
-   requirements, the calendar). Browsers without them (older Safari) get the
-   WebKit pieces below. */
+/* Scrollbars follow the theme and the shape of the screens: no arrows, no
+   track, a rounded thumb that takes the accent colour when pointed at.
+   Chrome, Edge and Safari draw them from the WebKit pieces below; Chrome
+   and Edge ignore those pieces as soon as the standard scrollbar-width or
+   scrollbar-color is set anywhere, and then draw a square thumb (seen in
+   real Chrome on 2026-12-03), so there the standard properties stay at
+   auto. Firefox has no WebKit pieces and keeps its own thin bar in the
+   theme's colour. */
 :root {
   scrollbar-width: thin;
   scrollbar-color: var(--scroll-thumb) transparent;
 }
-@supports not (scrollbar-width: thin) {
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+@supports selector(::-webkit-scrollbar) {
+  :root {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
   }
-  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
   ::-webkit-scrollbar-corner {
     background: transparent;
   }
+  ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
   ::-webkit-scrollbar-thumb {
     background: var(--scroll-thumb);
-    border: 2px solid transparent;
+    border: 4px solid transparent;
     border-radius: 999px;
     background-clip: padding-box;
+    min-height: 48px;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: var(--scroll-thumb-hover);
@@ -1703,6 +1734,216 @@ span.cal-dayname { cursor: default; text-decoration: none; }
 }
 .scroll-queue {
   --scroll-max: 16rem;
+}
+
+/* The CV pool. The table takes what is left of the window under the title
+   and the notices and scrolls in its own box, its header row standing still;
+   the page itself does not scroll. On a phone the page scrolls as any other
+   and the box keeps a height of its own. */
+.app:has(.pool-page) {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+.app:has(.pool-page) > .page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+.pool-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pool-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 24px;
+}
+.pool-title {
+  flex: 1 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pool-title .h1 {
+  font-size: 34px;
+}
+.pool-title .lead {
+  font-size: 14px;
+}
+.pool-notices:empty {
+  display: none;
+}
+.pool-page > .notice,
+.pool-notices > .notice {
+  margin: 0;
+}
+.pool-card {
+  flex: 1;
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+}
+.pool-tools {
+  padding: 8px 14px 10px;
+}
+.pool-search {
+  flex: 0 1 280px;
+  min-width: 0;
+  border-radius: 999px;
+  min-height: 40px;
+  padding: 8px 16px;
+}
+.pool-table {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.pool-table:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+/* A cell keeps its chips and buttons on one line; a narrow window scrolls
+   the box sideways instead of making every row tall. */
+.pool-table td .row {
+  flex-wrap: nowrap;
+}
+.pool-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+/* A sortable header is a button that looks like the header's text. */
+.sort {
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border-radius: 8px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.sort:hover {
+  background: var(--hover);
+}
+.sort-arrow {
+  opacity: 0.35;
+  font-size: 10px;
+}
+th[aria-sort] .sort {
+  color: var(--accent);
+}
+th[aria-sort] .sort-arrow {
+  opacity: 1;
+}
+.icon-btn.erase:hover {
+  color: var(--bad-text);
+  background: var(--bad-bg);
+}
+
+/* A window over the page: the side panel that adds CVs (from the right
+   edge, the whole screen on a phone) and the small window of a question. */
+.side-panel {
+  position: fixed;
+  z-index: 41;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(480px, 100vw);
+  border-radius: 22px 0 0 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: -12px 0 40px rgb(0 0 0 / 0.25);
+  animation: panel-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.side-panel .row.between {
+  align-items: center;
+}
+.small-dialog {
+  position: fixed;
+  z-index: 41;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(500px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+}
+.side-panel:focus,
+.small-dialog:focus {
+  outline: none;
+}
+@keyframes panel-in {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-panel {
+    animation: none;
+  }
+}
+.staged-list {
+  --scroll-max: 40vh;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.staged-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.staged-item > details {
+  flex: 1;
+  min-width: 0;
+}
+.ok-text {
+  color: var(--ok-text);
+}
+@media (max-width: 720px) {
+  .app:has(.pool-page) {
+    height: auto;
+    min-height: 100vh;
+  }
+  .pool-card {
+    flex: none;
+  }
+  .pool-table {
+    max-height: 70vh;
+  }
+  .pool-actions {
+    width: 100%;
+  }
+  .pool-actions > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .side-panel {
+    width: 100vw;
+    border-radius: 0;
+  }
 }
 
 /* Motion for what a person does to a component: pointing at it, pressing it,
@@ -1853,4 +2094,5 @@ details summary:hover {
     animation: none;
   }
 }
+
 
