@@ -73,10 +73,15 @@ describe('the CV pool screen', () => {
     expect(content).toHaveAttribute('translate', 'no')
   })
 
-  it('keeps the identity fields locked', async () => {
+  it('says the identity is kept apart from the agent', async () => {
     setup()
-    expect(await screen.findByText('Locked · No Agent Access')).toBeInTheDocument()
-    expect(screen.getAllByText('••••••••')).toHaveLength(3)
+    expect(await screen.findByText(/the agent sees only the anonymous content/)).toBeInTheDocument()
+  })
+
+  it('leads on to the shortlist, the next step', async () => {
+    setup()
+    const link = await screen.findByRole('link', { name: 'Go to the shortlist' })
+    expect(link).toHaveAttribute('href', '/shortlist')
   })
 
   it('adds six sample files as CVs', async () => {

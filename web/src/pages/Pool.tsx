@@ -224,7 +224,12 @@ export function Pool({ api: given }: { api?: Api }) {
     <div className="stack-lg">
       <div className="stack">
         <h1 className="h1">{t('pool.title')}</h1>
-        <p className="lead">{t('pool.intro')}</p>
+        <div className="row">
+          <p className="lead">{t('pool.intro')}</p>
+          <Link className="btn primary push-right" to="/shortlist">
+            {t('pool.next')}
+          </Link>
+        </div>
       </div>
 
       <section className="card stack" aria-labelledby="add-title">
@@ -273,163 +278,128 @@ export function Pool({ api: given }: { api?: Api }) {
         />
       )}
 
-      <div className="split">
-        <section className="card flush grow" aria-label={t('pool.table.label')}>
-          {cvs === null ? (
-            <p className="muted pad">{t('common.loading')}</p>
-          ) : cvs.length === 0 ? (
-            <p className="muted pad">{t('pool.empty')}</p>
-          ) : (
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('pool.table.candidate')}</th>
-                    <th scope="col">{t('pool.table.size')}</th>
-                    <th scope="col">{t('pool.table.source')}</th>
-                    <th scope="col">{t('pool.table.identity')}</th>
-                    <th scope="col">{t('pool.table.output')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {cvs.map((cv) => (
-                    <tr
-                      key={cv.pseudonym}
-                      className={cv.pseudonym === selected ? 'picked' : undefined}
-                    >
-                      <td className="mono">{cv.pseudonym}</td>
-                      <td>{t('pool.table.sizeValue', { count: number(cv.characters) })}</td>
-                      <td>
-                        <span className="row">
-                          {cv.origins.map((origin) => {
-                            const applicant = origin.source === 'application'
-                            // The chip is short; the posting is in its tooltip and
-                            // its label for a screen reader.
-                            const note = applicant
-                              ? t('pool.table.fromApplicantNote', {
-                                  posting: titles.get(origin.posting_id) ?? origin.posting_id,
-                                  consent: origin.consent,
-                                })
-                              : t('pool.table.fromRecruiterNote')
-                            return (
-                              <span
-                                key={`${origin.source}/${origin.posting_id}`}
-                                className={applicant ? 'chip ok' : 'chip neutral'}
-                                title={note}
-                                aria-label={note}
-                              >
-                                {applicant
-                                  ? t('pool.table.fromApplicant')
-                                  : t('pool.table.fromRecruiter')}
-                              </span>
-                            )
-                          })}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="row">
-                          <span
-                            className={
-                              cv.identity === 'confirmed'
-                                ? 'chip ok'
-                                : cv.identity === 'uncertain'
-                                  ? 'chip warn'
-                                  : 'chip neutral'
-                            }
-                          >
-                            {t(`pool.identity.state.${cv.identity ?? 'guessed'}`)}
-                          </span>
-                          {cv.partly_read && (
+      <section className="card flush" aria-label={t('pool.table.label')}>
+        {cvs === null ? (
+          <p className="muted pad">{t('common.loading')}</p>
+        ) : cvs.length === 0 ? (
+          <p className="muted pad">{t('pool.empty')}</p>
+        ) : (
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{t('pool.table.candidate')}</th>
+                  <th scope="col">{t('pool.table.size')}</th>
+                  <th scope="col">{t('pool.table.source')}</th>
+                  <th scope="col">{t('pool.table.identity')}</th>
+                  <th scope="col">{t('pool.table.output')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cvs.map((cv) => (
+                  <tr
+                    key={cv.pseudonym}
+                    className={cv.pseudonym === selected ? 'picked' : undefined}
+                  >
+                    <td className="mono">{cv.pseudonym}</td>
+                    <td>{t('pool.table.sizeValue', { count: number(cv.characters) })}</td>
+                    <td>
+                      <span className="row">
+                        {cv.origins.map((origin) => {
+                          const applicant = origin.source === 'application'
+                          // The chip is short; the posting is in its tooltip and
+                          // its label for a screen reader.
+                          const note = applicant
+                            ? t('pool.table.fromApplicantNote', {
+                                posting: titles.get(origin.posting_id) ?? origin.posting_id,
+                                consent: origin.consent,
+                              })
+                            : t('pool.table.fromRecruiterNote')
+                          return (
                             <span
-                              className="chip warn"
-                              title={t('pool.partly.note')}
-                              aria-label={t('pool.partly.note')}
+                              key={`${origin.source}/${origin.posting_id}`}
+                              className={applicant ? 'chip ok' : 'chip neutral'}
+                              title={note}
+                              aria-label={note}
                             >
-                              {t('pool.partly.chip')}
+                              {applicant
+                                ? t('pool.table.fromApplicant')
+                                : t('pool.table.fromRecruiter')}
                             </span>
-                          )}
-                          {cv.dates_apart && (
-                            <span
-                              className="chip warn"
-                              title={t('pool.apart.note')}
-                              aria-label={t('pool.apart.note')}
-                            >
-                              {t('pool.apart.chip')}
-                            </span>
-                          )}
-                          {cv.pending_cv && (
-                            <span
-                              className="chip warn"
-                              title={t('pool.pending.note')}
-                              aria-label={t('pool.pending.note')}
-                            >
-                              {t('pool.pending.chip')}
-                            </span>
-                          )}
-                          {cv.identity === 'uncertain' && (
-                            <button
-                              type="button"
-                              className="btn ghost small"
-                              aria-label={t('pool.identity.confirmLabel', { pseudonym: cv.pseudonym })}
-                              onClick={() => setConfirming(cv.pseudonym)}
-                            >
-                              {t('pool.identity.confirm')}
-                            </button>
-                          )}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn ghost small"
-                          aria-label={t('pool.table.inspectLabel', { pseudonym: cv.pseudonym })}
-                          onClick={() => setSelected(cv.pseudonym)}
+                          )
+                        })}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="row">
+                        <span
+                          className={
+                            cv.identity === 'confirmed'
+                              ? 'chip ok'
+                              : cv.identity === 'uncertain'
+                                ? 'chip warn'
+                                : 'chip neutral'
+                          }
                         >
-                          {t('pool.table.inspect')}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+                          {t(`pool.identity.state.${cv.identity ?? 'guessed'}`)}
+                        </span>
+                        {cv.partly_read && (
+                          <span
+                            className="chip warn"
+                            title={t('pool.partly.note')}
+                            aria-label={t('pool.partly.note')}
+                          >
+                            {t('pool.partly.chip')}
+                          </span>
+                        )}
+                        {cv.dates_apart && (
+                          <span
+                            className="chip warn"
+                            title={t('pool.apart.note')}
+                            aria-label={t('pool.apart.note')}
+                          >
+                            {t('pool.apart.chip')}
+                          </span>
+                        )}
+                        {cv.pending_cv && (
+                          <span
+                            className="chip warn"
+                            title={t('pool.pending.note')}
+                            aria-label={t('pool.pending.note')}
+                          >
+                            {t('pool.pending.chip')}
+                          </span>
+                        )}
+                        {cv.identity === 'uncertain' && (
+                          <button
+                            type="button"
+                            className="btn ghost small"
+                            aria-label={t('pool.identity.confirmLabel', { pseudonym: cv.pseudonym })}
+                            onClick={() => setConfirming(cv.pseudonym)}
+                          >
+                            {t('pool.identity.confirm')}
+                          </button>
+                        )}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn ghost small"
+                        aria-label={t('pool.table.inspectLabel', { pseudonym: cv.pseudonym })}
+                        onClick={() => setSelected(cv.pseudonym)}
+                      >
+                        {t('pool.table.inspect')}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
-        <aside className="side stack">
-          <section className="card locked stack">
-            <h2 className="h2 locked-title">
-              <svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect x="4" y="11" width="16" height="10" rx="2" />
-                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-              </svg>
-              {t('pool.locked.title')}
-            </h2>
-            <dl className="facts">
-              <dt>{t('pool.locked.name')}</dt>
-              <dd className="mono">••••••••</dd>
-              <dt>{t('pool.locked.email')}</dt>
-              <dd className="mono">••••••••</dd>
-              <dt>{t('pool.locked.phone')}</dt>
-              <dd className="mono">••••••••</dd>
-            </dl>
-            <p className="small">{t('pool.locked.hint')}</p>
-          </section>
-          <Link className="btn primary" to="/">
-            {t('pool.next')}
-          </Link>
-        </aside>
-      </div>
 
       {selected !== null && (
         <CvDialog pseudonym={selected} content={content} onClose={() => setSelected(null)} />

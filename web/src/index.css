@@ -29,7 +29,6 @@
   --mark-bg: #f6e08a;
   --bad-bg: #f8e6da;
   --bad-text: #9b2c2c;
-  --bad-text-soft: #7a2525;
   --locked-text: #5c1f1f;
   --shadow: 0 4px 18px rgba(70, 55, 20, 0.08);
   --shadow-bar: 0 6px 24px rgba(70, 55, 20, 0.1);
@@ -70,7 +69,6 @@
   --mark-bg: #5a4a14;
   --bad-bg: #3a1a1a;
   --bad-text: #f6c9c9;
-  --bad-text-soft: #f2b8b8;
   --locked-text: #f2b8b8;
   --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
   --shadow-bar: 0 6px 24px rgba(0, 0, 0, 0.4);
@@ -541,32 +539,6 @@ tr.picked {
   overflow: auto;
 }
 
-.card.locked {
-  background: var(--bad-bg);
-  color: var(--locked-text);
-}
-.locked-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--bad-text);
-}
-.facts {
-  margin: 0;
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  gap: 8px 12px;
-  font-size: 14px;
-}
-.facts dt {
-  font-weight: 600;
-}
-.facts dd {
-  margin: 0;
-}
-.locked .small {
-  color: var(--bad-text-soft);
-}
 
 @media (max-width: 720px) {
   .topbar {
