@@ -323,6 +323,11 @@ tasks:
     cmds:
       - uv run python -m eval.years_months
 
+  eval-years-stacked:
+    desc: "Whether two ranges of dates one under another keep their years in the whole CV's count (`eval/years_stacked.py`, lines made by hand, four rules, no model): writes eval/results/years_stacked.md"
+    cmds:
+      - uv run python -m eval.years_stacked
+
   eval-address-trial:
     desc: "Whether a model finds street addresses no list of forms knows (`eval/address_trial.py`, made-up text): `-- make-local` or `-- make-set` (cloud, through the gate) write a set of CVs, `-- pages` reads them as pages (needs the GPU), `-- make` writes the texts; then `../tagger/.venv/bin/python ../../tagger/trial_predict.py openmed pii` in data/address-trial (offline); `-- score` writes eval/results/address_trial.md"
     cmds:

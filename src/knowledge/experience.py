@@ -57,12 +57,16 @@ MONTH_NAMES = (
     r"|januari|februari|maart|mei|augustus)"
 )
 # A month after a range's mark: a listed name, or any word (another
-# language); it may stand on the line above its year.
+# language); only a listed name may stand on the line above its year.
 ANY_WORD = (
     r"[A-Za-z\u00c7\u011e\u0130\u00d6\u015e\u00dc"
     r"\u00e7\u011f\u0131\u00f6\u015f\u00fc]{3,9}"
 )
-MONTH = rf"(?:(?:{MONTH_NAMES}|{ANY_WORD})\.?\s+|\d{{1,2}}[/.]\s*)?"
+# A listed month's name may end the line above its year; any other word
+# stands on the year's line. Any word could end the line above until
+# 2026-12-02: "2024 - present" over "2021 - 2023" read as one range ending
+# in 2021, dropped, and both ranges were lost (`eval/years_stacked.py`).
+MONTH = rf"(?:{MONTH_NAMES}\.?\s+|{ANY_WORD}\.?[^\S\n]+|\d{{1,2}}[/.]\s*)?"
 # Before the first year of a range only a month's name or a month in figures
 # stands, on the same line or the line above.
 FIRST_MONTH = rf"(?:(?<!\w){MONTH_NAMES}\.?\s+|\d{{1,2}}[/.][^\S\n]*)?"

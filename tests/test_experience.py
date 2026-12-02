@@ -521,3 +521,26 @@ def test_a_range_cut_after_a_wide_blank_keeps_its_job() -> None:
     text = "Operations Lead, Orchard Labs    2020 -\n2021\n- Planned"
     (job,) = experience.jobs_in(text, date(2026, 1, 1))
     assert job.label == "Operations Lead, Orchard Labs"
+
+
+@pytest.mark.parametrize(
+    ("upper", "lower", "expected"),
+    [
+        ("2024 - present", "2021 - 2023", 4),
+        ("2020 - halen", "2016 - 2019", 9),
+        ("2022 - günümüz", "\n2018 - 2021", 7),
+        ("2023 - present", "2025 - current", 3),
+        ("2022 - ongoing", "2017 - 2020", 3),
+    ],
+)
+def test_ranges_one_under_another(upper: str, lower: str, expected: int):
+    """An open end was taken for a month of the year on the next line."""
+    text = f"Analyst, Acme\n- Wrote\n\n{upper}\n{lower}"
+    assert experience.years_shown(text, date(2026, 11, 30)).years == expected
+
+
+@pytest.mark.parametrize("month", ["Haziran", "Dezember", "Sept."])
+def test_a_listed_month_may_end_the_line(month: str) -> None:
+    """The reading may cut a listed month from its year."""
+    text = f"Analyst, Acme Mar 2018 - {month}\n2021"
+    assert experience.years_shown(text, date(2026, 11, 30)).years == 3
