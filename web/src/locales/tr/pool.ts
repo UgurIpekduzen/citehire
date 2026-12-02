@@ -79,5 +79,7 @@ export const pool = {
   'pool.apart.chip': 'Tarih işinden ayrı',
   'pool.apart.note': 'Bu dosyada bir tarih hiçbir işin yanında durmuyor; bir işin yılı bilinmiyor görünebilir. Aday kartında yılları kontrol edin.',
   'pool.apart.notice': '{count} CV’de tarih işinden ayrı: kartlarında yılları kontrol edin, yıl isteyen bir gereksinim bilinmiyor görünebilir.',
+  'pool.pending.chip': 'Yeni CV bekliyor',
+  'pool.pending.note': 'Aday başka bir ilana farklı bir CV ile başvurdu. Yeni metin siz alana kadar değerlendirilmez; aday kartında iki CV’yi karşılaştırıp alın ya da reddedin.',
   'pool.partly.notice': '{count} CV eksik okundu: içeriklerini kontrol edin, skorları dosyalarında olandan azına dayanabilir.',
 } as const

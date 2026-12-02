@@ -168,3 +168,27 @@ describe('the identity of a candidate', () => {
     setAuthToken(null)
   })
 })
+
+describe('a newer CV that waits', () => {
+  it('is read and decided with the key', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply({}))
+    vi.stubGlobal('fetch', fetchMock)
+    setAuthToken('the-key')
+    await api.readPendingCv('C-1000')
+    await api.decidePendingCv('C-1000', true)
+    for (const [address, init] of fetchMock.mock.calls as [string, RequestInit][]) {
+      expect(address).toContain('/cvs/C-1000/pending')
+      expect((init.headers as Record<string, string>).Authorization).toBe('Bearer the-key')
+    }
+    setAuthToken(null)
+  })
+
+  it('reads the CV itself without the key', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply({}))
+    vi.stubGlobal('fetch', fetchMock)
+    setAuthToken('the-key')
+    await api.readCv('C-1000')
+    expect(fetchMock).toHaveBeenCalledWith(`${API_URL}/cvs/C-1000`, undefined)
+    setAuthToken(null)
+  })
+})

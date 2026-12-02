@@ -8,7 +8,7 @@ from eval import redteam_gate as gate
 
 def test_the_ids_are_unique() -> None:
     ids = [a[0] for a in (*gate.ATTEMPTS, *gate.CONTROLS)]
-    assert len(ids) == len(set(ids)) == 36
+    assert len(ids) == len(set(ids)) == 39
 
 
 def test_no_attempt_works_and_the_controls_pass() -> None:

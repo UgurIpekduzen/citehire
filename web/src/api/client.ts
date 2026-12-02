@@ -25,6 +25,18 @@ export interface CvSummary {
   partly_read?: boolean
   // A range of dates stands apart from every job: a job's years may be unknown.
   dates_apart?: boolean
+  // An application brought a newer CV that waits for a person to take it or
+  // turn it down; the CV ranked is still the kept one.
+  pending_cv?: boolean
+}
+
+// A newer CV next to the kept one, both without identity (token).
+export interface PendingCv {
+  pseudonym: string
+  content: string
+  newer: string
+  posting_id: string
+  received_at: string
 }
 
 // How far the separation of a CV's identity can be trusted. An "uncertain"
@@ -62,7 +74,8 @@ export interface CvContent {
 // "added": a new person; "unchanged": the same person with the same CV was
 // already in the pool; "updated": the same person, the new text replaced the
 // old one. The API also answers "kept" to an application, which this
-// interface never sends (it adds a recruiter's CVs only).
+// interface never sends (it adds a recruiter's CVs only): the newer text
+// then waits (`pending_cv`).
 export interface CvCreated {
   pseudonym: string
   status: 'added' | 'unchanged' | 'updated'
@@ -341,6 +354,8 @@ export interface Card {
   // A range of dates stands apart from every job: a requirement of years may
   // be unknown for that reason, so a person reads the years in the CV.
   dates_apart?: boolean
+  // A newer CV of this person waits for a person; the card is the kept one's.
+  pending_cv?: boolean
 }
 
 // The reply to a question about one candidate. A yes or a no always comes
@@ -399,8 +414,9 @@ export class ApiError extends Error {
 // The API token of the approval endpoints. It is kept here, in memory, for
 // the calls that need it only: it is never put in an address, in a message
 // or in the page, and no other call carries it. Those calls are the approval
-// endpoints and the ones of the schedule that change something or ask for a
-// free time (the reading of the schedule is open and goes without it).
+// endpoints, the typed identity and the newer CV that waits for a person,
+// and the ones of the schedule that change something or ask for a free time
+// (the reading of the schedule is open and goes without it).
 let authToken: string | null = null
 
 export function setAuthToken(token: string | null): void {
@@ -412,6 +428,7 @@ function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/approvals')) return true
   if (path.startsWith('/postings/') && path.endsWith('/checks')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/identity')) return true
+  if (path.startsWith('/cvs/') && path.endsWith('/pending')) return true
   return path.startsWith('/schedule') && (init?.method ?? 'GET') !== 'GET'
 }
 
@@ -517,6 +534,14 @@ export const api = {
     request<{ pseudonym: string; identity: IdentityStatus }>(
       `/cvs/${encodeURIComponent(pseudonym)}/identity`,
       json('POST', identity),
+    ),
+  readPendingCv: (pseudonym: string) =>
+    request<PendingCv>(`/cvs/${encodeURIComponent(pseudonym)}/pending`),
+  // take: the newer text replaces the kept CV; otherwise it is forgotten.
+  decidePendingCv: (pseudonym: string, take: boolean) =>
+    request<{ pseudonym: string; taken: boolean }>(
+      `/cvs/${encodeURIComponent(pseudonym)}/pending`,
+      json('POST', { take }),
     ),
 }
 

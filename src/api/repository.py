@@ -55,6 +55,15 @@ SCHEMA = (
     # The CVs whose reading still holds a range of dates apart from every
     # job (`date_places.left_apart`): a job's years may be unknown.
     "CREATE TABLE IF NOT EXISTS cv_dates_apart (pseudonym TEXT PRIMARY KEY)",
+    # A newer CV an application brought for a person already in the pool:
+    # it waits here, read by no ranking, card or model, until a person
+    # takes it in place of the kept one or turns it down. One a person: a
+    # later one replaces it. Its identity was cut like every CV's.
+    "CREATE TABLE IF NOT EXISTS cv_pending ("
+    "pseudonym TEXT PRIMARY KEY, content TEXT NOT NULL, "
+    "posting_id TEXT NOT NULL, received_at TEXT NOT NULL, "
+    "identity TEXT NOT NULL, partly_read INTEGER NOT NULL, "
+    "dates_apart INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS judgement ("
     "posting_id TEXT, content_hash TEXT, result TEXT, stamp TEXT, "
     "PRIMARY KEY (posting_id, content_hash))",
@@ -96,6 +105,23 @@ SOURCES = (SOURCE_RECRUITER, SOURCE_APPLICATION)
 # 9 random bytes make a 12-character code: 72 bits, not guessable by asking
 # the withdrawal endpoint, which has no other credential.
 WITHDRAW_CODE_BYTES = 9
+
+
+@dataclass(frozen=True)
+class PendingCv:
+    """A newer CV of a person already in the pool, waiting for a person."""
+
+    pseudonym: str
+    # Identity-free, cut like every CV's.
+    content: str
+    # The posting whose application brought it.
+    posting_id: str
+    received_at: str
+    # What the separation of this text found, and what its reading marked:
+    # they become the CV's when the text is taken.
+    identity: str
+    partly_read: bool
+    dates_apart: bool
 
 
 @dataclass(frozen=True)
@@ -492,6 +518,9 @@ class Repository:
             self.connection.execute(
                 "DELETE FROM years_check WHERE pseudonym = ?", (pseudonym,)
             )
+            self.connection.execute(
+                "DELETE FROM cv_pending WHERE pseudonym = ?", (pseudonym,)
+            )
             self.connection.commit()
             return True
 
@@ -651,6 +680,54 @@ class Repository:
                 "SELECT pseudonym FROM cv_dates_apart"
             ).fetchall()
         return {row[0] for row in rows}
+
+    def set_pending(self, pending: PendingCv) -> None:
+        """Keep a newer CV for a person to decide on; a later one wins."""
+        with self.lock:
+            self.connection.execute(
+                "INSERT OR REPLACE INTO cv_pending VALUES "
+                "(?, ?, ?, ?, ?, ?, ?)",
+                (
+                    pending.pseudonym,
+                    pending.content,
+                    pending.posting_id,
+                    pending.received_at,
+                    pending.identity,
+                    pending.partly_read,
+                    pending.dates_apart,
+                ),
+            )
+            self.connection.commit()
+
+    def get_pending(self, pseudonym: str) -> PendingCv | None:
+        """Return the newer CV that waits for a person, or None."""
+        with self.lock:
+            row = self.connection.execute(
+                "SELECT pseudonym, content, posting_id, received_at, "
+                "identity, partly_read, dates_apart FROM cv_pending "
+                "WHERE pseudonym = ?",
+                (pseudonym,),
+            ).fetchone()
+        if row is None:
+            return None
+        return PendingCv(*row[:5], bool(row[5]), bool(row[6]))
+
+    def pending(self) -> set[str]:
+        """Return the pseudonyms with a newer CV waiting for a person."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT pseudonym FROM cv_pending"
+            ).fetchall()
+        return {row[0] for row in rows}
+
+    def drop_pending(self, pseudonym: str) -> bool:
+        """Forget the newer CV of a person; True when there was one."""
+        with self.lock:
+            gone = self.connection.execute(
+                "DELETE FROM cv_pending WHERE pseudonym = ?", (pseudonym,)
+            ).rowcount
+            self.connection.commit()
+        return bool(gone)
 
     def replace_content(self, pseudonym: str, content: str) -> None:
         """Change the content of a CV in place, keeping its place."""

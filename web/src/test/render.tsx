@@ -19,6 +19,7 @@ import {
   type CvCreated,
   type Health,
   type CvContent,
+  type PendingCv,
   type CvSummary,
   type IdentityInput,
   type IdentityStatus,
@@ -243,6 +244,7 @@ export class FakeApi implements Api {
       },
       items: found.judgements,
       dates_apart: found.dates_apart ?? false,
+      pending_cv: this.pending.has(pseudonym),
     }
   }
 
@@ -555,6 +557,9 @@ export class FakeApi implements Api {
   // The next file holds a range of dates apart from every job.
   nextApart = false
   private readonly apart = new Set<string>()
+  // Newer CVs that wait for a person, by pseudonym, and the decisions made.
+  readonly pending = new Map<string, string>()
+  readonly pendingDecisions: [string, boolean][] = []
   readonly sentIdentities: (IdentityInput | undefined)[] = []
   readonly confirmations: { pseudonym: string; identity: IdentityInput }[] = []
   readonly statuses = new Map<string, IdentityStatus>()
@@ -572,12 +577,36 @@ export class FakeApi implements Api {
       identity: this.statuses.get(pseudonym),
       partly_read: this.partly.has(pseudonym),
       dates_apart: this.apart.has(pseudonym),
+      pending_cv: this.pending.has(pseudonym),
       pseudonym,
       characters: content.length,
       origins: this.origins.get(pseudonym) ?? [
         { source: 'recruiter', posting_id: '', added_at: '2026-11-24T10:00:00+00:00', consent: '' },
       ],
     }))
+  }
+
+  async readPendingCv(pseudonym: string): Promise<PendingCv> {
+    this.guard()
+    const newer = this.pending.get(pseudonym)
+    if (newer === undefined) throw new ApiError(404, 'no newer CV waits for this pseudonym')
+    return {
+      pseudonym,
+      content: this.cvs.get(pseudonym) ?? '',
+      newer,
+      posting_id: 'P-2',
+      received_at: '2026-12-02T18:00:00+00:00',
+    }
+  }
+
+  async decidePendingCv(pseudonym: string, take: boolean) {
+    this.guard()
+    const newer = this.pending.get(pseudonym)
+    if (newer === undefined) throw new ApiError(404, 'no newer CV waits for this pseudonym')
+    this.pendingDecisions.push([pseudonym, take])
+    if (take) this.cvs.set(pseudonym, newer)
+    this.pending.delete(pseudonym)
+    return { pseudonym, taken: take }
   }
 
   async readCv(pseudonym: string): Promise<CvContent> {

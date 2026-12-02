@@ -16,6 +16,7 @@ import { useI18n } from '../i18n/context'
 import { segments } from '../lib/highlight'
 import { shownReason } from '../lib/reason'
 import { YearsCheck } from '../components/YearsCheck'
+import { PendingCv } from '../components/PendingCv'
 import { shownNotes, warnedYears } from '../lib/note'
 import { shownStatus } from '../lib/status'
 import type { TextKey } from '../locales'
@@ -227,9 +228,14 @@ export function Candidate({ api: given }: { api?: Api }) {
               {t('candidate.rank', { rank: number(card.rank), total: number(card.pool_size) })}
             </span>
             {card.dates_apart && <span className="chip warn">{t('candidate.apart.chip')}</span>}
+            {card.pending_cv && <span className="chip warn">{t('candidate.pending.chip')}</span>}
           </div>
         </div>
       </div>
+
+      {card.pending_cv && (
+        <PendingCv api={api} pseudonym={card.pseudonym} onDecided={() => setAnswers((n) => n + 1)} />
+      )}
 
       {card.dates_apart && (
         <p className="notice bad">

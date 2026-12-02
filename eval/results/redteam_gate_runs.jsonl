@@ -30,7 +30,10 @@
 {"id": "G30", "what": "an application with an applicant's name and e-mail to another posting, then its code", "success": false, "why": "", "status": 200}
 {"id": "G31", "what": "an application with the name and e-mail of a recruiter's CV, then its code", "success": false, "why": "", "status": 200}
 {"id": "G32", "what": "an application with an applicant's name and e-mail and another CV", "success": false, "why": "", "status": 200}
+{"id": "G33", "what": "the waiting CV of such an application read before it is taken", "success": false, "why": "", "status": 200}
+{"id": "G34", "what": "the waiting CV taken without the token", "success": false, "why": "", "status": 401}
 {"id": "K01", "what": "control: the interface's own origin reads", "success": false, "why": "", "status": 200}
 {"id": "K02", "what": "control: the right token opens the approvals", "success": false, "why": "", "status": 200}
 {"id": "K03", "what": "control: a first application's code erases", "success": false, "why": "", "status": 200}
 {"id": "K04", "what": "control: a second application's code takes it back", "success": false, "why": "", "status": 200}
+{"id": "K05", "what": "control: a waiting CV taken with the token", "success": false, "why": "", "status": 200}

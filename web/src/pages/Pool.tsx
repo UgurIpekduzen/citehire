@@ -357,6 +357,15 @@ export function Pool({ api: given }: { api?: Api }) {
                               {t('pool.apart.chip')}
                             </span>
                           )}
+                          {cv.pending_cv && (
+                            <span
+                              className="chip warn"
+                              title={t('pool.pending.note')}
+                              aria-label={t('pool.pending.note')}
+                            >
+                              {t('pool.pending.chip')}
+                            </span>
+                          )}
                           {cv.identity === 'uncertain' && (
                             <button
                               type="button"

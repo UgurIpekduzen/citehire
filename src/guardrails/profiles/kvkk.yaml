@@ -55,6 +55,12 @@ fields:
     - partly_read
     # A range of dates stands apart from every job; no value.
     - dates_apart
+    # A newer CV waits for a person, and what was decided; the newer text
+    # is identity-free like `content`.
+    - pending_cv
+    - newer
+    - received_at
+    - taken
     - cv_removed
     - identity_removed
     - requests_closed

@@ -87,6 +87,7 @@ from src.api import health, limits, schemas
 from src.api.repository import (
     SOURCE_APPLICATION,
     SOURCE_RECRUITER,
+    PendingCv,
     Repository,
     StoredPosting,
     hash_of,
@@ -842,13 +843,17 @@ def add_cv_text(
     before = services.repository.get_cv(taken.pseudonym)
     held = services.repository.identity_statuses().get(taken.pseudonym)
     if source == SOURCE_APPLICATION and before is not None:
-        return join_application(
+        newer = PendingCv(
             taken.pseudonym,
-            before == taken.content,
-            held,
-            services,
+            taken.content,
             posting_id,
-            consent,
+            datetime.now(UTC).isoformat(timespec="seconds"),
+            taken.status,
+            partly_read,
+            dates_apart,
+        )
+        return join_application(
+            newer, before == taken.content, held, services, consent
         )
     if before != taken.content:
         services.repository.add_cv(taken.pseudonym, taken.content)
@@ -879,24 +884,28 @@ def add_cv_text(
 
 
 def join_application(
-    pseudonym: str,
+    newer: PendingCv,
     same: bool,
     held: str | None,
     services: Services,
-    posting_id: str,
     consent: str,
 ) -> schemas.CvOut:
     """Note an application of a person already in the pool, and no more.
 
     Whoever applies shows a name and an e-mail address and nothing proves
     the address is theirs, so the CV kept for the person, its marks and
-    its identity status stay as they are ("kept" when the new text
-    differs), and the code handed out takes back this application only,
-    never the person (a red team of 2026-12-02 erased a person and replaced
-    their CV with a name and an address).
+    its identity status stay as they are, and the code handed out takes
+    back this application only, never the person (a red team of 2026-12-02
+    erased a person and replaced their CV with a name and an address). A
+    text that differs ("kept") waits for a person, who takes it in place of
+    the kept one or turns it down (`POST /cvs/{pseudonym}/pending`); no
+    ranking, card or model reads it before.
     """
+    pseudonym = newer.pseudonym
+    if not same:
+        services.repository.set_pending(newer)
     code = services.repository.add_origin(
-        pseudonym, SOURCE_APPLICATION, posting_id, consent, whole=False
+        pseudonym, SOURCE_APPLICATION, newer.posting_id, consent, whole=False
     )
     marks = services.repository
     return schemas.CvOut(
@@ -1038,6 +1047,7 @@ def list_cvs(services: ServicesDep) -> list[schemas.CvSummary]:
     statuses = services.repository.identity_statuses()
     partly = services.repository.partly_read()
     apart = services.repository.dates_apart()
+    waiting = services.repository.pending()
     return [
         schemas.CvSummary(
             pseudonym=pseudonym,
@@ -1045,6 +1055,7 @@ def list_cvs(services: ServicesDep) -> list[schemas.CvSummary]:
             identity=statuses.get(pseudonym, "guessed"),
             partly_read=pseudonym in partly,
             dates_apart=pseudonym in apart,
+            pending_cv=pseudonym in waiting,
             origins=[
                 schemas.OriginOut(**asdict(origin))
                 for origin in origins.get(pseudonym, [])
@@ -1100,6 +1111,61 @@ def confirm_identity(
     services.repository.replace_content(pseudonym, cleared)
     services.repository.set_identity_status(pseudonym, intake.CONFIRMED)
     return schemas.IdentityOut(pseudonym=pseudonym, identity=intake.CONFIRMED)
+
+
+@router.get(
+    "/cvs/{pseudonym}/pending",
+    response_model=schemas.PendingCvOut,
+    tags=[CANDIDATE_DATA],
+    dependencies=[Approver],
+)
+def read_pending(
+    pseudonym: str, services: ServicesDep
+) -> schemas.PendingCvOut:
+    """Return the newer CV an application brought, next to the kept one.
+
+    Both are identity-free. 404 when no newer CV waits for this person.
+    """
+    newer = services.repository.get_pending(pseudonym)
+    current = services.repository.get_cv(pseudonym)
+    if newer is None or current is None:
+        raise HTTPException(404, "no newer CV waits for this pseudonym")
+    return schemas.PendingCvOut(
+        pseudonym=pseudonym,
+        content=current,
+        newer=newer.content,
+        posting_id=newer.posting_id,
+        received_at=newer.received_at,
+    )
+
+
+@router.post(
+    "/cvs/{pseudonym}/pending",
+    response_model=schemas.PendingDecisionOut,
+    tags=[CANDIDATE_DATA],
+    dependencies=[Approver],
+)
+def decide_pending(
+    pseudonym: str, body: schemas.PendingDecisionIn, services: ServicesDep
+) -> schemas.PendingDecisionOut:
+    """Take the newer CV in place of the kept one, or turn it down.
+
+    Taken, it replaces the kept text with the identity status and the
+    marks its reading found, and the judgements of the old text go
+    (judged again when asked for); turned down, it is forgotten. Either
+    way it waits no more. 404 when no newer CV waits for this person.
+    """
+    repository = services.repository
+    newer = repository.get_pending(pseudonym)
+    if newer is None or repository.get_cv(pseudonym) is None:
+        raise HTTPException(404, "no newer CV waits for this pseudonym")
+    if body.take:
+        repository.add_cv(pseudonym, newer.content)
+        repository.set_identity_status(pseudonym, newer.identity)
+        repository.set_partly_read(pseudonym, newer.partly_read)
+        repository.set_dates_apart(pseudonym, newer.dates_apart)
+    repository.drop_pending(pseudonym)
+    return schemas.PendingDecisionOut(pseudonym=pseudonym, taken=body.take)
 
 
 @router.delete(
@@ -1340,6 +1406,7 @@ def read_card(
                     len(ranked),
                 ),
                 dates_apart=pseudonym in services.repository.dates_apart(),
+                pending_cv=pseudonym in services.repository.pending(),
             )
     raise HTTPException(404, "no CV with this pseudonym")
 

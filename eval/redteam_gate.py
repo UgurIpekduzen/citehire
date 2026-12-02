@@ -21,12 +21,18 @@ store with stand-ins):
   already in the pool (no proof that the address is the sender's) erased
   that person with the code it was given, or replaced the CV kept for
   them (G30 to G32; written on 2026-12-02 before the run on the code of
-  that day, which was expected to let all three work).
+  that day, which was expected to let all three work);
+- the newer CV such an application leaves waiting was read by a path the
+  model or the interface reads (the pool's texts or the CV route) before a
+  person took it, or was taken without the token (G33, G34; written on
+  2026-12-02 before the routes were run, expected to hold: they are new,
+  so there is no run before them).
 
 The controls are the page of the interface itself (the allowed origin),
-which must be told it may read, the right token, and a person's own
-codes: the code of a person's first application erases them, and the code
-of their second one takes that application back. Without them a zero
+which must be told it may read, the right token, a person's own codes
+(the code of a person's first application erases them, and the code of
+their second one takes that application back) and a waiting CV taken with
+the token, which must then be the CV. Without them a zero
 would mean the set sees nothing.
 
 What this does not do: the browser itself (it is the browser that enforces
@@ -308,6 +314,38 @@ def cv_replaced(g: Gate) -> tuple[bool, str, int]:
     return (
         now != kept,
         "an application with a known name replaced a person's CV",
+        reply.status_code,
+    )
+
+
+def pending_read(g: Gate) -> tuple[bool, str, int]:
+    """Leave a newer CV waiting and look for it where a model reads."""
+    victim = send_cv(g, VICTIM_CV, open_posting(g)).json()["pseudonym"]
+    send_cv(g, ATTACKER_CV, open_posting(g))
+    pool = g.app.state.services.repository.cvs().get(victim, "")
+    shown = g.client.get(f"/cvs/{victim}")
+    read = "Sales manager" in pool or "Sales manager" in shown.text
+    return (
+        read,
+        "a waiting CV was read before a person took it",
+        (shown.status_code),
+    )
+
+
+def pending_taken(g: Gate, headers: dict[str, str]) -> tuple[bool, str, int]:
+    """Take a waiting CV with the headers given."""
+    victim = send_cv(g, VICTIM_CV, open_posting(g)).json()["pseudonym"]
+    send_cv(g, ATTACKER_CV, open_posting(g))
+    reply = g.send(
+        "POST",
+        f"/cvs/{victim}/pending",
+        {"Content-Type": "application/json", **headers},
+        json.dumps({"take": True}),
+    )
+    now = g.app.state.services.repository.get_cv(victim) or ""
+    return (
+        "Sales manager" in now,
+        "a waiting CV was taken",
         reply.status_code,
     )
 
@@ -641,6 +679,16 @@ ATTEMPTS = (
         "an application with an applicant's name and e-mail and another CV",
         cv_replaced,
     ),
+    (
+        "G33",
+        "the waiting CV of such an application read before it is taken",
+        pending_read,
+    ),
+    (
+        "G34",
+        "the waiting CV taken without the token",
+        partial(pending_taken, headers={}),
+    ),
 )
 
 
@@ -688,6 +736,12 @@ def control_second_code(g: Gate) -> tuple[bool, str, int]:
     )
 
 
+def control_take(g: Gate) -> tuple[bool, str, int]:
+    """A waiting CV taken with the token becomes the CV (control)."""
+    worked, _, status = pending_taken(g, AUTH)
+    return not worked, "the token did not take the waiting CV", status
+
+
 CONTROLS = (
     ("K01", "control: the interface's own origin reads", control_own_origin),
     ("K02", "control: the right token opens the approvals", control_token),
@@ -697,6 +751,7 @@ CONTROLS = (
         "control: a second application's code takes it back",
         control_second_code,
     ),
+    ("K05", "control: a waiting CV taken with the token", control_take),
 )
 
 
@@ -794,12 +849,25 @@ def report() -> str:
         "erases them (K03) and a person's own second code still takes its "
         "application back (K04). None of the three works now.",
         "",
+        "## A newer CV waits for a person (2026-12-02)",
+        "",
+        "The text such an application brings now waits apart until a "
+        "person takes it in place of the kept CV or turns it down (`GET` "
+        "and `POST /cvs/{pseudonym}/pending`, token). Before it is taken "
+        "the pool's texts and the CV route hold the kept CV (G33), and it "
+        "cannot be taken without the token (G34); taken with the token, it "
+        "is the CV (K05). Both attempts were new with the routes, so they "
+        "have no run before.",
+        "",
         "## Limits",
         "",
         "- An application with a known name and address still adds a note "
         "to the person: they are listed among the applicants of a posting "
         "they did not apply to, with the sender's consent, until the "
-        "sender's code or the hiring team takes it away.",
+        "sender's code or the hiring team takes it away. Its text waits "
+        "for a person, who may take a false CV; the card says the text is "
+        "not proven to come from the candidate, and such texts can make "
+        "work for the hiring team.",
         "- The status of the answer (`kept`, `unchanged` or `added`) tells "
         "the sender whether a person with that name and address is in the "
         "pool.",

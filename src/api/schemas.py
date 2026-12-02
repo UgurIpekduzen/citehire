@@ -94,7 +94,7 @@ class CvOut(BaseModel):
     "updated" (the same person, a changed CV: the new text replaces it) or
     "kept" (an application of a person already there with another text:
     the CV kept stays, as an application proves no more than a name and an
-    address).
+    address, and the new text waits for a person, `pending_cv`).
     """
 
     pseudonym: str
@@ -274,6 +274,34 @@ class CvSummary(BaseModel):
     # True when the reading still holds a range of dates apart from every
     # job: a job's years may be unknown, so a person should look at them.
     dates_apart: bool = False
+    # True when an application brought a newer CV that waits for a person
+    # (`GET /cvs/{pseudonym}/pending`).
+    pending_cv: bool = False
+
+
+class PendingCvOut(BaseModel):
+    """A newer CV next to the kept one, both identity-free."""
+
+    pseudonym: str
+    # The CV ranked now.
+    content: str
+    # The newer text an application brought; nothing reads it yet.
+    newer: str
+    posting_id: str
+    received_at: str
+
+
+class PendingDecisionIn(BaseModel):
+    """Whether the newer CV takes the place of the kept one."""
+
+    take: bool
+
+
+class PendingDecisionOut(BaseModel):
+    """What was done with the newer CV."""
+
+    pseudonym: str
+    taken: bool
 
 
 class CvContentOut(BaseModel):
@@ -309,6 +337,9 @@ class CardOut(BaseModel):
     # (`CvSummary.dates_apart`): a requirement of years may be unknown for
     # that reason, so the card asks a person to read the years in the CV.
     dates_apart: bool = False
+    # True when a newer CV of this person waits for a person to decide: the
+    # card is still the kept CV's.
+    pending_cv: bool = False
 
 
 class QuestionIn(BaseModel):

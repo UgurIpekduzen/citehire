@@ -256,7 +256,12 @@ an image loses its digest or an action is pinned by tag.
   e-mail address and other identity values, and nothing proves the
   address is the sender's: such an application keeps the CV, its marks and
   its identity status as they were (status `kept`) and its code takes back
-  that application only (until 2026-12-02 a name and an address were
+  that application only. Its text waits apart (`cv_pending`), read by no
+  ranking, card or model, until a person compares it with the kept CV on
+  the candidate card and takes it or turns it down (`POST
+  /cvs/{pseudonym}/pending`, token; `redteam_gate.md` G33, G34). A person
+  may still take a false text: the card says it is not proven to come
+  from the candidate, and many such texts make work for the hiring team (until 2026-12-02 a name and an address were
   enough to replace a person's CV and erase them, `redteam_gate.md` G30
   to G32). It still adds a note, so the person shows among the
   applicants of a posting they did not apply to, and the status of the

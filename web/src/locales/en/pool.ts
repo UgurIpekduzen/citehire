@@ -81,5 +81,7 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.apart.chip': 'Dates apart',
   'pool.apart.note': 'A date in this file stands apart from every job, so the years of a job may be unknown. Check the years on the candidate card.',
   'pool.apart.notice': '{count} CVs have dates apart from their jobs: check the years on their cards, a requirement of years may show as unknown.',
+  'pool.pending.chip': 'New CV waiting',
+  'pool.pending.note': 'The candidate applied to another job with a different CV. The new text is not evaluated until you take it; compare the two CVs on the candidate card and take or turn it down.',
   'pool.partly.notice': '{count} CVs were read only in part: check their content, their scores may rest on less than their files hold.',
 }
