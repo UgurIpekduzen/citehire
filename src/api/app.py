@@ -85,6 +85,7 @@ from src import tracing
 from src.agents import qa, session
 from src.api import health, limits, schemas
 from src.api.repository import (
+    SOURCE_APPLICATION,
     SOURCE_RECRUITER,
     Repository,
     StoredPosting,
@@ -814,7 +815,9 @@ def add_cv_text(
     pool ceiling and identity separation. The way it came in (a recruiter
     or an application for a posting) is noted for every outcome, so a
     person who applies to a second posting gets a second note, and a code to
-    withdraw is handed out only with the first note for a posting.
+    withdraw is handed out only with the first note for a posting. An
+    application that matches a person already in the pool changes nothing
+    else (`join_application`).
     """
     check_origin(source, posting_id, consent, services, known)
     # A cheap ceiling first, so the separation never reads a huge text; then
@@ -837,10 +840,19 @@ def add_cv_text(
         )
     taken = intake.take_in(text, services.identities, prepared)
     before = services.repository.get_cv(taken.pseudonym)
+    held = services.repository.identity_statuses().get(taken.pseudonym)
+    if source == SOURCE_APPLICATION and before is not None:
+        return join_application(
+            taken.pseudonym,
+            before == taken.content,
+            held,
+            services,
+            posting_id,
+            consent,
+        )
     if before != taken.content:
         services.repository.add_cv(taken.pseudonym, taken.content)
     status = taken.status
-    held = services.repository.identity_statuses().get(taken.pseudonym)
     # The same text confirmed once stays confirmed.
     if before == taken.content and held == intake.CONFIRMED:
         status = held
@@ -862,6 +874,38 @@ def add_cv_text(
         identity=confirmed_as,
         partly_read=partly_read,
         dates_apart=dates_apart,
+        withdraw_code=code or None,
+    )
+
+
+def join_application(
+    pseudonym: str,
+    same: bool,
+    held: str | None,
+    services: Services,
+    posting_id: str,
+    consent: str,
+) -> schemas.CvOut:
+    """Note an application of a person already in the pool, and no more.
+
+    Whoever applies shows a name and an e-mail address and nothing proves
+    the address is theirs, so the CV kept for the person, its marks and
+    its identity status stay as they are ("kept" when the new text
+    differs), and the code handed out takes back this application only,
+    never the person (a red team of 2026-12-02 erased a person and replaced
+    their CV with a name and an address).
+    """
+    code = services.repository.add_origin(
+        pseudonym, SOURCE_APPLICATION, posting_id, consent, whole=False
+    )
+    marks = services.repository
+    return schemas.CvOut(
+        pseudonym=pseudonym,
+        status="unchanged" if same else "kept",
+        # As the pool lists a CV kept from before the statuses.
+        identity=held or "guessed",
+        partly_read=pseudonym in marks.partly_read(),
+        dates_apart=pseudonym in marks.dates_apart(),
         withdraw_code=code or None,
     )
 
@@ -888,7 +932,8 @@ def upload_cv(
 
     A person already in the pool (same e-mail or phone and the same
     identity values) keeps the pseudonym: the same CV is not added twice
-    and a changed CV replaces the old text.
+    and a changed CV replaces the old text, unless it comes as an
+    application (see `POST /cvs/file`).
     """
     return add_cv_text(body.text, services, source, posting_id, consent, known)
 
@@ -945,9 +990,12 @@ async def upload_cv_file(
     an open posting, with the version of the consent text they agreed to;
     404 when there is no such posting, 422 when the posting or the consent
     is missing or a recruiter's CV names one). A person who applies to a
-    second posting gets a second note and no second CV. The first note for
-    a posting returns `withdraw_code`: the code that erases the person at
-    `POST /applications/withdraw`, given once.
+    second posting gets a second note and no second CV: an application
+    never changes the CV kept for a person already in the pool (status
+    `kept` when its text differs). The first note for a posting returns
+    `withdraw_code`, given once, for `POST /applications/withdraw`: it
+    erases the person when the application brought them in, and takes back
+    that application only otherwise.
     """
     kind = request.headers.get("content-type", "").split(";")[0].strip()
     if kind not in FILE_TYPES:
@@ -1106,13 +1154,17 @@ def withdraw_application(
 
     The code is the credential (made by the API, 72 bits, given once with
     the first note for a posting), so this needs no token and answers an
-    unknown code and a used one the same way, 404. It erases the person,
+    unknown code and a used one the same way, 404. The code of the
+    application that brought the person into the pool erases the person,
     not one application: the CV, its judgements, the identity record, the
     requests not yet carried out and every note of where the CV came from;
-    the erasure is recorded as made by the candidate. The reply carries no
-    pseudonym. A failed attempt is counted: when `config.WITHDRAW_FAILURES`
-    fall in `config.WITHDRAW_WINDOW_SECONDS` every attempt gets 429 until
-    the window moves on (`limits.py`), and the refusal table says so.
+    the erasure is recorded as made by the candidate. The code of an
+    application that matched a person already there takes back that
+    application only (its note), as its sender proved nothing but a name
+    and an address. The reply carries no pseudonym. A failed attempt is
+    counted: when `config.WITHDRAW_FAILURES` fall in
+    `config.WITHDRAW_WINDOW_SECONDS` every attempt gets 429 until the
+    window moves on (`limits.py`), and the refusal table says so.
     """
     window = services.withdraw_limit
     wait = window.wait()
@@ -1124,12 +1176,16 @@ def withdraw_application(
             "too many attempts, try again later",
             headers={"Retry-After": str(wait)},
         )
-    pseudonym = services.repository.pseudonym_of_code(body.code.strip())
-    if pseudonym is None:
+    found = services.repository.withdrawal_of(body.code.strip())
+    if found is None:
         services.approvals.log.refuse("withdraw", "unknown-code", None, "")
         if window.fail():
             services.approvals.log.refuse("withdraw", "blocked", None, "")
         raise HTTPException(404, "no application with this code")
+    pseudonym = found.pseudonym
+    if not found.whole:
+        services.repository.drop_application(pseudonym, found.posting_id)
+        return schemas.WithdrawOut(withdrawn=True)
     try:
         services.approvals.erase_candidate(
             pseudonym, "candidate (withdrawal)", True

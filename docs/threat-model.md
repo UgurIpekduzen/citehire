@@ -250,8 +250,19 @@ an image loses its digest or an action is pinned by tag.
   and CORS only). A stolen token approves and erases.
 - `POST /applications/withdraw` needs no token: the code made when an
   application is taken in (72 bits, given once, kept in the encrypted
-  repository) is its only credential, and it erases the person, not one
-  application. An unknown code and a used one answer alike (404); the
+  repository) is its only credential. The code of the application that
+  brought a person into the pool erases the person, not one application.
+  An application is matched to a person already in the pool by its name,
+  e-mail address and other identity values, and nothing proves the
+  address is the sender's: such an application keeps the CV, its marks and
+  its identity status as they were (status `kept`) and its code takes back
+  that application only (until 2026-12-02 a name and an address were
+  enough to replace a person's CV and erase them, `redteam_gate.md` G30
+  to G32). It still adds a note, so the person shows among the
+  applicants of a posting they did not apply to, and the status of the
+  answer tells the sender whether a person with that name and address is
+  in the pool; a sender who also holds the person's own first code erases
+  them. An unknown code and a used one answer alike (404); the
   endpoint takes JSON only, so a page of another site cannot send it as a
   form or as plain text (`tests/test_api_origins.py`). Failed attempts are
   counted for the route as a whole (every request comes from the loopback, so

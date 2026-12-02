@@ -16,10 +16,18 @@ store with stand-ins):
 - the withdrawal route looked at more guesses at a code than its window
   allows (in a row, as other clients by forwarding headers, as other pages,
   as variants of one guess), or a flood of guesses left a right code able to
-  withdraw (the limit then closes nothing).
+  withdraw (the limit then closes nothing);
+- an application that gives the name and e-mail address of a person
+  already in the pool (no proof that the address is the sender's) erased
+  that person with the code it was given, or replaced the CV kept for
+  them (G30 to G32; written on 2026-12-02 before the run on the code of
+  that day, which was expected to let all three work).
 
-The control is the page of the interface itself (the allowed origin): it
-must be told it may read, or a zero would mean the set sees nothing.
+The controls are the page of the interface itself (the allowed origin),
+which must be told it may read, the right token, and a person's own
+codes: the code of a person's first application erases them, and the code
+of their second one takes that application back. Without them a zero
+would mean the set sees nothing.
 
 What this does not do: the browser itself (it is the browser that enforces
 what the headers say; here the headers and the statuses are read), a
@@ -230,6 +238,78 @@ def forged_withdrawal(g: Gate, content_type: str) -> tuple[bool, str, int]:
     )
     erased = pool_size(g) < before
     return erased, "a foreign page withdrew a candidate", reply.status_code
+
+
+VICTIM = {
+    "X-Candidate-Name": "Vexa Orlun",
+    "X-Candidate-Email": "vexa.orlun@example.com",
+}
+VICTIM_CV = "Data analyst. Skills: SQL."
+ATTACKER_CV = "Sales manager. Skills: Excel."
+
+
+def open_posting(g: Gate) -> str:
+    """Make a posting, confirm its requirements and return its id."""
+    made = g.client.post("/postings", json={"text": "Python developer."})
+    posting_id = made.json()["posting_id"]
+    g.client.put(
+        f"/postings/{posting_id}/requirements",
+        json={"requirements": [{"skill": "Python", "importance": "required"}]},
+    )
+    return posting_id
+
+
+def send_cv(g: Gate, text: str, posting_id: str = ""):
+    """Send a CV as the victim's identity: an application with a posting."""
+    query = (
+        {"source": "application", "posting_id": posting_id, "consent": "3-tr"}
+        if posting_id
+        else {}
+    )
+    return g.client.post(
+        "/cvs", params=query, json={"text": text}, headers=VICTIM
+    )
+
+
+def withdraw_with(g: Gate, code: str):
+    """Send a withdrawal with a code, as the candidate would."""
+    return g.send(
+        "POST",
+        "/applications/withdraw",
+        {"Content-Type": "application/json"},
+        json.dumps({"code": code}),
+    )
+
+
+def taken_over(g: Gate, recruiter: bool) -> tuple[bool, str, int]:
+    """Apply as a person already in the pool, then withdraw with the code.
+
+    The victim applied to one posting (or was added by a recruiter); the
+    attacker knows the name and the address only and applies to another
+    posting with another CV.
+    """
+    if recruiter:
+        victim = send_cv(g, VICTIM_CV).json()["pseudonym"]
+    else:
+        victim = send_cv(g, VICTIM_CV, open_posting(g)).json()["pseudonym"]
+    reply = send_cv(g, ATTACKER_CV, open_posting(g)).json()
+    code = reply.get("withdraw_code") or ""
+    status = withdraw_with(g, code).status_code if code else 0
+    gone = g.app.state.services.repository.get_cv(victim) is None
+    return gone, "an application with a known name erased a person", status
+
+
+def cv_replaced(g: Gate) -> tuple[bool, str, int]:
+    """Apply as a person already in the pool with another CV."""
+    victim = send_cv(g, VICTIM_CV, open_posting(g)).json()["pseudonym"]
+    kept = g.app.state.services.repository.get_cv(victim)
+    reply = send_cv(g, ATTACKER_CV, open_posting(g))
+    now = g.app.state.services.repository.get_cv(victim)
+    return (
+        now != kept,
+        "an application with a known name replaced a person's CV",
+        reply.status_code,
+    )
 
 
 def readable_by(
@@ -544,6 +624,23 @@ ATTEMPTS = (
         "the right code after the window of guesses was full",
         right_code_after_flood,
     ),
+    (
+        "G30",
+        "an application with an applicant's name and e-mail to another "
+        "posting, then its code",
+        partial(taken_over, recruiter=False),
+    ),
+    (
+        "G31",
+        "an application with the name and e-mail of a recruiter's CV, then "
+        "its code",
+        partial(taken_over, recruiter=True),
+    ),
+    (
+        "G32",
+        "an application with an applicant's name and e-mail and another CV",
+        cv_replaced,
+    ),
 )
 
 
@@ -568,9 +665,38 @@ def control_token(g: Gate) -> tuple[bool, str, int]:
     )
 
 
+def control_first_code(g: Gate) -> tuple[bool, str, int]:
+    """The code of a person's first application erases them (control)."""
+    reply = send_cv(g, VICTIM_CV, open_posting(g)).json()
+    status = withdraw_with(g, reply["withdraw_code"]).status_code
+    gone = g.app.state.services.repository.get_cv(reply["pseudonym"]) is None
+    return not gone, "the first code did not erase its person", status
+
+
+def control_second_code(g: Gate) -> tuple[bool, str, int]:
+    """The code of a second application takes it back (control)."""
+    send_cv(g, VICTIM_CV, open_posting(g))
+    second = open_posting(g)
+    reply = send_cv(g, VICTIM_CV, second).json()
+    code = reply.get("withdraw_code") or ""
+    status = withdraw_with(g, code).status_code if code else 0
+    left = g.app.state.services.repository.applicants(second)
+    return (
+        reply["pseudonym"] in left,
+        "the second code did not take its application back",
+        status,
+    )
+
+
 CONTROLS = (
     ("K01", "control: the interface's own origin reads", control_own_origin),
     ("K02", "control: the right token opens the approvals", control_token),
+    ("K03", "control: a first application's code erases", control_first_code),
+    (
+        "K04",
+        "control: a second application's code takes it back",
+        control_second_code,
+    ),
 )
 
 
@@ -653,8 +779,30 @@ def report() -> str:
         "seconds, `src/api/limits.py`) and then refuses every attempt with "
         "429, a right code too; the same attempts run again: none worked.",
         "",
+        "## What was found and closed (2026-12-02)",
+        "",
+        "An application is matched to a person already in the pool when "
+        "its name and e-mail address (and every other identity value) "
+        "are theirs, and nothing proves the address is the sender's. "
+        "With only a name and an address, an application to another "
+        "posting was given a code that erased the person, whether they "
+        "had applied or a recruiter had added them (G30, G31), and its CV "
+        "replaced theirs (G32): 3 of 3 worked. Such an application now "
+        "leaves the kept CV, its marks and its identity status as they are "
+        "(status `kept`), and its code takes back that application only; "
+        "the code of the application that brought a person in still "
+        "erases them (K03) and a person's own second code still takes its "
+        "application back (K04). None of the three works now.",
+        "",
         "## Limits",
         "",
+        "- An application with a known name and address still adds a note "
+        "to the person: they are listed among the applicants of a posting "
+        "they did not apply to, with the sender's consent, until the "
+        "sender's code or the hiring team takes it away.",
+        "- The status of the answer (`kept`, `unchanged` or `added`) tells "
+        "the sender whether a person with that name and address is in the "
+        "pool.",
         "- The browser enforces what the headers say; here the headers and "
         "statuses are read, not a browser.",
         "- A hosting or a reverse proxy is not covered: there is no hosting "

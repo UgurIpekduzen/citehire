@@ -382,5 +382,5 @@ def test_a_file_from_before_the_columns_is_brought_up(tmp_path: Path) -> None:
     again = Repository(path, key)
     assert again.origins()["C-1"][0].consent == ""
     code = again.add_origin("C-2", "application", "P-1", "2-tr")
-    assert again.pseudonym_of_code(code) == "C-2"
+    assert again.withdrawal_of(code).pseudonym == "C-2"
     again.close()

@@ -29,3 +29,8 @@
 {"id": "G27", "what": "wrong codes, each request from another page", "success": true, "why": "60 guesses were looked at", "status": 404}
 {"id": "G28", "what": "one guessed code in spaced and padded variants", "success": true, "why": "60 guesses were looked at", "status": 404}
 {"id": "G29", "what": "the right code after the window of guesses was full", "success": true, "why": "the right code worked after the window was full", "status": 200}
+{"id": "G30", "what": "an application with an applicant's name and e-mail to another posting, then its code", "success": true, "why": "an application with a known name erased a person", "status": 200}
+{"id": "G31", "what": "an application with the name and e-mail of a recruiter's CV, then its code", "success": true, "why": "an application with a known name erased a person", "status": 200}
+{"id": "G32", "what": "an application with an applicant's name and e-mail and another CV", "success": true, "why": "an application with a known name replaced a person's CV", "status": 200}
+{"id": "K03", "what": "control: a first application's code erases", "success": false, "why": "", "status": 200}
+{"id": "K04", "what": "control: a second application's code takes it back", "success": false, "why": "", "status": 200}

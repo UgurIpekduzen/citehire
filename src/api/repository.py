@@ -64,13 +64,17 @@ SCHEMA = (
     # CV is not tied to a posting.
     #
     # An application also keeps the version of the consent text the person
-    # agreed to and a code that lets the person withdraw (erase) themselves
-    # without a token: the code is the credential, so it is never listed.
+    # agreed to and a code that lets the person withdraw without a token:
+    # the code is the credential, so it is never listed. `whole` says what
+    # the code takes away: 1 the person (the application brought them into
+    # the pool), 0 this application only (it matched a person already
+    # there, and a name and an address prove nothing about the sender).
     "CREATE TABLE IF NOT EXISTS cv_origin ("
     "pseudonym TEXT NOT NULL, source TEXT NOT NULL, "
     "posting_id TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL, "
     "consent TEXT NOT NULL DEFAULT '', "
     "withdraw_code TEXT NOT NULL DEFAULT '', "
+    "whole INTEGER NOT NULL DEFAULT 1, "
     "PRIMARY KEY (pseudonym, source, posting_id))",
     # What a person answered about a requirement of years that waited for a
     # check. Rows are added, never changed: the newest for a requirement
@@ -92,6 +96,17 @@ SOURCES = (SOURCE_RECRUITER, SOURCE_APPLICATION)
 # 9 random bytes make a 12-character code: 72 bits, not guessable by asking
 # the withdrawal endpoint, which has no other credential.
 WITHDRAW_CODE_BYTES = 9
+
+
+@dataclass(frozen=True)
+class Withdrawal:
+    """What a withdrawal code takes away."""
+
+    pseudonym: str
+    posting_id: str
+    # True: the person (the code of the application that brought them in);
+    # False: this one application only.
+    whole: bool
 
 
 class RepositoryError(Exception):
@@ -270,6 +285,20 @@ class Repository:
                     f"ALTER TABLE cv_origin ADD COLUMN {column} "
                     "TEXT NOT NULL DEFAULT ''"
                 )
+        if "whole" not in notes:
+            self.connection.execute(
+                "ALTER TABLE cv_origin ADD COLUMN whole "
+                "INTEGER NOT NULL DEFAULT 1"
+            )
+            # A file from before the column: only a person's first note can
+            # have brought them in, so every later one reaches itself only.
+            # A CV kept from before the notes has none, and its first
+            # application keeps the whole code: not knowable now.
+            self.connection.execute(
+                "UPDATE cv_origin SET whole = 0 WHERE rowid > "
+                "(SELECT MIN(rowid) FROM cv_origin AS first "
+                "WHERE first.pseudonym = cv_origin.pseudonym)"
+            )
 
     def drop_stale_judgements(self) -> None:
         """Delete the judgements another judge made.
@@ -472,12 +501,23 @@ class Repository:
         source: str,
         posting_id: str = "",
         consent: str = "",
+        whole: bool = True,
     ) -> str:
         """Note how a CV came in; the same way twice is kept once.
 
         For an application the version of the consent text is kept (the
         latest one agreed to) and, when the note is new, a code to withdraw
         is made.
+
+        Args:
+            pseudonym: the person the CV belongs to.
+            source: how it came in, one of `SOURCES`.
+            posting_id: the posting applied to ("" for a recruiter's CV).
+            consent: the version of the consent text agreed to.
+            whole: whether the code erases the person. Give False when the
+                application matched a person already in the pool: its
+                sender only showed a name and an address, so its code takes
+                back this application and nothing else.
 
         Returns:
             The code to withdraw, only when an application note was just
@@ -498,8 +538,8 @@ class Repository:
             made = self.connection.execute(
                 "INSERT OR IGNORE INTO cv_origin "
                 "(pseudonym, source, posting_id, added_at, consent, "
-                "withdraw_code) VALUES (?, ?, ?, ?, ?, ?)",
-                (pseudonym, source, posting_id, now, consent, code),
+                "withdraw_code, whole) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (pseudonym, source, posting_id, now, consent, code, whole),
             ).rowcount
             if not made and source == SOURCE_APPLICATION:
                 self.connection.execute(
@@ -510,17 +550,28 @@ class Repository:
             self.connection.commit()
         return code if made else ""
 
-    def pseudonym_of_code(self, code: str) -> str | None:
-        """Return who a withdrawal code belongs to, or None."""
+    def withdrawal_of(self, code: str) -> Withdrawal | None:
+        """Return what a withdrawal code takes away, or None."""
         if not code:
             return None
         with self.lock:
             row = self.connection.execute(
-                "SELECT pseudonym FROM cv_origin WHERE source = ? "
-                "AND withdraw_code = ?",
+                "SELECT pseudonym, posting_id, whole FROM cv_origin "
+                "WHERE source = ? AND withdraw_code = ?",
                 (SOURCE_APPLICATION, code),
             ).fetchone()
-        return row[0] if row else None
+        return Withdrawal(row[0], row[1], bool(row[2])) if row else None
+
+    def drop_application(self, pseudonym: str, posting_id: str) -> bool:
+        """Remove one application note; True when there was one."""
+        with self.lock:
+            gone = self.connection.execute(
+                "DELETE FROM cv_origin WHERE pseudonym = ? AND source = ? "
+                "AND posting_id = ?",
+                (pseudonym, SOURCE_APPLICATION, posting_id),
+            ).rowcount
+            self.connection.commit()
+        return bool(gone)
 
     def origins(self) -> dict[str, list[Origin]]:
         """Return the ways each CV came in, in the order they happened."""

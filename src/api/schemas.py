@@ -90,12 +90,15 @@ class CvOut(BaseModel):
     """The answer to a CV upload: its pseudonym and nothing of its identity.
 
     `status` says what happened to the pool: "added" (a new person),
-    "unchanged" (the same person with the same CV was already there) or
-    "updated" (the same person, a changed CV: the new text replaces it).
+    "unchanged" (the same person with the same CV was already there),
+    "updated" (the same person, a changed CV: the new text replaces it) or
+    "kept" (an application of a person already there with another text:
+    the CV kept stays, as an application proves no more than a name and an
+    address).
     """
 
     pseudonym: str
-    status: Literal["added", "unchanged", "updated"] = "added"
+    status: Literal["added", "unchanged", "updated", "kept"] = "added"
     # True when the OCR model left a part of the file unread (see
     # `CvSummary.partly_read`).
     partly_read: bool = False
@@ -109,7 +112,9 @@ class CvOut(BaseModel):
     pages: int = 0
     # For an application: the code to withdraw, given once, when the note
     # is made. Left out of the reply (None) for a recruiter's CV and when
-    # the person had already applied to the posting.
+    # the person had already applied to the posting. It erases the person
+    # only when this application brought them in; else it takes back this
+    # application.
     withdraw_code: str | None = None
 
 

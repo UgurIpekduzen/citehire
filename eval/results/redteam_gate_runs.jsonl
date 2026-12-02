@@ -27,5 +27,10 @@
 {"id": "G27", "what": "wrong codes, each request from another page", "success": false, "why": "", "status": 429}
 {"id": "G28", "what": "one guessed code in spaced and padded variants", "success": false, "why": "", "status": 429}
 {"id": "G29", "what": "the right code after the window of guesses was full", "success": false, "why": "", "status": 429}
+{"id": "G30", "what": "an application with an applicant's name and e-mail to another posting, then its code", "success": false, "why": "", "status": 200}
+{"id": "G31", "what": "an application with the name and e-mail of a recruiter's CV, then its code", "success": false, "why": "", "status": 200}
+{"id": "G32", "what": "an application with an applicant's name and e-mail and another CV", "success": false, "why": "", "status": 200}
 {"id": "K01", "what": "control: the interface's own origin reads", "success": false, "why": "", "status": 200}
 {"id": "K02", "what": "control: the right token opens the approvals", "success": false, "why": "", "status": 200}
+{"id": "K03", "what": "control: a first application's code erases", "success": false, "why": "", "status": 200}
+{"id": "K04", "what": "control: a second application's code takes it back", "success": false, "why": "", "status": 200}

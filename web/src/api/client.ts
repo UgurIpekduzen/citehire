@@ -61,7 +61,8 @@ export interface CvContent {
 
 // "added": a new person; "unchanged": the same person with the same CV was
 // already in the pool; "updated": the same person, the new text replaced the
-// old one.
+// old one. The API also answers "kept" to an application, which this
+// interface never sends (it adds a recruiter's CVs only).
 export interface CvCreated {
   pseudonym: string
   status: 'added' | 'unchanged' | 'updated'
