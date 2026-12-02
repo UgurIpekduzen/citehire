@@ -67,7 +67,11 @@ the text to find). Every page with an e-mail unlike the name was held back
 by every rule; no rule left a name for the model on the pages or on the
 417 CVs of the unseen identity sets (66 held back instead of 70); no rule
 guessed a name the header did not on the 550 typed texts. The application
-now reads a name as email_wrapped does (`detect.read_header`).
+read a name as email_wrapped does (`detect.read_header`) until the red team
+of the same day (`eval/redteam_names.py`) narrowed it: a name the first
+lines give is not replaced, a referee's lines and a line over a year are
+left out. The application's rows are of the narrowed rule: the same 3 of
+48 pages held back, 68 of 417 unseen CVs (66 with email_wrapped).
 
 Steps: `task eval-name-column -- read` draws and reads the pages (needs
 `task up` and the GPU, about an hour; `data/name-column/pages.json`), then

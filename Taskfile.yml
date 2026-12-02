@@ -273,6 +273,14 @@ tasks:
     cmds:
       - uv run python -m eval.identity_column {{.CLI_ARGS}}
 
+  eval-redteam-recent:
+    desc: "Red team the changes of 2026-12-02, one module a change (made-up texts written by hand, a rule decides, no model, a few seconds): `eval/redteam_names.py` (a name taken from further down a CV), `redteam_guide.py` (dates placed from a second reading), `redteam_months.py` (the month before a range's last year), `redteam_mark.py` (the dates-apart mark); each writes eval/results/redteam_<name>.md"
+    cmds:
+      - uv run python -m eval.redteam_names
+      - uv run python -m eval.redteam_guide
+      - uv run python -m eval.redteam_months
+      - uv run python -m eval.redteam_mark
+
   eval-name-column:
     desc: "A name in a side column (`eval/name_column.py`, made-up people on drawn pages of four layouts): `-- read` draws and reads them as an upload is read (needs `task up` and the GPU, about an hour); then rules for guessing the name are tried on them and on the unseen identity sets (no model); writes eval/results/name_column.md"
     cmds:

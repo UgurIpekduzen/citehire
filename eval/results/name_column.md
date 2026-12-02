@@ -76,7 +76,7 @@
 | header | 417 | 70 | 347 | 0 |
 | email_line | 417 | 66 | 351 | 0 |
 | email_wrapped | 417 | 66 | 351 | 0 |
-| application | 417 | 66 | 351 | 0 |
+| application | 417 | 68 | 349 | 0 |
 
 Typed texts where a rule guesses a name header did not (each read by hand, not listed here):
 

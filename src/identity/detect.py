@@ -740,27 +740,37 @@ def read_header(text: str) -> tuple[str | None, bool]:
     """The name of a CV, and whether another line could be it.
 
     The first lines are read first (`first_lines_name`). When they give no
-    name the CV's e-mail address bears, the whole text is looked through:
-    on a page with a side column the column is read by itself and comes
-    after the page's text, or the reader puts it after the jobs, so the
-    name stands far from the top (a name at the top of a right column was
-    held back on 12 of 12 drawn pages, 2026-12-02, `eval/name_column.py`).
-    A line there is the name only when it could be a name by itself or
-    beside contacts, it shares a word with an e-mail address of the CV
-    (one broken over two lines of a narrow column too) and no other such
-    line does: another person's name rarely shares a word with the
-    candidate's address, and two names that do leave the CV uncertain.
+    name at all, the whole text is looked through: on a page with a side
+    column the column is read by itself and comes after the page's text,
+    or the reader puts it after the jobs, so the name stands far from the
+    top (a name at the top of a right column was held back on 12 of 12
+    drawn pages, 2026-12-02, `eval/name_column.py`). A line there is the
+    name only when it could be a name by itself or beside contacts, it
+    shares a word with an e-mail address of the CV (one broken over two
+    lines of a narrow column too), it is no referee's (`take_referees`)
+    and no other such line does; two that do leave the CV uncertain.
+
+    When the first lines give a name the address does not bear, nothing
+    further down replaces it: a referee's address or a firm's took another
+    line for the name and the candidate's own reached the model
+    (`eval/redteam_names.py`, 2026-12-02); such a CV stays uncertain.
+    When they give several, the address chooses among those lines only.
     """
     name, contested = first_lines_name(text)
+    if name and not contested:
+        return name, contested
     _, broken = take_wrapped_emails(text)
     emails = " ".join([*broken, *EMAIL_PATTERN.findall(text)])
-    if not emails or (
-        name and not contested and shares_a_word_with_address(name, emails)
-    ):
+    if not emails:
         return name, contested
+    if contested:
+        lines = [ln for ln in text.splitlines() if unmarked(ln)]
+        where = "\n".join(lines[:HEADER_LINES])
+    else:
+        where, _ = take_referees(text)
     borne = {
         found
-        for found in names_anywhere(text)
+        for found in names_anywhere(where)
         if shares_a_word_with_address(found, emails)
     }
     if len(borne) == 1:
@@ -769,10 +779,19 @@ def read_header(text: str) -> tuple[str | None, bool]:
 
 
 def names_anywhere(text: str) -> list[str]:
-    """Every line of a text that could be a name, alone or by contacts."""
+    """Every line of a text that could be a name, alone or by contacts.
+
+    A line over a line with a year is left out: that is a firm or a title
+    over its dates ("Kaya Yapı" over "Site Manager 2015 - 2019"), and a
+    firm's address bore it for the name (`eval/redteam_names.py`).
+    """
+    lines = [unmarked(raw) for raw in text.splitlines()]
+    lines = [line for line in lines if line]
     found = []
-    for raw in text.splitlines():
-        line = unmarked(raw)
+    for number, line in enumerate(lines):
+        below = lines[number + 1] if number + 1 < len(lines) else ""
+        if DATED.search(below):
+            continue
         if looks_like_name(line):
             found.append(line)
         elif segment := header_segment_name(line):

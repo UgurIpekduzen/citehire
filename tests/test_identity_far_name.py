@@ -56,9 +56,33 @@ def test_an_address_unlike_the_name_stays_uncertain() -> None:
 
 def test_two_borne_lines_stay_uncertain() -> None:
     """Two names share a word with the address: which one is not known."""
-    side = SIDE + "\nREFERENCES\nAyla Hançer\n"
+    side = SIDE + "\nAyla Hançer\n"
     result = detect.separate(page("korugan.hancer@example.com", side))
     assert result.status == "uncertain"
+
+
+def test_a_referee_is_not_borne_out() -> None:
+    """A name under the references heading is no candidate's."""
+    side = SIDE + "\nREFERENCES\nAyla Hançer\n"
+    result = detect.separate(page("korugan.hancer@example.com", side))
+    assert result.identity.name == "Korugan Hançer"
+
+
+def test_a_name_at_the_top_is_not_replaced() -> None:
+    """A referee's address must not take the place of the top name."""
+    text = "Ayşe Demirtaş\nIzmir\n\n" + WORK
+    text += "REFERENCES\nMehmet Öztürkoğlu\nmehmet.ozturkoglu@example.com\n"
+    result = detect.separate(text)
+    assert result.status == "uncertain"
+
+
+def test_a_firm_over_its_dates_is_no_name() -> None:
+    """A firm's address bears the firm; the line over dates is no name."""
+    text = WORK + "Kaya Yapı\nSite Manager 2015 - 2019\n\n"
+    text += "kaya.yapi@example.com\n\nCan Yücelen\n"
+    result = detect.separate(text)
+    assert result.status == "uncertain"
+    assert "Kaya Yapı" in result.content
 
 
 @pytest.mark.parametrize(
