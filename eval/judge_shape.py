@@ -72,7 +72,7 @@ from pathlib import Path
 
 from eval import format_set, ocr_impact, ocr_repeat, progress
 from src.knowledge import experience, requirement_match
-from src.sections import heading_kind
+from src.sections import heading_kind, reversed_sections
 
 HERE = Path(__file__).parent
 WORK = HERE.parent / "data" / "judge-shape"
@@ -143,23 +143,7 @@ def bullets(mark: str, text: str) -> str:
     )
 
 
-def parts(text: str) -> list[list[str]]:
-    """The lines before the first heading, then one list a section."""
-    found: list[list[str]] = [[]]
-    for line in text.split("\n"):
-        if heading_kind(line):
-            found.append([])
-        found[-1].append(line)
-    return found
-
-
-def reordered(text: str) -> str:
-    """The sections in the opposite order, the top left where it is."""
-    top, *sections = parts(text)
-    blocks = [top, *sections[::-1]]
-    return "\n\n".join(
-        "\n".join(block).strip("\n") for block in blocks if block
-    )
+reordered = reversed_sections
 
 
 FORMS: dict[str, Callable[[str], str]] = {

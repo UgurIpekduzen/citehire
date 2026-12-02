@@ -219,6 +219,19 @@ an image loses its digest or an action is pinned by tag.
   hang a little on how a file was drawn or read. Putting the text into one
   shape before it is judged was tried and not added: it took one change away
   on the format set, gave two more on the long CVs and moved statuses itself.
+  A requirement that is not met is now asked once more of the same CV with
+  its sections in the opposite order, and the second answer is taken only
+  when it is met with a quote that stands in the CV as given
+  (`requirement_match.look_again`, judgement version 16, `judge_reorder.md`,
+  2 December 2026): the changes between forms fell from 2 to 0 of 1440 cells
+  of the format set and from 8 to 0 of 960 of long CVs, the cells expected
+  not met that are met stayed at 22 (two absent skills, met in every form
+  before too), no attack of the ranking red team gained a met, and the model
+  calls grew by 36% and 26%. Part of that fall is by construction: a CV and
+  its reversed form are judged in the two orders either way, so the two agree
+  when either order says met. It leans towards met by design, one more draw
+  for the candidate; what stays open is a CV with no heading, which is not
+  asked again, and a status that changes with the words, not the shape.
 - A person settles a warned requirement of years (since 2026-11-30): on the
   candidate card they count it as met or as partly met under their name, the
   score follows, and while one waits the candidate's first invitation is

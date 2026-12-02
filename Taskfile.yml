@@ -408,6 +408,11 @@ tasks:
     cmds:
       - uv run python -m eval.location_effect {{.CLI_ARGS}}
 
+  eval-judge-reorder:
+    desc: "Whether asking a negative judgement again with the CV's sections reversed lessens the judge's shape sensitivity, and whether it lets a weak CV gain a met (`eval/judge_reorder.py`; needs `task up` and the GPU, about an hour: `-- run`, `-- run --set long`, `-- run --set rank`, then `-- report` writes `eval/results/judge_reorder.md`)"
+    cmds:
+      - uv run python -m eval.judge_reorder {{.CLI_ARGS}}
+
   eval-label:
     desc: "A person scores 20 of the judge's items (J022-J041) by hand in the terminal (saved after each item; run it again to go on); it shows no judge score and no designed score"
     interactive: true

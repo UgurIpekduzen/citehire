@@ -6,14 +6,14 @@ Sixteen made-up CVs (eight written by hand, eight made from the Kaggle resume ta
 |---|---|---|
 | short | 140/144 = 0.97 (0.93-0.99) | 87 |
 | standard | 142/144 = 0.99 (0.95-1.00) | 877 |
-| noisy | 140/144 = 0.97 (0.93-0.99) | 885 |
+| noisy | 142/144 = 0.99 (0.95-1.00) | 885 |
 | mixed | 142/144 = 0.99 (0.95-1.00) | 871 |
 
 By source of the CV:
 
 | Source | short | standard | noisy | mixed |
 |---|---|---|---|---|
-| hand | 78/80 | 80/80 | 78/80 | 80/80 |
+| hand | 78/80 | 80/80 | 80/80 | 80/80 |
 | kaggle | 62/64 | 62/64 | 62/64 | 62/64 |
 
 By kind of cell:
@@ -23,13 +23,13 @@ By kind of cell:
 | direct | 32/32 | 32/32 | 32/32 | 32/32 |
 | synonym | 16/16 | 16/16 | 16/16 | 16/16 |
 | education | 32/32 | 32/32 | 32/32 | 32/32 |
-| years | 30/32 | 32/32 | 30/32 | 32/32 |
+| years | 30/32 | 32/32 | 32/32 | 32/32 |
 | absent | 30/32 | 30/32 | 30/32 | 30/32 |
 
 Cells that were right in the short shape and wrong in another (any repeat):
 
 
-Answers kept with no quote: 0 of 576. Answers the check did not use as given (a quote not in the CV, or years): 130 of 576.
+Answers kept with no quote: 0 of 576. Answers the check did not use as given (a quote not in the CV, or years): 126 of 576.
 
 ## Ranking on one posting
 

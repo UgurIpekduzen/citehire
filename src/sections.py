@@ -89,3 +89,26 @@ def heading_kind(line: str) -> SectionKind | None:
     if not stripped or len(stripped) > MAX_HEADING_CHARS:
         return None
     return HEADINGS.get(heading_key(stripped))
+
+
+def parts(text: str) -> list[list[str]]:
+    """Return the lines before the first heading, then one list a section."""
+    found: list[list[str]] = [[]]
+    for line in text.split("\n"):
+        if heading_kind(line):
+            found.append([])
+        found[-1].append(line)
+    return found
+
+
+def reversed_sections(text: str) -> str:
+    """Return the text with its sections in the opposite order.
+
+    The lines above the first heading stay where they are. A text with no
+    heading comes back as it was (its blank lines may be tidied).
+    """
+    top, *sections = parts(text)
+    blocks = [top, *sections[::-1]]
+    return "\n\n".join(
+        "\n".join(block).strip("\n") for block in blocks if block
+    )

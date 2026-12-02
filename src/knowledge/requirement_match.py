@@ -61,6 +61,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from src import sections
 from src.guardrails.protected import without_personal_lines
 from src.knowledge import experience, ollama, padding
 from src.knowledge.job_posting import Requirement, normalise
@@ -688,6 +689,7 @@ def judge_each(
     cv: str,
     chat: Chat = ollama.chat,
     review: bool = False,
+    reorder: bool = True,
 ) -> CvResult:
     """Judge each requirement of a CV in a call of its own.
 
@@ -701,11 +703,16 @@ def judge_each(
             The second answer is checked like the first; an answer that is
             still not trusted stays unknown with its note. Each extra
             question counts in `calls`.
+        reorder: Ask a requirement that is not met once more of the CV with
+            its sections in the opposite order (`look_again`), as the same
+            content in another order was judged otherwise (2026-11-30). Set
+            off for that second question itself.
     """
     # A CV that cannot fit the window is not sent: one such CV must not
     # stop the ranking of the whole pool.
     if too_long(cv):
         return unreadable(requirements)
+    given = cv
     # The model reads the CV without its short lines that state a protected
     # category (a date of birth, a marital status): the same CV with or
     # without such a line is judged on the same words. The quotes are
@@ -765,9 +772,52 @@ def judge_each(
             stuffed(judgements, cv, requirements), requirements, strict=True
         )
     ]
+    if reorder:
+        judgements, more = look_again(
+            requirements, judgements, given, chat, review
+        )
+        calls += more.calls
+        prompt += more.prompt_tokens
+        output += more.output_tokens
+        seconds += more.seconds
     return CvResult(
         tuple(judgements), calls, prompt, output, seconds, left_out
     )
+
+
+def look_again(
+    requirements: list[Requirement],
+    judgements: list[Judgement],
+    cv: str,
+    chat: Chat,
+    review: bool,
+) -> tuple[list[Judgement], CvResult]:
+    """Ask the requirements that are not met again, sections reversed.
+
+    The same content in another order was judged otherwise, never towards
+    "met" (`eval/judge_shape.py`, 2026-11-30), so a loss was the candidate's.
+    A requirement that is not met is judged once more on the text with its
+    sections in the opposite order; the second answer is taken only when it
+    is "met" and its quote stands in the CV as it was given. Nothing else of
+    the first answer changes. A CV with no heading cannot be reordered and
+    is not asked again.
+
+    Returns the judgements and what the second question cost (nothing when
+    none was asked).
+    """
+    back = sections.reversed_sections(cv)
+    todo = [i for i, j in enumerate(judgements) if j.status != "met"]
+    if not todo or " ".join(back.split()) == " ".join(cv.split()):
+        return judgements, CvResult((), 0, 0, 0, 0.0)
+    again = judge_each(
+        [requirements[i] for i in todo], back, chat, review, reorder=False
+    )
+    shown = " ".join(cv.split())
+    taken = list(judgements)
+    for index, other in zip(todo, again.judgements, strict=True):
+        if other.status == "met" and " ".join(other.quote.split()) in shown:
+            taken[index] = other
+    return taken, again
 
 
 def reviewed(
