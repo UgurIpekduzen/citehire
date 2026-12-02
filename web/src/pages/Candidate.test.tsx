@@ -73,6 +73,18 @@ describe('the candidate card', () => {
     expect(screen.getByRole('img', { name: 'Score 86' })).toBeInTheDocument()
   })
 
+  it('warns that the years may be unknown when dates stand apart', async () => {
+    await setup('en', [{ ...RANKED, dates_apart: true }])
+    expect(await screen.findByText('Dates apart')).toBeInTheDocument()
+    expect(screen.getByText(/Requirements shown as unknown: 1; check their years/)).toBeInTheDocument()
+  })
+
+  it('shows no dates apart warning on an ordinary card', async () => {
+    await setup()
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(screen.queryByText('Dates apart')).not.toBeInTheDocument()
+  })
+
   it('explains the score from its parts', async () => {
     await setup()
     const part = (await screen.findByText('Requirements met')).parentElement as HTMLElement

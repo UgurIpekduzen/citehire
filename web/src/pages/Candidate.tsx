@@ -226,9 +226,18 @@ export function Candidate({ api: given }: { api?: Api }) {
             <span className="chip ok">
               {t('candidate.rank', { rank: number(card.rank), total: number(card.pool_size) })}
             </span>
+            {card.dates_apart && <span className="chip warn">{t('candidate.apart.chip')}</span>}
           </div>
         </div>
       </div>
+
+      {card.dates_apart && (
+        <p className="notice bad">
+          {card.counts.unknown > 0
+            ? t('candidate.apart.notice', { count: number(card.counts.unknown) })
+            : t('candidate.apart.noticeNone')}
+        </p>
+      )}
 
       <div className="split">
         <div className="grow stack-lg">

@@ -300,6 +300,10 @@ class CardOut(BaseModel):
     similarity: float
     counts: CardCountsOut
     items: list[JudgementOut]
+    # True when the reading holds a range of dates apart from every job
+    # (`CvSummary.dates_apart`): a requirement of years may be unknown for
+    # that reason, so the card asks a person to read the years in the CV.
+    dates_apart: bool = False
 
 
 class QuestionIn(BaseModel):

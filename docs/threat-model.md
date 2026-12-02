@@ -452,8 +452,9 @@ an image loses its digest or an action is pinned by tag.
   range can still stand apart; a page of columns gets no guide. Each page
   with parted rows costs one more reading (about 4 s), also when nothing
   moves (50 pages of long CVs, none moved). A range still apart after the
-  guide marks the CV "dates apart" on the pool and the shortlist
-  (`date_places.left_apart`, `dates_apart.md`, 2026-12-02): on held out
+  guide marks the CV "dates apart" on the pool, the shortlist and the
+  candidate card, which asks a person to read the years of the
+  requirements shown as unknown in the CV (`date_places.left_apart`, `dates_apart.md`, 2026-12-02): on held out
   pages 32 of 40 with a range away were marked and none of 86 without.
   Not seen by the mark: a range lost from the text, a range the guide put
   beside the wrong job, a range under a line of contacts (its figures read

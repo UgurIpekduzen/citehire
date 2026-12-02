@@ -12,7 +12,13 @@ from src.api.app import create_app
 from src.api.repository import Repository
 from src.identity import intake
 from src.knowledge import ocr
-from tests.test_api import KEY, LOOPBACK, QuotingJudge, fake_extraction
+from tests.test_api import (
+    KEY,
+    LOOPBACK,
+    POSTING,
+    QuotingJudge,
+    fake_extraction,
+)
 from tests.test_ocr import pdf_of, text_pdf
 
 FORMS = ("application/x-www-form-urlencoded", "text/plain")
@@ -248,6 +254,18 @@ def test_dates_left_apart_mark_the_cv(env: Env) -> None:
     reply = env.send(pdf_of(1))
     assert reply.json()["dates_apart"] is True
     assert apart_listed(env) == {reply.json()["pseudonym"]: True}
+
+
+def test_the_card_carries_dates_apart(env: Env) -> None:
+    """The card says the years may be unknown, as the pool does."""
+    env.page.text = CASE.text + APART
+    pseudonym = env.send(pdf_of(1)).json()["pseudonym"]
+    posting = env.client.post("/postings", json={"text": POSTING}).json()
+    url = f"/postings/{posting['posting_id']}/candidates/{pseudonym}/card"
+    assert env.client.get(url).json()["dates_apart"] is True
+    env.page.text = CASE.text
+    env.send(pdf_of(1))
+    assert env.client.get(url).json()["dates_apart"] is False
 
 
 def test_a_later_reading_clears_dates_apart(env: Env) -> None:

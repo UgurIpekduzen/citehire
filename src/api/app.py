@@ -1282,7 +1282,8 @@ def read_card(
                     item,
                     place,
                     len(ranked),
-                )
+                ),
+                dates_apart=pseudonym in services.repository.dates_apart(),
             )
     raise HTTPException(404, "no CV with this pseudonym")
 

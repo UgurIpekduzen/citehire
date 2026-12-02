@@ -337,6 +337,9 @@ export interface Card {
   similarity: number
   counts: Counts
   items: Judgement[]
+  // A range of dates stands apart from every job: a requirement of years may
+  // be unknown for that reason, so a person reads the years in the CV.
+  dates_apart?: boolean
 }
 
 // The reply to a question about one candidate. A yes or a no always comes

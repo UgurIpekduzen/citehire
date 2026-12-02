@@ -242,6 +242,7 @@ export class FakeApi implements Api {
         unknown: count('unknown'),
       },
       items: found.judgements,
+      dates_apart: found.dates_apart ?? false,
     }
   }
 
