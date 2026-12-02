@@ -16,6 +16,15 @@ top of every page is read a second time by itself; lines found there and not
 in the page's text mark the CV as read in part, and a lost beginning of the
 page is put back. A page therefore costs two reads.
 
+Dates that stand apart from their line, at the right edge or in a column at
+the left, were written after all the jobs or left out. On such a page a copy
+with those rows joined (`page_rows.py`) is read once more as a guide, and
+only the ranges of dates are moved to the job's line in the text of the
+page as drawn, or added there when it lost them (`date_places.py`). The
+joined copy itself is never the text: read in place of the page, an
+untouched header was read otherwise and identity values were lost
+(2026-12-01).
+
 A page of columns is read one column at a time, a header across the page
 first (`page_columns.py`): read whole, the model wrote parts of such pages
 twice, dropped others and sometimes gave no answer. A page that would come
@@ -70,7 +79,7 @@ import pypdfium2
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 import config
-from src.knowledge import page_columns
+from src.knowledge import date_places, page_columns, page_rows
 
 # Pages are drawn at this scale (1.0 is 72 dpi). Chosen by
 # trial; see the comment at the call in `render_pdf`.
@@ -556,6 +565,39 @@ def read_page_image(
     return text, halved or marked, added
 
 
+def joined_copy(png: bytes) -> bytes | None:
+    """A copy of a framed page with its parted rows joined; None if none.
+
+    A page of columns has none: joined whole, one column was written into
+    the other (2026-12-01).
+    """
+    if len(column_pieces(png)) > 1:
+        return None
+    with Image.open(io.BytesIO(png)) as framed:
+        page = page_rows.joined(without_border(framed))
+    return None if page is None else to_png(page)
+
+
+def dates_placed(
+    read_page: PageReader, png: bytes, text: str
+) -> tuple[str, int]:
+    """Put the dates of a page's text beside their jobs, where it can.
+
+    Returns:
+        The text, and how many ranges were moved or added (0 when the page
+        has no parted rows or the guide got no answer).
+    """
+    copy = joined_copy(png)
+    if copy is None:
+        return text, 0
+    try:
+        guide, _ = read_whole_or_halved(read_page, copy)
+    except OcrError:
+        # The page is read by now: a guide that fails must not lose the file.
+        return text, 0
+    return date_places.placed(text, guide)
+
+
 def second_look(read_page: PageReader, png: bytes) -> str | None:
     """Read the top of a page again; None when no answer came in time.
 
@@ -740,6 +782,7 @@ def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
         texts[number], marked = checked_page(
             read_page, png, texts[number], column
         )
+        texts[number], _ = dates_placed(read_page, png, texts[number])
         partly = partly or marked
     text = "\n\n".join(t.strip() for t in texts if t.strip())
     return OcrResult(text, len(pages), time.perf_counter() - started, partly)

@@ -39,8 +39,24 @@ def test_the_report_says_what_was_lost() -> None:
         "seed": 0,
         "drawn": "2018 - 2020 Cook, Acme\n- Cooked",
         "wanted": [job],
+        "first": "Cook, Acme\n- Cooked",
         "got": "Cook, Acme\n- Cooked",
         "marked": False,
     }
     text = ocr_dates.report([row])
     assert "| left | 1 | 1 | 1 | 1 | 0 | 1 | 0 | 1 | 1 | 0 |" in text
+
+
+def test_a_moved_range_changes_no_other_word() -> None:
+    row = {
+        "first": "Cook, Acme\n\n2018 - 2020",
+        "got": "Cook, Acme 2018 - 2020",
+    }
+    assert not ocr_dates.words_changed(row)
+    assert ocr_dates.words_changed(row | {"got": "Cook, Acme Ltd 2018 - 2020"})
+
+
+def test_a_range_taken_from_its_job_is_counted() -> None:
+    row = {"wanted": [JOB], "first": "2018 - 2020 Cook, Acme"}
+    assert ocr_dates.worse(row | {"got": "Cook, Acme"}) == 1
+    assert ocr_dates.worse(row | {"got": row["first"]}) == 0

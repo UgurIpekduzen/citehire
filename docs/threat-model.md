@@ -425,11 +425,22 @@ an image loses its digest or an action is pinned by tag.
   an employer comes out unknown. With the dates in a column at the left it
   left 16 of 744 ranges out, on pages of one to three jobs with no heading.
   The page is mostly not marked (2 of 13 pages with a loss were). A date on
-  the title's own line was read with it. Closing the blank in the picture
-  before it is read mended the dates and was not added: on pages not drawn
-  before, the model then read an untouched header otherwise or left it out
-  (identity values no longer found, names turned uncertain, words lost). A
-  person should look at the card when years of a role are unknown.
+  the title's own line was read with it. Reading a copy with the blank
+  closed in place of the page was not added: on pages not drawn before, the
+  model then read an untouched header otherwise or left it out. Since
+  2026-12-02 that copy is read a second time as a guide only
+  (`page_rows.py`, `date_places.py`): a range of dates is moved from a line
+  of dates alone to its job's line in the first reading, or added when the
+  first reading lost it; nothing else of the guide reaches the text. On the
+  study pages every range then stood with its job and no job lacked years
+  for its role; on headers not drawn before the values found stayed the
+  same and the ranges with their job rose from 36 to 88 of 120 (a large
+  name and a form stayed low); no word other than a date changed on any of
+  666 pages. A range is left where it is when its place is not clear, so a
+  range can still stand apart; a page of columns gets no guide. Each page
+  with parted rows costs one more reading (about 4 s), also when nothing
+  moves (50 pages of long CVs, none moved). A person should look at the
+  card when years of a role are unknown.
 - The OCR model can write a part of a page twice, drop lines of it or give
   no answer, with no error. Seen on dense pages of two columns, most of all
   when lines come back from job to job as people write them: of 27 such

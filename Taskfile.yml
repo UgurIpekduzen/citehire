@@ -289,7 +289,7 @@ tasks:
       - uv run python -m eval.ocr_columns {{.CLI_ARGS}}
 
   eval-ocr-dates:
-    desc: "Whether the dates beside a job come out with it (`eval/ocr_dates.py`, made-up pages, dates at the left, right or on the title's line): `-- read` (needs `task up` and the GPU, under an hour), `-- report` writes eval/results/ocr_dates.md"
+    desc: "Whether the dates beside a job come out with it (`eval/ocr_dates.py`, made-up pages, dates at the left, right or on the title's line), each page kept as drawn and with the guide reading that places its dates: `-- read` (432 pages, about an hour and a half), `-- unseen` and `-- header` (pages the joining rule was not shaped on, headers not drawn before; about 15 minutes together), `-- harm` (pages of the other layouts with a joined copy, about 40 minutes), `-- skip` (pages of the skip study with one, about 10 minutes); each needs `task up` and the GPU; `-- report` writes eval/results/ocr_dates.md"
     cmds:
       - uv run python -m eval.ocr_dates {{.CLI_ARGS}}
 
