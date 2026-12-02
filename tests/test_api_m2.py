@@ -71,6 +71,11 @@ class SetRanker:
         )
 
 
+# The hiring team the tests decide, answer and erase as: a decision names a
+# person of the team list or is refused.
+TEAM = ("reviewer", "Recruiter", "Ayse", "Ayşe", "Deniz", "test")
+
+
 class Env:
     """An API over a temporary store, with the stand-ins to look into."""
 
@@ -82,6 +87,7 @@ class Env:
         self.asker = options.pop("asker", FakeAsker())
         self.repository = options.pop("repository", None)
         options.setdefault("token", TOKEN)
+        team = options.pop("team", TEAM)
         self.app = create_app(
             self.store,
             extractor=fake_extraction,
@@ -93,6 +99,11 @@ class Env:
             **options,
         )
         self.client = TestClient(self.app, base_url=LOOPBACK)
+        kept = self.app.state.services.repository
+        # A restart over the same file finds the team already there.
+        for name in team:
+            if kept.member_named(name) is None:
+                kept.add_member(name, "tester")
 
     def fill(self, texts=CVS) -> tuple[str, list[str]]:
         posting = self.client.post("/postings", json={"text": POSTING})
@@ -336,6 +347,7 @@ def invite(env: Env, pseudonym: str, **overrides) -> dict:
         "minutes": 45,
         "location": "Room 4",
         "language": "en",
+        "requested_by": "Recruiter",
         **overrides,
     }
     return env.client.post("/approvals", json=body, headers=AUTH)

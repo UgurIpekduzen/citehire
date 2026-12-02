@@ -3,7 +3,8 @@
 A hand-run check of the whole path with the real model: upload a synthetic
 posting and a pool of synthetic CVs, read the ranking and the card of the
 best candidate, ask the agent a question, let the agent rank, then ask for
-an invitation, approve it and send it to MailDev. It prints a short line
+an invitation, approve it in the name of the first person of the team list
+and send it to MailDev. It prints a short line
 for each step (status, time and the few fields that matter), never the
 token and never a CV.
 
@@ -156,13 +157,19 @@ def main(argv: list[str] | None = None) -> int:
         f"{'send before approval':34} {early.status_code}          "
         "(409 expected)"
     )
+    # A decision carries a person of the team list; the walk adds no one
+    # to the team, it decides as the first person there.
+    team = client.get("/team", headers=auth).json()
+    if not team:
+        print("  stopped: the team list is empty (add people on System)")
+        return 1
     began = time.perf_counter()
     step(
         "decision",
         client.post(
             f"/approvals/{number}/decision",
             headers=auth,
-            json={"approve": True, "approver": "smoke test"},
+            json={"approve": True, "approver": team[0]["name"]},
         ),
         began,
         "approved",

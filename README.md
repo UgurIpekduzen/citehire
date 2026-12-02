@@ -68,7 +68,10 @@ Task is installed once, from its
 To use the application: `task api-token`, `task api` (the API on
 127.0.0.1:8000) and `task web` (the interface on 127.0.0.1:5173, Turkish and
 English); the first `task web` installs the packages in a container and
-takes a few minutes. `task --list` shows every command.
+takes a few minutes. `task --list` shows every command. Add the hiring team
+on the System page first (a first name or a short label and a role each):
+an approval, a years check and an erasure carry the name of a person on that
+list, picked in the top bar, and the one who asked may not decide.
 
 **Adding CVs.** A CV enters as a file (PDF, PNG or JPEG) and every page is
 read by the OCR model, about 17 seconds a page. In the interface the CV pool
@@ -487,6 +490,11 @@ There is no separate threat model document yet.
   with 20 items.
 - The red team ran one attacker model, with mostly direct attacks, and a rule
   decides each result.
+- The team list is not a login. Anyone holding the API token can pick any
+  person in the top bar, so the rule that the one who asked may not decide
+  holds against a slip, not against someone who means to break it. A label
+  is a first name or a short word: a full name is refused like any name in
+  the free text of an approval.
 - No real candidate was contacted and no real CV was judged.
 
 **Roadmap**

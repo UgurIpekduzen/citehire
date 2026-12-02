@@ -59,7 +59,7 @@ async function setup(
       <Route path="/candidate/:pseudonym" element={<Candidate api={api} />} />
       <Route path="/shortlist" element={<p>the shortlist</p>} />
     </Routes>,
-    { lang, route, posting: 'P-1' },
+    { lang, route, posting: 'P-1', api },
   )
   return { api, user: userEvent.setup() }
 }
@@ -208,16 +208,17 @@ describe('the candidate card', () => {
       ...item('.NET', 'required', 'met', 'Works with .NET'),
       note: 'the years are stated apart from the thing: 11 of 15 years are shown with it',
     }
+    window.sessionStorage.setItem('citehire.approver', 'Ayşe')
     const { api, user } = await setup('en', [{ ...RANKED, judgements: [warned] }])
-    await user.type(await screen.findByPlaceholderText('Decided by'), 'Deniz')
+    expect(await screen.findByText('You answer as Ayşe.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Count as partly' }))
-    expect(api.yearChecks).toEqual([['C-1001', '.NET', 'partial', 'Deniz']])
+    expect(api.yearChecks).toEqual([['C-1001', '.NET', 'partial', 'Ayşe']])
     expect(await screen.findByText('A person counted the years as partly met.')).toBeInTheDocument()
     expect(screen.getByText(/Shown with it: 11 years/)).not.toHaveClass('judge-warn')
     expect(screen.queryByText(/Verify it yourself/)).not.toBeInTheDocument()
   })
 
-  it('asks for a name before an answer', async () => {
+  it('asks who answers before an answer', async () => {
     const warned: Judgement = {
       ...item('.NET', 'required', 'met', 'Works with .NET'),
       note: 'the years are stated apart from the thing: 11 of 15 years are shown with it',
@@ -225,7 +226,7 @@ describe('the candidate card', () => {
     window.sessionStorage.clear()
     const { api, user } = await setup('en', [{ ...RANKED, judgements: [warned] }])
     await user.click(await screen.findByRole('button', { name: 'Count as met' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Write your name.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick who you are in the top bar to answer.')
     expect(api.yearChecks).toEqual([])
   })
 

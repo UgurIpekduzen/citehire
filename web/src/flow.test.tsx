@@ -102,14 +102,20 @@ async function journey(lang: Lang) {
   expect(await screen.findByRole('heading', { level: 1, name: t('approvals.title') })).toBeInTheDocument()
   expect(thumb()).toBe('3')
   await waitFor(() => expect(screen.getByLabelText(t('approvals.new.candidate'))).toHaveValue(best))
+  // Ayşe asks, in the top bar; the one who asked may not decide, so the
+  // bar is switched to Mert for the approval.
+  const person = screen.getByRole('combobox', { name: t('common.person.label') })
+  await user.selectOptions(person, t('common.person.option', { name: 'Ayşe', role: 'Recruiter' }))
   await user.click(screen.getByRole('button', { name: t('approvals.new.submit') }))
   expect(await screen.findByText(t('approvals.new.done', { pseudonym: best }))).toBeInTheDocument()
-  await user.type(screen.getByLabelText(t('approvals.who.label')), 'Reviewer')
+  expect(await screen.findByRole('button', { name: t('approvals.approve') })).toBeDisabled()
+  await user.selectOptions(person, t('common.person.option', { name: 'Mert', role: 'Hiring manager' }))
   await user.click(await screen.findByRole('button', { name: t('approvals.approve') }))
   const card = await screen.findByRole('article', { name: best })
   expect(await within(card).findByText(t('approvals.state.sent'), { selector: '.chip' })).toBeInTheDocument()
   expect(api.sends).toEqual([1])
-  expect(api.decisions).toEqual([[1, true, 'Reviewer']])
+  expect(api.approvals[0].requested_by).toBe('Ayşe')
+  expect(api.decisions).toEqual([[1, true, 'Mert']])
   expectClean()
 
   // 6. The interviews: the invitation that was sent can be moved.

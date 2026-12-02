@@ -9,6 +9,7 @@ import { AuthProvider } from './auth/AuthProvider.tsx'
 import { fetchDevKey } from './auth/devKey.ts'
 import { I18nProvider } from './i18n/I18nProvider.tsx'
 import { PostingProvider } from './posting/PostingProvider.tsx'
+import { TeamProvider } from './team/TeamProvider.tsx'
 import { ThemeProvider } from './theme/ThemeProvider.tsx'
 
 createRoot(document.getElementById('root')!).render(
@@ -17,9 +18,11 @@ createRoot(document.getElementById('root')!).render(
       <I18nProvider>
         <PostingProvider>
           <AuthProvider devKey={import.meta.env.DEV ? fetchDevKey : undefined}>
-            <BrowserRouter>
-              <App />
-            </BrowserRouter>
+            <TeamProvider>
+              <BrowserRouter>
+                <App />
+              </BrowserRouter>
+            </TeamProvider>
           </AuthProvider>
         </PostingProvider>
       </I18nProvider>

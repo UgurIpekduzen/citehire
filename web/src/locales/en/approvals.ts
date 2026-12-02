@@ -13,9 +13,9 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.token.off':
     'The approval endpoints are off: the API has no key set. Make one with `task api-token` and restart the API.',
   'approvals.token.forget': 'Forget the key in this browser',
-  'approvals.who.label': 'Approver',
-  'approvals.who.hint': 'Decisions are recorded under this name.',
-  'approvals.who.placeholder': 'Your name',
+  'approvals.who.hint': 'Decisions and requests are recorded under this name. Change the person in the top bar.',
+  'approvals.who.as': 'You decide as {name} ({role}).',
+  'approvals.own': 'You asked for this; another person of the team decides it.',
   'approvals.new.open': 'New interview proposal',
   'approvals.new.title': 'New Interview Proposal',
   'approvals.new.candidate': 'Candidate',
@@ -67,7 +67,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.approve.busy': 'Sending…',
   'approvals.resend': 'Send again',
   'approvals.reject': 'Reject',
-  'approvals.noName': 'Write your name first to decide.',
+  'approvals.noName': 'Pick who you are in the top bar to decide or ask.',
   'approvals.failed.send':
     'Approved, but the invitation could not be sent: {detail}. You can try again with the same approval.',
   'approvals.failed.action': 'The action failed: {detail}',

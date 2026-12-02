@@ -215,6 +215,63 @@ body {
   align-items: center;
   gap: 8px;
 }
+/* The person of the team this browser works as. Unpicked, it is marked
+   like a warning: a decision waits until someone is chosen. */
+.person-select {
+  max-width: 220px;
+  text-overflow: ellipsis;
+}
+.person-select.none {
+  border-color: var(--warn-mark);
+  background-color: var(--warn-bg);
+  color: var(--warn-text);
+}
+.person-empty {
+  font-size: 13px;
+  color: var(--warn-text);
+  background: var(--warn-bg);
+  border-radius: 999px;
+  padding: 8px 14px;
+  text-decoration: none;
+}
+.person-empty:hover {
+  text-decoration: underline;
+}
+.team-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.team-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.team-list > li.team-row,
+.team-list > li > .team-row {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.team-row .text-input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.team-name {
+  font-weight: 600;
+  min-width: 96px;
+}
+.team-row > .muted {
+  flex: 1 1 auto;
+}
+@media (max-width: 720px) {
+  .person-select {
+    max-width: 140px;
+  }
+}
 .icon-btn {
   min-width: 44px;
   min-height: 44px;

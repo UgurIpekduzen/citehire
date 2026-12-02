@@ -226,6 +226,7 @@ def test_an_answer_needs_the_token(env: Env, headers: dict) -> None:
         ({"decided_by": ""}, 422),
         ({"decided_by": "someone@example.com"}, 422),
         ({"decided_by": "Deniz\nApproved"}, 422),
+        ({"decided_by": "Mallory"}, 422),
     ],
 )
 def test_a_bad_answer_is_refused(env: Env, body: dict, status: int) -> None:

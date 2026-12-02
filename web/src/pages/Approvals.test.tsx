@@ -6,30 +6,33 @@ import { Approvals } from './Approvals'
 
 const START = new Date(Date.now() + 3 * 86_400_000).toISOString()
 
-async function propose(api: FakeApi, pseudonym = 'C-1001', language = 'en') {
-  return api.requestApproval({
-    pseudonym,
-    reason: 'first interview',
-    starts_at: START,
-    minutes: 45,
-    location: 'Room 4',
-    online: false,
-    language,
-  })
+const PROPOSAL = {
+  pseudonym: 'C-1001',
+  reason: 'first interview',
+  starts_at: START,
+  minutes: 45,
+  location: 'Room 4',
+  online: false,
+  language: 'en',
 }
 
+async function propose(api: FakeApi, pseudonym = 'C-1001', language = 'en') {
+  return api.requestApproval({ ...PROPOSAL, pseudonym, language })
+}
+
+// `as` is the person of the team picked in the top bar (kept for the tab);
+// null: no one is picked.
 async function setup(
   prepare?: (api: FakeApi) => Promise<unknown>,
-  options: { token?: string | null; lang?: 'tr' | 'en'; route?: string } = {},
+  options: { token?: string | null; lang?: 'tr' | 'en'; route?: string; as?: string | null } = {},
 ) {
+  const { as = 'Mert', ...rest } = options
+  if (as === null) window.sessionStorage.removeItem('citehire.approver')
+  else window.sessionStorage.setItem('citehire.approver', as)
   const api = new FakeApi()
   await prepare?.(api)
-  renderWithProviders(<Approvals api={api} />, options)
+  renderWithProviders(<Approvals api={api} />, { ...rest, api })
   return { api, user: userEvent.setup() }
-}
-
-async function name(user: ReturnType<typeof userEvent.setup>, who = 'Reviewer') {
-  await user.type(await screen.findByLabelText('Approver'), who)
 }
 
 // How often the start of a meeting is written in its time line.
@@ -98,20 +101,19 @@ describe('the approval queue', () => {
     expect(await screen.findByText('There are no proposals in the queue.')).toBeInTheDocument()
   })
 
-  it('asks for a name before any decision', async () => {
-    const { api, user } = await setup(propose)
+  it('asks who decides before any decision', async () => {
+    const { api, user } = await setup(propose, { as: null })
     await user.click(await screen.findByRole('button', { name: 'Approve and send' }))
-    expect(await screen.findAllByText('Write your name first to decide.')).not.toHaveLength(0)
+    expect(await screen.findAllByText('Pick who you are in the top bar to decide or ask.')).not.toHaveLength(0)
     expect(api.decisions).toHaveLength(0)
     expect(api.sends).toHaveLength(0)
   })
 
   it('approves in the name given and sends once, then shows it as sent', async () => {
     const { api, user } = await setup(propose)
-    await name(user)
     await user.click(await screen.findByRole('button', { name: 'Approve and send' }))
     await waitFor(() => expect(api.sends).toEqual([1]))
-    expect(api.decisions).toEqual([[1, true, 'Reviewer']])
+    expect(api.decisions).toEqual([[1, true, 'Mert']])
     const card = await screen.findByRole('article', { name: 'C-1001' })
     expect(await within(card).findByText('Sent')).toBeInTheDocument()
     expect(
@@ -123,11 +125,10 @@ describe('the approval queue', () => {
 
   it('rejects without sending anything', async () => {
     const { api, user } = await setup(propose)
-    await name(user)
     await user.click(await screen.findByRole('button', { name: 'Reject' }))
     const card = await screen.findByRole('article', { name: 'C-1001' })
     expect(await within(card).findByText('Rejected', { selector: '.chip' })).toBeInTheDocument()
-    expect(api.decisions).toEqual([[1, false, 'Reviewer']])
+    expect(api.decisions).toEqual([[1, false, 'Mert']])
     expect(api.sends).toHaveLength(0)
     expect(within(card).getByText('Rejected: the identity was not opened.')).toBeInTheDocument()
   })
@@ -137,7 +138,6 @@ describe('the approval queue', () => {
       await propose(a)
       a.sendFails = true
     })
-    await name(user)
     await user.click(await screen.findByRole('button', { name: 'Approve and send' }))
     expect(await screen.findByText(/Approved, but the invitation could not be sent/)).toBeInTheDocument()
     const card = screen.getByRole('article', { name: 'C-1001' })
@@ -151,10 +151,9 @@ describe('the approval queue', () => {
   })
 
   it('keeps the audit log in a box that scrolls and takes the keyboard', async () => {
-    const { user } = await setup(async (a) => {
+    await setup(async (a) => {
       await propose(a, 'C-1001')
     })
-    await name(user)
     const log = await screen.findByRole('complementary', { name: 'Audit Log' })
     const list = await within(log).findByRole('list', { name: 'Audit Log' })
     expect(list).toHaveClass('scroll-y')
@@ -166,12 +165,11 @@ describe('the approval queue', () => {
       await propose(a, 'C-1001')
       await propose(a, 'C-1002')
     })
-    await name(user)
     const first = await screen.findByRole('article', { name: 'C-1001' })
     await user.click(within(first).getByRole('button', { name: 'Approve and send' }))
     const log = await screen.findByRole('complementary', { name: 'Audit Log' })
     expect(await within(log).findByText(/Invitation sent for C-1001 · identity opened/)).toBeInTheDocument()
-    expect(within(log).getByText(/C-1001 approved · Reviewer/)).toBeInTheDocument()
+    expect(within(log).getByText(/C-1001 approved · Mert/)).toBeInTheDocument()
     expect(within(log).getAllByText(/An interview was proposed for C-100\d/)).toHaveLength(2)
     expect(within(log).getByText('Invitations sent: 1')).toBeInTheDocument()
     expect(within(log).getByText(/no action without an approval/)).toBeInTheDocument()
@@ -206,10 +204,18 @@ describe('the approval queue', () => {
     expect(api.approvals).toHaveLength(2)
   })
 
-  it('shows the approval of a person and keeps the name for the tab', async () => {
-    const { user } = await setup(propose)
-    await name(user, 'Reviewer')
-    expect(window.sessionStorage.getItem('citehire.approver')).toBe('Reviewer')
+  it('says who decides, the person of the top bar', async () => {
+    await setup(propose)
+    expect(await screen.findByText('You decide as Mert (Hiring manager).')).toBeInTheDocument()
+  })
+
+  it('keeps the asker from deciding their own request', async () => {
+    const { api } = await setup((a) => a.requestApproval({ ...PROPOSAL, requested_by: 'Mert' }))
+    const card = await screen.findByRole('article', { name: 'C-1001' })
+    expect(within(card).getByRole('button', { name: 'Approve and send' })).toBeDisabled()
+    expect(within(card).getByRole('button', { name: 'Reject' })).toBeDisabled()
+    expect(within(card).getByText('You asked for this; another person of the team decides it.')).toBeInTheDocument()
+    expect(api.decisions).toHaveLength(0)
   })
 })
 
@@ -235,6 +241,7 @@ describe('a new proposal', () => {
       minutes: 45,
       location: 'Room 9',
       language: 'en',
+      requested_by: 'Mert',
     })
     expect(new Date(api.approvals[0].starts_at).getTime()).toBeGreaterThan(Date.now())
   })
@@ -307,7 +314,6 @@ describe('the approval queue in Turkish', () => {
     expect(await within(card).findByText('Konu: ilk görüşme daveti')).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Onaylayın ve gönderin' })).toBeInTheDocument()
     expect(screen.getByText('Denetim Kaydı')).toBeInTheDocument()
-    await user.type(screen.getByLabelText('Onaylayan'), 'Ayşe')
     await user.click(within(card).getByRole('button', { name: 'Reddedin' }))
     expect(await within(card).findByText('Reddedildi', { selector: '.chip' })).toBeInTheDocument()
   })

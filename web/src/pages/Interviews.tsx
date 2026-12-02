@@ -12,6 +12,7 @@ import {
 import { useApi } from '../api/context'
 import { useSchedule } from '../api/useSchedule'
 import { useAuth } from '../auth/context'
+import { useTeam } from '../team/context'
 import { OnlineChoice } from '../components/OnlineChoice'
 import { PlaceLine } from '../components/PlaceLine'
 import { ScheduleEditor } from '../components/ScheduleEditor'
@@ -242,6 +243,8 @@ export function Interviews({ api: given }: { api?: Api }) {
   const api = given ?? injected
   const { t, lang } = useI18n()
   const { hasToken, forget } = useAuth()
+  // A change is asked in the name of the person picked in the top bar.
+  const asker = useTeam().me?.name
   const [interviews, setInterviews] = useState<Interview[] | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [notice, setNotice] = useState<Notice>(null)
@@ -447,9 +450,15 @@ export function Interviews({ api: given }: { api?: Api }) {
                   schedule={schedule}
                   busy={busyId === selected.id}
                   onReschedule={(input) =>
-                    change(selected, () => api.requestReschedule(selected.id, input), 'interviews.done.reschedule')
+                    change(
+                      selected,
+                      () => api.requestReschedule(selected.id, { ...input, requested_by: asker }),
+                      'interviews.done.reschedule',
+                    )
                   }
-                  onCancel={() => change(selected, () => api.requestCancel(selected.id), 'interviews.done.cancel')}
+                  onCancel={() =>
+                    change(selected, () => api.requestCancel(selected.id, asker), 'interviews.done.cancel')
+                  }
                   onOpenRoom={() => openRoom(selected)}
                 />
               ) : (

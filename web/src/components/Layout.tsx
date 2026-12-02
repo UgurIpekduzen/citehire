@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { LanguageSwitch } from './LanguageSwitch'
+import { PersonPicker } from './PersonPicker'
 import { ThemeToggle } from './ThemeToggle'
 
 const SCREENS: readonly { to: string; label: TextKey }[] = [
@@ -86,6 +87,7 @@ export function Layout() {
           ))}
         </nav>
         <div className="tools">
+          <PersonPicker />
           <ThemeToggle />
           <LanguageSwitch />
         </div>

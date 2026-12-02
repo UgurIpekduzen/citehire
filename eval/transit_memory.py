@@ -149,6 +149,8 @@ def child_main(folder: str) -> None:
     root = Path(folder)
     store = intake.Store(root / "id.db", KEY)
     repository = Repository(root / "work.db", KEY)
+    # The erasure at the end carries a person of the team list.
+    repository.add_member("memory trial", "evaluation")
     read = partial(read_text_file, root / "text.txt")
     app = create_app(
         store,

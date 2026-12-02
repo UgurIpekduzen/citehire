@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Api, Health, HealthComponent } from '../api/client'
 import { useApi } from '../api/context'
+import { TeamPanel } from '../components/TeamPanel'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 
@@ -291,6 +292,8 @@ export function Status({ api: given }: { api?: Api }) {
           </aside>
         </div>
       )}
+
+      <TeamPanel api={api} />
     </div>
   )
 }

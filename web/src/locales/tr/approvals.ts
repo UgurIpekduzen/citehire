@@ -11,9 +11,9 @@ export const approvals = {
   'approvals.token.off':
     'Onay uçları kapalı: API’de bir anahtar tanımlı değil. `task api-token` ile üretip API’yi yeniden başlatın.',
   'approvals.token.forget': 'Anahtarı bu tarayıcıdan silin',
-  'approvals.who.label': 'Onaylayan',
-  'approvals.who.hint': 'Kararlar bu adla kayda geçer.',
-  'approvals.who.placeholder': 'Adınız',
+  'approvals.who.hint': 'Kararlar ve istekler bu adla kayda geçer. Kişiyi üst çubuktan değiştirin.',
+  'approvals.who.as': '{name} ({role}) olarak karar veriyorsunuz.',
+  'approvals.own': 'Bu isteği siz açtınız; ekipten başka biri karar verir.',
   'approvals.new.open': 'Yeni görüşme önerisi',
   'approvals.new.title': 'Yeni Görüşme Önerisi',
   'approvals.new.candidate': 'Aday',
@@ -65,7 +65,7 @@ export const approvals = {
   'approvals.approve.busy': 'Gönderiliyor…',
   'approvals.resend': 'Yeniden gönderin',
   'approvals.reject': 'Reddedin',
-  'approvals.noName': 'Karar vermek için önce adınızı yazın.',
+  'approvals.noName': 'Karar vermek ya da istek açmak için üst çubuktan kim olduğunuzu seçin.',
   'approvals.failed.send':
     'Onaylandı ama davet gönderilemedi: {detail}. Aynı onayla yeniden deneyebilirsiniz.',
   'approvals.failed.action': 'İşlem başarısız oldu: {detail}',

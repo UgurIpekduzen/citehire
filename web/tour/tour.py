@@ -64,7 +64,7 @@ EN = {
     "Küçültün": "Shrink",
     "Görüşme önerin": "Propose an interview",
     "Kaydedin": "Save",
-    "Onaylayan": "Approver",
+    "Çalışan": "Working as",
     "Başlangıç": "Start",
     "Öneriyi kuyruğa ekleyin": "Add the proposal to the queue",
     "Onaylayın ve gönderin": "Approve and send",
@@ -339,6 +339,42 @@ def next_open_day() -> date:
     return day
 
 
+# The tour asks as one person of the team and decides as another: the one
+# who asked may not decide. Both are added to the team when missing
+# (`ensure_team`), made-up first names like the demo's.
+ASKER, DECIDER = "Deniz", "Selin"
+TEAM_ROLES = {ASKER: "Recruiter", DECIDER: "Hiring manager"}
+
+
+def api_call(path: str, body: dict | None = None) -> object:
+    """Call the API with the token; a body makes it a POST."""
+    request = urllib.request.Request(
+        f"{API_URL}{path}",
+        data=None if body is None else json.dumps(body).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {os.environ['API_TOKEN']}",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=10) as reply:
+        return json.load(reply)
+
+
+def ensure_team() -> None:
+    """Add the tour's two people to the team when they are not on it."""
+    have = {m["name"].casefold() for m in api_call("/team")}
+    for name, role in TEAM_ROLES.items():
+        if name.casefold() not in have:
+            api_call("/team", {"name": name, "role": role})
+
+
+def work_as(page: Page, name: str) -> None:
+    """Pick a person of the team in the top bar."""
+    picker = page.get_by_role("combobox", name=t("Çalışan"))
+    option = picker.locator("option", has_text=f"{name} ·").first
+    picker.select_option(option.get_attribute("value"))
+
+
 def free_start(wanted: datetime, minutes: int) -> datetime:
     """Return the free time nearest to a wanted local time, as local time.
 
@@ -379,7 +415,7 @@ def approvals(page: Page) -> None:
     if key.is_visible():
         key.fill(os.environ["API_TOKEN"])
         page.get_by_role("button", name=t("Kaydedin")).click()
-    page.get_by_label(t("Onaylayan"), exact=True).fill("Deneme")
+    work_as(page, ASKER)
     # A quarter-hour slot of the afternoon, chosen at random and then moved
     # to the nearest free time: earlier tours left meetings on the same day
     # and a free slot keeps this one in view (a clash is refused).
@@ -397,6 +433,7 @@ def approvals(page: Page) -> None:
     )
     INVITED.append(page.locator("article").first.get_attribute("aria-label"))
     pause(page)
+    work_as(page, DECIDER)
     page.get_by_role("button", name=t("Onaylayın ve gönderin")).first.click()
     page.wait_for_timeout(3000)
     pause(page)
@@ -405,6 +442,7 @@ def approvals(page: Page) -> None:
 def approve_first(page: Page) -> None:
     """Approve and send the newest request of the approval queue."""
     go_to(page, t("Onay"))
+    work_as(page, DECIDER)
     button = page.get_by_role("button", name=t("Onaylayın ve gönderin")).first
     button.wait_for(timeout=60_000)
     button.click()
@@ -456,6 +494,7 @@ def interviews(page: Page) -> None:
     invited = INVITED[0]
     go_to(page, t("Görüşmeler"))
     pause(page)
+    work_as(page, ASKER)
 
     card = open_card(page, invited, 45)
     card.get_by_role("button", name=t("Yeniden planlayın")).click()
@@ -474,6 +513,7 @@ def interviews(page: Page) -> None:
     card = open_card(page, invited, 30)
     card.get_by_text(t("Gönderilen değişiklik: 1")).wait_for()
     pause(page)
+    work_as(page, ASKER)
     card.get_by_role("button", name=t("İptal önerin")).click()
     page.get_by_role("button", name=t("Evet, iptal önerin")).click()
     page.get_by_text(t("onay kuyruğunda")).first.wait_for(timeout=SLOW_MS)
@@ -503,6 +543,7 @@ def name_video(page: Page) -> Path:
 def main() -> int:
     """Run the tour and save the video; return 1 when a step failed."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    ensure_team()
     started = time.monotonic()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()

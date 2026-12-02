@@ -249,6 +249,16 @@ export interface RescheduleInput {
   location: string
   // With no place typed, the server makes a new online meeting address.
   online: boolean
+  // The person of the team who asks (picked in the top bar).
+  requested_by?: string
+}
+
+// A person of the hiring team: a short label (a first name) and a role. A
+// decision, an answer about years and an erasure carry one of these names.
+export interface Member {
+  id: number
+  name: string
+  role: string
 }
 
 export interface ApprovalInput {
@@ -260,6 +270,8 @@ export interface ApprovalInput {
   // With no place typed, the server makes a new online meeting address.
   online: boolean
   language: string
+  // The person of the team who asks (picked in the top bar).
+  requested_by?: string
 }
 
 export interface Preview {
@@ -414,9 +426,9 @@ export class ApiError extends Error {
 // The API token of the approval endpoints. It is kept here, in memory, for
 // the calls that need it only: it is never put in an address, in a message
 // or in the page, and no other call carries it. Those calls are the approval
-// endpoints, the typed identity and the newer CV that waits for a person,
-// and the ones of the schedule that change something or ask for a free time
-// (the reading of the schedule is open and goes without it).
+// endpoints, the team list, the typed identity and the newer CV that waits
+// for a person, and the ones of the schedule that change something or ask
+// for a free time (the reading of the schedule is open and goes without it).
 let authToken: string | null = null
 
 export function setAuthToken(token: string | null): void {
@@ -426,6 +438,7 @@ export function setAuthToken(token: string | null): void {
 // Whether the API asks for the token on this call.
 function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/approvals')) return true
+  if (path.startsWith('/team')) return true
   if (path.startsWith('/postings/') && path.endsWith('/checks')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/identity')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/pending')) return true
@@ -517,8 +530,18 @@ export const api = {
   hostLink: (id: number) => request<HostLink>(`/approvals/interviews/${id}/host-link`),
   requestReschedule: (id: number, input: RescheduleInput) =>
     request<Approval>(`/approvals/interviews/${id}/reschedule`, json('POST', input)),
-  requestCancel: (id: number) =>
-    request<Approval>(`/approvals/interviews/${id}/cancel`, json('POST', {})),
+  requestCancel: (id: number, requestedBy?: string) =>
+    request<Approval>(
+      `/approvals/interviews/${id}/cancel`,
+      json('POST', requestedBy ? { requested_by: requestedBy } : {}),
+    ),
+  listTeam: () => request<Member[]>('/team'),
+  addMember: (name: string, role: string) =>
+    request<Member>('/team', json('POST', { name, role })),
+  changeMember: (id: number, name: string, role: string) =>
+    request<Member>(`/team/${id}`, json('PUT', { name, role })),
+  removeMember: (id: number) =>
+    request<{ id: number; removed: boolean }>(`/team/${id}`, { method: 'DELETE' }),
   listCvs: () => request<CvSummary[]>('/cvs'),
   readCv: (pseudonym: string) =>
     request<CvContent>(`/cvs/${encodeURIComponent(pseudonym)}`),

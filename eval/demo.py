@@ -55,8 +55,12 @@ API = os.environ.get("DEMO_API", "http://127.0.0.1:8001")
 MAILDEV = "http://127.0.0.1:1080"
 SLOW = 300.0
 CITIES = ("Istanbul", "Ankara", "Izmir", "Bursa", "Antalya", "Konya")
-RECRUITER = "recruiter"
-APPROVER = "hiring-manager"
+# The demo's hiring team (made-up first names): one asks, the other
+# decides. A decision carries a person of the team list, so the seed adds
+# both (`ensure_team`).
+RECRUITER = "Deniz"
+APPROVER = "Selin"
+TEAM = ((RECRUITER, "Recruiter"), (APPROVER, "Hiring manager"))
 
 
 def identity(key: str) -> dict[str, str]:
@@ -205,11 +209,21 @@ def upload(client: Client, candidate: Candidate) -> tuple[int, dict]:
     return reply.status_code, body
 
 
+def ensure_team(client: Client) -> None:
+    """Add the demo's hiring team when it is not on the list yet."""
+    have = {m["name"].casefold() for m in client.ok("GET", "/team")}  # type: ignore[union-attr]
+    for name, role in TEAM:
+        if name.casefold() not in have:
+            client.ok("POST", "/team", json={"name": name, "role": role})
+            print(f"team: {name} ({role}) added")
+
+
 def seed() -> dict[str, str]:
     """Fill the pool and the postings; return the pseudonym of each key."""
     if config.data_mode() != "demo":
         raise SystemExit("the demo needs DATA_MODE=demo")
     client = Client()
+    ensure_team(client)
     state = load_state()
     for posting in demo_set.POSTINGS:
         posting_id = ensure_posting(client, posting, state)
@@ -397,6 +411,7 @@ def flow(
 ) -> list[tuple[str, bool, str]]:
     """Walk the flow of one invitation, from the card to the cancel."""
     results: list[tuple[str, bool, str]] = []
+    ensure_team(client)
     key, backend = "D01", state_id("backend")
     pseudonym = pseudonyms[key]
     top = min(ranked["backend"].values(), key=lambda c: c["rank"])

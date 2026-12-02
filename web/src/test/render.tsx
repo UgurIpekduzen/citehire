@@ -23,6 +23,7 @@ import {
   type CvSummary,
   type IdentityInput,
   type IdentityStatus,
+  type Member,
   type Origin,
   type Posting,
   type PostingSummary,
@@ -37,6 +38,7 @@ import type { Lang } from '../i18n/lang'
 import { ApiContext } from '../api/context'
 import { AuthProvider } from '../auth/AuthProvider'
 import { PostingProvider } from '../posting/PostingProvider'
+import { TeamProvider } from '../team/TeamProvider'
 import { ThemeProvider } from '../theme/ThemeProvider'
 
 export function renderWithProviders(
@@ -60,7 +62,9 @@ export function renderWithProviders(
       <I18nProvider initial={lang}>
         <PostingProvider initial={posting}>
           <AuthProvider initial={token}>
-            <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+            <TeamProvider>
+              <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+            </TeamProvider>
           </AuthProvider>
         </PostingProvider>
       </I18nProvider>
@@ -260,6 +264,46 @@ export class FakeApi implements Api {
     if (this.unauthorized) throw new ApiError(401, 'the approval endpoints need the API token')
   }
 
+  // The hiring team, as the server keeps it; a test may replace it.
+  team: Member[] = [
+    { id: 1, name: 'Ayşe', role: 'Recruiter' },
+    { id: 2, name: 'Mert', role: 'Hiring manager' },
+  ]
+  private nextMember = 3
+
+  async listTeam(): Promise<Member[]> {
+    this.guard()
+    return [...this.team]
+  }
+
+  async addMember(name: string, role: string): Promise<Member> {
+    this.guard()
+    // As the server's identity scan does with a full name.
+    if (/\S\s+\S/.test(name)) throw new ApiError(422, 'name looks like it holds identity (name)')
+    if (this.team.some((m) => m.name.toLowerCase() === name.toLowerCase()))
+      throw new ApiError(409, 'the team has a person of this name')
+    const made = { id: this.nextMember++, name, role }
+    this.team.push(made)
+    return made
+  }
+
+  async changeMember(id: number, name: string, role: string): Promise<Member> {
+    this.guard()
+    const found = this.team.find((m) => m.id === id)
+    if (!found) throw new ApiError(404, 'no such person on the team')
+    found.name = name
+    found.role = role
+    return found
+  }
+
+  async removeMember(id: number) {
+    this.guard()
+    const before = this.team.length
+    this.team = this.team.filter((m) => m.id !== id)
+    if (this.team.length === before) throw new ApiError(404, 'no such person on the team')
+    return { id, removed: true }
+  }
+
   async listApprovals(): Promise<Approval[]> {
     this.guard()
     return this.approvals
@@ -273,7 +317,7 @@ export class FakeApi implements Api {
       id: this.approvals.length + 1,
       pseudonym: input.pseudonym,
       action: 'invitation',
-      requested_by: 'interface',
+      requested_by: input.requested_by ?? 'interface',
       reason: input.reason,
       status: 'pending',
       decided_by: null,
@@ -423,7 +467,12 @@ export class FakeApi implements Api {
     }
   }
 
-  private async change(id: number, action: 'reschedule' | 'cancel', input?: RescheduleInput) {
+  private async change(
+    id: number,
+    action: 'reschedule' | 'cancel',
+    input?: RescheduleInput,
+    asker?: string,
+  ) {
     this.guard()
     const interview = (await this.listInterviews()).find((i) => i.id === id)
     if (interview === undefined) throw new ApiError(404, `no interview ${id}`)
@@ -441,7 +490,7 @@ export class FakeApi implements Api {
       id: this.approvals.length + 1,
       pseudonym: interview.pseudonym,
       action,
-      requested_by: 'interface',
+      requested_by: input?.requested_by ?? asker ?? 'interface',
       reason: interview.reason,
       status: 'pending',
       decided_by: null,
@@ -470,8 +519,8 @@ export class FakeApi implements Api {
     return this.change(id, 'reschedule', input)
   }
 
-  async requestCancel(id: number): Promise<Approval> {
-    return this.change(id, 'cancel')
+  async requestCancel(id: number, requestedBy?: string): Promise<Approval> {
+    return this.change(id, 'cancel', undefined, requestedBy)
   }
 
   private find(id: number): Approval {
@@ -514,6 +563,9 @@ export class FakeApi implements Api {
     this.guard()
     this.decisions.push([id, approve, approver])
     const found = this.find(id)
+    // As the server does: the one who asked does not decide.
+    if (found.requested_by.toLowerCase() === approver.toLowerCase())
+      throw new ApiError(409, 'a request cannot be decided by whoever asked')
     found.status = approve ? 'approved' : 'rejected'
     found.decided_by = approver
     found.decided_at = new Date(2026, 10, 12, 14, 5).toISOString()

@@ -13,8 +13,8 @@ import { PlaceLine } from '../components/PlaceLine'
 import { SlotSuggestion } from '../components/SlotSuggestion'
 import { ScheduleHint } from '../components/ScheduleHint'
 import { TokenGate } from '../components/TokenGate'
-import { APPROVER_KEY, storedApprover } from '../lib/approver'
 import { useAuth } from '../auth/context'
+import { useTeam } from '../team/context'
 import { useApi } from '../api/context'
 import { useSchedule } from '../api/useSchedule'
 import { useI18n } from '../i18n/context'
@@ -85,6 +85,10 @@ function RequestCard({
   const { t, lang, number } = useI18n()
   const [preview, setPreview] = useState<Preview | null | 'failed'>(null)
   const state = stateOf(approval)
+  // The one who asked does not decide (the server refuses it too).
+  const own =
+    approver.trim() !== '' &&
+    approval.requested_by.trim().toLocaleLowerCase() === approver.trim().toLocaleLowerCase()
 
   useEffect(() => {
     let current = true
@@ -179,10 +183,10 @@ function RequestCard({
       <div className="row">
         {state === 'pending' && (
           <>
-            <button type="button" className="btn primary" disabled={busy} onClick={onApprove}>
+            <button type="button" className="btn primary" disabled={busy || own} onClick={onApprove}>
               {busy ? t('approvals.approve.busy') : t('approvals.approve')}
             </button>
-            <button type="button" className="btn danger" disabled={busy} onClick={onReject}>
+            <button type="button" className="btn danger" disabled={busy || own} onClick={onReject}>
               {t('approvals.reject')}
             </button>
           </>
@@ -203,6 +207,7 @@ function RequestCard({
       {state === 'pending' && approver.trim() === '' && (
         <span className="muted small">{t('approvals.noName')}</span>
       )}
+      {state === 'pending' && own && <span className="muted small">{t('approvals.own')}</span>}
     </article>
   )
 }
@@ -219,7 +224,8 @@ export function Approvals({ api: given }: { api?: Api }) {
   const [approvals, setApprovals] = useState<Approval[] | null>(null)
   const [audit, setAudit] = useState<AuditSummary | null>(null)
   const [pool, setPool] = useState<CvSummary[]>([])
-  const [approver, setApprover] = useState(storedApprover)
+  const { me } = useTeam()
+  const approver = me?.name ?? ''
   const [busyId, setBusyId] = useState<number | null>(null)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [gateMessage, setGateMessage] = useState<TextKey | null>(null)
@@ -321,15 +327,6 @@ export function Approvals({ api: given }: { api?: Api }) {
     }
   }, [api, hasToken, failed])
 
-  function rememberApprover(value: string) {
-    setApprover(value)
-    try {
-      window.sessionStorage.setItem(APPROVER_KEY, value)
-    } catch {
-      // Storage closed: the name holds until the page is reloaded.
-    }
-  }
-
   async function approve(approval: Approval) {
     const who = approver.trim()
     if (who === '') {
@@ -386,6 +383,10 @@ export function Approvals({ api: given }: { api?: Api }) {
   async function add(event: FormEvent) {
     event.preventDefault()
     if (form.pseudonym === '') return
+    if (me === null) {
+      setNotice({ kind: 'error', text: t('approvals.noName') })
+      return
+    }
     setAdding(true)
     setNotice(null)
     try {
@@ -397,6 +398,7 @@ export function Approvals({ api: given }: { api?: Api }) {
         location: form.location.trim(),
         online: form.online && online,
         language: form.language,
+        requested_by: me.name,
       })
       await reload()
       setFormOpen(false)
@@ -431,17 +433,11 @@ export function Approvals({ api: given }: { api?: Api }) {
           <div className="grow stack-lg">
             <section className="card stack">
               <div className="row between">
-                <label className="field grow-field">
-                  <span className="field-label">{t('approvals.who.label')}</span>
-                  <input
-                    className="text-input"
-                    type="text"
-                    value={approver}
-                    placeholder={t('approvals.who.placeholder')}
-                    maxLength={100}
-                    onChange={(event) => rememberApprover(event.target.value)}
-                  />
-                </label>
+                {me === null ? (
+                  <span className="notice bad small">{t('approvals.noName')}</span>
+                ) : (
+                  <span className="strong">{t('approvals.who.as', { name: me.name, role: me.role })}</span>
+                )}
                 <div className="row">
                   <button type="button" className="btn ghost compact" onClick={() => setFormOpen((open) => !open)}>
                     {t('approvals.new.open')}

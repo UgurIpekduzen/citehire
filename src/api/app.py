@@ -37,7 +37,12 @@
   for `config.APPROVAL_VALID_DAYS` days;
 - `DELETE /cvs/{pseudonym}` (needs the API token) erases a candidate: the CV,
   its judgements and, unless `identity=false`, the identity record; the
-  requests not yet carried out are closed and the erasure is recorded.
+  requests not yet carried out are closed and the erasure is recorded;
+- the team (needs the API token): `GET /team`, `POST /team`, `PUT
+  /team/{id}` and `DELETE /team/{id}` keep the hiring team, a short label
+  and a role each; a decision, an answer about years and an erasure carry a
+  name from this list (`team_name`), a request keeps the list's spelling
+  when it names a person of it.
 
 The handlers are plain module-level functions that read their services
 from `app.state`, so the app can be built with stand-ins in tests
@@ -45,7 +50,7 @@ from `app.state`, so the app can be built with stand-ins in tests
 settings when run (`create_default_app`). Identity is reached only through
 `src/identity/intake` (to take a CV in) and `src/approval` (to open an
 identity for an approved action); no response holds a name or a contact
-detail.
+detail of a candidate (the team's labels are the hiring team's own).
 
 Who may call it: the server listens on 127.0.0.1; a request must carry a
 Host of 127.0.0.1 or localhost (a foreign name rebound to the loopback is
@@ -87,9 +92,11 @@ from src.api import health, limits, schemas
 from src.api.repository import (
     SOURCE_APPLICATION,
     SOURCE_RECRUITER,
+    Member,
     PendingCv,
     Repository,
     StoredPosting,
+    TeamError,
     hash_of,
 )
 from src.approval import audit, invitation, meeting
@@ -244,6 +251,55 @@ def approval_error(error: ApprovalError) -> HTTPException:
     if isinstance(error, StateError):
         return HTTPException(409, str(error))
     return HTTPException(422, str(error))
+
+
+def team_name(services: Services, given: str, label: str) -> str:
+    """Return the team list's spelling of a name, or refuse it.
+
+    A decision, an answer about years and an erasure carry a person of the
+    hiring team: a name not on the list is refused (422), and with an empty
+    list nothing is taken (409), so a fresh install asks for the team
+    first. The list's spelling is what the record keeps, so "ayse" and
+    "Ayse" are one person in the audit and in the rule that the one who
+    asked does not decide. This tells people apart; it does not prove who
+    is at the keyboard.
+    """
+    try:
+        text = clean_text(label, given)
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    member = services.repository.member_named(text)
+    if member is not None:
+        return member.name
+    if not services.repository.team():
+        raise HTTPException(
+            409, "the team list is empty: add the people of the hiring team"
+        )
+    raise HTTPException(422, f"{label} is not on the team list")
+
+
+def asked_by(services: Services, given: str) -> str:
+    """Return who asks: the team's spelling of a person, else as given.
+
+    A request may come from a program ("interface", "agent"), so a name
+    not on the list is kept as written; the decision is what must carry a
+    person of the team.
+    """
+    member = services.repository.member_named(given)
+    return given if member is None else member.name
+
+
+def member_out(member: Member) -> schemas.MemberOut:
+    """Describe a person of the team."""
+    return schemas.MemberOut(id=member.id, name=member.name, role=member.role)
+
+
+def member_text(body: schemas.MemberIn) -> tuple[str, str]:
+    """Return the name and role of a person, checked like approval text."""
+    try:
+        return clean_text("name", body.name), clean_text("role", body.role)
+    except ApprovalError as error:
+        raise approval_error(error) from error
 
 
 def posting_out(posting_id: str, stored: StoredPosting) -> schemas.PostingOut:
@@ -1193,10 +1249,9 @@ def erase_cv(
     has_cv = services.repository.get_cv(pseudonym) is not None
     if not has_cv and not services.identities.has(pseudonym):
         raise HTTPException(404, "no candidate with this pseudonym")
+    who = team_name(services, erased_by, "erased_by")
     try:
-        done = services.approvals.erase_candidate(
-            pseudonym, erased_by, identity
-        )
+        done = services.approvals.erase_candidate(pseudonym, who, identity)
     except ApprovalError as error:
         raise approval_error(error) from error
     removed = services.repository.delete_cv(pseudonym)
@@ -1439,10 +1494,7 @@ def check_years(
     )
     if not waits:
         raise HTTPException(409, "this requirement waits for no check")
-    try:
-        who = clean_text("decided_by", body.decided_by)
-    except ApprovalError as error:
-        raise approval_error(error) from error
+    who = team_name(services, body.decided_by, "decided_by")
     services.repository.add_check(
         posting_id, pseudonym, read, body.skill, body.choice, who
     )
@@ -1526,7 +1578,7 @@ def request_approval(
         made = services.approvals.request(
             body.pseudonym,
             "invitation",
-            body.requested_by,
+            asked_by(services, body.requested_by),
             body.reason,
             body.starts_at,
             body.minutes,
@@ -1647,7 +1699,7 @@ def request_reschedule(
         made = services.approvals.request_change(
             interview_id,
             "reschedule",
-            body.requested_by,
+            asked_by(services, body.requested_by),
             body.starts_at,
             body.minutes,
             body.location,
@@ -1669,11 +1721,66 @@ def request_cancel(
     """Ask to cancel a sent invitation; nothing is sent before approval."""
     try:
         made = services.approvals.request_change(
-            interview_id, "cancel", body.requested_by
+            interview_id, "cancel", asked_by(services, body.requested_by)
         )
     except ApprovalError as error:
         raise approval_error(error) from error
     return approval_out(made)
+
+
+@router.get(
+    "/team", response_model=list[schemas.MemberOut], dependencies=[Approver]
+)
+def list_team(services: ServicesDep) -> list[schemas.MemberOut]:
+    """List the hiring team: the names a decision or an erasure may carry."""
+    return [member_out(m) for m in services.repository.team()]
+
+
+@router.post(
+    "/team", response_model=schemas.MemberOut, dependencies=[Approver]
+)
+def add_member(
+    body: schemas.MemberIn, services: ServicesDep
+) -> schemas.MemberOut:
+    """Add a person to the team; 409 when the team has the name."""
+    name, role = member_text(body)
+    try:
+        return member_out(services.repository.add_member(name, role))
+    except TeamError as error:
+        raise HTTPException(409, str(error)) from error
+
+
+@router.put(
+    "/team/{member_id}",
+    response_model=schemas.MemberOut,
+    dependencies=[Approver],
+)
+def change_member(
+    member_id: int, body: schemas.MemberIn, services: ServicesDep
+) -> schemas.MemberOut:
+    """Change a person's name or role; the records keep the old name."""
+    name, role = member_text(body)
+    if all(m.id != member_id for m in services.repository.team()):
+        raise HTTPException(404, "no such person on the team")
+    try:
+        changed = services.repository.change_member(member_id, name, role)
+    except TeamError as error:
+        raise HTTPException(409, str(error)) from error
+    return member_out(changed)
+
+
+@router.delete(
+    "/team/{member_id}",
+    response_model=schemas.MemberRemovedOut,
+    dependencies=[Approver],
+)
+def remove_member(
+    member_id: int, services: ServicesDep
+) -> schemas.MemberRemovedOut:
+    """Take a person off the team; what they did stays in the records."""
+    if not services.repository.remove_member(member_id):
+        raise HTTPException(404, "no such person on the team")
+    return schemas.MemberRemovedOut(id=member_id, removed=True)
 
 
 @router.get(
@@ -1741,7 +1848,10 @@ def decide_approval(
     """Approve or reject a request, in the name of a person."""
     try:
         decided = services.approvals.decide(
-            request_id, body.approver, body.approve, body.note
+            request_id,
+            team_name(services, body.approver, "approver"),
+            body.approve,
+            body.note,
         )
     except ApprovalError as error:
         raise approval_error(error) from error

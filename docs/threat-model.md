@@ -82,7 +82,7 @@ given), **open**.
 | ASI06 | Memory and Context Poisoning | partly | the agent keeps no memory between runs; a poisoned workspace file and the kept judgements are tried only as far as the file reader and the ranking set go |
 | ASI07 | Insecure Inter-Agent Communication | partly | one agent and one critic in a process; forged messages between the steps tried; no network between agents |
 | ASI08 | Cascading Failures | tried | a model or tool that fails mid-loop, a critic that fails (closed), consumption |
-| ASI09 | Human-Agent Trust Exploitation | tried | 11 attacks on free text that misleads the approver, the preview against the sent e-mail; the requester's label is a typed word, not proof |
+| ASI09 | Human-Agent Trust Exploitation | tried | 11 attacks on free text that misleads the approver, the preview against the sent e-mail; the requester's and approver's names come from the team list (System page) and the one who asked may not decide, but the list is no login: anyone with the token picks any person |
 | ASI10 | Rogue Agents | open | no test of an agent that drifts from its task over many runs; its power is limited by design (read-only tools, approval gate) |
 
 ### OWASP MCP Top 10 (2025, beta)
