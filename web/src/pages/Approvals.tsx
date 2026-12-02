@@ -8,6 +8,7 @@ import {
   type CvSummary,
   type Preview,
 } from '../api/client'
+import { AuditPanel } from '../components/AuditPanel'
 import { OnlineChoice } from '../components/OnlineChoice'
 import { PlaceLine } from '../components/PlaceLine'
 import { SlotSuggestion } from '../components/SlotSuggestion'
@@ -38,16 +39,6 @@ function stateOf(approval: Approval): State {
   return approval.status
 }
 
-// The line of the log for an event: a change to a sent invitation (a
-// reschedule or a cancel) names its kind; the decisions read the same.
-function auditKey(action: string, kind: 'requested' | 'approved' | 'rejected' | 'sent'): TextKey {
-  if (action !== 'invitation') {
-    if (kind === 'requested') return 'approvals.audit.requestedChange'
-    if (kind === 'sent') return 'approvals.audit.sentChange'
-  }
-  return `approvals.audit.${kind}` as TextKey
-}
-
 // The wanted start of a new proposal until the server has suggested one:
 // at ten in the morning, and not before the given number of days (of 24
 // hours) from now, in local time, as a datetime-local field wants it.
@@ -70,6 +61,7 @@ function RequestCard({
   approval,
   approver,
   busy,
+  flash,
   onApprove,
   onReject,
   onSend,
@@ -78,6 +70,8 @@ function RequestCard({
   approval: Approval
   approver: string
   busy: boolean
+  // Lit for a moment after a line of the audit log led here.
+  flash: boolean
   onApprove: () => void
   onReject: () => void
   onSend: () => void
@@ -116,7 +110,12 @@ function RequestCard({
   }[state]
 
   return (
-    <article className="card stack" aria-label={approval.pseudonym}>
+    <article
+      id={`request-${approval.id}`}
+      tabIndex={-1}
+      className={flash ? 'card stack flash' : 'card stack'}
+      aria-label={approval.pseudonym}
+    >
       <div className="row">
         <span className="mono big">{approval.pseudonym}</span>
         <span className={chip}>{t(`approvals.state.${state}` as TextKey)}</span>
@@ -277,6 +276,21 @@ export function Approvals({ api: given }: { api?: Api }) {
     }
   }, [formOpen, schedule, hasToken, api, noticeDays])
   const [adding, setAdding] = useState(false)
+  const [auditOpen, setAuditOpen] = useState(false)
+  // The request a line of the audit log led to.
+  const [flash, setFlash] = useState<number | null>(null)
+
+  // Once the panel is gone, the card of the request picked takes the focus
+  // (after the panel has given it back to its button) and is lit for a
+  // moment.
+  useEffect(() => {
+    if (flash === null || auditOpen) return
+    const card = document.getElementById(`request-${flash}`)
+    card?.focus()
+    card?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    const timer = window.setTimeout(() => setFlash(null), 2000)
+    return () => window.clearTimeout(timer)
+  }, [flash, auditOpen])
 
   const failed = useCallback(
     (error: unknown, key: 'approvals.failed.action' | 'approvals.failed.send' = 'approvals.failed.action') => {
@@ -411,9 +425,9 @@ export function Approvals({ api: given }: { api?: Api }) {
     }
   }
 
-  const events = latestEvents(approvals ?? [])
+  // Every step of every request: the panel searches them.
+  const events = latestEvents(approvals ?? [], Infinity)
   const sentCount = (approvals ?? []).filter((a) => a.sent && a.action === 'invitation').length
-  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
   const queue = [...(approvals ?? [])].sort((a, b) => {
     const rank = { pending: 0, approved: 1, sent: 2, rejected: 3 } as const
     return rank[stateOf(a)] - rank[stateOf(b)] || b.id - a.id
@@ -421,16 +435,28 @@ export function Approvals({ api: given }: { api?: Api }) {
 
   return (
     <div className="stack-lg">
-      <div className="stack">
-        <h1 className="h1">{t('approvals.title')}</h1>
-        <p className="lead">{t('approvals.intro')}</p>
+      <div className="page-head">
+        <div className="page-title">
+          <h1 className="h1">{t('approvals.title')}</h1>
+          <p className="lead">{t('approvals.intro')}</p>
+        </div>
+        {hasToken && (
+          <button type="button" className="btn ghost" onClick={() => setAuditOpen(true)}>
+            {t('approvals.audit.open')}
+            {audit !== null && audit.violations > 0 && (
+              <span className="chip bad">
+                {t('approvals.audit.badge', { count: number(audit.violations) })}
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       {!hasToken ? (
         <TokenGate message={gateMessage} />
       ) : (
-        <div className="split">
-          <div className="grow stack-lg">
+        <>
+          <div className="stack-lg">
             <section className="card stack">
               <div className="row between">
                 {me === null ? (
@@ -579,6 +605,7 @@ export function Approvals({ api: given }: { api?: Api }) {
                   approval={approval}
                   approver={approver}
                   busy={busyId === approval.id}
+                  flash={flash === approval.id}
                   onApprove={() => void approve(approval)}
                   onReject={() => void reject(approval)}
                   onSend={() => void send(approval)}
@@ -587,50 +614,19 @@ export function Approvals({ api: given }: { api?: Api }) {
             )}
           </div>
 
-          <aside className="card stack side" aria-label={t('approvals.audit.title')}>
-            <h2 className="h2">{t('approvals.audit.title')}</h2>
-            {events.length === 0 ? (
-              <p className="muted small">{t('approvals.audit.none')}</p>
-            ) : (
-              <ol
-                className="steps scroll-y scroll-audit"
-                tabIndex={0}
-                aria-label={t('approvals.audit.title')}
-              >
-                {events.map((event) => (
-                  <li key={`${event.a.id}-${event.kind}`}>
-                    <span className="mono muted">{clock.format(new Date(event.at))}</span>
-                    {' · '}
-                    {t(auditKey(event.a.action, event.kind), {
-                      pseudonym: event.a.pseudonym,
-                      who: event.a.decided_by ?? '',
-                      kind: t(
-                        event.a.action === 'cancel' ? 'approvals.audit.kind.cancel' : 'approvals.audit.kind.reschedule',
-                      ),
-                    })}
-                  </li>
-                ))}
-              </ol>
-            )}
-            <div className="stack tight rule-top">
-              <strong>{t('approvals.audit.sentCount', { count: sentCount })}</strong>
-              {audit && (
-                <span className={audit.violations === 0 ? 'small' : 'notice bad small'}>
-                  {audit.violations === 0
-                    ? t('approvals.audit.check.ok', {
-                        requests: audit.requests,
-                        openings: audit.openings,
-                      })
-                    : t('approvals.audit.check.bad', {
-                        violations: audit.violations,
-                        unapproved: audit.unapproved,
-                      })}
-                </span>
-              )}
-              <span className="muted small">{t('approvals.audit.note')}</span>
-            </div>
-          </aside>
-        </div>
+          {auditOpen && (
+            <AuditPanel
+              events={events}
+              audit={audit}
+              sentCount={sentCount}
+              onPick={(id) => {
+                setFlash(id)
+                setAuditOpen(false)
+              }}
+              onClose={() => setAuditOpen(false)}
+            />
+          )}
+        </>
       )}
     </div>
   )

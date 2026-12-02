@@ -91,4 +91,13 @@ export const approvals = {
   'approvals.audit.sentChange': '{pseudonym} için {kind} gönderildi · kimlik açıldı',
   'approvals.audit.kind.reschedule': 'yeniden planlama',
   'approvals.audit.kind.cancel': 'iptal',
+  'approvals.audit.open': 'Denetim kaydı',
+  'approvals.audit.badge': '{count} ihlal',
+  'approvals.audit.search': 'Aday koduna göre süzün',
+  'approvals.audit.placeholder': 'Aday kodu (C-…)',
+  'approvals.audit.count': '{count} kayıt',
+  'approvals.audit.found': '{total} kayıttan {count} tanesi gösteriliyor',
+  'approvals.audit.hint': 'Bir kayda tıklayınca ilgili istek kartına gidilir.',
+  'approvals.audit.noMatch': 'Bu koda uyan kayıt yok.',
+  'approvals.audit.goTo': '{pseudonym} isteğine gidin',
 } as const

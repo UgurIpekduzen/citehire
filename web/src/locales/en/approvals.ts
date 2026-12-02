@@ -93,4 +93,13 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.audit.sentChange': '{kind} sent for {pseudonym} · identity opened',
   'approvals.audit.kind.reschedule': 'reschedule',
   'approvals.audit.kind.cancel': 'cancellation',
+  'approvals.audit.open': 'Audit log',
+  'approvals.audit.badge': '{count} violations',
+  'approvals.audit.search': 'Filter by candidate code',
+  'approvals.audit.placeholder': 'Candidate code (C-…)',
+  'approvals.audit.count': '{count} entries',
+  'approvals.audit.found': 'Showing {count} of {total} entries',
+  'approvals.audit.hint': 'Click an entry to go to its request card.',
+  'approvals.audit.noMatch': 'No entry matches this code.',
+  'approvals.audit.goTo': 'Go to the request of {pseudonym}',
 }

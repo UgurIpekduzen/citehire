@@ -801,6 +801,7 @@ describe('the approval queue with changes', () => {
     expect(card).toBeDefined()
     expect(within(card).getByText('New time')).toBeInTheDocument()
     expect(within(card).getByText('E-mail preview')).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Audit log' }))
     await waitFor(() => expect(screen.getByText(/A reschedule was proposed for C-1001/)).toBeInTheDocument())
     // Only invitations are counted as invitations sent.
     expect(screen.getByText('Invitations sent: 1')).toBeInTheDocument()
