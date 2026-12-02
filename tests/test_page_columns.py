@@ -123,3 +123,34 @@ def test_the_narrow_side_is_found_apart() -> None:
 @pytest.mark.parametrize("blocks", [(LEFT, RIGHT), ((80, 80, 920, 1300),)])
 def test_other_pages_have_no_narrow_side(blocks) -> None:
     assert page_columns.narrow_side(page(*blocks)) is None
+
+
+FOOTER = (80, 1340, 920, 1359)
+
+
+def test_a_footer_across_the_page_is_cut_off() -> None:
+    got = page_columns.find(page(LEFT, RIGHT, FOOTER))
+    assert got and 460 <= got.cut <= 540 and got.footer >= 1300
+    pieces = page_columns.pieces(page(LEFT, RIGHT, FOOTER), got)
+    assert [p.height for p in pieces][-1] == HEIGHT - got.footer
+
+
+def test_a_footer_is_read_after_the_columns() -> None:
+    image = page(LEFT, RIGHT, FOOTER)
+    got = page_columns.find(image)
+    assert got
+    pieces = page_columns.pieces(image, got)
+    assert len(pieces) == 3
+    assert pieces[0].width < WIDTH and pieces[-1].width == WIDTH
+
+
+def test_a_footer_over_one_column_makes_no_column() -> None:
+    one = (80, 80, 920, 1300)
+    assert page_columns.find(page(one, FOOTER)) is None
+
+
+def test_last_lines_of_two_columns_are_no_footer() -> None:
+    left = [(80, 80, 460, 1100), (80, 1250, 460, 1300)]
+    right = [(540, 80, 920, 1100), (540, 1250, 920, 1300)]
+    got = page_columns.find(page(*left, *right))
+    assert got and got.footer == 0

@@ -22,9 +22,14 @@ A page read whole can lose a narrow side column altogether (all 23 lines of a
 sidebar, on 12 of 12 pages, 2026-11-29). `narrow_side` finds such a column, so
 that it can be read by itself and added when the whole reading lacks it.
 
-What it does not find: columns of very unequal weight, columns that end above
-a full-width footer, a strip that is not blank (a rule drawn between the
-columns, a shaded side column, a skewed scan). A column of labels with long
+A full-width footer (a block at the foot of the page, parted from the rest by
+a blank gap, with ink across the strip) is cut off before the strip is looked
+for and read as a piece of its own, last (measured 2026-12-02: without it a
+two column page with a footer was read whole).
+
+What it does not find: columns of very unequal weight, a strip that is not
+blank (a rule drawn between the columns, a shaded side column, a skewed
+scan). A column of labels with long
 text, holding a quarter of the ink, would still be cut.
 """
 
@@ -45,6 +50,11 @@ SIDE, LINES = 0.25, 6
 # The share of the ink a narrow side column holds at least; below it the
 # strip parts a few marks from the page, not a column.
 NARROW = 0.08
+# A footer: the lowest block of the page, at most this share of the inked
+# height, with a blank gap of at least `FOOTER_GAP` of the page's height above
+# it (a blank line between paragraphs is about 3 in 100 and counts too).
+# Rows closer than the gap are one block, a rule over a line of text included.
+FOOTER_SHARE, FOOTER_GAP = 0.08, 0.025
 
 
 @dataclass(frozen=True)
@@ -53,6 +63,8 @@ class Columns:
 
     header: int
     cut: int
+    # The row where a full-width footer begins, or 0 for a page without one.
+    footer: int = 0
 
 
 def ink_of(page: Image.Image) -> Image.Image:
@@ -125,14 +137,8 @@ def two_sides(ink: Image.Image, header: int, cut: int, share: float) -> bool:
     return min(line_count(side) for side in sides) >= LINES
 
 
-def find(page: Image.Image, share: float = SIDE) -> Columns | None:
-    """Say where a page's two columns are, or None for a page of one.
-
-    Args:
-        page: The page without its border.
-        share: The share of the ink the lighter side holds at least.
-    """
-    ink = ink_of(page)
+def cut_of(ink: Image.Image, share: float) -> Columns | None:
+    """Find the columns of an ink picture; the rule of the module."""
     box = ink.getbbox()
     if box is None:
         return None
@@ -148,11 +154,75 @@ def find(page: Image.Image, share: float = SIDE) -> Columns | None:
     return None
 
 
+def footer_start(ink: Image.Image) -> int:
+    """The row a footer begins at, or 0 when the page has none.
+
+    A footer is the lowest block of inked rows, small beside the page's
+    ink, parted from the rest by a blank gap; a rule over its text belongs
+    to it.
+    """
+    rows = inked_rows(ink)
+    gap = max(round(ink.height * FOOTER_GAP), 1)
+    blocks: list[list[int]] = []
+    blank = gap
+    for number, inked in enumerate(rows):
+        if inked:
+            if blank >= gap:
+                blocks.append([number, number + 1])
+            else:
+                blocks[-1][1] = number + 1
+            blank = 0
+        else:
+            blank += 1
+    if len(blocks) < 2:
+        return 0
+    inked_height = blocks[-1][1] - blocks[0][0]
+    start, stop = blocks[-1]
+    return start if stop - start <= inked_height * FOOTER_SHARE else 0
+
+
+def crosses(ink: Image.Image, start: int, cut: int) -> bool:
+    """Tell whether ink runs across the cut in the rows from `start` down.
+
+    The last lines of two columns end on each side of the strip; only a
+    footer that spans the page has ink over it.
+    """
+    wide = max(round(ink.width * STRIP), 1)
+    strip = ink.crop((cut - wide // 2, start, cut + wide // 2, ink.height))
+    return strip.getbbox() is not None
+
+
+def find(page: Image.Image, share: float = SIDE) -> Columns | None:
+    """Say where a page's two columns are, or None for a page of one.
+
+    A footer across the page puts ink in the strip, so the columns are looked
+    for again above it; they count only when the footer spans the cut.
+
+    Args:
+        page: The page without its border.
+        share: The share of the ink the lighter side holds at least.
+    """
+    ink = ink_of(page)
+    found = cut_of(ink, share)
+    if found is not None:
+        return found
+    start = footer_start(ink)
+    if not start:
+        return None
+    above = cut_of(ink.crop((0, 0, ink.width, start)), share)
+    if above is None or not crosses(ink, start, above.cut):
+        return None
+    return Columns(above.header, above.cut, start)
+
+
 def pieces(page: Image.Image, columns: Columns) -> list[Image.Image]:
-    """The header (when there is one), the left side and the right side."""
+    """Return the header, the two sides and the footer, when there are any."""
     top, cut = columns.header, columns.cut
+    end = columns.footer or page.height
     boxes = [(0, 0, page.width, top)] if top else []
-    boxes += [(0, top, cut, page.height), (cut, top, page.width, page.height)]
+    boxes += [(0, top, cut, end), (cut, top, page.width, end)]
+    if columns.footer:
+        boxes.append((0, columns.footer, page.width, page.height))
     return [page.crop(box) for box in boxes]
 
 
@@ -163,7 +233,8 @@ def narrow_side(page: Image.Image) -> Image.Image | None:
     columns = find(page, NARROW)
     if columns is None:
         return None
-    sides = pieces(page, columns)[-2:]
+    parts = pieces(page, columns)
+    sides = parts[-3:-1] if columns.footer else parts[-2:]
     return min(sides, key=lambda side: ink_of(side).histogram()[255])
 
 

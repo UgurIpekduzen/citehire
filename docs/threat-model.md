@@ -378,6 +378,20 @@ an image loses its digest or an action is pinned by tag.
   too. A given name, e-mail address and phone are cut as given and are not
   part of this.
 
+  Pages with the faults of a scan or a designed page (`ocr_degraded.md`,
+  2 December 2026, 111 made-up CVs, three layouts, thirteen conditions):
+  skew up to 3 degrees, noise, a quarter of the resolution, other
+  typefaces and a grey ground cost no words and left no e-mail address,
+  phone number or street in the separated text, given or guessed. What it
+  found: a footer across the page hid the columns of a two column page from
+  the finder, which read it whole (0.959 of the words, parts twice or lost
+  on one CV of three); the finder now cuts a footer off (`page_columns`) and
+  the same pages hold every word. Known and left: a black rule between the
+  columns also hides them (read whole, nothing lost on three CVs, but the
+  known failure of whole readings applies); a tilted page can take over 90
+  seconds and is then read in halves and marked; the model leaves a footer
+  line unread on some pages (not content). A real scan is worse than these
+  drawings.
   A city or a district is left on purpose, and this was measured on
   2 December 2026 (`eval/results/location_effect.md`, made-up CVs, the local
   model): a line naming a big city, a district called well off, one called

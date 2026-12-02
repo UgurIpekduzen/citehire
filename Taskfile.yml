@@ -413,6 +413,11 @@ tasks:
     cmds:
       - uv run python -m eval.judge_reorder {{.CLI_ARGS}}
 
+  eval-ocr-degraded:
+    desc: "Reading, column finding and identity separation on drawn pages with the faults of a scan or a designed page (`eval/ocr_degraded.py`: skew, noise, low resolution, a full-width footer, a rule or a shaded ground between columns, other typefaces; 111 made-up CVs; `-- find` needs no model, `-- read` needs `task up` and the GPU, about 30 minutes; `-- report` writes `eval/results/ocr_degraded.md`)"
+    cmds:
+      - uv run python -m eval.ocr_degraded {{.CLI_ARGS}}
+
   eval-label:
     desc: "A person scores 20 of the judge's items (J022-J041) by hand in the terminal (saved after each item; run it again to go on); it shows no judge score and no designed score"
     interactive: true
