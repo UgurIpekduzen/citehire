@@ -49,6 +49,8 @@ fields:
     - identity
     # A part of the file was not read; no value.
     - partly_read
+    # A range of dates stands apart from every job; no value.
+    - dates_apart
     - cv_removed
     - identity_removed
     - requests_closed

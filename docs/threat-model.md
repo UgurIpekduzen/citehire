@@ -439,8 +439,14 @@ an image loses its digest or an action is pinned by tag.
   666 pages. A range is left where it is when its place is not clear, so a
   range can still stand apart; a page of columns gets no guide. Each page
   with parted rows costs one more reading (about 4 s), also when nothing
-  moves (50 pages of long CVs, none moved). A person should look at the
-  card when years of a role are unknown.
+  moves (50 pages of long CVs, none moved). A range still apart after the
+  guide marks the CV "dates apart" on the pool and the shortlist
+  (`date_places.left_apart`, `dates_apart.md`, 2026-12-02): on held out
+  pages 32 of 40 with a range away were marked and none of 86 without.
+  Not seen by the mark: a range lost from the text, a range the guide put
+  beside the wrong job, a range under a line of contacts (its figures read
+  as words) and a run of dates whose last range stands over a job's title.
+  A person should look at the card when years of a role are unknown.
 - The OCR model can write a part of a page twice, drop lines of it or give
   no answer, with no error. Seen on dense pages of two columns, most of all
   when lines come back from job to job as people write them: of 27 such

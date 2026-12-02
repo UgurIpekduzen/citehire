@@ -1,5 +1,7 @@
 """Ranges of dates are put beside their jobs from a guide; no model."""
 
+import pytest
+
 from src.knowledge import date_places, ocr
 
 FIRST = """Process Engineer, Lakeside Software
@@ -98,3 +100,23 @@ def test_a_page_with_no_copy_reads_once() -> None:
     png = ocr.to_png(ocr.Image.new("RGB", (400, 300), "white"))
     text, moved = ocr.dates_placed(calls.append, png, "a text")
     assert (text, moved, calls) == ("a text", 0, [])
+
+
+def test_dates_after_the_duties_are_apart() -> None:
+    assert date_places.left_apart(FIRST)
+
+
+def test_dates_placed_by_the_guide_are_not_apart() -> None:
+    assert not date_places.left_apart(date_places.placed(FIRST, GUIDE)[0])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "2018 - 2020\nSystems Analyst, Acme Logistics\n- Migrated records",
+        "Systems Analyst, Acme Logistics\n2018 - 2020\n- Migrated records",
+        "BSc, Lakeside University\n\n2005 - 2009",
+    ],
+)
+def test_a_range_beside_a_job_is_not_apart(text: str) -> None:
+    assert not date_places.left_apart(text)

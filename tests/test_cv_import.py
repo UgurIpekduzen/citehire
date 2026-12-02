@@ -14,7 +14,7 @@ from src.api.repository import Repository
 from src.identity import intake
 from src.knowledge import ocr
 from tests.test_api import KEY, LOOPBACK, QuotingJudge, fake_extraction
-from tests.test_api_pdf import Page, Skipping, nothing
+from tests.test_api_pdf import APART, Page, Skipping, nothing
 from tests.test_ocr import pdf_of
 
 CASE = identity_cases.make_case("classic", identity_cases.SEED)
@@ -214,3 +214,11 @@ def test_a_file_read_in_part_is_said(env, tmp_path) -> None:
     lines: list[str] = []
     cv_import.import_files(env.client, files, out=lines.append)
     assert "read only in part" in lines[0]
+
+
+def test_dates_apart_are_said(env, tmp_path) -> None:
+    files = folder_of(tmp_path, ["one.pdf"])
+    env.page.text = CASE.text + APART
+    lines: list[str] = []
+    cv_import.import_files(env.client, files, out=lines.append)
+    assert "dates apart from their jobs" in lines[0]

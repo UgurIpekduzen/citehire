@@ -103,6 +103,7 @@ def test_a_cv_upload_returns_only_a_pseudonym(client) -> None:
         "identity",
         "pages",
         "partly_read",
+        "dates_apart",
     }
     assert reply.json()["status"] == "added"
     assert reply.json()["pseudonym"].startswith("C-")
@@ -142,6 +143,7 @@ def test_the_same_person_is_not_added_twice(client) -> None:
         "identity": "guessed",
         "pages": 0,
         "partly_read": False,
+        "dates_apart": False,
     }
     assert len(client.get("/cvs").json()) == 1
     assert client.store.count() == 1
@@ -169,6 +171,7 @@ def test_a_changed_cv_of_the_same_person_replaces_the_text(client) -> None:
         "identity": "guessed",
         "pages": 0,
         "partly_read": False,
+        "dates_apart": False,
     }
     kept = client.get(f"/cvs/{first['pseudonym']}").json()["content"]
     assert "SQL" in kept

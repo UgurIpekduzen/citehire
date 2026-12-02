@@ -107,6 +107,11 @@ describe('the shortlist screen', () => {
     expect(await screen.findAllByText('Read in part')).toHaveLength(1)
   })
 
+  it('warns on a candidate with dates apart from jobs', async () => {
+    await setup([{ ...candidate(1, 0.86, GOOD), dates_apart: true }, candidate(2, 0.31, WEAK)])
+    expect(await screen.findAllByText('Dates apart')).toHaveLength(1)
+  })
+
   it('marks a candidate whose years need a check', async () => {
     const apart = {
       ...GOOD[0],

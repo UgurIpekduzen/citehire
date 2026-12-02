@@ -52,6 +52,9 @@ SCHEMA = (
     # second look could tell. A CV with no row was read whole or came as
     # text.
     "CREATE TABLE IF NOT EXISTS cv_partly_read (pseudonym TEXT PRIMARY KEY)",
+    # The CVs whose reading still holds a range of dates apart from every
+    # job (`date_places.left_apart`): a job's years may be unknown.
+    "CREATE TABLE IF NOT EXISTS cv_dates_apart (pseudonym TEXT PRIMARY KEY)",
     "CREATE TABLE IF NOT EXISTS judgement ("
     "posting_id TEXT, content_hash TEXT, result TEXT, stamp TEXT, "
     "PRIMARY KEY (posting_id, content_hash))",
@@ -455,6 +458,9 @@ class Repository:
                 "DELETE FROM cv_partly_read WHERE pseudonym = ?", (pseudonym,)
             )
             self.connection.execute(
+                "DELETE FROM cv_dates_apart WHERE pseudonym = ?", (pseudonym,)
+            )
+            self.connection.execute(
                 "DELETE FROM years_check WHERE pseudonym = ?", (pseudonym,)
             )
             self.connection.commit()
@@ -573,6 +579,25 @@ class Repository:
         with self.lock:
             rows = self.connection.execute(
                 "SELECT pseudonym FROM cv_partly_read"
+            ).fetchall()
+        return {row[0] for row in rows}
+
+    def set_dates_apart(self, pseudonym: str, apart: bool) -> None:
+        """Mark or clear that the last reading left dates apart from jobs."""
+        statement = (
+            "INSERT OR IGNORE INTO cv_dates_apart VALUES (?)"
+            if apart
+            else "DELETE FROM cv_dates_apart WHERE pseudonym = ?"
+        )
+        with self.lock:
+            self.connection.execute(statement, (pseudonym,))
+            self.connection.commit()
+
+    def dates_apart(self) -> set[str]:
+        """Return the pseudonyms of the CVs with dates apart from jobs."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT pseudonym FROM cv_dates_apart"
             ).fetchall()
         return {row[0] for row in rows}
 

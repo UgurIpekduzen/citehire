@@ -23,6 +23,8 @@ export interface CvSummary {
   identity?: IdentityStatus
   // The reading model left a part of the file out.
   partly_read?: boolean
+  // A range of dates stands apart from every job: a job's years may be unknown.
+  dates_apart?: boolean
 }
 
 // How far the separation of a CV's identity can be trusted. An "uncertain"
@@ -68,6 +70,8 @@ export interface CvCreated {
   pages?: number
   // The reading model left a part of the file out.
   partly_read?: boolean
+  // A range of dates stands apart from every job: a job's years may be unknown.
+  dates_apart?: boolean
 }
 
 export type Importance = 'required' | 'preferred'
@@ -310,6 +314,8 @@ export interface RankedCandidate {
   applied: boolean
   // Scored on a CV whose file was read only in part.
   partly_read?: boolean
+  // Scored on a CV with a range of dates apart from every job.
+  dates_apart?: boolean
   judgements: Judgement[]
 }
 

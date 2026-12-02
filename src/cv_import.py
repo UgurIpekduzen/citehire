@@ -65,6 +65,9 @@ class Outcome:
     seconds: float = 0.0
     # The OCR model left a part of the file unread.
     partly_read: bool = False
+    # A range of dates stands apart from every job: a job's years may be
+    # unknown.
+    dates_apart: bool = False
     # The HTTP code of a failure (None when the API could not be reached or
     # the file was not sent) and the reason in words.
     code: int | None = None
@@ -147,6 +150,7 @@ def send_one(client: httpx.Client, path: Path) -> Outcome:
         pages=body.get("pages", 0),
         seconds=seconds,
         partly_read=body.get("partly_read", False),
+        dates_apart=body.get("dates_apart", False),
     )
 
 
@@ -194,6 +198,11 @@ def import_files(
                 + (
                     ", read only in part: check the file"
                     if outcome.partly_read
+                    else ""
+                )
+                + (
+                    ", dates apart from their jobs: check the years"
+                    if outcome.dates_apart
                     else ""
                 )
             )

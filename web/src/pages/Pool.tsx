@@ -41,6 +41,7 @@ export function Pool({ api: given }: { api?: Api }) {
   const typed = Object.values(identity).some((value) => value.trim() !== '')
   const waiting = (cvs ?? []).filter((cv) => cv.identity === 'uncertain').length
   const inPart = (cvs ?? []).filter((cv) => cv.partly_read).length
+  const apart = (cvs ?? []).filter((cv) => cv.dates_apart).length
 
   const describe = useCallback(
     (error: unknown): string => {
@@ -260,6 +261,9 @@ export function Pool({ api: given }: { api?: Api }) {
       {inPart > 0 && (
         <p className="notice bad">{t('pool.partly.notice', { count: number(inPart) })}</p>
       )}
+      {apart > 0 && (
+        <p className="notice bad">{t('pool.apart.notice', { count: number(apart) })}</p>
+      )}
       {confirming !== null && (
         <ConfirmIdentity
           key={confirming}
@@ -342,6 +346,15 @@ export function Pool({ api: given }: { api?: Api }) {
                               aria-label={t('pool.partly.note')}
                             >
                               {t('pool.partly.chip')}
+                            </span>
+                          )}
+                          {cv.dates_apart && (
+                            <span
+                              className="chip warn"
+                              title={t('pool.apart.note')}
+                              aria-label={t('pool.apart.note')}
+                            >
+                              {t('pool.apart.chip')}
                             </span>
                           )}
                           {cv.identity === 'uncertain' && (

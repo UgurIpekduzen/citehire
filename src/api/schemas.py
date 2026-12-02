@@ -99,6 +99,9 @@ class CvOut(BaseModel):
     # True when the OCR model left a part of the file unread (see
     # `CvSummary.partly_read`).
     partly_read: bool = False
+    # True when a range of dates stands apart from every job (see
+    # `CvSummary.dates_apart`).
+    dates_apart: bool = False
     # How far the separation can be trusted (see `CvSummary.identity`).
     identity: Literal["confirmed", "guessed", "uncertain"] = "guessed"
     # For a CV that came as a file: the pages the OCR model read. 0 for a
@@ -163,6 +166,9 @@ class CandidateOut(BaseModel):
     applied: bool = False
     # True when the CV was read only in part (see `CvSummary.partly_read`).
     partly_read: bool = False
+    # True when a range of dates stands apart from every job (see
+    # `CvSummary.dates_apart`).
+    dates_apart: bool = False
     judgements: list[JudgementOut]
 
 
@@ -260,6 +266,9 @@ class CvSummary(BaseModel):
     # True when the top of the first page held lines the OCR text lacks:
     # the CV is ranked, on less than the file holds.
     partly_read: bool = False
+    # True when the reading still holds a range of dates apart from every
+    # job: a job's years may be unknown, so a person should look at them.
+    dates_apart: bool = False
 
 
 class CvContentOut(BaseModel):

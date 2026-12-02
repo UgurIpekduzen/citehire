@@ -135,6 +135,9 @@ class OcrResult:
     # True when a second look at a page's top held what its text lacks, or a
     # page gave an answer only in halves.
     partly_read: bool = False
+    # True when a page still holds a range of dates apart from any job after
+    # the guide (`date_places.left_apart`): a job's years may be unknown.
+    dates_apart: bool = False
 
 
 # A page reader: PNG bytes of one page -> its text.
@@ -759,7 +762,9 @@ def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
 
     The result says `partly_read` when a page was answered only in halves,
     or when a second look says so (`checked_page`), which also puts a lost
-    beginning back. A person should look at such a CV.
+    beginning back. A person should look at such a CV. It says
+    `dates_apart` when a range of dates stands apart from every job after
+    the guide (`dates_placed`), so a job's years may be unknown.
 
     Args:
         data: The bytes of a PDF, PNG or JPEG file.
@@ -784,5 +789,7 @@ def read_cv(data: bytes, read_page: PageReader = recognise_page) -> OcrResult:
         )
         texts[number], _ = dates_placed(read_page, png, texts[number])
         partly = partly or marked
+    apart = any(date_places.left_apart(t) for t in texts)
     text = "\n\n".join(t.strip() for t in texts if t.strip())
-    return OcrResult(text, len(pages), time.perf_counter() - started, partly)
+    seconds = time.perf_counter() - started
+    return OcrResult(text, len(pages), seconds, partly, apart)

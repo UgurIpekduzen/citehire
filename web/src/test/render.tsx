@@ -551,6 +551,9 @@ export class FakeApi implements Api {
   // The next file is read only in part.
   nextPartly = false
   private readonly partly = new Set<string>()
+  // The next file holds a range of dates apart from every job.
+  nextApart = false
+  private readonly apart = new Set<string>()
   readonly sentIdentities: (IdentityInput | undefined)[] = []
   readonly confirmations: { pseudonym: string; identity: IdentityInput }[] = []
   readonly statuses = new Map<string, IdentityStatus>()
@@ -567,6 +570,7 @@ export class FakeApi implements Api {
     return [...this.cvs].map(([pseudonym, content]) => ({
       identity: this.statuses.get(pseudonym),
       partly_read: this.partly.has(pseudonym),
+      dates_apart: this.apart.has(pseudonym),
       pseudonym,
       characters: content.length,
       origins: this.origins.get(pseudonym) ?? [
@@ -602,7 +606,14 @@ export class FakeApi implements Api {
     const status = identity?.name ? 'confirmed' : this.nextIdentity
     this.statuses.set(created.pseudonym, status)
     if (this.nextPartly) this.partly.add(created.pseudonym)
-    return { ...created, identity: status, pages: 1, partly_read: this.nextPartly }
+    if (this.nextApart) this.apart.add(created.pseudonym)
+    return {
+      ...created,
+      identity: status,
+      pages: 1,
+      partly_read: this.nextPartly,
+      dates_apart: this.nextApart,
+    }
   }
 
   async uploadCv(text: string): Promise<CvCreated> {

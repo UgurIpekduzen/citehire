@@ -76,5 +76,8 @@ export const pool = {
   'pool.identity.done': '{pseudonym} doğrulandı.',
   'pool.partly.chip': 'Eksik okundu',
   'pool.partly.note': 'Bu dosya ilk denemede düzgün okunamadı; bir bölümü eksik ya da yanlış olabilir. İçeriği kontrol edin ya da daha net bir tarama ekleyin.',
+  'pool.apart.chip': 'Tarih işinden ayrı',
+  'pool.apart.note': 'Bu dosyada bir tarih hiçbir işin yanında durmuyor; bir işin yılı bilinmiyor görünebilir. Aday kartında yılları kontrol edin.',
+  'pool.apart.notice': '{count} CV’de tarih işinden ayrı: kartlarında yılları kontrol edin, yıl isteyen bir gereksinim bilinmiyor görünebilir.',
   'pool.partly.notice': '{count} CV eksik okundu: içeriklerini kontrol edin, skorları dosyalarında olandan azına dayanabilir.',
 } as const

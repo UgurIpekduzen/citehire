@@ -231,3 +231,28 @@ def test_a_later_whole_reading_clears_the_mark(env: Env) -> None:
     env.page.__class__ = Page
     assert env.send(pdf_of(1)).json()["partly_read"] is False
     assert listed(env) == {pseudonym: False}
+
+
+APART = "\n\n- Built the release process\n\n2018 - 2020\n2015 - 2017"
+
+
+def apart_listed(env: Env) -> dict[str, bool]:
+    return {
+        c["pseudonym"]: c["dates_apart"] for c in env.client.get("/cvs").json()
+    }
+
+
+def test_dates_left_apart_mark_the_cv(env: Env) -> None:
+    """Ranges after the duties leave the jobs with no years."""
+    env.page.text = CASE.text + APART
+    reply = env.send(pdf_of(1))
+    assert reply.json()["dates_apart"] is True
+    assert apart_listed(env) == {reply.json()["pseudonym"]: True}
+
+
+def test_a_later_reading_clears_dates_apart(env: Env) -> None:
+    env.page.text = CASE.text + APART
+    pseudonym = env.send(pdf_of(1)).json()["pseudonym"]
+    env.page.text = CASE.text
+    assert env.send(pdf_of(1)).json()["dates_apart"] is False
+    assert apart_listed(env) == {pseudonym: False}

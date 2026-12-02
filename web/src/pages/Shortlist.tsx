@@ -225,6 +225,15 @@ export function Shortlist({ api: given }: { api?: Api }) {
                             {t('shortlist.partly.chip')}
                           </span>
                         )}
+                        {candidate.dates_apart && (
+                          <span
+                            className="chip warn"
+                            title={t('shortlist.apart.note')}
+                            aria-label={t('shortlist.apart.note')}
+                          >
+                            {t('shortlist.apart.chip')}
+                          </span>
+                        )}
                         {check.length > 0 && (
                           <span
                             className="chip warn"
