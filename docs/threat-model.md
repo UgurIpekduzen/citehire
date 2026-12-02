@@ -325,6 +325,18 @@ an image loses its digest or an action is pinned by tag.
   e-mail can be taken for the name and cut wherever it stands. It is not
   believed when a word of it is listed as a skill ("Oracle DBA", found in a
   public resume on 2026-11-27); another title can still be.
+- A name is guessed from the first lines of a CV, and anywhere else only
+  when the CV's e-mail address (one broken over two lines too) shares a
+  word with exactly one line that could be a name (since 2026-12-02: a
+  side column is read after the page's text, and a name at the top of a
+  right column was held back on 12 of 12 drawn pages, 0 of 12 now;
+  `name_column.md`). A CV whose e-mail address is unlike the name, or
+  whose address two such lines share, still waits for a person to type the
+  name, and so does one whose name line the reader left out. A wrong guess
+  sends the true name to the model: another person's name far down a CV
+  that shares a word with the candidate's address and stands alone is
+  taken for the name; on 417 made-up CVs of the unseen sets and the drawn
+  pages none was, and no name was guessed anew on 550 typed texts.
 - The OCR model can skip part of a page and say nothing: no error, no
   mark. Of 254 drawn pages of made-up CVs 8 lost a part, all at the top:
   seven lost the contact block of three lines that stands apart, one half

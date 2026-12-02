@@ -737,6 +737,50 @@ def skill_words(text: str) -> set[str]:
 
 
 def read_header(text: str) -> tuple[str | None, bool]:
+    """The name of a CV, and whether another line could be it.
+
+    The first lines are read first (`first_lines_name`). When they give no
+    name the CV's e-mail address bears, the whole text is looked through:
+    on a page with a side column the column is read by itself and comes
+    after the page's text, or the reader puts it after the jobs, so the
+    name stands far from the top (a name at the top of a right column was
+    held back on 12 of 12 drawn pages, 2026-12-02, `eval/name_column.py`).
+    A line there is the name only when it could be a name by itself or
+    beside contacts, it shares a word with an e-mail address of the CV
+    (one broken over two lines of a narrow column too) and no other such
+    line does: another person's name rarely shares a word with the
+    candidate's address, and two names that do leave the CV uncertain.
+    """
+    name, contested = first_lines_name(text)
+    _, broken = take_wrapped_emails(text)
+    emails = " ".join([*broken, *EMAIL_PATTERN.findall(text)])
+    if not emails or (
+        name and not contested and shares_a_word_with_address(name, emails)
+    ):
+        return name, contested
+    borne = {
+        found
+        for found in names_anywhere(text)
+        if shares_a_word_with_address(found, emails)
+    }
+    if len(borne) == 1:
+        return borne.pop(), False
+    return name, contested
+
+
+def names_anywhere(text: str) -> list[str]:
+    """Every line of a text that could be a name, alone or by contacts."""
+    found = []
+    for raw in text.splitlines():
+        line = unmarked(raw)
+        if looks_like_name(line):
+            found.append(line)
+        elif segment := header_segment_name(line):
+            found.append(segment)
+    return found
+
+
+def first_lines_name(text: str) -> tuple[str | None, bool]:
     """The name at the top of a CV, and whether another line could be it.
 
     Two labeled fields come first, then a labeled line, then the lines that

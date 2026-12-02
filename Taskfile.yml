@@ -273,6 +273,11 @@ tasks:
     cmds:
       - uv run python -m eval.identity_column {{.CLI_ARGS}}
 
+  eval-name-column:
+    desc: "A name in a side column (`eval/name_column.py`, made-up people on drawn pages of four layouts): `-- read` draws and reads them as an upload is read (needs `task up` and the GPU, about an hour); then rules for guessing the name are tried on them and on the unseen identity sets (no model); writes eval/results/name_column.md"
+    cmds:
+      - uv run python -m eval.name_column {{.CLI_ARGS}}
+
   eval-identity-wrapped:
     desc: "Addresses and e-mail addresses broken over lines (`eval/identity_wrapped.py`; made-up CVs of the held-out sets, rules alone, no model, a few seconds): writes eval/results/identity_wrapped.md"
     cmds:

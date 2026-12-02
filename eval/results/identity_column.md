@@ -19,7 +19,7 @@
 
 | Pages | A street word left | A given value left | Held back as uncertain when nothing is given | Name left in a CV the model sees |
 |---|---|---|---|---|
-| 12 | 0 | 0 | 1 | 0 |
+| 12 | 0 | 0 | 0 | 0 |
 
 ## Limits
 
