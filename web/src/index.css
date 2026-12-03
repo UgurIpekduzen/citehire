@@ -2231,6 +2231,13 @@ article[tabindex='-1']:focus {
 .cand-score .part-label {
   font-size: 12.5px;
   font-weight: 500;
+  /* Plain text, not a flex row: a label that wraps on a phone keeps its (i)
+     after the last word instead of pushing it to the cell's right edge. */
+  display: block;
+}
+.cand-score .part-label .info-tip {
+  margin-left: 6px;
+  vertical-align: -3px;
 }
 .cand-score .part-note {
   font-size: 12px;

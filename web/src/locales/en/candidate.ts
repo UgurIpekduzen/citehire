@@ -59,7 +59,7 @@ export const candidate: Record<keyof typeof tr, string> = {
   'candidate.check.as': 'You answer as {name}.',
   'candidate.note.confirmed': 'A person confirmed the years.',
   'candidate.note.lowered': 'A person counted the years as partly met.',
-  'candidate.cv.title': 'CV (Identity Removed)',
+  'candidate.cv.title': 'CV (Identity-free)',
   'candidate.cv.hint': 'The highlights show where the evidence and the answers come from.',
   'candidate.cv.mark': 'Quote from the CV',
   'candidate.ask.title': 'Candidate Questions',
