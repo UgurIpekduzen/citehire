@@ -56,7 +56,6 @@ export const interviews = {
   'interviews.days.close': 'Kapatın',
   'interviews.number': 'Görüşme no. {id}',
   'interviews.state.scheduled': 'Planlandı',
-  'interviews.state.cancelled': 'İptal edildi',
   'interviews.state.waiting': 'Değişiklik bekliyor',
   'interviews.time.title': 'Zaman',
   'interviews.length': '{minutes} dakika',
@@ -80,4 +79,6 @@ export const interviews = {
   'interviews.form.back': 'Geri',
   'interviews.done.reschedule': '{pseudonym} için yeni zaman onay kuyruğunda.',
   'interviews.done.cancel': '{pseudonym} için iptal onay kuyruğunda.',
+  'interviews.allCancelled':
+    'Yapılacak görüşme yok: gönderilen davetlerin hepsi iptal edildi. İptallerin kaydı onay kuyruğunda ve denetim kaydında.',
 } as const

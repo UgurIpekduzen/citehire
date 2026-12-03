@@ -66,6 +66,9 @@ describe('the calendar of interviews', () => {
   it('says so when no invitation has been sent', async () => {
     await setup()
     expect(await screen.findByText(/No invitation has been sent yet/)).toBeInTheDocument()
+    // The calendar is there, empty, on this week.
+    expect(screen.getByRole('region', { name: 'Week calendar' })).toBeInTheDocument()
+    expect(screen.getByText('Interviews this week: 0')).toBeInTheDocument()
   })
 
   it('opens on the week of the next meeting and shows only the sent invitations', async () => {
@@ -616,19 +619,6 @@ describe('the online meeting address', () => {
     await screen.findByText('The new time for C-1001 is in the approval queue.')
     expect(api.approvals[1].location).toBe('Room 4')
   })
-
-  it('does not show the address of a cancelled interview', async () => {
-    const { user } = await setup(async (api) => {
-      const early = await onlineInvitation(api, 'C-1001', TUESDAY)
-      await sentInvitation(api, 'C-1002', WEDNESDAY)
-      const cancel = await api.requestCancel(early.id)
-      await api.decide(cancel.id, true, 'Reviewer')
-      await api.sendInvitation(cancel.id)
-    })
-    const card = await pick(user, 'C-1001')
-    expect(within(card).getByText('Cancelled')).toBeInTheDocument()
-    expect(within(card).queryByRole('link', { name: /meet\.jit\.si/ })).not.toBeInTheDocument()
-  })
 })
 
 describe('the interview room on our own server', () => {
@@ -690,7 +680,7 @@ describe('the interview room on our own server', () => {
     spy.mockRestore()
   })
 
-  it('has no button on a cancelled interview or a public address', async () => {
+  it('has no room button for a public address', async () => {
     const api = new FakeApi()
     await onlineInvitation(api, 'C-1001', TUESDAY)
     renderWithProviders(<Interviews api={api} />)
@@ -753,19 +743,38 @@ describe('cancelling an interview', () => {
     expect(within(card).getByText(/A cancellation is waiting in the approval queue/)).toBeInTheDocument()
   })
 
-  it('shows a cancelled interview struck out and without actions', async () => {
-    const { user } = await setup(async (api) => {
+  it('leaves a cancelled interview off the calendar', async () => {
+    await setup(async (api) => {
       const early = await sentInvitation(api, 'C-1001', TUESDAY)
       await sentInvitation(api, 'C-1002', WEDNESDAY)
       const cancel = await api.requestCancel(early.id)
       await api.decide(cancel.id, true, 'Reviewer')
       await api.sendInvitation(cancel.id)
     })
-    expect(await screen.findByRole('button', { name: /^C-1001,.*Cancelled$/ })).toHaveClass('cancelled')
-    const card = await pick(user, 'C-1001')
-    expect(within(card).getByText('Cancelled')).toBeInTheDocument()
-    expect(within(card).queryByRole('button', { name: 'Reschedule' })).not.toBeInTheDocument()
-    expect(within(card).queryByRole('button', { name: 'Propose cancellation' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^C-1002,/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^C-1001,/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Interviews this week: 1')).toBeInTheDocument()
+  })
+
+  it('says when every interview was cancelled', async () => {
+    await setup(async (api) => {
+      const only = await sentInvitation(api, 'C-1001', TUESDAY)
+      const cancel = await api.requestCancel(only.id)
+      await api.decide(cancel.id, true, 'Reviewer')
+      await api.sendInvitation(cancel.id)
+    })
+    expect(await screen.findByText(/every invitation sent was cancelled/)).toBeInTheDocument()
+    expect(screen.queryByText(/No invitation has been sent yet/)).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Week calendar' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^C-1001,/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps an interview whose cancellation still waits', async () => {
+    await setup(async (api) => {
+      const only = await sentInvitation(api, 'C-1001', TUESDAY)
+      await api.requestCancel(only.id)
+    })
+    expect(await screen.findByRole('button', { name: /^C-1001,.*Change waiting$/ })).toBeInTheDocument()
   })
 })
 

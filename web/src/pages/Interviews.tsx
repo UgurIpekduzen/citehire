@@ -77,13 +77,8 @@ function InterviewCard({
   const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
   const reason = REASONS.find(([code]) => code === interview.reason)
   const waiting = interview.open_change
-  const cancelled = interview.state === 'cancelled'
-  const chip = cancelled ? 'chip bad' : waiting ? 'chip warn' : 'chip ok'
-  const stateKey: TextKey = cancelled
-    ? 'interviews.state.cancelled'
-    : waiting
-      ? 'interviews.state.waiting'
-      : 'interviews.state.scheduled'
+  const chip = waiting ? 'chip warn' : 'chip ok'
+  const stateKey: TextKey = waiting ? 'interviews.state.waiting' : 'interviews.state.scheduled'
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -121,9 +116,8 @@ function InterviewCard({
           {t('approvals.time.value', { from: clock.format(start), to: clock.format(end) })}
         </span>
         <span className="box-text">{t('interviews.length', { minutes: number(interview.minutes) })}</span>
-        {/* A cancelled interview has no room to open any more. */}
-        {!cancelled && <PlaceLine place={interview.location} ownServer={interview.own_server} note />}
-        {!cancelled && interview.own_server && (
+        <PlaceLine place={interview.location} ownServer={interview.own_server} note />
+        {interview.own_server && (
           <div>
             <button type="button" className="btn primary compact" disabled={busy} onClick={() => void onOpenRoom()}>
               {busy ? t('interviews.room.opening') : t('interviews.room.open')}
@@ -224,7 +218,7 @@ function InterviewCard({
         </div>
       )}
 
-      {!cancelled && !waiting && panel === 'none' && (
+      {!waiting && panel === 'none' && (
         <div className="row">
           <button type="button" className="btn primary compact" onClick={() => setPanel('time')}>
             {t('interviews.reschedule')}
@@ -293,15 +287,17 @@ export function Interviews({ api: given }: { api?: Api }) {
         // Open on the week of the next meeting still to come, or of the last
         // one when none is left, or on this week when there is none at all.
         const now = Date.now()
-        const live = list.filter((i) => i.state !== 'cancelled')
-        const upcoming = live.filter((i) => Date.parse(i.starts_at) >= now).sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))
-        const past = live.sort((a, b) => (a.starts_at < b.starts_at ? 1 : -1))
+        const kept = list.filter((i) => i.state !== 'cancelled')
+        const upcoming = kept.filter((i) => Date.parse(i.starts_at) >= now).sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))
+        const past = kept.sort((a, b) => (a.starts_at < b.starts_at ? 1 : -1))
         const target = upcoming[0] ?? past[0]
         setWeek(startOfWeek(target ? new Date(target.starts_at) : new Date()))
       })
       .catch((error: unknown) => {
         if (!current) return
         setInterviews([])
+        // The calendar is shown all the same, on this week.
+        setWeek(startOfWeek(new Date()))
         failed(error)
       })
     return () => {
@@ -394,7 +390,10 @@ export function Interviews({ api: given }: { api?: Api }) {
     }
   }
 
-  const selected = interviews?.find((i) => i.id === selectedId) ?? null
+  // A cancelled interview leaves the calendar: it will not take place, and
+  // its steps stay in the approval queue and the audit log.
+  const live = interviews?.filter((i) => i.state !== 'cancelled') ?? null
+  const selected = live?.find((i) => i.id === selectedId) ?? null
 
   return (
     <div className="stack-lg">
@@ -419,14 +418,21 @@ export function Interviews({ api: given }: { api?: Api }) {
               onPut={(day: SpecialDay) => changeDays(() => api.putSpecialDay(day), 'interviews.days.done')}
             />
           )}
-          {interviews === null ? (
+          {live === null || interviews === null || week === null ? (
             <p className="muted">{t('interviews.loading')}</p>
-          ) : interviews.length === 0 || week === null ? (
-            <p className="muted">{t('interviews.empty')}</p>
           ) : (
             <>
+              {/* The calendar is always there, empty too: the working hours,
+                  the lunch break and the days off are on it. Above it, why
+                  it holds no interview: none was sent, or every one sent was
+                  cancelled ("none sent yet" would then be wrong). */}
+              {live.length === 0 && (
+                <p className="muted">
+                  {t(interviews.length > 0 ? 'interviews.allCancelled' : 'interviews.empty')}
+                </p>
+              )}
               <WeekCalendar
-                interviews={interviews}
+                interviews={live}
                 week={week}
                 selectedId={selectedId}
                 onSelect={(id) => setSelectedId(id === selectedId ? null : id)}
@@ -462,7 +468,7 @@ export function Interviews({ api: given }: { api?: Api }) {
                   onOpenRoom={() => openRoom(selected)}
                 />
               ) : (
-                <p className="muted">{t('interviews.cal.pick')}</p>
+                live.length > 0 && <p className="muted">{t('interviews.cal.pick')}</p>
               )}
             </>
           )}

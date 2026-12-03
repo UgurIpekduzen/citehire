@@ -4,8 +4,9 @@ import { useI18n } from '../i18n/context'
 import { addDays, CAL_PAD, dayKey, HOUR_PX, hourRange, layoutDay, minutesOf, sameDay, specialName, startOfWeek, type Span } from '../lib/week'
 import type { TextKey } from '../locales'
 
-function stateOf(interview: Interview): 'cancelled' | 'waiting' | 'scheduled' {
-  if (interview.state === 'cancelled') return 'cancelled'
+// The page gives only the interviews that will take place: a cancelled one
+// is not drawn.
+function stateOf(interview: Interview): 'waiting' | 'scheduled' {
   return interview.open_change ? 'waiting' : 'scheduled'
 }
 

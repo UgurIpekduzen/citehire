@@ -81,7 +81,7 @@ EN = {
     "Gönderilen değişiklik: 1": "Changes sent: 1",
     "İptal önerin": "Propose cancellation",
     "Evet, iptal önerin": "Yes, propose cancellation",
-    "İptal edildi": "Cancelled",
+    "Görüşmeler yükleniyor…": "Loading the interviews…",
     "Onay": "Approvals",
     "Sistem": "System",
 }
@@ -479,15 +479,14 @@ def clock_text(moment: datetime) -> str:
     return rf"{hour}:{moment:%M}[\s ]?(?:AM|PM)"
 
 
-def open_card(page: Page, invited: str, minutes: int) -> Locator:
-    """Pick the invited candidate's interview in the calendar; give its card.
+def week_block(page: Page, invited: str, minutes: int) -> Locator:
+    """Find the invited candidate's interview in the calendar on screen.
 
     The calendar opens on the week of the next interview, which may not be
     this one: go to today's week and on to the week of the meeting, then
-    click the block with the time of the meeting (the length changes when it
+    find the block with the time of the meeting (the length changes when it
     is moved, so the end time is given).
     """
-    go_to(page, t("Görüşmeler"))
     start = SLOT[0]
     monday = lambda d: d.date() - timedelta(days=d.weekday())  # noqa: E731
     weeks = (monday(start) - monday(datetime.now())).days // 7
@@ -495,16 +494,35 @@ def open_card(page: Page, invited: str, minutes: int) -> Locator:
     for _ in range(weeks):
         page.get_by_role("button", name=t("Sonraki hafta")).click()
     end = start + timedelta(minutes=minutes)
-    block = page.get_by_role(
+    return page.get_by_role(
         "button",
         name=re.compile(
             rf"^{invited}, {clock_text(start)}.{clock_text(end)}, "
         ),
     ).first
+
+
+def open_card(page: Page, invited: str, minutes: int) -> Locator:
+    """Pick the invited candidate's interview in the calendar; its card."""
+    go_to(page, t("Görüşmeler"))
+    block = week_block(page, invited, minutes)
     block.scroll_into_view_if_needed()
     pause(page)
     block.click()
     return page.locator(f'article[aria-label="{invited}"]')
+
+
+def expect_gone(page: Page, invited: str, minutes: int) -> None:
+    """Fail when a cancelled interview is still in the calendar.
+
+    The list is read first, so a calendar still loading is not taken for
+    one without the interview.
+    """
+    go_to(page, t("Görüşmeler"))
+    page.get_by_role("heading", name=t("Görüşmeler"), level=1).wait_for()
+    page.get_by_text(t("Görüşmeler yükleniyor…")).wait_for(state="detached")
+    if week_block(page, invited, minutes).count() > 0:
+        raise RuntimeError(f"the cancelled interview of {invited} is shown")
 
 
 def interviews(page: Page) -> None:
@@ -536,8 +554,7 @@ def interviews(page: Page) -> None:
     page.get_by_role("button", name=t("Evet, iptal önerin")).click()
     page.get_by_text(t("onay kuyruğunda")).first.wait_for(timeout=SLOW_MS)
     approve_waiting(page, invited)
-    card = open_card(page, invited, 30)
-    card.get_by_text(t("İptal edildi"), exact=True).first.wait_for()
+    expect_gone(page, invited, 30)
     pause(page)
 
 
