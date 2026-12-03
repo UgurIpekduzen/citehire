@@ -458,10 +458,9 @@ describe('the candidate card', () => {
 
   it('names the CV this one repeats', async () => {
     await setup('en', [{ ...RANKED, duplicate_of: 'C-0999' }])
-    expect(await screen.findByRole('link', { name: 'Same CV as C-0999' })).toHaveAttribute(
-      'href',
-      '/candidate/C-0999',
-    )
+    const chip = await screen.findByRole('link', { name: 'Same CV as C-0999' })
+    expect(chip).toHaveAttribute('href', '/candidate/C-0999')
+    expect(chip).toHaveAttribute('title', expect.stringContaining('nearly the same as those of C-0999'))
   })
 
   it('shows no repeat mark on an ordinary card', async () => {

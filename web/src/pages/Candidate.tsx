@@ -235,7 +235,12 @@ export function Candidate({ api: given }: { api?: Api }) {
               {t('candidate.rank', { rank: number(card.rank), total: number(card.pool_size) })}
             </span>
             {card.duplicate_of && (
-              <Link className="chip warn chip-link" to={`/candidate/${encodeURIComponent(card.duplicate_of)}`}>
+              <Link
+                className="chip warn chip-link"
+                to={`/candidate/${encodeURIComponent(card.duplicate_of)}`}
+                title={t('candidate.duplicate.note', { pseudonym: card.duplicate_of })}
+                aria-description={t('candidate.duplicate.note', { pseudonym: card.duplicate_of })}
+              >
                 {t('candidate.duplicate', { pseudonym: card.duplicate_of })}
               </Link>
             )}
