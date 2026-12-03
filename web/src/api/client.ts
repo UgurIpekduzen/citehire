@@ -338,6 +338,14 @@ export interface YearsCheckInput {
   decided_by: string
 }
 
+// A person set the candidate aside for this posting: no invitation now,
+// kept for later. It changes no score or rank and sends nothing.
+export interface Reserve {
+  reserved_by: string
+  reserved_at: string
+  note: string
+}
+
 export interface RankedCandidate {
   rank: number
   pseudonym: string
@@ -352,6 +360,8 @@ export interface RankedCandidate {
   dates_apart?: boolean
   // The pseudonym of the CV this one repeats; empty when it repeats none.
   duplicate_of?: string
+  // Set when the candidate is on this posting's reserves.
+  reserve?: Reserve | null
   judgements: Judgement[]
 }
 
@@ -377,8 +387,11 @@ export interface Card {
   // be unknown for that reason, so a person reads the years in the CV.
   dates_apart?: boolean
   // A newer CV of this person waits for a person; the card is the kept one's.
-  pending_cv?: boolean  // The pseudonym of the CV this one repeats; empty when it repeats none.
+  pending_cv?: boolean
+  // The pseudonym of the CV this one repeats; empty when it repeats none.
   duplicate_of?: string
+  // Set when the candidate is on this posting's reserves.
+  reserve?: Reserve | null
 }
 
 // The reply to a question about one candidate. A yes or a no always comes
@@ -451,6 +464,7 @@ function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/approvals')) return true
   if (path.startsWith('/team')) return true
   if (path.startsWith('/postings/') && path.endsWith('/checks')) return true
+  if (path.startsWith('/postings/') && path.endsWith('/reserve')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/identity')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/pending')) return true
   // Erasing a candidate; the address carries who erases as a query.
@@ -522,6 +536,18 @@ export const api = {
     request<{ skill: string; choice: string }>(
       `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/checks`,
       json('POST', input),
+    ),
+  // Set a candidate aside for a posting; `reservedBy` is a person of the
+  // team list, the note is optional.
+  putReserve: (id: string, pseudonym: string, reservedBy: string, note: string) =>
+    request<Reserve>(
+      `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/reserve`,
+      json('PUT', { reserved_by: reservedBy, note }),
+    ),
+  removeReserve: (id: string, pseudonym: string) =>
+    request<{ pseudonym: string; removed: boolean }>(
+      `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/reserve`,
+      { method: 'DELETE' },
     ),
   readHealth: () => request<Health>('/health'),
   listApprovals: () => request<Approval[]>('/approvals'),

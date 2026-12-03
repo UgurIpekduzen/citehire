@@ -52,4 +52,13 @@ export const shortlist = {
   'shortlist.duplicate': '{pseudonym} ile aynı CV',
   'shortlist.duplicate.note':
     'Bu CV’nin sözcükleri {pseudonym} ile neredeyse aynı: aynı kişinin iki biçimdeki CV’si olabilir. İkisini de kartında karşılaştırın.',
+  'shortlist.view.label': 'Hangi adaylar gösterilsin',
+  'shortlist.view.all': 'Hepsi ({count})',
+  'shortlist.view.short': 'Kısa liste ({count})',
+  'shortlist.view.reserve': 'Yedekte ({count})',
+  'shortlist.view.allTitle': 'Bütün Adaylar',
+  'shortlist.view.reserveTitle': 'Yedekler',
+  'shortlist.view.reserveNote': 'Yedekteki adaylar skor sırasıyla gösterilir. Kartta yedekten çıkarabilir ya da görüşme önerebilirsiniz.',
+  'shortlist.view.reserveEmpty': 'Bu listede yedekte aday yok.',
+  'shortlist.reserve': 'Yedekte',
 } as const

@@ -9,9 +9,25 @@ import { useI18n } from '../i18n/context'
 import { usePosting, type ShortlistSnapshot } from '../posting/context'
 import { shownDetail } from '../lib/detail'
 import { waitsForPerson, warnedYears } from '../lib/note'
+import type { TextKey } from '../locales'
 
 // How many candidates the shortlist shows before "show all".
 export const TOP = 5
+
+// Which candidates the list shows by a person's setting aside: every one,
+// the ones not set aside (the shortlist itself, the default) or only those
+// set aside. It lives in the address (?view=), next to ?scope=.
+type View = 'all' | 'short' | 'reserve'
+const VIEWS: readonly View[] = ['all', 'short', 'reserve']
+const VIEW_LABEL: Record<View, TextKey> = {
+  all: 'shortlist.view.all',
+  short: 'shortlist.view.short',
+  reserve: 'shortlist.view.reserve',
+}
+
+function viewOf(value: string | null): View {
+  return value === 'all' || value === 'reserve' ? value : 'short'
+}
 
 // The evidence line of a candidate: the quote of the first requirement that
 // was met, required ones first (a partial one when none was met).
@@ -51,6 +67,16 @@ export function Shortlist({ api: given }: { api?: Api }) {
   // card of a candidate and the way back keep it.
   const [params, setParams] = useSearchParams()
   const applicantsOnly = params.get('scope') === 'applicants'
+  const view = viewOf(params.get('view'))
+
+  // Change one part of the address and keep the other; the default of each
+  // is left out, so the plain address is the shortlist of the whole pool.
+  function choose(scope: 'applicants' | null, next: View) {
+    const query: Record<string, string> = {}
+    if (scope) query.scope = scope
+    if (next !== 'short') query.view = next
+    setParams(query)
+  }
 
   useEffect(() => {
     if (postingId === null) return
@@ -118,12 +144,27 @@ export function Shortlist({ api: given }: { api?: Api }) {
   }
 
   const { posting, ranking } = loaded
-  // The ranking is read for the whole pool; the cut keeps the same order.
-  const candidates = applicantsOnly
+  // The ranking is read for the whole pool; the cuts keep the same order.
+  const inScope = applicantsOnly
     ? ranking.candidates.filter((c) => c.applied)
     : ranking.candidates
-  const scopeSuffix = applicantsOnly ? '?scope=applicants' : ''
-  const shown = showAll ? candidates : candidates.slice(0, TOP)
+  const reserved = inScope.filter((c) => c.reserve)
+  const perView: Record<View, RankedCandidate[]> = {
+    all: inScope,
+    short: inScope.filter((c) => !c.reserve),
+    reserve: reserved,
+  }
+  const candidates = perView[view]
+  // The card keeps both parts of the address, so its way back finds the
+  // same list.
+  const query = params.toString()
+  const cardSuffix = query === '' ? '' : `?${query}`
+  // The shortlist itself is cut to the top; "all" and the reserves are lists
+  // a person asked for whole.
+  const cut = view === 'short' && !showAll
+  const shown = cut ? candidates.slice(0, TOP) : candidates
+  // The choice of view shows once anyone of the pool is set aside.
+  const anyReserve = ranking.candidates.some((c) => c.reserve)
   // Every CV of the pool was read, also when the list is cut to the
   // applicants.
   const pool = ranking.candidates
@@ -139,7 +180,13 @@ export function Shortlist({ api: given }: { api?: Api }) {
       <div className="stack">
         {posting.title && <span className="chip ok self-start">{posting.title}</span>}
         <h1 className="h1">
-          {candidates.length === 0 ? t('shortlist.title') : t('shortlist.top', { count: number(Math.min(TOP, candidates.length)) })}
+          {view === 'reserve'
+            ? t('shortlist.view.reserveTitle')
+            : view === 'all'
+              ? t('shortlist.view.allTitle')
+              : candidates.length === 0
+                ? t('shortlist.title')
+                : t('shortlist.top', { count: number(Math.min(TOP, candidates.length)) })}
         </h1>
         {/* A div, as the (i) note holds a list, which a paragraph may not. */}
         <div className="lead">
@@ -171,7 +218,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
               type="button"
               className={applicantsOnly ? 'btn ghost small' : 'btn primary small'}
               aria-pressed={!applicantsOnly}
-              onClick={() => setParams({})}
+              onClick={() => choose(null, view)}
             >
               {t('shortlist.scope.all', { count: number(ranking.candidates.length) })}
             </button>
@@ -179,11 +226,29 @@ export function Shortlist({ api: given }: { api?: Api }) {
               type="button"
               className={applicantsOnly ? 'btn primary small' : 'btn ghost small'}
               aria-pressed={applicantsOnly}
-              onClick={() => setParams({ scope: 'applicants' })}
+              onClick={() => choose('applicants', view)}
             >
               {t('shortlist.scope.applicants', { count: number(ranking.applicants) })}
             </button>
           </div>
+        )}
+        {anyReserve && (
+          <div className="row" role="group" aria-label={t('shortlist.view.label')}>
+            {VIEWS.map((each) => (
+              <button
+                key={each}
+                type="button"
+                className={each === view ? 'btn primary small' : 'btn ghost small'}
+                aria-pressed={each === view}
+                onClick={() => choose(applicantsOnly ? 'applicants' : null, each)}
+              >
+                {t(VIEW_LABEL[each], { count: number(perView[each].length) })}
+              </button>
+            ))}
+          </div>
+        )}
+        {view === 'reserve' && anyReserve && (
+          <p className="muted small">{t('shortlist.view.reserveNote')}</p>
         )}
         {refreshing && !failed && (
           <p className="muted small" role="status">
@@ -218,7 +283,9 @@ export function Shortlist({ api: given }: { api?: Api }) {
       )}
 
       {candidates.length === 0 ? (
-        <p className="card muted">{t('shortlist.emptyPool')}</p>
+        <p className="card muted">
+          {view === 'reserve' ? t('shortlist.view.reserveEmpty') : t('shortlist.emptyPool')}
+        </p>
       ) : (
         <div className="stack">
           <ol className="list">
@@ -237,6 +304,9 @@ export function Shortlist({ api: given }: { api?: Api }) {
                     <div className="row">
                       <span className="mono strong">{candidate.pseudonym}</span>
                       {candidate.applied && <span className="chip ok">{t('shortlist.applied')}</span>}
+                      {candidate.reserve && view !== 'reserve' && (
+                        <span className="chip reserve">{t('shortlist.reserve')}</span>
+                      )}
                       {candidate.duplicate_of && (
                         <span
                           className="chip warn"
@@ -307,7 +377,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
                   </div>
                   <Link
                     className="btn ghost small"
-                    to={`/candidate/${encodeURIComponent(candidate.pseudonym)}${scopeSuffix}`}
+                    to={`/candidate/${encodeURIComponent(candidate.pseudonym)}${cardSuffix}`}
                     aria-label={t('shortlist.card.label', { pseudonym: candidate.pseudonym })}
                   >
                     {t('shortlist.card')}
@@ -316,7 +386,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
               )
             })}
           </ol>
-          {candidates.length > TOP && (
+          {view === 'short' && candidates.length > TOP && (
             <button
               type="button"
               className="btn ghost self-start"

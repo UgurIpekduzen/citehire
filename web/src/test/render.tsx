@@ -251,6 +251,7 @@ export class FakeApi implements Api {
       dates_apart: found.dates_apart ?? false,
       pending_cv: this.pending.has(pseudonym),
       duplicate_of: found.duplicate_of ?? '',
+      reserve: found.reserve ?? null,
     }
   }
 
@@ -539,6 +540,28 @@ export class FakeApi implements Api {
       body: `Hello [candidate name],\n\nWe would like to invite you.\n\nWhere: ${found.location}`,
       attachment: 'invitation.ics',
     }
+  }
+
+  // Each reserve put: pseudonym, person, note.
+  readonly reserves: [string, string, string][] = []
+  reserveFails = false
+
+  async putReserve(_id: string, pseudonym: string, reservedBy: string, note: string) {
+    this.guard()
+    if (this.reserveFails) throw new ApiError(422, 'note looks like it holds identity (email)')
+    this.reserves.push([pseudonym, reservedBy, note])
+    const kept = { reserved_by: reservedBy, reserved_at: new Date(2026, 11, 3, 14, 20).toISOString(), note }
+    const found = this.ranking.find((c) => c.pseudonym === pseudonym)
+    if (found) found.reserve = kept
+    return kept
+  }
+
+  async removeReserve(_id: string, pseudonym: string) {
+    this.guard()
+    const found = this.ranking.find((c) => c.pseudonym === pseudonym)
+    const removed = Boolean(found?.reserve)
+    if (found) found.reserve = null
+    return { pseudonym, removed }
   }
 
   readonly yearChecks: [string, string, string, string][] = []

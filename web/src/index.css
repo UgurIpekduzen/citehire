@@ -2514,6 +2514,55 @@ article[tabindex='-1']:focus {
   overflow: hidden;
 }
 
+/* A candidate set aside for the job: a dashed outline, so it reads as a
+   person's choice and not as a status of the evidence. */
+.chip.reserve {
+  background: var(--neutral-bg);
+  color: var(--text);
+  outline: 1px dashed var(--muted);
+  outline-offset: -1px;
+}
+/* The chip and its (i) stay together; the note opens under them, from the
+   chip's left edge, over what follows. */
+.reserve-mark {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.reserve-mark .info-tip {
+  position: static;
+}
+.reserve-mark .info-note {
+  left: 0;
+  top: calc(100% + 6px);
+  width: min(340px, 80vw);
+}
+/* On a phone the chip sits in a narrow column: the note takes the width of
+   the head instead, below the chip where it opened. */
+@media (max-width: 720px) {
+  .cand-head {
+    position: relative;
+  }
+  .reserve-mark {
+    position: static;
+  }
+  .reserve-mark .info-note {
+    top: auto;
+    margin-top: 30px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+.cand-head:has(.cand-problem) {
+  flex-wrap: wrap;
+}
+.cand-head .cand-problem {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* Motion for what a person does to a component: pointing at it, pressing it,
    focusing it, opening it. Short, on transform, shadow and colour only, so
    nothing moves the layout. The animations that belong to one screen (the

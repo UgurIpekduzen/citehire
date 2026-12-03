@@ -54,4 +54,13 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.duplicate': 'Same CV as {pseudonym}',
   'shortlist.duplicate.note':
     'The words of this CV are nearly the same as those of {pseudonym}: it may be one person’s CV in two forms. Compare the two on their cards.',
+  'shortlist.view.label': 'Which candidates to show',
+  'shortlist.view.all': 'All ({count})',
+  'shortlist.view.short': 'Shortlist ({count})',
+  'shortlist.view.reserve': 'On reserve ({count})',
+  'shortlist.view.allTitle': 'All Candidates',
+  'shortlist.view.reserveTitle': 'Reserves',
+  'shortlist.view.reserveNote': 'Candidates on reserve are shown in score order. On the card you can take them off reserve or propose an interview.',
+  'shortlist.view.reserveEmpty': 'No candidate of this list is on reserve.',
+  'shortlist.reserve': 'On reserve',
 }

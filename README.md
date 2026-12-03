@@ -70,8 +70,11 @@ To use the application: `task api-token`, `task api` (the API on
 English); the first `task web` installs the packages in a container and
 takes a few minutes. `task --list` shows every command. Add the hiring team
 on the System page first (a first name or a short label and a role each):
-an approval, a years check and an erasure carry the name of a person on that
-list, picked in the top bar, and the one who asked may not decide. The
+an approval, a years check, a reserve and an erasure carry the name of a
+person on that list, picked in the top bar, and the one who asked may not
+decide. A candidate can be put on reserve for a job from the card (an
+optional note; nothing is sent, the score does not change); the shortlist
+leaves reserves out and shows them, or everyone, on request. The
 approval queue lists the requests by what is still to be done, the nearest
 meeting first, and shows the one picked beside the list: its e-mail, the
 steps of its interview and the decision. A new proposal and the audit log

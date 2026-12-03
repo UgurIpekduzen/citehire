@@ -42,7 +42,12 @@
   /team/{id}` and `DELETE /team/{id}` keep the hiring team, a short label
   and a role each; a decision, an answer about years and an erasure carry a
   name from this list (`team_name`), a request keeps the list's spelling
-  when it names a person of it.
+  when it names a person of it;
+- reserves (need the API token): `PUT` and `DELETE
+  /postings/{id}/candidates/{pseudonym}/reserve` set a candidate aside for
+  a posting and take them back; a person of the team list and an optional
+  note, nothing sent, no score changed, so no approval; the ranking and the
+  card carry `reserve`.
 
 The handlers are plain module-level functions that read their services
 from `app.state`, so the app can be built with stand-ins in tests
@@ -95,6 +100,7 @@ from src.api.repository import (
     Member,
     PendingCv,
     Repository,
+    Reserve,
     StoredPosting,
     TeamError,
     hash_of,
@@ -1406,6 +1412,7 @@ def read_ranking(
     applied = services.repository.applicants(posting_id)
     partly = services.repository.partly_read()
     apart = services.repository.dates_apart()
+    reserves = services.repository.reserves(posting_id)
     return schemas.RankingOut(
         posting_id=posting_id,
         applicants=len(applied),
@@ -1420,6 +1427,7 @@ def read_ranking(
                 applied=item.pseudonym in applied,
                 partly_read=item.pseudonym in partly,
                 dates_apart=item.pseudonym in apart,
+                reserve=reserve_out(reserves.get(item.pseudonym)),
                 judgements=[
                     judgement_out(r, j)
                     for r, j in zip(requirements, item.judgements, strict=True)
@@ -1463,8 +1471,61 @@ def read_card(
                 dates_apart=pseudonym in services.repository.dates_apart(),
                 pending_cv=pseudonym in services.repository.pending(),
                 duplicate_of=item.duplicate_of,
+                reserve=reserve_out(
+                    services.repository.reserves(posting_id).get(pseudonym)
+                ),
             )
     raise HTTPException(404, "no CV with this pseudonym")
+
+
+def reserve_out(kept: Reserve | None) -> schemas.ReserveOut | None:
+    """Return a kept reserve as the API shows it, or None."""
+    return None if kept is None else schemas.ReserveOut(**asdict(kept))
+
+
+@router.put(
+    "/postings/{posting_id}/candidates/{pseudonym}/reserve",
+    response_model=schemas.ReserveOut,
+    tags=[CANDIDATE_DATA],
+    dependencies=[Approver],
+)
+def put_reserve(
+    posting_id: str,
+    pseudonym: str,
+    body: schemas.ReserveIn,
+    services: ServicesDep,
+) -> schemas.ReserveOut:
+    """Set a candidate aside for a posting, with an optional note.
+
+    A person's decision for later, not a refusal: nothing is sent and no
+    score or rank changes, so it does not wait for an approval; it is taken
+    back with DELETE. Putting it again replaces the person, time and note.
+    """
+    stored_posting(posting_id, services)
+    if pseudonym not in services.repository.all_cvs():
+        raise HTTPException(404, "no CV with this pseudonym")
+    who = team_name(services, body.reserved_by, "reserved_by")
+    try:
+        note = clean_text("note", body.note, required=False)
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    kept = services.repository.add_reserve(posting_id, pseudonym, who, note)
+    return schemas.ReserveOut(**asdict(kept))
+
+
+@router.delete(
+    "/postings/{posting_id}/candidates/{pseudonym}/reserve",
+    response_model=schemas.ReserveRemovedOut,
+    tags=[CANDIDATE_DATA],
+    dependencies=[Approver],
+)
+def delete_reserve(
+    posting_id: str, pseudonym: str, services: ServicesDep
+) -> schemas.ReserveRemovedOut:
+    """Take a candidate out of a posting's reserves; no row is kept."""
+    stored_posting(posting_id, services)
+    removed = services.repository.remove_reserve(posting_id, pseudonym)
+    return schemas.ReserveRemovedOut(pseudonym=pseudonym, removed=removed)
 
 
 @router.post(

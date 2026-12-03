@@ -1,6 +1,7 @@
 // The card of one candidate for the job picked: why the score is what it
-// is. A head with the score, the code and the two things a person does here
-// (ask about the candidate, propose an interview); a strip with the parts of
+// is. A head with the score, the code and the things a person does here
+// (ask about the candidate, set them aside for later, propose an
+// interview); a strip with the parts of
 // the score and one with the interviews; then the requirements beside the CV
 // with the identity taken out, as tall as the window, so a requirement picked
 // on the left shows its quote in the CV on the right. Nothing here shows an
@@ -12,12 +13,14 @@ import { AskPanel, type Exchange } from '../components/AskPanel'
 import { InfoTip } from '../components/InfoTip'
 import { InterviewStrip } from '../components/InterviewStrip'
 import { PendingCv } from '../components/PendingCv'
+import { ReserveDialog } from '../components/ReserveDialog'
 import { ScoreRing } from '../components/ScoreRing'
 import { Waiting } from '../components/Waiting'
 import { YearsCheck } from '../components/YearsCheck'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
+import { useAuth } from '../auth/context'
 import { segments } from '../lib/highlight'
 import { shownNotes, warnedYears } from '../lib/note'
 import { shownStatus } from '../lib/status'
@@ -59,12 +62,16 @@ function firstPick(items: readonly Judgement[]): number | null {
 export function Candidate({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
-  const { t, number } = useI18n()
+  const { t, number, lang } = useI18n()
   const { postingId } = usePosting()
   const { pseudonym = '' } = useParams()
   // Opened from the list cut to the applicants: the rank on the card is the
   // place in that list.
-  const applicantsOnly = useSearchParams()[0].get('scope') === 'applicants'
+  const [search] = useSearchParams()
+  const applicantsOnly = search.get('scope') === 'applicants'
+  // The shortlist's address as it was (whose CVs, which view), for the way
+  // back.
+  const listQuery = search.toString()
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState<{ key: string; text: string } | null>(null)
   const [question, setQuestion] = useState('')
@@ -77,6 +84,11 @@ export function Candidate({ api: given }: { api?: Api }) {
   const [picked, setPicked] = useState<{ key: string; index: number | null } | null>(null)
   const [gaps, setGaps] = useState<{ key: string; on: boolean }>({ key: '', on: false })
   const cvBox = useRef<HTMLPreElement | null>(null)
+  // The window that sets the candidate aside, and a failed take-back.
+  const [reserving, setReserving] = useState(false)
+  const [unreserving, setUnreserving] = useState(false)
+  const [reserveProblem, setReserveProblem] = useState<string | null>(null)
+  const { forget } = useAuth()
 
   const key = `${postingId}/${pseudonym}/${applicantsOnly ? 'applicants' : 'all'}`
   // Counts a person's answers, so the card is read again after one.
@@ -132,7 +144,7 @@ export function Candidate({ api: given }: { api?: Api }) {
   }
 
   const back = (
-    <Link className="back" to={applicantsOnly ? '/shortlist?scope=applicants' : '/shortlist'}>
+    <Link className="back" to={`/shortlist${listQuery === '' ? '' : `?${listQuery}`}`}>
       {t('candidate.back')}
     </Link>
   )
@@ -219,7 +231,30 @@ export function Candidate({ api: given }: { api?: Api }) {
     }
   }
 
+  // Take the candidate back from the reserves: it sends nothing and can be
+  // done again, so it asks no question first.
+  async function unreserve() {
+    setUnreserving(true)
+    setReserveProblem(null)
+    try {
+      await api.removeReserve(postingId as string, pseudonym)
+      setAnswers((n) => n + 1)
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) forget()
+      const detail = failure instanceof Error ? failure.message : String(failure)
+      setReserveProblem(t('common.error.server', { detail: shownDetail(detail, t) }))
+    } finally {
+      setUnreserving(false)
+    }
+  }
+
   const share = Math.round(posting.weights.similarity * 100)
+  // A candidate who meets none of the required requirements: setting aside
+  // leads and proposing an interview stays, plain, also once set aside. A
+  // person decides either.
+  const noneRequired = required.length > 0 && requiredMet === 0
+  const leadReserve = card.reserve == null && noneRequired
+  const stamp = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
 
   return (
     <div className="pool-page cand-page">
@@ -246,28 +281,84 @@ export function Candidate({ api: given }: { api?: Api }) {
             )}
             {card.dates_apart && <span className="chip warn">{t('candidate.apart.chip')}</span>}
             {card.pending_cv && <span className="chip warn">{t('candidate.pending.chip')}</span>}
+            {card.reserve && (
+              <span className="reserve-mark">
+                <span className="chip reserve">{t('candidate.reserve.chip')}</span>
+                {/* Who and why stay behind the (i): the head says only that
+                    the candidate is set aside. */}
+                <InfoTip label={t('candidate.reserve.chip')} title={t('candidate.reserve.chip')}>
+                  <ul className="info-points" translate="no">
+                    <li>
+                      {t('candidate.reserve.by', {
+                        name: card.reserve.reserved_by,
+                        when: stamp.format(new Date(card.reserve.reserved_at)),
+                      })}
+                    </li>
+                    {card.reserve.note !== '' && (
+                      <li>{t('candidate.reserve.noted', { note: card.reserve.note })}</li>
+                    )}
+                  </ul>
+                </InfoTip>
+              </span>
+            )}
           </div>
           <span className="muted small">
             {card.title ? `${card.title} · ` : ''}
-            {t('candidate.head.required', { met: number(requiredMet), total: number(required.length) })}
+            {noneRequired
+              ? t('candidate.head.noneRequired')
+              : t('candidate.head.required', { met: number(requiredMet), total: number(required.length) })}
           </span>
         </div>
         <div className="cand-actions">
           <button type="button" className="btn ghost" onClick={() => setAskOpen(true)}>
             {t('candidate.ask.open')}
           </button>
+          {card.reserve ? (
+            <button type="button" className="btn ghost" disabled={unreserving} onClick={() => void unreserve()}>
+              {t('candidate.reserve.remove')}
+            </button>
+          ) : (
+            !leadReserve && (
+              <button type="button" className="btn ghost" onClick={() => setReserving(true)}>
+                {t('candidate.reserve.open')}
+              </button>
+            )
+          )}
           <Link
-            className="btn primary"
+            className={noneRequired ? 'btn ghost' : 'btn primary'}
             to={`/approvals?candidate=${encodeURIComponent(card.pseudonym)}`}
             aria-describedby="invite-note"
           >
             {t('candidate.decision.invite')}
           </Link>
+          {leadReserve && (
+            <button type="button" className="btn primary" onClick={() => setReserving(true)}>
+              {t('candidate.reserve.open')}
+            </button>
+          )}
           <span id="invite-note" className="visually-hidden">
             {t('candidate.decision.note')}
           </span>
         </div>
+        {reserveProblem && (
+          <p className="notice bad small cand-problem" role="alert">
+            {reserveProblem}
+          </p>
+        )}
       </header>
+
+      {reserving && (
+        <ReserveDialog
+          api={api}
+          postingId={postingId as string}
+          pseudonym={card.pseudonym}
+          onClose={() => setReserving(false)}
+          onReserved={() => {
+            setReserving(false)
+            setAnswers((n) => n + 1)
+          }}
+        />
+      )}
 
       {card.pending_cv && (
         <PendingCv api={api} pseudonym={card.pseudonym} onDecided={() => setAnswers((n) => n + 1)} />

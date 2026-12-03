@@ -61,6 +61,12 @@ fields:
     - newer
     - received_at
     - taken
+    # A person set the candidate aside for the posting: a team label, a
+    # time and a note that passed the identity scan.
+    - reserve
+    - reserved_by
+    - reserved_at
+    - removed
     - cv_removed
     - identity_removed
     - requests_closed

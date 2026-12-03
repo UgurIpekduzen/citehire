@@ -27,7 +27,7 @@ import json
 import secrets
 import threading
 import uuid
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, astuple, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -105,7 +105,26 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS team ("
     "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, "
     "role TEXT NOT NULL, key TEXT NOT NULL UNIQUE, added_at TEXT NOT NULL)",
+    # Candidates a person set aside for a posting: no invitation now, kept
+    # for later. One row a candidate and posting; taking one out deletes
+    # it. It changes no score or rank and sends nothing, so it does not go
+    # through the approval queue; it holds a pseudonym, a team label and a
+    # note that passed the identity scan, no identity value.
+    "CREATE TABLE IF NOT EXISTS reserve ("
+    "posting_id TEXT NOT NULL, pseudonym TEXT NOT NULL, "
+    "reserved_by TEXT NOT NULL, reserved_at TEXT NOT NULL, "
+    "note TEXT NOT NULL DEFAULT '', PRIMARY KEY (posting_id, pseudonym))",
 )
+
+
+@dataclass(frozen=True)
+class Reserve:
+    """Who set a candidate aside for a posting, when, and why."""
+
+    reserved_by: str
+    reserved_at: str
+    note: str
+
 
 # The two ways a CV comes in. A recruiter adds a CV they hold; an
 # application is a candidate sending their own CV for one posting.
@@ -549,6 +568,9 @@ class Repository:
             self.connection.execute(
                 "DELETE FROM cv_pending WHERE pseudonym = ?", (pseudonym,)
             )
+            self.connection.execute(
+                "DELETE FROM reserve WHERE pseudonym = ?", (pseudonym,)
+            )
             self.connection.commit()
             return True
 
@@ -951,3 +973,43 @@ class Repository:
                 (posting_id, pseudonym, hash_of(content), self.stamp),
             ).fetchall()
         return dict(rows)
+
+    def add_reserve(
+        self, posting_id: str, pseudonym: str, reserved_by: str, note: str
+    ) -> Reserve:
+        """Set a candidate aside for a posting; a second call replaces it.
+
+        Args:
+            posting_id: The posting.
+            pseudonym: The candidate.
+            reserved_by: The person's label, already checked by the caller.
+            note: Free text that already passed `clean_text`, or "".
+        """
+        kept = Reserve(reserved_by, datetime.now(UTC).isoformat(), note)
+        with self.lock:
+            self.connection.execute(
+                "INSERT OR REPLACE INTO reserve VALUES (?, ?, ?, ?, ?)",
+                (posting_id, pseudonym, *astuple(kept)),
+            )
+            self.connection.commit()
+        return kept
+
+    def remove_reserve(self, posting_id: str, pseudonym: str) -> bool:
+        """Take a candidate out of a posting's reserves; whether one was."""
+        with self.lock:
+            cursor = self.connection.execute(
+                "DELETE FROM reserve WHERE posting_id = ? AND pseudonym = ?",
+                (posting_id, pseudonym),
+            )
+            self.connection.commit()
+        return cursor.rowcount > 0
+
+    def reserves(self, posting_id: str) -> dict[str, Reserve]:
+        """The candidates set aside for a posting, by pseudonym."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT pseudonym, reserved_by, reserved_at, note "
+                "FROM reserve WHERE posting_id = ?",
+                (posting_id,),
+            ).fetchall()
+        return {row[0]: Reserve(*row[1:]) for row in rows}

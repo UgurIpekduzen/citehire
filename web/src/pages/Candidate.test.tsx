@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -570,5 +570,116 @@ describe('the candidate card opened from the cut list', () => {
       'href',
       '/shortlist',
     )
+  })
+})
+
+// A candidate who meets none of the required requirements.
+const NONE_REQUIRED: RankedCandidate = {
+  ...RANKED,
+  score: 0.2,
+  judgements: [
+    item('Python', 'required', 'unknown'),
+    item('FastAPI', 'required', 'not_met', 'Built three services'),
+    item('Docker', 'preferred', 'partial', 'Backend developer, 5 years'),
+  ],
+}
+
+const RESERVE = {
+  reserved_by: 'Ayşe',
+  reserved_at: '2026-12-03T11:20:00Z',
+  note: 'No AWS; look again later.',
+}
+
+describe('the reserve on the candidate card', () => {
+  it('offers to put on reserve beside the invitation', async () => {
+    await setup()
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(screen.getByRole('button', { name: 'Put on reserve' })).toHaveClass('ghost')
+    expect(screen.getByRole('link', { name: 'Propose an interview' })).toHaveClass('primary')
+    expect(screen.queryByText('On reserve')).not.toBeInTheDocument()
+  })
+
+  it('leads with the reserve when no required one is met', async () => {
+    await setup('en', [NONE_REQUIRED])
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(screen.getByRole('button', { name: 'Put on reserve' })).toHaveClass('primary')
+    // Proposing stays possible: a person decides.
+    expect(screen.getByRole('link', { name: 'Propose an interview' })).toHaveClass('ghost')
+    expect(screen.getByText(/meets none of the required requirements/)).toBeInTheDocument()
+  })
+
+  it('puts the candidate on reserve with a note', async () => {
+    window.sessionStorage.setItem('citehire.approver', 'Ayşe')
+    // A copy: the fake API keeps the reserve on the candidate it is given.
+    const { api, user } = await setup('en', [{ ...RANKED }])
+    await user.click(await screen.findByRole('button', { name: 'Put on reserve' }))
+    const dialog = screen.getByRole('dialog', { name: 'Put C-1001 on reserve?' })
+    expect(within(dialog).getByText('Kept in the name of Ayşe.')).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('Note (optional)'), '  No AWS yet  ')
+    await user.click(within(dialog).getByRole('button', { name: 'Put them on reserve' }))
+    expect(api.reserves).toEqual([['C-1001', 'Ayşe', 'No AWS yet']])
+    expect(await screen.findByText('On reserve')).toHaveClass('chip', 'reserve')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // Who and the note are behind the (i), not in the head.
+    expect(screen.queryByText(/Put on reserve by Ayşe ·/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Explanation: On reserve' }))
+    expect(screen.getByRole('note')).toHaveTextContent(/Put on reserve by Ayşe ·/)
+    expect(screen.getByRole('note')).toHaveTextContent('Note: No AWS yet')
+    expect(screen.getByRole('button', { name: 'Take off reserve' })).toBeInTheDocument()
+    window.sessionStorage.clear()
+  })
+
+  it('asks who puts on reserve before it is kept', async () => {
+    window.sessionStorage.clear()
+    const { api, user } = await setup()
+    await user.click(await screen.findByRole('button', { name: 'Put on reserve' }))
+    const dialog = screen.getByRole('dialog')
+    expect(
+      within(dialog).getByText(/Pick who you are in the top bar to put someone on reserve/),
+    ).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Put them on reserve' })).toBeDisabled()
+    expect(api.reserves).toEqual([])
+  })
+
+  it('shows a refused note and keeps the window open', async () => {
+    window.sessionStorage.setItem('citehire.approver', 'Ayşe')
+    const { api, user } = await setup('en', [RANKED], '/candidate/C-1001', (made) => {
+      made.reserveFails = true
+    })
+    await user.click(await screen.findByRole('button', { name: 'Put on reserve' }))
+    const dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Put them on reserve' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/identity/)
+    expect(api.reserves).toEqual([])
+    window.sessionStorage.clear()
+  })
+
+  it('takes the candidate off reserve without a question', async () => {
+    const { user } = await setup('en', [{ ...RANKED, reserve: { ...RESERVE } }])
+    expect(await screen.findByText('On reserve')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Take off reserve' }))
+    await waitFor(() => expect(screen.queryByText('On reserve')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Put on reserve' })).toBeInTheDocument()
+  })
+
+  it('keeps the view of the list on the way back', async () => {
+    await setup('en', [RANKED], '/candidate/C-1001?view=reserve')
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(screen.getByRole('link', { name: /Back to the shortlist/ })).toHaveAttribute(
+      'href',
+      '/shortlist?view=reserve',
+    )
+  })
+
+  it('is written in Turkish too', async () => {
+    await setup('tr', [{ ...NONE_REQUIRED, reserve: { ...RESERVE } }])
+    expect(await screen.findByText('Yedekte')).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Açıklama: Yedekte' }))
+    expect(screen.getByRole('note')).toHaveTextContent(/Ayşe yedeğe aldı ·/)
+    expect(screen.getByRole('note')).toHaveTextContent('Not: No AWS; look again later.')
+    expect(screen.getByRole('button', { name: 'Yedekten çıkarın' })).toBeInTheDocument()
+    // Set aside, proposing stays plain for one who meets no required one.
+    expect(screen.getByRole('link', { name: 'Görüşme önerin' })).toHaveClass('ghost')
+    expect(screen.getByText(/zorunlu gereksinimlerin hiçbirini karşılamıyor/)).toBeInTheDocument()
   })
 })

@@ -408,3 +408,79 @@ describe('the shortlist cut to the applicants', () => {
     expect(screen.getByText('Başvurdu')).toBeInTheDocument()
   })
 })
+
+// Six candidates, the third and the sixth on reserve.
+function withReserves(): RankedCandidate[] {
+  const list = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4].map((score, at) => candidate(at + 1, score, GOOD))
+  for (const at of [2, 5])
+    list[at].reserve = { reserved_by: 'Ayşe', reserved_at: '2026-12-03T11:20:00Z', note: '' }
+  return list
+}
+
+// The pseudonyms of the rows shown, in order.
+async function rows() {
+  return (await screen.findAllByRole('listitem'))
+    .filter((row) => row.classList.contains('candidate'))
+    .map((row) => row.querySelector('.mono')?.textContent)
+}
+
+describe('the reserve on the shortlist', () => {
+  it('leaves the reserves out of the shortlist', async () => {
+    await setup(withReserves())
+    const group = await screen.findByRole('group', { name: 'Which candidates to show' })
+    const names = within(group).getAllByRole('button').map((b) => b.textContent)
+    expect(names).toEqual(['All (6)', 'Shortlist (4)', 'On reserve (2)'])
+    expect(within(group).getByRole('button', { name: 'Shortlist (4)' })).toHaveAttribute('aria-pressed', 'true')
+    expect(await rows()).toEqual(['C-1001', 'C-1002', 'C-1004', 'C-1005'])
+    expect(screen.queryByText('On reserve')).not.toBeInTheDocument()
+  })
+
+  it('shows only the reserves in score order', async () => {
+    const { user } = await setup(withReserves())
+    await user.click(await screen.findByRole('button', { name: 'On reserve (2)' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Reserves' })).toBeInTheDocument()
+    expect(await rows()).toEqual(['C-1003', 'C-1006'])
+    expect(screen.getByText(/shown in score order/)).toBeInTheDocument()
+  })
+
+  it('shows every candidate with a reserve chip', async () => {
+    const { user } = await setup(withReserves())
+    await user.click(await screen.findByRole('button', { name: 'All (6)' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'All Candidates' })).toBeInTheDocument()
+    expect(await rows()).toEqual(['C-1001', 'C-1002', 'C-1003', 'C-1004', 'C-1005', 'C-1006'])
+    expect(screen.getAllByText('On reserve')).toHaveLength(2)
+    // A list asked for whole is not cut to the top.
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument()
+  })
+
+  it('keeps the view on the link to the card', async () => {
+    await setup(withReserves(), { route: '/?view=reserve' })
+    const link = await screen.findByRole('link', { name: /C-1003/ })
+    expect(link).toHaveAttribute('href', '/candidate/C-1003?view=reserve')
+  })
+
+  it('cuts the view to the applicants too', async () => {
+    const list = withReserves()
+    list[2].applied = true
+    list[0].applied = true
+    const { user } = await setup(list, { route: '/?scope=applicants' })
+    const group = await screen.findByRole('group', { name: 'Which candidates to show' })
+    expect(within(group).getByRole('button', { name: 'On reserve (1)' })).toBeInTheDocument()
+    await user.click(within(group).getByRole('button', { name: 'On reserve (1)' }))
+    expect(await rows()).toEqual(['C-1003'])
+  })
+
+  it('offers no view while no one is on reserve', async () => {
+    await setup([candidate(1, 0.86, GOOD)])
+    await screen.findAllByRole('listitem')
+    expect(screen.queryByRole('group', { name: 'Which candidates to show' })).not.toBeInTheDocument()
+  })
+
+  it('is written in Turkish too', async () => {
+    await setup(withReserves(), { lang: 'tr', route: '/?view=all' })
+    const group = await screen.findByRole('group', { name: 'Hangi adaylar gösterilsin' })
+    const names = within(group).getAllByRole('button').map((b) => b.textContent)
+    expect(names).toEqual(['Hepsi (6)', 'Kısa liste (4)', 'Yedekte (2)'])
+    expect(screen.getAllByText('Yedekte')).toHaveLength(2)
+  })
+})

@@ -156,6 +156,30 @@ class YearsCheckOut(BaseModel):
     choice: str
 
 
+class ReserveIn(BaseModel):
+    """A person sets a candidate aside for a posting."""
+
+    reserved_by: str = Field(min_length=1, max_length=100)
+    # Why, in a few words; optional. Scanned for identity like a note of
+    # an approval.
+    note: str = Field(default="", max_length=300)
+
+
+class ReserveOut(BaseModel):
+    """Who set a candidate aside for a posting, when, and why."""
+
+    reserved_by: str
+    reserved_at: str
+    note: str
+
+
+class ReserveRemovedOut(BaseModel):
+    """Whether a candidate was taken out of a posting's reserves."""
+
+    pseudonym: str
+    removed: bool
+
+
 class CandidateOut(BaseModel):
     """A ranked candidate and the reasons behind the score."""
 
@@ -174,6 +198,9 @@ class CandidateOut(BaseModel):
     # True when a range of dates stands apart from every job (see
     # `CvSummary.dates_apart`).
     dates_apart: bool = False
+    # Set when a person put the candidate on this posting's reserves; the
+    # rank and score do not change.
+    reserve: ReserveOut | None = None
     judgements: list[JudgementOut]
 
 
@@ -343,6 +370,9 @@ class CardOut(BaseModel):
     # The pseudonym of the CV this one repeats (`CandidateOut.duplicate_of`),
     # so the card says what the shortlist knows; empty when it repeats none.
     duplicate_of: str = ""
+    # Set when the candidate is on this posting's reserves
+    # (`CandidateOut.reserve`).
+    reserve: ReserveOut | None = None
 
 
 class QuestionIn(BaseModel):
