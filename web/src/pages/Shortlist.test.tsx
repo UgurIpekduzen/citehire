@@ -45,11 +45,19 @@ async function setup(
     posting = 'P-1',
     lang = 'en',
     route = '/',
-  }: { approved?: boolean; posting?: string | null; lang?: 'tr' | 'en'; route?: string } = {},
+    similarity = 0,
+  }: {
+    approved?: boolean
+    posting?: string | null
+    lang?: 'tr' | 'en'
+    route?: string
+    similarity?: number
+  } = {},
 ) {
   const api = new FakeApi()
   api.ranking = ranking
   const made = await api.uploadPosting('text')
+  made.weights.similarity = similarity
   if (approved) {
     await api.confirmRequirements(
       made.posting_id,
@@ -74,12 +82,36 @@ describe('the shortlist screen', () => {
     expect(order).toEqual(['C-1001', 'C-1002'])
   })
 
-  it('warns where a required requirement is not met and shows a partial quote', async () => {
+  it('names the partly met requirements and their quote', async () => {
     await setup([candidate(1, 0.31, WEAK)])
     expect(await screen.findByText('Required 0/2')).toHaveClass('warn')
     expect(screen.getByText('2 unclear')).toBeInTheDocument()
-    expect(screen.getByText('No evidence was found for any requirement.')).toBeInTheDocument()
+    expect(screen.getByText('Partly met: Python')).toBeInTheDocument()
+    expect(screen.queryByText(/No evidence was found/)).not.toBeInTheDocument()
     expect(screen.getByText('“some Python scripts” · Python')).toBeInTheDocument()
+  })
+
+  it('says no evidence was found when nothing is met', async () => {
+    await setup([candidate(1, 0, [judgement('Python', 'required', 'unknown')])])
+    expect(await screen.findByText('No evidence was found for any requirement.')).toBeInTheDocument()
+  })
+
+  it('keeps a long quote to two lines with the whole in its title', async () => {
+    const long = 'Built services. '.repeat(30).trim()
+    await setup([candidate(1, 0.5, [judgement('Python', 'required', 'met', long)])])
+    const line = await screen.findByTitle(long)
+    expect(line).toHaveClass('quote-line')
+  })
+
+  it('marks a CV that repeats another', async () => {
+    await setup([
+      candidate(1, 0.86, GOOD),
+      { ...candidate(2, 0.86, GOOD), duplicate_of: 'C-1001' },
+    ])
+    const chip = await screen.findByText('Same CV as C-1001')
+    expect(chip).toHaveClass('chip', 'warn')
+    expect(chip).toHaveAttribute('title', expect.stringContaining('nearly the same'))
+    expect(screen.getAllByText(/^Same CV as/)).toHaveLength(1)
   })
 
   it('shows the top five and the rest on request', async () => {
@@ -93,13 +125,66 @@ describe('the shortlist screen', () => {
     expect(screen.getAllByText(/^C-100\d$/)).toHaveLength(TOP)
   })
 
-  it('explains how the result was found, from the data', async () => {
+  it('says the data stayed on the computer', async () => {
+    await setup([candidate(1, 0.86, GOOD)])
+    expect(await screen.findByText(/Your data did not leave your computer\./)).toHaveClass('lead')
+    expect(screen.queryByText('Method')).not.toBeInTheDocument()
+  })
+
+  it('explains the score when the mouse is over the (i)', async () => {
+    const { user } = await setup([candidate(1, 0.86, GOOD)])
+    const button = await screen.findByRole('button', {
+      name: 'Explanation: How is the score calculated?',
+    })
+    await user.hover(button)
+    const note = screen.getByRole('note')
+    expect(within(note).getByText('How is the score calculated?')).toHaveClass('info-title')
+    expect(within(note).getAllByRole('listitem').map((i) => i.textContent)).toEqual([
+      'A requirement met counts whole, one partly met counts half.',
+      'A requirement not met or unknown counts nothing.',
+      'A required requirement weighs 2, a preferred one 1.',
+      'The same judgements always give the same order.',
+    ])
+    await user.unhover(button)
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  })
+
+  it('keeps the score note open after a click', async () => {
+    const { user } = await setup([candidate(1, 0.86, GOOD)])
+    const button = await screen.findByRole('button', {
+      name: 'Explanation: How is the score calculated?',
+    })
+    await user.click(button)
+    await user.unhover(button)
+    expect(screen.getByRole('note')).toBeInTheDocument()
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    await user.click(button)
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  })
+
+  it('names the share of the similarity when it counts', async () => {
+    const { user } = await setup([candidate(1, 0.86, GOOD)], { similarity: 0.25 })
+    await user.click(
+      await screen.findByRole('button', { name: 'Explanation: How is the score calculated?' }),
+    )
+    expect(
+      screen.getByText('25% of the score comes from the text similarity.'),
+    ).toBeInTheDocument()
+  })
+
+  it('warns only when a claim has no quote', async () => {
+    const odd = [judgement('Python', 'required', 'met', '')]
+    await setup([candidate(1, 0.86, GOOD), candidate(2, 0.5, odd)])
+    expect(await screen.findByText(/Claims with no quote from the CV: 1\./)).toHaveClass(
+      'notice',
+      'warn',
+    )
+  })
+
+  it('shows no quote warning when every claim has one', async () => {
     await setup([candidate(1, 0.86, GOOD), candidate(2, 0.31, WEAK)])
-    expect(await screen.findByText('Scan · 2 candidates in the pool')).toBeInTheDocument()
-    expect(screen.getByText('Scoring · 2 candidates scored against 3 requirements')).toBeInTheDocument()
-    // Three claims (two met, one partial), each with a quote.
-    expect(screen.getByText('Evidence · 3 of 3 claims come with a quote from the CV')).toBeInTheDocument()
-    expect(screen.getByText('A required requirement weighs 2, a preferred one 1.')).toBeInTheDocument()
+    await screen.findByText('C-1001')
+    expect(screen.queryByText(/no quote from the CV/)).not.toBeInTheDocument()
   })
 
   it('warns on a candidate whose CV was read in part', async () => {
@@ -176,7 +261,10 @@ describe('the shortlist screen', () => {
     expect(screen.getByRole('img', { name: 'Skor 86' })).toBeInTheDocument()
     expect(screen.getByText('Karşılanan: Python, SQL')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'C-1001 kartını açın' })).toBeInTheDocument()
-    expect(screen.getByText('Yöntem')).toBeInTheDocument()
+    expect(screen.getByText(/Verileriniz bilgisayarınızdan çıkmadı\./)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Açıklama: Skor nasıl hesaplanır?' }),
+    ).toBeInTheDocument()
   })
 })
 
@@ -304,8 +392,6 @@ describe('the shortlist cut to the applicants', () => {
     expect(
       screen.getByText(/Showing the 1 applicants among the 3 CVs in the pool/),
     ).toBeInTheDocument()
-    expect(screen.getByText(/Scan · 3 candidates in the pool/)).toBeInTheDocument()
-    expect(screen.getByText(/3 candidates scored against/)).toBeInTheDocument()
   })
 
   it('offers no cut when nobody applied', async () => {

@@ -513,6 +513,10 @@ textarea.fixed {
   background: var(--bad-bg);
   color: var(--bad-text);
 }
+.notice.warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
 
 
 .split {
@@ -908,10 +912,6 @@ details summary {
   background: var(--bg);
   border-radius: 14px;
   padding: 10px 14px;
-}
-.steps li.steps-last {
-  background: var(--accent-soft);
-  color: var(--ok-text);
 }
 
 /* The candidate card. */
@@ -2464,6 +2464,54 @@ article[tabindex='-1']:focus {
   .cv-text {
     max-height: 70vh;
   }
+}
+
+/* The shortlist: the list takes the width; the (i) at the end of the lead
+   explains the score in points under a title. Its note is placed by the
+   (i) itself here, as the lead is no box of its own. A long quote shows two
+   lines; the whole of it is in the title and on the card. */
+.info-title {
+  display: block;
+  margin-bottom: 6px;
+}
+.info-points {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.lead .info-tip {
+  position: relative;
+  vertical-align: -2px;
+}
+.lead .info-note {
+  left: 0;
+  top: calc(100% + 6px);
+  width: min(380px, 85vw);
+  font-size: 14px;
+}
+/* On a phone the (i) may stand at the right edge: the note takes the
+   width of the lead instead, so it never runs off the screen. */
+@media (max-width: 720px) {
+  .lead:has(.info-tip) {
+    position: relative;
+  }
+  .lead .info-tip {
+    position: static;
+  }
+  .lead .info-note {
+    left: 0;
+    right: 0;
+    width: auto;
+    top: calc(100% + 6px);
+  }
+}
+.quote-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 /* Motion for what a person does to a component: pointing at it, pressing it,

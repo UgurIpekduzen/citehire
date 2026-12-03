@@ -16,8 +16,6 @@ export interface ShortlistSnapshot {
   postingId: string
   posting: Posting
   ranking: Ranking
-  // Length of the read that produced it, for the line "how we found this".
-  seconds: number
 }
 
 export interface Snapshots {

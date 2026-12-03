@@ -211,7 +211,6 @@ function Seed({ id }: { id: string }) {
       postingId: id,
       posting: {} as Posting,
       ranking: { posting_id: id, applicants: 0, candidates: [] },
-      seconds: 1,
     })
   }, [snapshots, id])
   return null

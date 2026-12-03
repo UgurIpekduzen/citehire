@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError, type Api, type RankedCandidate } from '../api/client'
+import { InfoTip } from '../components/InfoTip'
 import { Waiting } from '../components/Waiting'
 import { ScoreRing } from '../components/ScoreRing'
 import { useApi } from '../api/context'
@@ -54,16 +55,10 @@ export function Shortlist({ api: given }: { api?: Api }) {
   useEffect(() => {
     if (postingId === null) return
     let current = true
-    const started = performance.now()
     Promise.all([api.readPosting(postingId), api.readRanking(postingId)])
       .then(([posting, ranking]) => {
         if (!current) return
-        const read = {
-          postingId,
-          posting,
-          ranking,
-          seconds: (performance.now() - started) / 1000,
-        }
+        const read = { postingId, posting, ranking }
         snapshots.set(read)
         setData(read)
       })
@@ -122,18 +117,22 @@ export function Shortlist({ api: given }: { api?: Api }) {
     )
   }
 
-  const { posting, ranking, seconds } = loaded
+  const { posting, ranking } = loaded
   // The ranking is read for the whole pool; the cut keeps the same order.
   const candidates = applicantsOnly
     ? ranking.candidates.filter((c) => c.applied)
     : ranking.candidates
   const scopeSuffix = applicantsOnly ? '?scope=applicants' : ''
   const shown = showAll ? candidates : candidates.slice(0, TOP)
-  // The method box tells how the whole list was made: every CV of the pool
-  // was read, also when the list is cut to the applicants.
+  // Every CV of the pool was read, also when the list is cut to the
+  // applicants.
   const pool = ranking.candidates
-  const claims = pool.flatMap((c) => c.judgements).filter((j) => j.status !== 'unknown')
-  const quoted = claims.filter((j) => j.quote.trim() !== '')
+  // A claim with no quote is shown as unknown on the card; the critic drops
+  // such claims, so this says something only when one got through.
+  const unquoted = pool
+    .flatMap((c) => c.judgements)
+    .filter((j) => j.status !== 'unknown' && j.quote.trim() === '').length
+  const share = Math.round(posting.weights.similarity * 100)
 
   return (
     <div className="stack-lg">
@@ -142,14 +141,30 @@ export function Shortlist({ api: given }: { api?: Api }) {
         <h1 className="h1">
           {candidates.length === 0 ? t('shortlist.title') : t('shortlist.top', { count: number(Math.min(TOP, candidates.length)) })}
         </h1>
-        <p className="lead">
+        {/* A div, as the (i) note holds a list, which a paragraph may not. */}
+        <div className="lead">
           {applicantsOnly
             ? t('shortlist.introApplicants', {
                 count: number(candidates.length),
                 total: number(pool.length),
               })
-            : t('shortlist.intro', { total: number(pool.length) })}
-        </p>
+            : t('shortlist.intro', { total: number(pool.length) })}{' '}
+          {t('shortlist.privacy')}{' '}
+          <InfoTip label={t('shortlist.score.title')} title={t('shortlist.score.title')}>
+            <ul className="info-points">
+              <li>{t('shortlist.score.credit')}</li>
+              <li>{t('shortlist.score.none')}</li>
+              <li>
+                {t('shortlist.score.weights', {
+                  required: number(posting.weights.required),
+                  preferred: number(posting.weights.preferred),
+                })}
+              </li>
+              {share > 0 && <li>{t('shortlist.score.similarity', { share: number(share) })}</li>}
+              <li>{t('shortlist.score.same')}</li>
+            </ul>
+          </InfoTip>
+        </div>
         {ranking.applicants > 0 && (
           <div className="row" role="group" aria-label={t('shortlist.scope.label')}>
             <button
@@ -196,132 +211,122 @@ export function Shortlist({ api: given }: { api?: Api }) {
         </section>
       )}
 
+      {unquoted > 0 && (
+        <p className="notice warn" role="status">
+          {t('shortlist.unquoted', { count: number(unquoted) })}
+        </p>
+      )}
+
       {candidates.length === 0 ? (
         <p className="card muted">{t('shortlist.emptyPool')}</p>
       ) : (
-        <div className="split">
-          <div className="grow stack">
-            <ol className="list">
-              {shown.map((candidate) => {
-                const required = candidate.judgements.filter((j) => j.importance === 'required')
-                const metRequired = required.filter((j) => j.status === 'met').length
-                const unknown = candidate.judgements.filter((j) => j.status === 'unknown').length
-                const met = candidate.judgements.filter((j) => j.status === 'met')
-                const quote = bestQuote(candidate)
-                const check = toCheck(candidate)
-                return (
-                  <li key={candidate.pseudonym} className="card candidate">
-                    <ScoreRing score={candidate.score} />
-                    <div className="stack tight grow">
-                      <div className="row">
-                        <span className="mono strong">{candidate.pseudonym}</span>
-                        {candidate.applied && <span className="chip ok">{t('shortlist.applied')}</span>}
-                        {candidate.partly_read && (
-                          <span
-                            className="chip warn"
-                            title={t('shortlist.partly.note')}
-                            aria-label={t('shortlist.partly.note')}
-                          >
-                            {t('shortlist.partly.chip')}
-                          </span>
-                        )}
-                        {candidate.dates_apart && (
-                          <span
-                            className="chip warn"
-                            title={t('shortlist.apart.note')}
-                            aria-label={t('shortlist.apart.note')}
-                          >
-                            {t('shortlist.apart.chip')}
-                          </span>
-                        )}
-                        {check.length > 0 && (
-                          <span
-                            className="chip warn"
-                            title={t('shortlist.check.note')}
-                            aria-description={t('shortlist.check.note')}
-                          >
-                            {t('shortlist.check.chip', { skills: check.join(', ') })}
-                          </span>
-                        )}
-                        {allChecked(candidate) && (
-                          <span className="chip ok">{t('shortlist.check.done')}</span>
-                        )}
-                        {required.length > 0 && (
-                          <span className={metRequired === required.length ? 'chip ok' : 'chip warn'}>
-                            {t('shortlist.required', {
-                              met: number(metRequired),
-                              total: number(required.length),
-                            })}
-                          </span>
-                        )}
-                        {unknown > 0 && (
-                          <span className="chip warn">
-                            {t('shortlist.unknown', { count: number(unknown) })}
-                          </span>
-                        )}
-                      </div>
-                      <p className="line" translate="no">
-                        {met.length > 0
-                          ? t('shortlist.met', { skills: met.map((j) => j.skill).join(', ') })
-                          : t('shortlist.noneMet')}
-                      </p>
-                      {quote && (
-                        <p className="muted small" translate="no">
-                          {t('shortlist.quote', { quote: quote.quote, skill: quote.skill })}
-                        </p>
+        <div className="stack">
+          <ol className="list">
+            {shown.map((candidate) => {
+              const required = candidate.judgements.filter((j) => j.importance === 'required')
+              const metRequired = required.filter((j) => j.status === 'met').length
+              const unknown = candidate.judgements.filter((j) => j.status === 'unknown').length
+              const met = candidate.judgements.filter((j) => j.status === 'met')
+              const partial = candidate.judgements.filter((j) => j.status === 'partial')
+              const quote = bestQuote(candidate)
+              const check = toCheck(candidate)
+              return (
+                <li key={candidate.pseudonym} className="card candidate">
+                  <ScoreRing score={candidate.score} />
+                  <div className="stack tight grow">
+                    <div className="row">
+                      <span className="mono strong">{candidate.pseudonym}</span>
+                      {candidate.applied && <span className="chip ok">{t('shortlist.applied')}</span>}
+                      {candidate.duplicate_of && (
+                        <span
+                          className="chip warn"
+                          title={t('shortlist.duplicate.note', { pseudonym: candidate.duplicate_of })}
+                          aria-description={t('shortlist.duplicate.note', {
+                            pseudonym: candidate.duplicate_of,
+                          })}
+                        >
+                          {t('shortlist.duplicate', { pseudonym: candidate.duplicate_of })}
+                        </span>
+                      )}
+                      {candidate.partly_read && (
+                        <span
+                          className="chip warn"
+                          title={t('shortlist.partly.note')}
+                          aria-label={t('shortlist.partly.note')}
+                        >
+                          {t('shortlist.partly.chip')}
+                        </span>
+                      )}
+                      {candidate.dates_apart && (
+                        <span
+                          className="chip warn"
+                          title={t('shortlist.apart.note')}
+                          aria-label={t('shortlist.apart.note')}
+                        >
+                          {t('shortlist.apart.chip')}
+                        </span>
+                      )}
+                      {check.length > 0 && (
+                        <span
+                          className="chip warn"
+                          title={t('shortlist.check.note')}
+                          aria-description={t('shortlist.check.note')}
+                        >
+                          {t('shortlist.check.chip', { skills: check.join(', ') })}
+                        </span>
+                      )}
+                      {allChecked(candidate) && (
+                        <span className="chip ok">{t('shortlist.check.done')}</span>
+                      )}
+                      {required.length > 0 && (
+                        <span className={metRequired === required.length ? 'chip ok' : 'chip warn'}>
+                          {t('shortlist.required', {
+                            met: number(metRequired),
+                            total: number(required.length),
+                          })}
+                        </span>
+                      )}
+                      {unknown > 0 && (
+                        <span className="chip warn">
+                          {t('shortlist.unknown', { count: number(unknown) })}
+                        </span>
                       )}
                     </div>
-                    <Link
-                      className="btn ghost small"
-                      to={`/candidate/${encodeURIComponent(candidate.pseudonym)}${scopeSuffix}`}
-                      aria-label={t('shortlist.card.label', { pseudonym: candidate.pseudonym })}
-                    >
-                      {t('shortlist.card')}
-                    </Link>
-                  </li>
-                )
-              })}
-            </ol>
-            {candidates.length > TOP && (
-              <button
-                type="button"
-                className="btn ghost self-start"
-                onClick={() => setShowAll((value) => !value)}
-              >
-                {showAll
-                  ? t('shortlist.showTop', { count: number(TOP) })
-                  : t('shortlist.showAll', { total: number(candidates.length) })}
-              </button>
-            )}
-          </div>
-
-          <aside className="card stack side" aria-label={t('shortlist.how.title')}>
-            <h2 className="h2">{t('shortlist.how.title')}</h2>
-            <ol className="steps">
-              <li>{t('shortlist.how.scan', { count: number(pool.length) })}</li>
-              <li>
-                {t('shortlist.how.score', {
-                  candidates: number(pool.length),
-                  requirements: number(posting.requirements.length),
-                })}
-              </li>
-              <li className="steps-last">
-                {t('shortlist.how.evidence', {
-                  claims: number(claims.length),
-                  quoted: number(quoted.length),
-                })}
-              </li>
-            </ol>
-            <p className="muted small">
-              {t('shortlist.how.weights', {
-                required: number(posting.weights.required),
-                preferred: number(posting.weights.preferred),
-              })}
-            </p>
-            <p className="muted small">
-              {t('shortlist.how.time', { seconds: number(Math.round(seconds)) })}
-            </p>
-          </aside>
+                    <p className="line" translate="no">
+                      {met.length > 0
+                        ? t('shortlist.met', { skills: met.map((j) => j.skill).join(', ') })
+                        : partial.length > 0
+                          ? t('shortlist.partial', { skills: partial.map((j) => j.skill).join(', ') })
+                          : t('shortlist.noneMet')}
+                    </p>
+                    {quote && (
+                      <p className="muted small quote-line" translate="no" title={quote.quote}>
+                        {t('shortlist.quote', { quote: quote.quote, skill: quote.skill })}
+                      </p>
+                    )}
+                  </div>
+                  <Link
+                    className="btn ghost small"
+                    to={`/candidate/${encodeURIComponent(candidate.pseudonym)}${scopeSuffix}`}
+                    aria-label={t('shortlist.card.label', { pseudonym: candidate.pseudonym })}
+                  >
+                    {t('shortlist.card')}
+                  </Link>
+                </li>
+              )
+            })}
+          </ol>
+          {candidates.length > TOP && (
+            <button
+              type="button"
+              className="btn ghost self-start"
+              onClick={() => setShowAll((value) => !value)}
+            >
+              {showAll
+                ? t('shortlist.showTop', { count: number(TOP) })
+                : t('shortlist.showAll', { total: number(candidates.length) })}
+            </button>
+          )}
         </div>
       )}
     </div>

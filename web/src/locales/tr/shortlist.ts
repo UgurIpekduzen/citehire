@@ -39,13 +39,17 @@ export const shortlist = {
   'shortlist.card.label': '{pseudonym} kartını açın',
   'shortlist.refreshing': 'Önceki taramanın sonuçları gösteriliyor, güncelleniyor…',
   'shortlist.refreshFailed': 'Aşağıdaki sonuçlar önceki taramadan; yenilenemedi.',
-  'shortlist.how.title': 'Yöntem',
-  'shortlist.how.scan': 'Tarama · havuzda {count} aday',
-  'shortlist.how.score':
-    'Skorlama · {candidates} aday, {requirements} gereksinime göre puanlandı',
-  'shortlist.how.evidence':
-    'Kanıt · {claims} iddianın {quoted} tanesi CV’den alıntılı',
-  'shortlist.how.time': '{seconds} saniye · verileriniz bilgisayarınızdan çıkmadı',
-  'shortlist.how.weights':
-    'Zorunlu gereksinimin ağırlığı {required}, tercih edilenin {preferred}.',
+  'shortlist.privacy': 'Verileriniz bilgisayarınızdan çıkmadı.',
+  'shortlist.score.title': 'Skor nasıl hesaplanır?',
+  'shortlist.score.credit': 'Karşılanan gereksinim tam, kısmen karşılanan yarım sayılır.',
+  'shortlist.score.none': 'Karşılanmayan ve bilinmeyen gereksinim sayılmaz.',
+  'shortlist.score.weights': 'Zorunlu gereksinimin ağırlığı {required}, tercih edilenin {preferred}.',
+  'shortlist.score.similarity': 'Skorun %{share} kadarı metin benzerliğinden gelir.',
+  'shortlist.score.same': 'Aynı kararlar her zaman aynı sırayı verir.',
+  'shortlist.unquoted':
+    'CV’den alıntısı olmayan iddia: {count}. Kartta bu gereksinimler bilinmiyor olarak gösterilir.',
+  'shortlist.partial': 'Kısmen karşılanan: {skills}',
+  'shortlist.duplicate': '{pseudonym} ile aynı CV',
+  'shortlist.duplicate.note':
+    'Bu CV’nin sözcükleri {pseudonym} ile neredeyse aynı: aynı kişinin iki biçimdeki CV’si olabilir. İkisini de kartında karşılaştırın.',
 } as const

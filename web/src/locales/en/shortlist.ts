@@ -41,13 +41,17 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.card.label': 'Open the card of {pseudonym}',
   'shortlist.refreshing': 'Showing the results of the earlier scan, updating…',
   'shortlist.refreshFailed': 'The results below are from the earlier scan; they could not be refreshed.',
-  'shortlist.how.title': 'Method',
-  'shortlist.how.scan': 'Scan · {count} candidates in the pool',
-  'shortlist.how.score':
-    'Scoring · {candidates} candidates scored against {requirements} requirements',
-  'shortlist.how.evidence':
-    'Evidence · {quoted} of {claims} claims come with a quote from the CV',
-  'shortlist.how.time': '{seconds} seconds · your data did not leave your computer',
-  'shortlist.how.weights':
-    'A required requirement weighs {required}, a preferred one {preferred}.',
+  'shortlist.privacy': 'Your data did not leave your computer.',
+  'shortlist.score.title': 'How is the score calculated?',
+  'shortlist.score.credit': 'A requirement met counts whole, one partly met counts half.',
+  'shortlist.score.none': 'A requirement not met or unknown counts nothing.',
+  'shortlist.score.weights': 'A required requirement weighs {required}, a preferred one {preferred}.',
+  'shortlist.score.similarity': '{share}% of the score comes from the text similarity.',
+  'shortlist.score.same': 'The same judgements always give the same order.',
+  'shortlist.unquoted':
+    'Claims with no quote from the CV: {count}. The card shows these requirements as unknown.',
+  'shortlist.partial': 'Partly met: {skills}',
+  'shortlist.duplicate': 'Same CV as {pseudonym}',
+  'shortlist.duplicate.note':
+    'The words of this CV are nearly the same as those of {pseudonym}: it may be one person’s CV in two forms. Compare the two on their cards.',
 }
