@@ -99,8 +99,6 @@ export const candidate: Record<keyof typeof tr, string> = {
   'candidate.interviews.more': '+{count} earlier',
   'candidate.interviews.open': 'Open in the queue',
   'candidate.filter.label': 'Requirements to show',
-  'candidate.filter.all': 'All',
-  'candidate.filter.gaps': 'Gaps',
   'candidate.bar.met': '{count} met',
   'candidate.bar.partial': '{count} partly',
   'candidate.bar.not_met': '{count} not met',

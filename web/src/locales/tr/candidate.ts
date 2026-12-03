@@ -97,8 +97,6 @@ export const candidate = {
   'candidate.interviews.more': '+{count} önceki',
   'candidate.interviews.open': 'Kuyrukta açın',
   'candidate.filter.label': 'Gösterilecek gereksinimler',
-  'candidate.filter.all': 'Hepsi',
-  'candidate.filter.gaps': 'Eksikler',
   'candidate.bar.met': '{count} karşılıyor',
   'candidate.bar.partial': '{count} kısmen',
   'candidate.bar.not_met': '{count} karşılamıyor',

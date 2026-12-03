@@ -2271,32 +2271,6 @@ article[tabindex='-1']:focus {
   align-items: flex-start;
   gap: 2px;
 }
-.pick-two {
-  display: inline-flex;
-  background: var(--seg-bg);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 2px;
-}
-.pick-two > button {
-  border: 0;
-  background: none;
-  border-radius: 999px;
-  padding: 4px 12px;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--muted);
-  cursor: pointer;
-}
-.pick-two > button[aria-pressed='true'] {
-  background: var(--seg-on-bg);
-  color: var(--seg-on-text);
-}
-.pick-two > button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
 /* The four statuses, one colour each, in the chips, the bar and its line. */
 .status-met {
   background: var(--accent);
@@ -2335,6 +2309,47 @@ article[tabindex='-1']:focus {
   width: 9px;
   height: 9px;
   border-radius: 3px;
+}
+/* The counts under the bar as a filter: one status at a time, the one
+   picked outlined with a ×, the others and their parts of the bar faded. */
+.status-filter > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+  background: transparent;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+.status-filter > button[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--neutral-bg);
+  font-weight: 600;
+}
+.status-filter > button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.status-filter.picking > button[aria-pressed='false'] {
+  opacity: 0.55;
+}
+.status-bar > button {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+.status-bar > button:hover {
+  filter: brightness(1.1);
+}
+.status-bar.picking > :not(.on) {
+  opacity: 0.25;
 }
 .none-met {
   margin: 0;

@@ -79,10 +79,10 @@ export function Candidate({ api: given }: { api?: Api }) {
   const [askOpen, setAskOpen] = useState(false)
   const [asked, setAsked] = useState<{ key: string; list: Exchange[] }>({ key: '', list: [] })
   const [problem, setProblem] = useState<string | null>(null)
-  // The requirement picked (its place in the card's list) and whether the
-  // list shows only what is not met; both belong to one card.
+  // The requirement picked (its place in the card's list) and the one status
+  // the list is cut to, if any; both belong to one card.
   const [picked, setPicked] = useState<{ key: string; index: number | null } | null>(null)
-  const [gaps, setGaps] = useState<{ key: string; on: boolean }>({ key: '', on: false })
+  const [only, setOnly] = useState<{ key: string; status: Status | null }>({ key: '', status: null })
   const cvBox = useRef<HTMLPreElement | null>(null)
   // The window that sets the candidate aside, and a failed take-back.
   const [reserving, setReserving] = useState(false)
@@ -175,9 +175,15 @@ export function Candidate({ api: given }: { api?: Api }) {
   const count = (status: Status) => statuses.filter((s) => s === status).length
   const met = count('met')
   const noneMet = met === 0 && count('partial') === 0
-  // "Gaps" is offered only when it shows less than all and more than none.
-  const offerGaps = met > 0 && card.items.length > met
-  const gapsOnly = offerGaps && gaps.key === key && gaps.on
+  // The statuses this card has, in the bar's order. A click on one (its
+  // count under the bar, or its part of the bar) cuts the list to it; a
+  // second click shows all again. With one status there is nothing to cut.
+  const present = ORDER.filter((s) => count(s) > 0)
+  const offerFilter = present.length > 1
+  const showing = offerFilter && only.key === key ? only.status : null
+  const shownRow = (index: number) => showing === null || statuses[index] === showing
+  // A requirement the filter hides is not marked in the CV either.
+  const shownPick = pick !== null && shownRow(pick) ? pick : null
   const required = card.items.filter((i) => i.importance === 'required')
   const requiredMet = required.filter((i) => shownStatus(i) === 'met').length
   const warned = card.items.flatMap((item, index) => (warnedYears(item.note) ? [index] : []))
@@ -190,14 +196,18 @@ export function Candidate({ api: given }: { api?: Api }) {
     ...exchanges.filter((e) => e.answer.evidence !== '').map((e) => e.answer.evidence),
   ]
   const parts = segments(content, quotes)
-  const nowhere = pick !== null && statuses[pick] === 'unknown'
+  const nowhere = shownPick !== null && statuses[shownPick] === 'unknown'
 
   function choose(index: number) {
     setPicked({ key, index })
   }
 
+  function toggleStatus(status: Status) {
+    setOnly({ key, status: showing === status ? null : status })
+  }
+
   function showWarned() {
-    setGaps({ key, on: false })
+    setOnly({ key, status: null })
     choose(warned[0])
     document.getElementById(`requirement-${warned[0]}`)?.scrollIntoView?.({ block: 'nearest' })
   }
@@ -409,30 +419,51 @@ export function Candidate({ api: given }: { api?: Api }) {
             <h2 id="evidence-title" className="h2">
               {t('candidate.evidence.title')}
             </h2>
-            {offerGaps && (
-              <div className="pick-two" role="group" aria-label={t('candidate.filter.label')}>
-                <button type="button" aria-pressed={!gapsOnly} onClick={() => setGaps({ key, on: false })}>
-                  {t('candidate.filter.all')} {number(card.items.length)}
-                </button>
-                <button type="button" aria-pressed={gapsOnly} onClick={() => setGaps({ key, on: true })}>
-                  {t('candidate.filter.gaps')} {number(card.items.length - met)}
-                </button>
-              </div>
+          </div>
+          {/* The bar is a shortcut for the mouse; the buttons under it do the
+              same for the keyboard and a finger, so the bar stays hidden from
+              a screen reader and out of the Tab order. */}
+          <div className={`status-bar${showing ? ' picking' : ''}`} aria-hidden="true">
+            {present.map((s) =>
+              offerFilter ? (
+                <button
+                  key={s}
+                  type="button"
+                  tabIndex={-1}
+                  className={`status-${s}${showing === s ? ' on' : ''}`}
+                  style={{ flexGrow: count(s) }}
+                  title={t(`candidate.bar.${s}` as TextKey, { count: number(count(s)) })}
+                  onClick={() => toggleStatus(s)}
+                />
+              ) : (
+                <span key={s} className={`status-${s}`} style={{ flexGrow: count(s) }} />
+              ),
             )}
           </div>
-          <div className="status-bar" aria-hidden="true">
-            {ORDER.filter((s) => count(s) > 0).map((s) => (
-              <span key={s} className={`status-${s}`} style={{ flexGrow: count(s) }} />
-            ))}
-          </div>
-          <p className="status-legend">
-            {ORDER.filter((s) => count(s) > 0).map((s) => (
-              <span key={s}>
-                <i className={`status-${s}`} aria-hidden="true" />
-                {t(`candidate.bar.${s}` as TextKey, { count: number(count(s)) })}
-              </span>
-            ))}
-          </p>
+          {offerFilter ? (
+            <div
+              className={`status-legend status-filter${showing ? ' picking' : ''}`}
+              role="group"
+              aria-label={t('candidate.filter.label')}
+            >
+              {present.map((s) => (
+                <button key={s} type="button" aria-pressed={showing === s} onClick={() => toggleStatus(s)}>
+                  <i className={`status-${s}`} aria-hidden="true" />
+                  {t(`candidate.bar.${s}` as TextKey, { count: number(count(s)) })}
+                  {showing === s && <span aria-hidden="true">{'×'}</span>}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="status-legend">
+              {present.map((s) => (
+                <span key={s}>
+                  <i className={`status-${s}`} aria-hidden="true" />
+                  {t(`candidate.bar.${s}` as TextKey, { count: number(count(s)) })}
+                </span>
+              ))}
+            </p>
+          )}
           {noneMet && (
             <p className="small none-met">
               {t('candidate.noneMet.lead')}{' '}
@@ -456,7 +487,7 @@ export function Candidate({ api: given }: { api?: Api }) {
           <ul className="evidence scroll-y scroll-evidence" tabIndex={0} aria-labelledby="evidence-title">
             {GROUPS.map((group) => {
               const rows = card.items.flatMap((item, index) =>
-                item.importance === group && !(gapsOnly && statuses[index] === 'met') ? [index] : [],
+                item.importance === group && shownRow(index) ? [index] : [],
               )
               if (rows.length === 0) return null
               return [
@@ -471,12 +502,12 @@ export function Candidate({ api: given }: { api?: Api }) {
                     <li
                       key={`${item.skill}-${index}`}
                       id={`requirement-${index}`}
-                      className={`evidence-row${index === pick ? ' picked' : ''}${waits ? ' waits' : ''}`}
+                      className={`evidence-row${index === shownPick ? ' picked' : ''}${waits ? ' waits' : ''}`}
                     >
                       <button
                         type="button"
                         className="evidence-pick"
-                        aria-pressed={index === pick}
+                        aria-pressed={index === shownPick}
                         onClick={() => choose(index)}
                       >
                         <span className="evidence-head">
@@ -537,7 +568,7 @@ export function Candidate({ api: given }: { api?: Api }) {
                 <mark
                   key={index}
                   title={t('candidate.cv.mark')}
-                  className={pick !== null && part.marked.includes(pick) ? 'current' : undefined}
+                  className={shownPick !== null && part.marked.includes(shownPick) ? 'current' : undefined}
                 >
                   {visible(part.text)}
                 </mark>

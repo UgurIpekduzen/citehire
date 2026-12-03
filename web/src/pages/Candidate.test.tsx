@@ -396,20 +396,59 @@ describe('the candidate card', () => {
     expect(screen.getByText(/required requirements met: 2 of 2/)).toBeInTheDocument()
   })
 
-  it('shows only the gaps when asked', async () => {
+  it('cuts the list to one status and back', async () => {
     const { user } = await setup()
-    const gaps = await screen.findByRole('button', { name: 'Gaps 3' })
-    expect(gaps).toHaveAttribute('aria-pressed', 'false')
-    await user.click(gaps)
-    expect(gaps).toHaveAttribute('aria-pressed', 'true')
+    const group = await screen.findByRole('group', { name: 'Requirements to show' })
+    const names = within(group).getAllByRole('button').map((b) => b.textContent)
+    expect(names).toEqual(['2 met', '1 partly', '1 not met', '1 unknown'])
+    const unknown = within(group).getByRole('button', { name: '1 unknown' })
+    await user.click(unknown)
+    expect(unknown).toHaveAttribute('aria-pressed', 'true')
     const rows = await evidenceRows()
-    expect(rows).toHaveLength(3)
-    expect(rows.some((r) => within(r).queryByText('Meets'))).toBe(false)
-    await user.click(screen.getByRole('button', { name: 'All 5' }))
+    expect(rows).toHaveLength(1)
+    expect(within(rows[0]).getByText('AWS')).toBeInTheDocument()
+    // The heading counts what is shown; an empty group goes.
+    expect(screen.getByText('Preferred · 1')).toBeInTheDocument()
+    expect(screen.queryByText(/Required ·/)).not.toBeInTheDocument()
+    await user.click(unknown)
+    expect(unknown).toHaveAttribute('aria-pressed', 'false')
     expect(await evidenceRows()).toHaveLength(5)
   })
 
-  it('offers no filter when nothing is met', async () => {
+  it('cuts the list from a part of the bar', async () => {
+    const { user } = await setup()
+    await screen.findByRole('group', { name: 'Requirements to show' })
+    const part = document.querySelector('.status-bar .status-met') as HTMLElement
+    expect(part).toHaveAttribute('title', '2 met')
+    await user.click(part)
+    expect(await evidenceRows()).toHaveLength(2)
+    expect(screen.getByRole('button', { name: '2 met' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('unmarks a picked requirement the filter hides', async () => {
+    const { user } = await setup()
+    // Python is picked when the card opens and its quote is marked.
+    expect(await screen.findByText('Python and PostgreSQL', { selector: 'mark' })).toHaveClass('current')
+    await user.click(screen.getByRole('button', { name: '1 unknown' }))
+    expect(document.querySelector('mark.current')).toBeNull()
+    expect(document.querySelector('.evidence-row.picked')).toBeNull()
+    await user.click(screen.getByRole('button', { name: '1 unknown' }))
+    expect(screen.getByText('Python and PostgreSQL', { selector: 'mark' })).toHaveClass('current')
+  })
+
+  it('offers no filter with one status only', async () => {
+    await setup('en', [
+      {
+        ...RANKED,
+        judgements: [item('Python', 'required', 'met', 'Python and PostgreSQL')],
+      },
+    ])
+    await screen.findByText('1 met')
+    expect(screen.queryByRole('group', { name: 'Requirements to show' })).not.toBeInTheDocument()
+    expect(document.querySelector('.status-bar button')).toBeNull()
+  })
+
+  it('offers the filter when nothing is met', async () => {
     await setup('en', [
       {
         ...RANKED,
@@ -422,7 +461,11 @@ describe('the candidate card', () => {
     expect(
       await screen.findByText(/This CV meets none of the requirements of the job/),
     ).toHaveTextContent('the CV says nothing of 1, the CV clearly does not meet 1')
-    expect(screen.queryByRole('button', { name: /Gaps/ })).not.toBeInTheDocument()
+    const group = screen.getByRole('group', { name: 'Requirements to show' })
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      '1 not met',
+      '1 unknown',
+    ])
   })
 
   it('marks the picked requirement in the CV', async () => {
