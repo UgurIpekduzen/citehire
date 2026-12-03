@@ -31,7 +31,9 @@
 - `POST /cvs/file`: a CV as a file (PDF, PNG or JPEG sent as the body with
   its type), every page read by the OCR model;
 - approvals (these need the API token): `POST /approvals` asks to invite a
-  candidate, `GET /approvals` lists the requests, `POST
+  candidate, `GET /approvals` lists every request (the audit panel and
+  the interview strip), `GET /approvals/page` one page of the list with
+  the counts of its filters (the queue), `POST
   /approvals/{id}/decision` approves or rejects, `POST /approvals/{id}/send`
   sends the invitation of an approved request, once; an approval is good
   for `config.APPROVAL_VALID_DAYS` days;
@@ -105,7 +107,7 @@ from src.api.repository import (
     TeamError,
     hash_of,
 )
-from src.approval import audit, invitation, meeting
+from src.approval import audit, invitation, meeting, queue
 from src.approval.log import Request as ApprovalRequest
 from src.approval.schedule import (
     Schedule,
@@ -1664,6 +1666,51 @@ def list_approvals(
     """List the requests, optionally only those with one status."""
     found = services.approvals.log.all()
     return [approval_out(r) for r in found if status in (None, r.status)]
+
+
+@router.get(
+    "/approvals/page",
+    response_model=schemas.ApprovalPageOut,
+    dependencies=[Approver],
+)
+def page_approvals(
+    services: ServicesDep,
+    state: Literal["pending", "approved", "sent", "rejected", "all"]
+    | None = None,
+    candidate: Annotated[str, Query(max_length=40)] = "",
+    old_cancels: bool = False,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=queue.MAX_PAGE)] = queue.PAGE_SIZE,
+    request: Annotated[int | None, Query(ge=1)] = None,
+) -> schemas.ApprovalPageOut:
+    """Return one page of the approval list, filtered on the server.
+
+    With no state the page opens on what waits for a decision, else what
+    waits to be sent again, else everything. `request` returns that
+    request as `linked` when the page does not hold it.
+    """
+    made = queue.page(
+        services.approvals.log.all(),
+        datetime.now(UTC).timestamp(),
+        state=state,
+        candidate=candidate,
+        old_cancels=old_cancels,
+        offset=offset,
+        limit=limit,
+        request_id=request,
+    )
+    return schemas.ApprovalPageOut(
+        state=made.state,
+        items=[approval_out(r) for _, r in made.entries],
+        related=[approval_out(r) for r in made.related],
+        linked=approval_out(made.linked) if made.linked else None,
+        counts=schemas.ApprovalCountsOut(**made.counts),
+        groups=schemas.ApprovalCountsOut(**made.groups),
+        total=made.total,
+        hidden=made.hidden,
+        hidden_days=queue.KEEP_CANCELLED_DAYS,
+        next_offset=made.next_offset,
+    )
 
 
 @router.get(

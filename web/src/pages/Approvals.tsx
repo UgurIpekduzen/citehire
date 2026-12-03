@@ -4,13 +4,18 @@
 // is as tall as the window; only the list and the request scroll. The
 // request picked is kept in the address (`?request=`), so a reload or a
 // link opens it again. On a phone the list and the request take turns.
-// Nothing here shows a candidate's identity.
+// The list comes a page at a time, filtered and counted on the server
+// (GET /approvals/page): the records are never deleted. A request a link
+// names that the page lacks comes with the page and stands on top. The
+// audit panel still reads every request, when it opens. Nothing here shows
+// a candidate's identity.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import {
   ApiError,
   type Api,
   type Approval,
+  type ApprovalPage,
   type AuditSummary,
   type CvSummary,
 } from '../api/client'
@@ -27,7 +32,40 @@ import type { TextKey } from '../locales'
 import { shownDetail } from '../lib/detail'
 import { latestEvents } from '../lib/events'
 import { INTERVIEW_KINDS } from '../lib/interviewKinds'
-import { cancelledAt, counts, firstFilter, grouped, KEEP_CANCELLED_DAYS, listed, stepsOf, type Filter } from '../lib/queue'
+import { cancelledAt, grouped, stepsOf, type Filter } from '../lib/queue'
+
+// A page of the list (decided 2026-12-04 on the sketch: about two screens).
+const PAGE = 30
+// The most one call reloads after a decision (MAX_PAGE in queue.py).
+const MOST = 300
+
+// What the queue shows before its first page, or when it could not be read.
+const NO_PAGE: ApprovalPage = {
+  state: 'all',
+  items: [],
+  related: [],
+  linked: null,
+  counts: { pending: 0, approved: 0, sent: 0, rejected: 0 },
+  groups: { pending: 0, approved: 0, sent: 0, rejected: 0 },
+  total: 0,
+  hidden: 0,
+  hidden_days: 30,
+  next_offset: null,
+}
+
+/** The requests of both lists, each once: the newer copy wins. */
+function merged(first: readonly Approval[], second: readonly Approval[]): Approval[] {
+  const byId = new Map<number, Approval>()
+  for (const a of [...first, ...second]) byId.set(a.id, a)
+  return [...byId.values()]
+}
+
+/** A page with the next one added under it. */
+function withNext(was: ApprovalPage, next: ApprovalPage): ApprovalPage {
+  const items = merged(was.items, next.items)
+  const linked = was.linked !== null && items.some((a) => a.id === was.linked?.id) ? null : was.linked
+  return { ...next, items, related: merged(was.related, next.related), linked }
+}
 
 // The keys that move the selection in the list, and where they move it.
 const MOVES: Record<string, (at: number, last: number) => number> = {
@@ -110,11 +148,13 @@ export function Approvals({ api: given }: { api?: Api }) {
   const { t, number } = useI18n()
   const { hasToken, forget } = useAuth()
   const [params, setParams] = useSearchParams()
-  const [approvals, setApprovals] = useState<Approval[] | null>(null)
+  const [page, setPage] = useState<ApprovalPage | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  // List the requests of interviews cancelled long ago too.
+  const [oldCancels, setOldCancels] = useState(false)
+  // Every request, read when the audit panel opens.
+  const [everything, setEverything] = useState<Approval[] | null>(null)
   const [audit, setAudit] = useState<AuditSummary | null>(null)
-  // The moment the page opened: what the list leaves out is decided once,
-  // not anew at every render.
-  const [now] = useState(() => Date.now())
   const [pool, setPool] = useState<CvSummary[]>([])
   const { me } = useTeam()
   const approver = me?.name ?? ''
@@ -136,6 +176,15 @@ export function Approvals({ api: given }: { api?: Api }) {
     const id = Number(params.get('request'))
     return Number.isInteger(id) && id > 0 ? id : null
   })
+  // The request a link or the audit panel opened: it stands on top of the
+  // list when the page does not hold it, until another is picked.
+  const [linkedId, setLinkedId] = useState<number | null>(picked)
+  // The pick as the next call to the server should see it; a handler sets
+  // it with the state.
+  const pickedNow = useRef<number | null>(picked)
+  // Raised to read the first page again when nothing else changed (a line
+  // of the audit panel names a request the page may lack).
+  const [again, setAgain] = useState(0)
 
   // Once the panel is gone, the request picked takes the focus (after the
   // panel has given it back to its button) and is lit for a moment; its
@@ -179,37 +228,107 @@ export function Approvals({ api: given }: { api?: Api }) {
     [explain],
   )
 
+  // The first page for the filter, the code typed and the old cancels,
+  // with the request picked when the page lacks it.
+  const typed = query.trim()
+  const firstPage = useCallback(
+    (limit: number) =>
+      api.pageApprovals({ state: chosen, candidate: typed, oldCancels, limit, request: pickedNow.current }),
+    [api, chosen, typed, oldCancels],
+  )
+
+  // After a decision: the list again as far as it was shown.
+  const loaded = page?.items.length ?? 0
   const reload = useCallback(async () => {
-    const [list, summary] = await Promise.all([api.listApprovals(), api.readAudit()])
-    setApprovals(list)
+    const [next, summary] = await Promise.all([
+      firstPage(Math.min(Math.max(PAGE, loaded), MOST)),
+      api.readAudit(),
+    ])
+    setPage(next)
     setAudit(summary)
-  }, [api])
+  }, [api, firstPage, loaded])
 
   useEffect(() => {
     if (!hasToken) return
     let current = true
-    Promise.all([api.listApprovals(), api.readAudit(), api.listCvs()])
-      .then(([list, summary, cvs]) => {
+    Promise.all([api.readAudit(), api.listCvs()])
+      .then(([summary, cvs]) => {
         if (!current) return
-        setApprovals(list)
         setAudit(summary)
         setPool(cvs)
-        setGateMessage(null)
       })
       .catch((error: unknown) => {
-        if (!current) return
-        setApprovals([])
-        failed(error)
+        if (current) failed(error)
       })
     return () => {
       current = false
     }
   }, [api, hasToken, failed])
 
+  useEffect(() => {
+    if (!hasToken) return
+    let current = true
+    firstPage(PAGE)
+      .then((next) => {
+        if (!current) return
+        setPage(next)
+        setGateMessage(null)
+      })
+      .catch((error: unknown) => {
+        if (!current) return
+        setPage(NO_PAGE)
+        failed(error)
+      })
+    return () => {
+      current = false
+    }
+  }, [firstPage, hasToken, failed, again])
+
+  // The audit panel reads every request each time it opens.
+  useEffect(() => {
+    if (!auditOpen) return
+    let current = true
+    api
+      .listApprovals()
+      .then((all) => {
+        if (current) setEverything(all)
+      })
+      .catch((error: unknown) => {
+        if (!current) return
+        setAuditOpen(false)
+        failed(error)
+      })
+    return () => {
+      current = false
+      setEverything(null)
+    }
+  }, [api, auditOpen, failed])
+
+  async function loadMore() {
+    if (page === null || page.next_offset === null) return
+    setLoadingMore(true)
+    try {
+      const next = await api.pageApprovals({
+        state: page.state,
+        candidate: typed,
+        oldCancels,
+        offset: page.next_offset,
+        limit: PAGE,
+      })
+      setPage((was) => (was === null ? next : withNext(was, next)))
+    } catch (error) {
+      failed(error)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
   // Pick a request: kept in the address, without a step in the history.
   const select = useCallback(
     (id: number | null) => {
+      pickedNow.current = id
       setPicked(id)
+      setLinkedId((was) => (was === id ? was : null))
       setParams(
         (was) => {
           const next = new URLSearchParams(was)
@@ -282,6 +401,7 @@ export function Approvals({ api: given }: { api?: Api }) {
   }
 
   async function added(made: Approval) {
+    select(made.id)
     try {
       await reload()
     } catch (error) {
@@ -290,27 +410,28 @@ export function Approvals({ api: given }: { api?: Api }) {
     setFormOpen(false)
     setChosen(null)
     setQuery('')
-    select(made.id)
     setNotice({ kind: 'ok', text: t('approvals.new.done', { pseudonym: made.pseudonym }) })
   }
 
-  const list = approvals ?? []
-  // The requests the list shows: an interview cancelled long ago is left
-  // out (lib/queue.ts says how long). Its records stay: the audit panel
-  // and a link still reach them.
-  const shown = listed(list, now)
-  const hidden = list.length - shown.length
+  const shownPage = page ?? NO_PAGE
+  const count = shownPage.counts
+  const filter = chosen ?? shownPage.state
+  // The server filtered and ordered the page; the groups give the headings.
+  const groups = grouped(shownPage.items, filter, '')
+  // A request a link opened that the page does not hold, on top.
+  const pinned = shownPage.linked !== null && shownPage.linked.id === linkedId ? shownPage.linked : null
+  const flat = [...(pinned ? [pinned] : []), ...groups.flatMap((group) => group.items)]
+  // Every request the page brought: the steps of a request and the
+  // "cancelled later" mark read them.
+  const known = merged(shownPage.related, [...shownPage.items, ...(shownPage.linked ? [shownPage.linked] : [])])
+  const nothing = count.pending + count.approved + count.sent + count.rejected + shownPage.hidden === 0
   // Every step of every request: the audit panel searches them.
-  const events = latestEvents(list, Infinity)
-  const sentCount = list.filter((a) => a.sent && a.action === 'invitation').length
-  const count = counts(shown)
-  const filter = chosen ?? firstFilter(shown)
-  const groups = grouped(shown, filter, query)
-  const flat = groups.flatMap((group) => group.items)
+  const events = everything === null ? [] : latestEvents(everything, Infinity)
+  const sentCount = (everything ?? []).filter((a) => a.sent && a.action === 'invitation').length
   // The request picked, even when the filter no longer lists it (one just
   // decided); else the first of the list. A new filter or search drops the
   // pick, so the request open is always one the list shows then.
-  const wanted = list.find((a) => a.id === picked)
+  const wanted = known.find((a) => a.id === picked)
   const selected = wanted ?? flat[0] ?? null
   const reachable = flat.some((a) => a.id === selected?.id) ? selected?.id : flat[0]?.id
 
@@ -383,11 +504,11 @@ export function Approvals({ api: given }: { api?: Api }) {
             {notice && <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>{notice.text}</p>}
           </div>
 
-          {approvals === null ? (
+          {page === null ? (
             <p className="muted" role="status">
               {t('approvals.loading')}
             </p>
-          ) : list.length === 0 ? (
+          ) : nothing ? (
             <p className="card muted">{t('approvals.empty')}</p>
           ) : (
             <div className="queue-split" data-chosen={wanted !== undefined ? 'true' : undefined}>
@@ -405,7 +526,9 @@ export function Approvals({ api: given }: { api?: Api }) {
                       }}
                     >
                       {t(`approvals.filter.${key}` as TextKey)}{' '}
-                      <span className="queue-count">{number(key === 'all' ? shown.length : count[key])}</span>
+                      <span className="queue-count">
+                        {number(key === 'all' ? count.pending + count.approved + count.sent + count.rejected : count[key])}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -421,6 +544,20 @@ export function Approvals({ api: given }: { api?: Api }) {
                   }}
                 />
                 <div className="queue-items" onKeyDown={onListKey}>
+                  {pinned && (
+                    <div role="group" aria-label={t('approvals.list.linked')}>
+                      <div className="queue-group" aria-hidden="true">
+                        {t('approvals.list.linked')}
+                      </div>
+                      <ListItem
+                        approval={pinned}
+                        cancelled={pinned.action !== 'cancel' && cancelledAt(known, pinned) !== null}
+                        selected={pinned.id === selected?.id}
+                        focusable={pinned.id === reachable}
+                        onPick={() => select(pinned.id)}
+                      />
+                    </div>
+                  )}
                   {groups.length === 0 ? (
                     <p className="muted small">{t('approvals.list.none')}</p>
                   ) : (
@@ -428,14 +565,14 @@ export function Approvals({ api: given }: { api?: Api }) {
                       <div key={group.state} role="group" aria-label={t(`approvals.filter.${group.state}` as TextKey)}>
                         {filter === 'all' && (
                           <div className="queue-group" aria-hidden="true">
-                            {t(`approvals.filter.${group.state}` as TextKey)} · {number(group.items.length)}
+                            {t(`approvals.filter.${group.state}` as TextKey)} · {number(shownPage.groups[group.state])}
                           </div>
                         )}
                         {group.items.map((approval) => (
                           <ListItem
                             key={approval.id}
                             approval={approval}
-                            cancelled={approval.action !== 'cancel' && cancelledAt(list, approval) !== null}
+                            cancelled={approval.action !== 'cancel' && cancelledAt(known, approval) !== null}
                             selected={approval.id === selected?.id}
                             focusable={approval.id === reachable}
                             onPick={() => select(approval.id)}
@@ -444,10 +581,47 @@ export function Approvals({ api: given }: { api?: Api }) {
                       </div>
                     ))
                   )}
+                  {shownPage.next_offset !== null && (
+                    <div className="queue-more">
+                      <span className="muted small">
+                        {t('approvals.list.shown', {
+                          shown: number(shownPage.items.length),
+                          total: number(shownPage.total),
+                        })}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn ghost compact"
+                        disabled={loadingMore}
+                        onClick={() => void loadMore()}
+                      >
+                        {loadingMore
+                          ? t('approvals.list.moreBusy')
+                          : t('approvals.list.more', {
+                              count: number(Math.min(PAGE, shownPage.total - shownPage.items.length)),
+                            })}
+                      </button>
+                    </div>
+                  )}
                 </div>
-                {hidden > 0 && (
+                {shownPage.hidden > 0 && (
                   <span className="muted small">
-                    {t('approvals.list.hidden', { count: number(hidden), days: number(KEEP_CANCELLED_DAYS) })}
+                    {oldCancels
+                      ? t('approvals.list.oldShown', { days: number(shownPage.hidden_days) })
+                      : t('approvals.list.hidden', {
+                          count: number(shownPage.hidden),
+                          days: number(shownPage.hidden_days),
+                        })}{' '}
+                    <button
+                      type="button"
+                      className="link small"
+                      onClick={() => {
+                        setOldCancels(!oldCancels)
+                        select(null)
+                      }}
+                    >
+                      {oldCancels ? t('approvals.list.hideOld') : t('approvals.list.showOld')}
+                    </button>
                   </span>
                 )}
                 <span className="muted small keys-hint">{t('approvals.list.keys')}</span>
@@ -463,8 +637,9 @@ export function Approvals({ api: given }: { api?: Api }) {
                     approver={approver}
                     busy={busyId === selected.id}
                     flash={flash === selected.id}
-                    steps={stepsOf(list, selected)}
-                    cancelledAt={cancelledAt(list, selected)}
+                    steps={stepsOf(known, selected)}
+                    cancelledAt={cancelledAt(known, selected)}
+                    keepDays={shownPage.hidden_days}
                     onApprove={() => void approve(selected)}
                     onReject={() => void reject(selected)}
                     onSend={() => void send(selected)}
@@ -488,7 +663,7 @@ export function Approvals({ api: given }: { api?: Api }) {
             />
           )}
 
-          {auditOpen && (
+          {auditOpen && everything !== null && (
             <AuditPanel
               events={events}
               audit={audit}
@@ -497,6 +672,8 @@ export function Approvals({ api: given }: { api?: Api }) {
                 setChosen('all')
                 setQuery('')
                 select(id)
+                setLinkedId(id)
+                setAgain((n) => n + 1)
                 setFlash(id)
                 setAuditOpen(false)
               }}

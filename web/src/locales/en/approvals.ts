@@ -120,4 +120,11 @@ export const approvals: Record<keyof typeof tr, string> = {
     'This interview was cancelled on {when}. Its records leave the list {days} days after the cancellation; they stay in the audit log.',
   'approvals.list.hidden':
     '{count} records of interviews cancelled more than {days} days ago are not listed; they stay in the audit log.',
+  'approvals.list.linked': 'Opened by a link',
+  'approvals.list.shown': 'Showing {shown} of {total}',
+  'approvals.list.more': 'Show {count} more',
+  'approvals.list.moreBusy': 'Loading…',
+  'approvals.list.showOld': 'Show',
+  'approvals.list.hideOld': 'Hide',
+  'approvals.list.oldShown': 'The records of interviews cancelled more than {days} days ago are shown too.',
 }

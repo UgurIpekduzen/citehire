@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Approval } from '../api/client'
-import { cancelledAt, counts, firstFilter, grouped, listed, stepsOf } from './queue'
+import { cancelledAt, grouped, stepsOf } from './queue'
 
 // Expectations written before the functions: the groups go waiting,
 // approved, sent, rejected; what waits is ordered by its meeting, the rest
 // newest first; the code matches in any case; the steps of an interview
-// hold its invitation and its changes, the oldest first.
+// hold its invitation and its changes, the oldest first. The counts, the
+// opening filter and the 30 days are the server's (tests/test_approval_queue.py).
 
 const make = (id: number, fields: Partial<Approval> = {}): Approval =>
   ({
@@ -53,17 +54,6 @@ describe('the groups of the approval queue', () => {
     expect(ids(grouped(list, 'all', 'c-1004'))).toEqual([['sent', [4]]])
     expect(grouped(list, 'all', 'zz')).toEqual([])
   })
-
-  it('counts each state', () => {
-    expect(counts(list)).toEqual({ pending: 2, approved: 1, sent: 2, rejected: 1 })
-  })
-
-  it('opens on what waits, else on everything', () => {
-    expect(firstFilter(list)).toBe('pending')
-    expect(firstFilter([make(6, { status: 'approved' })])).toBe('approved')
-    expect(firstFilter([make(1, SENT)])).toBe('all')
-    expect(firstFilter([])).toBe('all')
-  })
 })
 
 describe('the steps of an interview', () => {
@@ -103,14 +93,5 @@ describe('a cancelled interview in the list', () => {
     expect(cancelledAt(list, list[6])).toBeNull()
     expect(cancelledAt(list, list[7])).toBeNull()
     expect(cancelledAt(list, list[5])).toBeNull()
-  })
-
-  it('leaves out an interview cancelled 30 days before', () => {
-    expect(listed(list, now).map((a) => a.id)).toEqual([4, 5, 6, 7, 8])
-  })
-
-  it('keeps one cancelled exactly 30 days before', () => {
-    const edge = [make(1, SENT), make(2, { ...SENT, action: 'cancel', parent_id: 1, completed_at: sentAt(30) })]
-    expect(listed(edge, now).map((a) => a.id)).toEqual([1, 2])
   })
 })

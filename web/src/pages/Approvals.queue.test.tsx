@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { FakeApi, renderWithProviders } from '../test/render'
 import { Approvals } from './Approvals'
 
@@ -13,7 +13,9 @@ import { Approvals } from './Approvals'
 // a way back to the list; a new proposal is made in a side panel and is then
 // the request open. Added later, before the page knew of it: the invitation of
 // an interview cancelled since says so, and an interview cancelled more than
-// 30 days before is left out of the list but still opens from a link.
+// 30 days before is left out of the list but still opens from a link. The
+// filters, counts and pages are the server's (GET /approvals/page); the
+// stand-in API makes them as src/approval/queue.py does.
 
 const DAY = 86_400_000
 const at = (days: number) => new Date(Date.now() + days * DAY).toISOString()
@@ -255,6 +257,56 @@ describe('a cancelled interview in the queue', () => {
     await setup((a) => cancelled(a, 31), '/?request=1')
     const card = await screen.findByRole('article', { name: 'C-1001' })
     expect(within(card).getByText(/This interview was cancelled on/)).toBeInTheDocument()
+  })
+})
+
+describe('the list in pages', () => {
+  // Expectations written before the paging was built: the page asks the
+  // server for one page and never for every request; a list longer than a
+  // page ends with how many are shown and a button for the rest; a link to a
+  // request the page lacks puts it on top under its own heading; the old
+  // cancellations are shown and hidden from the line that counts them.
+
+  it('reads a page, not every request', async () => {
+    const { api } = await setup(async (a) => {
+      await propose(a, 'C-1001', 4)
+    })
+    const every = vi.spyOn(api, 'listApprovals')
+    await screen.findByRole('article')
+    expect(api.pageCalls).toBeGreaterThan(0)
+    expect(every).not.toHaveBeenCalled()
+  })
+
+  it('shows more at the end of a long list', async () => {
+    const { user } = await setup(async (a) => {
+      for (let n = 0; n < 35; n += 1) await propose(a, `C-${2000 + n}`, 4 + n / 100)
+    })
+    await screen.findByRole('article')
+    expect(codes()).toHaveLength(30)
+    expect(screen.getByText('Showing 30 of 35')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Waiting 35' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show 5 more' }))
+    await waitFor(() => expect(codes()).toHaveLength(35))
+    expect(codes()[34]).toBe('C-2034')
+    expect(screen.queryByRole('button', { name: /more$/ })).not.toBeInTheDocument()
+  })
+
+  it('puts a linked request on top of the list', async () => {
+    await setup((a) => cancelled(a, 31), '/?request=1')
+    await screen.findByRole('article', { name: 'C-1001' })
+    const top = within(list()).getByRole('group', { name: 'Opened by a link' })
+    expect(within(top).getByRole('button', { name: /^C-1001/ })).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('shows and hides the old cancellations', async () => {
+    const { user } = await setup((a) => cancelled(a, 31))
+    await screen.findByRole('article')
+    expect(screen.getByRole('button', { name: 'All 1' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show' }))
+    expect(await screen.findByRole('button', { name: 'All 3' })).toBeInTheDocument()
+    expect(screen.getByText(/are shown too/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Hide' }))
+    expect(await screen.findByRole('button', { name: 'All 1' })).toBeInTheDocument()
   })
 })
 

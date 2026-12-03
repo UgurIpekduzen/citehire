@@ -118,4 +118,11 @@ export const approvals = {
     'Bu görüşme {when} tarihinde iptal edildi. Kayıtları iptalden {days} gün sonra listeden kalkar; denetim kaydında kalır.',
   'approvals.list.hidden':
     'İptalinin üzerinden {days} gün geçen görüşmelerin {count} kaydı listede gösterilmiyor; denetim kaydında duruyorlar.',
+  'approvals.list.linked': 'Bağlantıyla açılan',
+  'approvals.list.shown': 'Gösterilen: {shown} / {total}',
+  'approvals.list.more': '{count} tane daha gösterin',
+  'approvals.list.moreBusy': 'Yükleniyor…',
+  'approvals.list.showOld': 'Gösterin',
+  'approvals.list.hideOld': 'Gizleyin',
+  'approvals.list.oldShown': 'İptalinin üzerinden {days} gün geçen görüşmelerin kayıtları da gösteriliyor.',
 } as const

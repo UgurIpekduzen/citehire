@@ -2585,6 +2585,16 @@ article[tabindex='-1']:focus {
   margin: 0;
 }
 
+/* The foot of the approval list when more pages wait: how many are shown
+   and a button for the next page, under the last request. */
+.queue-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0 6px;
+}
+
 /* Motion for what a person does to a component: pointing at it, pressing it,
    focusing it, opening it. Short, on transform, shadow and colour only, so
    nothing moves the layout. The animations that belong to one screen (the

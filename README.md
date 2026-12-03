@@ -81,7 +81,11 @@ steps of its interview and the decision. A new proposal and the audit log
 open in side panels. The invitation of an interview cancelled since is
 marked; 30 days after the cancellation was sent, the requests of that
 interview leave the list (not the records: the audit log, the record audit
-and a link still reach them).
+and a link still reach them) and can be shown again from the line that
+counts them. The list comes 30 requests at a time from the server
+(`GET /approvals/page`), which filters and counts it, so the queue does not
+read every record; the requests of one interview that stand together are
+never cut between two pages.
 
 **Adding CVs.** A CV enters as a file (PDF, PNG or JPEG) and every page is
 read by the OCR model, about 17 seconds a page. In the interface the CV pool

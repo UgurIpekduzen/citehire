@@ -176,6 +176,42 @@ export interface Approval {
   completed_at: string | null
 }
 
+// The groups of the approval list, the ones a person still has to act on
+// first.
+export type ApprovalState = 'pending' | 'approved' | 'sent' | 'rejected'
+export type ApprovalFilter = ApprovalState | 'all'
+
+// One page of the approval list, filtered and counted on the server
+// (GET /approvals/page): the records are never deleted, so the queue does
+// not read them all.
+export interface ApprovalPage {
+  // The filter the page was made for; the opening one when none was asked.
+  state: ApprovalFilter
+  items: Approval[]
+  // Every request of the interviews on the page and of the one linked:
+  // the steps of a request and the "cancelled later" mark need them.
+  related: Approval[]
+  // The request asked for by number when the page does not hold it.
+  linked: Approval | null
+  counts: Record<ApprovalState, number>
+  // How many of each group the filter and the typed code give.
+  groups: Record<ApprovalState, number>
+  total: number
+  // Requests of interviews cancelled more than hidden_days days ago.
+  hidden: number
+  hidden_days: number
+  next_offset: number | null
+}
+
+export interface ApprovalPageQuery {
+  state?: ApprovalFilter | null
+  candidate?: string
+  oldCancels?: boolean
+  offset?: number
+  limit?: number
+  request?: number | null
+}
+
 // A sent invitation as it stands after the changes made to it. `open_change`
 // is a reschedule or a cancel that waits for a decision or for sending.
 // The hours an interview may be planned in (wall-clock HH:MM) and the
@@ -551,6 +587,16 @@ export const api = {
     ),
   readHealth: () => request<Health>('/health'),
   listApprovals: () => request<Approval[]>('/approvals'),
+  pageApprovals: (query: ApprovalPageQuery) => {
+    const params = new URLSearchParams()
+    if (query.state) params.set('state', query.state)
+    if (query.candidate) params.set('candidate', query.candidate)
+    if (query.oldCancels) params.set('old_cancels', 'true')
+    if (query.offset) params.set('offset', String(query.offset))
+    if (query.limit) params.set('limit', String(query.limit))
+    if (query.request) params.set('request', String(query.request))
+    return request<ApprovalPage>(`/approvals/page?${params.toString()}`)
+  },
   requestApproval: (input: ApprovalInput) =>
     request<Approval>('/approvals', json('POST', input)),
   readPreview: (id: number) => request<Preview>(`/approvals/${id}/preview`),

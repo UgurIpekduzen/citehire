@@ -9,7 +9,7 @@ import { Link } from 'react-router'
 import type { Api, Approval, Preview } from '../api/client'
 import { useI18n } from '../i18n/context'
 import { eventText, type ApprovalEvent } from '../lib/events'
-import { KEEP_CANCELLED_DAYS, stateOf } from '../lib/queue'
+import { stateOf } from '../lib/queue'
 import { INTERVIEW_KINDS } from '../lib/interviewKinds'
 import type { TextKey } from '../locales'
 import { PlaceLine } from './PlaceLine'
@@ -29,6 +29,7 @@ export function RequestCard({
   flash,
   steps,
   cancelledAt,
+  keepDays,
   onApprove,
   onReject,
   onSend,
@@ -44,6 +45,9 @@ export function RequestCard({
   steps: readonly ApprovalEvent[]
   // When the cancellation of this interview was sent; null: not cancelled.
   cancelledAt: string | null
+  // How many days the records of a cancelled interview stay in the list
+  // (the server's rule).
+  keepDays: number
   onApprove: () => void
   onReject: () => void
   onSend: () => void
@@ -109,7 +113,7 @@ export function RequestCard({
         <p className="notice bad">
           {t('approvals.cancelledOn', {
             when: stamp.format(new Date(cancelledAt)),
-            days: number(KEEP_CANCELLED_DAYS),
+            days: number(keepDays),
           })}
         </p>
       )}

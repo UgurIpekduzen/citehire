@@ -7,6 +7,8 @@ import {
   type Api,
   type Approval,
   type ApprovalInput,
+  type ApprovalPage,
+  type ApprovalPageQuery,
   type HostLink,
   type Interview,
   type RescheduleInput,
@@ -35,6 +37,7 @@ import {
 } from '../api/client'
 import { I18nProvider } from '../i18n/I18nProvider'
 import { offsetText } from '../lib/week'
+import { pageOf } from './approvalPage'
 import type { Lang } from '../i18n/lang'
 import { ApiContext } from '../api/context'
 import { AuthProvider } from '../auth/AuthProvider'
@@ -310,6 +313,15 @@ export class FakeApi implements Api {
   async listApprovals(): Promise<Approval[]> {
     this.guard()
     return this.approvals
+  }
+
+  // How many pages of the approval list were asked for.
+  pageCalls = 0
+
+  async pageApprovals(query: ApprovalPageQuery): Promise<ApprovalPage> {
+    this.guard()
+    this.pageCalls += 1
+    return pageOf(this.approvals, query)
   }
 
   async requestApproval(input: ApprovalInput): Promise<Approval> {

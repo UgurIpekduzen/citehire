@@ -506,6 +506,39 @@ class ApprovalOut(BaseModel):
     completed_at: str | None
 
 
+class ApprovalCountsOut(BaseModel):
+    """How many requests each group of the approval list holds."""
+
+    pending: int
+    approved: int
+    sent: int
+    rejected: int
+
+
+class ApprovalPageOut(BaseModel):
+    """One page of the approval list, with the counts of its filters."""
+
+    # The filter the page was made for; the opening one when none was asked.
+    state: str
+    # The page in the list's order: groups pending, approved, sent,
+    # rejected; a chain that stands together is never cut.
+    items: list[ApprovalOut]
+    # Every request of the interviews on the page (and of the one linked),
+    # for the steps of a request and the "cancelled later" mark.
+    related: list[ApprovalOut]
+    # The request asked for by number when the page does not hold it.
+    linked: ApprovalOut | None = None
+    counts: ApprovalCountsOut
+    # How many of each group the filter and the typed code give.
+    groups: ApprovalCountsOut
+    # Entries the filter and the typed code give in all.
+    total: int
+    # Requests of interviews cancelled more than `hidden_days` days ago.
+    hidden: int
+    hidden_days: int
+    next_offset: int | None = None
+
+
 CLOCK = r"^([01]\d|2[0-3]):[0-5]\d$"
 
 
