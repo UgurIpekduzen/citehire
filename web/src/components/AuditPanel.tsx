@@ -1,25 +1,14 @@
 // The audit log of the approval screen, in a side panel: every step of
 // every request (asked, decided, sent), newest first, with the check of the
-// records under it. A line is a button that closes the panel and goes to
-// its request's card; a box keeps the lines of one candidate code. The
+// records under it. A line is a button that closes the panel and opens its
+// request in the queue; a box keeps the lines of one candidate code. The
 // lines hold no identity value: a code, a time and the name of a person of
 // the team.
 import { useId, useState } from 'react'
 import type { AuditSummary } from '../api/client'
 import { useI18n } from '../i18n/context'
-import type { ApprovalEvent } from '../lib/events'
-import type { TextKey } from '../locales'
+import { eventText, type ApprovalEvent } from '../lib/events'
 import { Modal } from './Modal'
-
-// The line of the log for an event: a change to a sent invitation (a
-// reschedule or a cancel) names its kind; the decisions read the same.
-function auditKey(action: string, kind: ApprovalEvent['kind']): TextKey {
-  if (action !== 'invitation') {
-    if (kind === 'requested') return 'approvals.audit.requestedChange'
-    if (kind === 'sent') return 'approvals.audit.sentChange'
-  }
-  return `approvals.audit.${kind}` as TextKey
-}
 
 export function AuditPanel({
   events,
@@ -31,7 +20,7 @@ export function AuditPanel({
   events: readonly ApprovalEvent[]
   audit: AuditSummary | null
   sentCount: number
-  // Go to the card of this request.
+  // Open this request in the queue.
   onPick: (id: number) => void
   onClose: () => void
 }) {
@@ -126,15 +115,7 @@ export function AuditPanel({
                   >
                     <span className="mono muted">{when.format(new Date(event.at))}</span>
                     {' · '}
-                    {t(auditKey(event.a.action, event.kind), {
-                      pseudonym: event.a.pseudonym,
-                      who: event.a.decided_by ?? '',
-                      kind: t(
-                        event.a.action === 'cancel'
-                          ? 'approvals.audit.kind.cancel'
-                          : 'approvals.audit.kind.reschedule',
-                      ),
-                    })}
+                    {eventText(t, event)}
                   </button>
                 </li>
               ))}

@@ -794,16 +794,20 @@ describe('the approval queue with changes', () => {
     await sentInvitation(api, 'C-1001', SOON)
     await api.requestReschedule(1, { starts_at: LATER, minutes: 30, location: 'B', online: false })
     renderWithProviders(<Approvals api={api} />)
-    // The sent invitation and the reschedule that waits are two cards.
-    const cards = await screen.findAllByRole('article', { name: 'C-1001' })
-    expect(cards).toHaveLength(2)
-    const card = cards.find((c) => within(c).queryByText('Reschedule', { selector: '.chip' }))!
-    expect(card).toBeDefined()
+    const user = userEvent.setup()
+    // The reschedule waits, so it is the request open first.
+    const card = await screen.findByRole('article', { name: 'C-1001' })
+    expect(within(card).getByText('Reschedule', { selector: '.chip' })).toBeInTheDocument()
     expect(within(card).getByText('New time')).toBeInTheDocument()
     expect(within(card).getByText('E-mail preview')).toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Audit log' }))
-    await waitFor(() => expect(screen.getByText(/A reschedule was proposed for C-1001/)).toBeInTheDocument())
+    // The sent invitation is the other request of the list.
+    await user.click(screen.getByRole('button', { name: /^All/ }))
+    const list = screen.getByRole('region', { name: 'Requests' })
+    expect(within(list).getAllByRole('button', { name: /^C-1001/ })).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: 'Audit log' }))
+    const log = screen.getByRole('dialog', { name: 'Audit Log' })
+    await waitFor(() => expect(within(log).getByText(/A reschedule was proposed for C-1001/)).toBeInTheDocument())
     // Only invitations are counted as invitations sent.
-    expect(screen.getByText('Invitations sent: 1')).toBeInTheDocument()
+    expect(within(log).getByText('Invitations sent: 1')).toBeInTheDocument()
   })
 })

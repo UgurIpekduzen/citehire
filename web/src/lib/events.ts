@@ -3,6 +3,8 @@
 // when the server's clock steps back two steps can hold the same time; the
 // order of the steps, then the number of the request, decide then.
 import type { Approval } from '../api/client'
+import type { I18n } from '../i18n/context'
+import type { TextKey } from '../locales'
 
 export interface ApprovalEvent {
   at: string
@@ -37,4 +39,25 @@ export function latestEvents(approvals: Approval[], limit = 12): ApprovalEvent[]
         Date.parse(y.at) - Date.parse(x.at) || y.a.id - x.a.id || STEP[y.kind] - STEP[x.kind],
     )
     .slice(0, limit)
+}
+
+// The line of an event, as the audit log and the steps of an interview
+// write it: a change to a sent invitation (a reschedule or a cancel) names
+// its kind; the decisions read the same.
+function eventKey(action: string, kind: ApprovalEvent['kind']): TextKey {
+  if (action !== 'invitation') {
+    if (kind === 'requested') return 'approvals.audit.requestedChange'
+    if (kind === 'sent') return 'approvals.audit.sentChange'
+  }
+  return `approvals.audit.${kind}` as TextKey
+}
+
+export function eventText(t: I18n['t'], event: ApprovalEvent): string {
+  return t(eventKey(event.a.action, event.kind), {
+    pseudonym: event.a.pseudonym,
+    who: event.a.decided_by ?? '',
+    kind: t(
+      event.a.action === 'cancel' ? 'approvals.audit.kind.cancel' : 'approvals.audit.kind.reschedule',
+    ),
+  })
 }

@@ -71,7 +71,11 @@ English); the first `task web` installs the packages in a container and
 takes a few minutes. `task --list` shows every command. Add the hiring team
 on the System page first (a first name or a short label and a role each):
 an approval, a years check and an erasure carry the name of a person on that
-list, picked in the top bar, and the one who asked may not decide.
+list, picked in the top bar, and the one who asked may not decide. The
+approval queue lists the requests by what is still to be done, the nearest
+meeting first, and shows the one picked beside the list: its e-mail, the
+steps of its interview and the decision. A new proposal and the audit log
+open in side panels.
 
 **Adding CVs.** A CV enters as a file (PDF, PNG or JPEG) and every page is
 read by the OCR model, about 17 seconds a page. In the interface the CV pool

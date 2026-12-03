@@ -249,13 +249,16 @@ describe('the approval queue', () => {
   })
 
   it('puts waiting proposals before the finished ones', async () => {
-    const { api } = await setup(async (a) => {
+    const { api, user } = await setup(async (a) => {
       await propose(a, 'C-1001')
       await propose(a, 'C-1002')
       await a.decide(1, false, 'x')
     })
-    await screen.findAllByRole('article')
-    const order = screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'))
+    await user.click(await screen.findByRole('button', { name: /^All/ }))
+    const list = screen.getByRole('region', { name: 'Requests' })
+    const order = within(list)
+      .getAllByRole('button', { name: /^C-\d+/ })
+      .map((item) => item.querySelector('.mono')?.textContent)
     expect(order).toEqual(['C-1002', 'C-1001'])
     expect(api.approvals).toHaveLength(2)
   })
@@ -458,7 +461,7 @@ describe('the suggested time of a new proposal', () => {
     const { api, user } = await setup(withPool)
     await openForm(user)
     await waitFor(() => expect(api.suggests).toHaveLength(1))
-    await user.click(screen.getByRole('button', { name: 'New interview proposal' })) // closes
+    await user.click(screen.getByRole('button', { name: 'Close' }))
     await user.click(screen.getByRole('button', { name: 'New interview proposal' })) // opens again
     await waitFor(() => expect(api.suggests).toHaveLength(2))
   })

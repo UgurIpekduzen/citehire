@@ -110,9 +110,8 @@ SLOT: list[datetime] = []
 # lower part. The first pause on a page scrolls down, holds the bottom, and
 # scrolls back up; the next pauses on the same page only hold it.
 # A short page takes two seconds each way and one second of rest, which add
-# up to the five seconds; a long page (the approval list grows with every
-# tour) is scrolled at a speed the eye can follow, up to eight seconds each
-# way, so it takes longer than the five.
+# up to the five seconds; a long page is scrolled at a speed the eye can
+# follow, up to eight seconds each way, so it takes longer than the five.
 MIN_SCROLL_SECONDS = 2
 MAX_SCROLL_SECONDS = 8
 SCROLL_PIXELS_PER_SECOND = 700
@@ -439,6 +438,9 @@ def approvals(page: Page) -> None:
         start.strftime("%Y-%m-%dT%H:%M")
     )
     page.get_by_role("button", name=t("Öneriyi kuyruğa ekleyin")).click()
+    # The panel closes once the proposal is in the queue, and the queue then
+    # opens it; before that, another waiting request may be the one open.
+    page.get_by_role("dialog").wait_for(state="hidden", timeout=60_000)
     page.get_by_role("button", name=t("Onaylayın ve gönderin")).first.wait_for(
         timeout=60_000
     )
@@ -450,10 +452,15 @@ def approvals(page: Page) -> None:
     pause(page)
 
 
-def approve_first(page: Page) -> None:
-    """Approve and send the newest request of the approval queue."""
+def approve_waiting(page: Page, code: str) -> None:
+    """Approve and send the waiting request of one candidate code.
+
+    The queue opens on the waiting request whose meeting is nearest, which
+    may be one an earlier tour left; the tour's own is picked by its code.
+    """
     go_to(page, t("Onay"))
     work_as(page, DECIDER)
+    page.locator(".queue-item", has_text=code).first.click()
     button = page.get_by_role("button", name=t("Onaylayın ve gönderin")).first
     button.wait_for(timeout=60_000)
     button.click()
@@ -517,7 +524,7 @@ def interviews(page: Page) -> None:
     form.get_by_role("button", name=t("Değişikliği kuyruğa ekleyin")).click()
     page.get_by_text(t("onay kuyruğunda")).first.wait_for(timeout=SLOW_MS)
     pause(page)
-    approve_first(page)
+    approve_waiting(page, invited)
     # The queue names the change; then the interview shows it was sent.
     page.get_by_text(t("Yeniden planlama"), exact=True).first.wait_for()
     pause(page)
@@ -528,7 +535,7 @@ def interviews(page: Page) -> None:
     card.get_by_role("button", name=t("İptal önerin")).click()
     page.get_by_role("button", name=t("Evet, iptal önerin")).click()
     page.get_by_text(t("onay kuyruğunda")).first.wait_for(timeout=SLOW_MS)
-    approve_first(page)
+    approve_waiting(page, invited)
     card = open_card(page, invited, 30)
     card.get_by_text(t("İptal edildi"), exact=True).first.wait_for()
     pause(page)

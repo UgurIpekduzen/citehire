@@ -1874,8 +1874,9 @@ th[aria-sort] .sort-arrow {
 .page-head .btn .chip {
   margin-left: 8px;
 }
-/* A request card a line of the audit log led to, lit for a moment. */
-article.flash {
+/* The request a line of the audit log led to: its pane is lit for a
+   moment. */
+.queue-detail:has(> article.flash) {
   box-shadow:
     0 0 0 3px var(--accent),
     var(--shadow);
@@ -1886,6 +1887,173 @@ article[tabindex='-1']:focus {
 .icon-btn.erase:hover {
   color: var(--bad-text);
   background: var(--bad-bg);
+}
+
+/* The approval queue: the list of requests and the request picked, side
+   by side and as tall as what is left of the window; each scrolls in its
+   own box. On a phone they take turns: the list, then the request picked
+   with a way back. */
+.who-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: -6px 0 0;
+  color: var(--muted);
+}
+.who-line .link {
+  font-size: inherit;
+}
+.queue-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 20px;
+}
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 10px;
+  padding: 14px;
+}
+.queue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.queue-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.queue-filter:hover {
+  background: var(--hover);
+}
+.queue-filter[aria-pressed='true'] {
+  background: var(--seg-on-bg);
+  color: var(--seg-on-text);
+  border-color: var(--seg-on-bg);
+}
+.queue-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.queue-search {
+  flex: none;
+  width: 100%;
+}
+.queue-items {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 4px;
+}
+.queue-items > [role='group'] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.queue-group {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 10px 8px 4px;
+}
+.queue-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: none;
+  font: inherit;
+  color: inherit;
+  padding: 10px 12px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.queue-item:hover {
+  background: var(--hover);
+}
+.queue-item[aria-current='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.queue-item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.nowrap-row {
+  flex-wrap: nowrap;
+}
+.queue-detail {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-bottom: 0;
+}
+.steps-box > summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.request-steps {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+/* The decision stays in sight however long the letter is. */
+.request-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 12px 0 20px;
+}
+.back-to-list {
+  display: none;
+  align-self: flex-start;
+}
+@media (max-width: 720px) {
+  .queue-split {
+    grid-template-columns: 1fr;
+  }
+  .queue-split[data-chosen='true'] .queue-list,
+  .queue-split:not([data-chosen='true']) .queue-detail {
+    display: none;
+  }
+  .queue-items {
+    max-height: 70vh;
+  }
+  .back-to-list {
+    display: inline-flex;
+  }
+  .keys-hint {
+    display: none;
+  }
 }
 
 /* A window over the page: the side panel that adds CVs (from the right
