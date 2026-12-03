@@ -726,3 +726,46 @@ describe('the reserve on the candidate card', () => {
     expect(screen.getByText(/zorunlu gereksinimlerin hiçbirini karşılamıyor/)).toBeInTheDocument()
   })
 })
+
+describe('a met that rests on a list of skills', () => {
+  // Expectations written before the chip was built: a met the server marks
+  // as list-only keeps its status and gets a chip beside it with an (i)
+  // that says where to look; nothing else is marked.
+  const LISTED: RankedCandidate = {
+    ...RANKED,
+    judgements: [
+      { ...item('Python', 'required', 'met', 'Python and PostgreSQL'), list_only: true },
+      item('FastAPI', 'required', 'met', 'three services with FastAPI'),
+      { ...item('Docker', 'preferred', 'partial', 'Backend developer, 5 years'), list_only: true },
+      item('AWS', 'preferred', 'unknown'),
+      item('Leadership', 'preferred', 'not_met', 'Trained ranking models'),
+    ],
+  }
+  const row = (skill: string) =>
+    screen.getByRole('button', { name: new RegExp(`^${skill}`) }).closest('li') as HTMLElement
+
+  it('marks the listed met and keeps its status', async () => {
+    await setup('en', [LISTED])
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(within(row('Python')).getByText('List only')).toHaveClass('chip', 'warn')
+    expect(within(row('Python')).getByText('Meets')).toBeInTheDocument()
+    expect(within(row('FastAPI')).queryByText('List only')).not.toBeInTheDocument()
+    // Only a met is marked: a partial the server flagged by mistake is not.
+    expect(within(row('Docker')).queryByText('List only')).not.toBeInTheDocument()
+    expect(screen.getAllByText('List only')).toHaveLength(1)
+  })
+
+  it('explains the chip behind its (i)', async () => {
+    const { user } = await setup('tr', [LISTED])
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(screen.queryByText(/Kanıt yalnızca bir beceri listesinde/)).not.toBeInTheDocument()
+    await user.click(within(row('Python')).getByRole('button', { name: /Yalnız listede/ }))
+    expect(screen.getByRole('note')).toHaveTextContent(/Kanıt yalnızca bir beceri listesinde geçiyor/)
+  })
+
+  it('reads the status inside the row button', async () => {
+    await setup('en', [LISTED])
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(screen.getByRole('button', { name: /^Python\s*· required · Meets/ })).toBeInTheDocument()
+  })
+})

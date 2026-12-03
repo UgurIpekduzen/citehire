@@ -67,6 +67,8 @@ fields:
     - reserved_by
     - reserved_at
     - removed
+    # A met of the card that rests on a list of skills alone; no value.
+    - list_only
     - cv_removed
     - identity_removed
     - requests_closed

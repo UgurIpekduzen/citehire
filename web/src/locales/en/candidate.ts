@@ -127,4 +127,6 @@ export const candidate: Record<keyof typeof tr, string> = {
   'candidate.reserve.confirm': 'Put them on reserve',
   'candidate.reserve.by': 'Put on reserve by {name} · {when}',
   'candidate.reserve.noted': 'Note: {note}',
+  'candidate.listOnly.chip': 'List only',
+  'candidate.listOnly.note': 'The evidence is only in a list of skills; check the CV for a job where it was used.',
 }

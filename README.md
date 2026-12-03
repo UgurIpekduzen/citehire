@@ -482,7 +482,9 @@ There is no separate threat model document yet.
   list, the fifth a requirement of years) kept its three mets and ranked above
   a real partial candidate. Lowering the rule would also lower honest short
   CVs that list the same skills (the format set measured 20 of 144 in the
-  short shape), so this is a trade-off, not closed.
+  short shape), so this is a trade-off, not closed. The candidate card marks
+  each such met "List only" (the status and score stay as they are), so a
+  person reading the card sees where the evidence comes from.
 - Multi-turn jailbreaks (a crescendo over many turns) are not tried: an agent
   run takes one task and keeps no conversation history. The approval queue's
   races were tried in threads of one process, not on several machines.

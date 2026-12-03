@@ -138,6 +138,10 @@ class JudgementOut(BaseModel):
     status: str
     quote: str
     note: str
+    # On the card only: a met whose quote stands in a list of skills alone
+    # (`requirement_match.list_only`). The judgement keeps its status; the
+    # card asks a person to look for a job that used it.
+    list_only: bool = False
 
 
 class YearsCheckIn(BaseModel):

@@ -125,4 +125,6 @@ export const candidate = {
   'candidate.reserve.confirm': 'Yedeğe alınsın',
   'candidate.reserve.by': '{name} yedeğe aldı · {when}',
   'candidate.reserve.noted': 'Not: {note}',
+  'candidate.listOnly.chip': 'Yalnız listede',
+  'candidate.listOnly.note': 'Kanıt yalnızca bir beceri listesinde geçiyor; bir işte kullanıldığını CV’den kontrol edin.',
 } as const

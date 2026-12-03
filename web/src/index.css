@@ -2403,7 +2403,7 @@ article[tabindex='-1']:focus {
 }
 .cand-page .evidence-row > .judge-warn,
 .cand-page .evidence-row > .muted,
-.cand-page .evidence-row > :not(.evidence-pick) {
+.cand-page .evidence-row > :not(.evidence-pick, .evidence-top) {
   margin: 0 8px 4px;
 }
 .evidence-pick {
@@ -2427,12 +2427,6 @@ article[tabindex='-1']:focus {
 .evidence-pick:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
-}
-.evidence-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
 }
 .cand-page .chip.neutral {
   white-space: nowrap;
@@ -2593,6 +2587,49 @@ article[tabindex='-1']:focus {
   align-items: center;
   gap: 8px;
   padding: 14px 0 6px;
+}
+
+/* The top of a requirement's row: the button that picks it (the name and
+   the quote) and, beside it, the chips of the status and of a met that
+   rests on a list of skills alone, with its (i). The chips are not in the
+   button, as the (i) is a button of its own. */
+.evidence-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  /* The row's older rule centres its children. */
+  align-self: stretch;
+}
+.evidence-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 0 0;
+  white-space: nowrap;
+}
+.cand-page .evidence-row {
+  position: relative;
+}
+.evidence-side .info-tip {
+  position: static;
+}
+.evidence-side .info-note {
+  top: calc(100% - 4px);
+  left: 8px;
+  right: 8px;
+  width: auto;
+  white-space: normal;
+}
+/* On a phone the name needs the width: the chips go under the quote. */
+@media (max-width: 720px) {
+  .evidence-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .evidence-side {
+    padding: 0 8px 8px;
+  }
 }
 
 /* Motion for what a person does to a component: pointing at it, pressing it,

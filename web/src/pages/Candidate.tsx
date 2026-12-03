@@ -498,40 +498,56 @@ export function Candidate({ api: given }: { api?: Api }) {
                   const item = card.items[index]
                   const status = statuses[index]
                   const waits = warnedYears(item.note)
+                  // A met that only a list of skills shows: the status stays,
+                  // the row says where to look (a person changed nothing).
+                  const listOnly = item.list_only === true && status === 'met'
                   return (
                     <li
                       key={`${item.skill}-${index}`}
                       id={`requirement-${index}`}
                       className={`evidence-row${index === shownPick ? ' picked' : ''}${waits ? ' waits' : ''}`}
                     >
-                      <button
-                        type="button"
-                        className="evidence-pick"
-                        aria-pressed={index === shownPick}
-                        onClick={() => choose(index)}
-                      >
-                        <span className="evidence-head">
+                      <div className="evidence-top">
+                        <button
+                          type="button"
+                          className="evidence-pick"
+                          aria-pressed={index === shownPick}
+                          onClick={() => choose(index)}
+                        >
                           <span className="strong" translate="no">
                             {item.skill}
                             <span className="visually-hidden">
                               {' '}
-                              · {t(`candidate.evidence.${item.importance}` as TextKey)}
+                              · {t(`candidate.evidence.${item.importance}` as TextKey)} ·{' '}
+                              {t(`candidate.status.${status}` as TextKey)}
                             </span>
                           </span>
-                          <span className={STATUS_CHIP[status]}>{t(`candidate.status.${status}` as TextKey)}</span>
-                        </span>
-                        {status === 'unknown' ? (
-                          <span className="muted small">
-                            {item.status !== 'unknown'
-                              ? t('candidate.evidence.noQuote')
-                              : t('candidate.evidence.noInfo')}
+                          {status === 'unknown' ? (
+                            <span className="muted small">
+                              {item.status !== 'unknown'
+                                ? t('candidate.evidence.noQuote')
+                                : t('candidate.evidence.noInfo')}
+                            </span>
+                          ) : (
+                            <q className="quote mono" translate="no">
+                              {visible(item.quote)}
+                            </q>
+                          )}
+                        </button>
+                        {/* Beside the button, not in it: the (i) is a button
+                            of its own. The status is read in the button too. */}
+                        <span className="evidence-side">
+                          {listOnly && (
+                            <>
+                              <span className="chip warn">{t('candidate.listOnly.chip')}</span>
+                              <InfoTip label={t('candidate.listOnly.chip')}>{t('candidate.listOnly.note')}</InfoTip>
+                            </>
+                          )}
+                          <span className={STATUS_CHIP[status]} aria-hidden="true">
+                            {t(`candidate.status.${status}` as TextKey)}
                           </span>
-                        ) : (
-                          <q className="quote mono" translate="no">
-                            {visible(item.quote)}
-                          </q>
-                        )}
-                      </button>
+                        </span>
+                      </div>
                       {shownNotes(item.note).map((note, at) => (
                         <span key={at} className={note.warning ? 'judge-warn small' : 'muted small'}>
                           {'key' in note ? t(note.key, note.values) : visible(note.raw)}

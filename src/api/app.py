@@ -1461,15 +1461,24 @@ def read_card(
     )
     for place, item in enumerate(ranked, start=1):
         if item.pseudonym == pseudonym:
+            built = card.build_card(
+                posting_id,
+                stored.extraction.title,
+                requirements,
+                item,
+                place,
+                len(ranked),
+            )
+            judged = ranking.judged_text(
+                stored.text, services.repository.cvs()[pseudonym]
+            )
+            marks = list_only_marks(requirements, item, judged)
+            items = [
+                schemas.JudgementOut(**each, list_only=mark)
+                for each, mark in zip(built["items"], marks, strict=True)
+            ]
             return schemas.CardOut(
-                **card.build_card(
-                    posting_id,
-                    stored.extraction.title,
-                    requirements,
-                    item,
-                    place,
-                    len(ranked),
-                ),
+                **(built | {"items": items}),
                 dates_apart=pseudonym in services.repository.dates_apart(),
                 pending_cv=pseudonym in services.repository.pending(),
                 duplicate_of=item.duplicate_of,
@@ -1478,6 +1487,24 @@ def read_card(
                 ),
             )
     raise HTTPException(404, "no CV with this pseudonym")
+
+
+def list_only_marks(
+    requirements: list[Requirement], item: ranking.Ranked, cv: str
+) -> list[bool]:
+    """Say for each judgement whether its met rests on a list alone.
+
+    Read when the card is asked for, from the judgements as kept: the
+    padding rule lowers such mets only when a CV holds many of them
+    (`requirement_match.stuffed`), and an honest short CV is made of
+    little else, so the card marks the rest for a person instead.
+    """
+    return [
+        requirement_match.list_only(judgement, cv, requirement)
+        for requirement, judgement in zip(
+            requirements, item.judgements, strict=True
+        )
+    ]
 
 
 def reserve_out(kept: Reserve | None) -> schemas.ReserveOut | None:

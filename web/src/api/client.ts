@@ -366,6 +366,9 @@ export interface Judgement {
   status: Status
   quote: string
   note: string
+  // On the card only: a met whose quote stands in a list of skills alone.
+  // The status stays; the card asks a person to look for a job that used it.
+  list_only?: boolean
 }
 
 export interface YearsCheckInput {
