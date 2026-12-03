@@ -1,6 +1,7 @@
 // One request of the approval queue, as the detail pane shows it: the kind,
 // the time and place, the e-mail as it will be sent, for a change that waits
-// the steps of its interview so far, and the decision. The candidate's
+// the steps of its interview so far, whether the interview was cancelled
+// since, and the decision. The candidate's
 // identity is never here: the box says only whether it was opened. The buttons
 // stay at the bottom of the pane however long the letter is.
 import { useEffect, useState } from 'react'
@@ -8,7 +9,7 @@ import { Link } from 'react-router'
 import type { Api, Approval, Preview } from '../api/client'
 import { useI18n } from '../i18n/context'
 import { eventText, type ApprovalEvent } from '../lib/events'
-import { stateOf } from '../lib/queue'
+import { KEEP_CANCELLED_DAYS, stateOf } from '../lib/queue'
 import { INTERVIEW_KINDS } from '../lib/interviewKinds'
 import type { TextKey } from '../locales'
 import { PlaceLine } from './PlaceLine'
@@ -27,6 +28,7 @@ export function RequestCard({
   busy,
   flash,
   steps,
+  cancelledAt,
   onApprove,
   onReject,
   onSend,
@@ -40,6 +42,8 @@ export function RequestCard({
   flash: boolean
   // Every step of the interview this request belongs to, oldest first.
   steps: readonly ApprovalEvent[]
+  // When the cancellation of this interview was sent; null: not cancelled.
+  cancelledAt: string | null
   onApprove: () => void
   onReject: () => void
   onSend: () => void
@@ -100,6 +104,15 @@ export function RequestCard({
           })}
         </span>
       </div>
+
+      {cancelledAt !== null && (
+        <p className="notice bad">
+          {t('approvals.cancelledOn', {
+            when: stamp.format(new Date(cancelledAt)),
+            days: number(KEEP_CANCELLED_DAYS),
+          })}
+        </p>
+      )}
 
       <div className="pair">
         <div className="box locked-box">

@@ -113,4 +113,9 @@ export const approvals = {
   'approvals.filter.sent': 'Gönderilen',
   'approvals.filter.rejected': 'Reddedilen',
   'approvals.filter.all': 'Hepsi',
+  'approvals.list.cancelled': 'Sonradan iptal edildi',
+  'approvals.cancelledOn':
+    'Bu görüşme {when} tarihinde iptal edildi. Kayıtları iptalden {days} gün sonra listeden kalkar; denetim kaydında kalır.',
+  'approvals.list.hidden':
+    'İptalinin üzerinden {days} gün geçen görüşmelerin {count} kaydı listede gösterilmiyor; denetim kaydında duruyorlar.',
 } as const

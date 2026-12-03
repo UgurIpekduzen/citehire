@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Approval } from '../api/client'
-import { counts, firstFilter, grouped, stepsOf } from './queue'
+import { cancelledAt, counts, firstFilter, grouped, listed, stepsOf } from './queue'
 
 // Expectations written before the functions: the groups go waiting,
 // approved, sent, rejected; what waits is ordered by its meeting, the rest
@@ -74,5 +74,43 @@ describe('the steps of an interview', () => {
     const steps = stepsOf([invitation, move, other], move).map((e) => `${e.a.id} ${e.kind}`)
     expect(steps).toEqual(['1 requested', '1 approved', '1 sent', '2 requested'])
     expect(stepsOf([invitation, move, other], invitation)).toHaveLength(4)
+  })
+})
+
+describe('a cancelled interview in the list', () => {
+  const DAY = 86_400_000
+  const now = Date.parse('2026-12-03T12:00:00Z')
+  const sentAt = (days: number) => new Date(now - days * DAY).toISOString()
+  // Interview 1: invited, moved, cancelled 31 days ago. Interview 4:
+  // cancelled 29 days ago. Interview 7: its cancel still waits.
+  const list = [
+    make(1, SENT),
+    make(2, { ...SENT, action: 'reschedule', parent_id: 1 }),
+    make(3, { ...SENT, action: 'cancel', parent_id: 1, completed_at: sentAt(31) }),
+    make(4, SENT),
+    make(5, { ...SENT, action: 'cancel', parent_id: 4, completed_at: sentAt(29) }),
+    make(6, { status: 'pending' }),
+    make(7, SENT),
+    make(8, { action: 'cancel', parent_id: 7 }),
+  ]
+
+  it('knows when each step of the interview was cancelled', () => {
+    for (const id of [1, 2, 3]) expect(cancelledAt(list, list[id - 1])).toBe(sentAt(31))
+    expect(cancelledAt(list, list[3])).toBe(sentAt(29))
+  })
+
+  it('counts a cancel that waits as no cancellation', () => {
+    expect(cancelledAt(list, list[6])).toBeNull()
+    expect(cancelledAt(list, list[7])).toBeNull()
+    expect(cancelledAt(list, list[5])).toBeNull()
+  })
+
+  it('leaves out an interview cancelled 30 days before', () => {
+    expect(listed(list, now).map((a) => a.id)).toEqual([4, 5, 6, 7, 8])
+  })
+
+  it('keeps one cancelled exactly 30 days before', () => {
+    const edge = [make(1, SENT), make(2, { ...SENT, action: 'cancel', parent_id: 1, completed_at: sentAt(30) })]
+    expect(listed(edge, now).map((a) => a.id)).toEqual([1, 2])
   })
 })

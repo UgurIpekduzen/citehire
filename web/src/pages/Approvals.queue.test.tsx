@@ -11,7 +11,9 @@ import { Approvals } from './Approvals'
 // though it leaves the filter; a change that waits shows the steps of its
 // interview, closed, and an invitation shows none; on a phone the request has
 // a way back to the list; a new proposal is made in a side panel and is then
-// the request open.
+// the request open. Added later, before the page knew of it: the invitation of
+// an interview cancelled since says so, and an interview cancelled more than
+// 30 days before is left out of the list but still opens from a link.
 
 const DAY = 86_400_000
 const at = (days: number) => new Date(Date.now() + days * DAY).toISOString()
@@ -210,6 +212,49 @@ describe('the list of the approval queue', () => {
     expect(split).toHaveAttribute('data-chosen', 'true')
     await user.click(screen.getByRole('button', { name: '← Back to the list' }))
     expect(split).not.toHaveAttribute('data-chosen')
+  })
+})
+
+// An interview of C-1001 invited and then cancelled, the cancellation sent
+// the given number of days ago (the fake API's own date would age), and a
+// proposal of C-1002 that waits.
+async function cancelled(api: FakeApi, daysAgo: number) {
+  await propose(api, 'C-1001', 4)
+  await api.decide(1, true, 'Selin')
+  await api.sendInvitation(1)
+  await api.requestCancel(1)
+  await api.decide(2, true, 'Selin')
+  await api.sendInvitation(2)
+  api.approvals[1].completed_at = at(-daysAgo)
+  await propose(api, 'C-1002', 5)
+}
+
+describe('a cancelled interview in the queue', () => {
+  it('marks the invitation of a cancelled interview', async () => {
+    const { user } = await setup((a) => cancelled(a, 2))
+    await screen.findByRole('article')
+    await user.click(screen.getByRole('button', { name: 'Sent 2' }))
+    const rows = within(list()).getAllByRole('button', { name: /^C-1001/ })
+    const marked = rows.map((row) => within(row).queryByText('Cancelled later') !== null)
+    // The invitation (older, listed last) is marked; the cancel is not.
+    expect(marked).toEqual([false, true])
+    await user.click(rows[1])
+    const card = screen.getByRole('article', { name: 'C-1001' })
+    expect(within(card).getByText(/This interview was cancelled on/)).toBeInTheDocument()
+  })
+
+  it('leaves out one cancelled over 30 days ago', async () => {
+    await setup((a) => cancelled(a, 31))
+    await screen.findByRole('article')
+    expect(screen.getByRole('button', { name: 'All 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Sent/ })).toHaveTextContent('Sent 0')
+    expect(screen.getByText(/2 records of interviews cancelled more than 30 days ago/)).toBeInTheDocument()
+  })
+
+  it('opens a request left out when a link names it', async () => {
+    await setup((a) => cancelled(a, 31), '/?request=1')
+    const card = await screen.findByRole('article', { name: 'C-1001' })
+    expect(within(card).getByText(/This interview was cancelled on/)).toBeInTheDocument()
   })
 })
 

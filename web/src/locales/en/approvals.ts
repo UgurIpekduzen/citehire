@@ -115,4 +115,9 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.filter.sent': 'Sent',
   'approvals.filter.rejected': 'Rejected',
   'approvals.filter.all': 'All',
+  'approvals.list.cancelled': 'Cancelled later',
+  'approvals.cancelledOn':
+    'This interview was cancelled on {when}. Its records leave the list {days} days after the cancellation; they stay in the audit log.',
+  'approvals.list.hidden':
+    '{count} records of interviews cancelled more than {days} days ago are not listed; they stay in the audit log.',
 }

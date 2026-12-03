@@ -27,7 +27,7 @@ import type { TextKey } from '../locales'
 import { shownDetail } from '../lib/detail'
 import { latestEvents } from '../lib/events'
 import { INTERVIEW_KINDS } from '../lib/interviewKinds'
-import { counts, firstFilter, grouped, stepsOf, type Filter } from '../lib/queue'
+import { cancelledAt, counts, firstFilter, grouped, KEEP_CANCELLED_DAYS, listed, stepsOf, type Filter } from '../lib/queue'
 
 // The keys that move the selection in the list, and where they move it.
 const MOVES: Record<string, (at: number, last: number) => number> = {
@@ -39,11 +39,15 @@ const MOVES: Record<string, (at: number, last: number) => number> = {
 
 function ListItem({
   approval,
+  cancelled,
   selected,
   focusable,
   onPick,
 }: {
   approval: Approval
+  // Its interview was cancelled afterwards (the cancel itself says so
+  // already).
+  cancelled: boolean
   selected: boolean
   // The one item the Tab key reaches; the arrows move from there.
   focusable: boolean
@@ -94,6 +98,7 @@ function ListItem({
         {day.format(start)} · {t('approvals.time.value', { from: clock.format(start), to: clock.format(end) })}
       </span>
       <span className="muted small">{place ? `${place} · ${asked}` : asked}</span>
+      {cancelled && <span className="chip bad self-start">{t('approvals.list.cancelled')}</span>}
     </button>
   )
 }
@@ -107,6 +112,9 @@ export function Approvals({ api: given }: { api?: Api }) {
   const [params, setParams] = useSearchParams()
   const [approvals, setApprovals] = useState<Approval[] | null>(null)
   const [audit, setAudit] = useState<AuditSummary | null>(null)
+  // The moment the page opened: what the list leaves out is decided once,
+  // not anew at every render.
+  const [now] = useState(() => Date.now())
   const [pool, setPool] = useState<CvSummary[]>([])
   const { me } = useTeam()
   const approver = me?.name ?? ''
@@ -287,12 +295,17 @@ export function Approvals({ api: given }: { api?: Api }) {
   }
 
   const list = approvals ?? []
+  // The requests the list shows: an interview cancelled long ago is left
+  // out (lib/queue.ts says how long). Its records stay: the audit panel
+  // and a link still reach them.
+  const shown = listed(list, now)
+  const hidden = list.length - shown.length
   // Every step of every request: the audit panel searches them.
   const events = latestEvents(list, Infinity)
   const sentCount = list.filter((a) => a.sent && a.action === 'invitation').length
-  const count = counts(list)
-  const filter = chosen ?? firstFilter(list)
-  const groups = grouped(list, filter, query)
+  const count = counts(shown)
+  const filter = chosen ?? firstFilter(shown)
+  const groups = grouped(shown, filter, query)
   const flat = groups.flatMap((group) => group.items)
   // The request picked, even when the filter no longer lists it (one just
   // decided); else the first of the list. A new filter or search drops the
@@ -392,7 +405,7 @@ export function Approvals({ api: given }: { api?: Api }) {
                       }}
                     >
                       {t(`approvals.filter.${key}` as TextKey)}{' '}
-                      <span className="queue-count">{number(key === 'all' ? list.length : count[key])}</span>
+                      <span className="queue-count">{number(key === 'all' ? shown.length : count[key])}</span>
                     </button>
                   ))}
                 </div>
@@ -422,6 +435,7 @@ export function Approvals({ api: given }: { api?: Api }) {
                           <ListItem
                             key={approval.id}
                             approval={approval}
+                            cancelled={approval.action !== 'cancel' && cancelledAt(list, approval) !== null}
                             selected={approval.id === selected?.id}
                             focusable={approval.id === reachable}
                             onPick={() => select(approval.id)}
@@ -431,6 +445,11 @@ export function Approvals({ api: given }: { api?: Api }) {
                     ))
                   )}
                 </div>
+                {hidden > 0 && (
+                  <span className="muted small">
+                    {t('approvals.list.hidden', { count: number(hidden), days: number(KEEP_CANCELLED_DAYS) })}
+                  </span>
+                )}
                 <span className="muted small keys-hint">{t('approvals.list.keys')}</span>
               </section>
               <section ref={detailPane} className="card queue-detail">
@@ -445,6 +464,7 @@ export function Approvals({ api: given }: { api?: Api }) {
                     busy={busyId === selected.id}
                     flash={flash === selected.id}
                     steps={stepsOf(list, selected)}
+                    cancelledAt={cancelledAt(list, selected)}
                     onApprove={() => void approve(selected)}
                     onReject={() => void reject(selected)}
                     onSend={() => void send(selected)}

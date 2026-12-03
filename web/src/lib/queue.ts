@@ -68,3 +68,30 @@ export function stepsOf(approvals: readonly Approval[], approval: Approval): App
   const members = approvals.filter((a) => a.id === root || a.parent_id === root)
   return latestEvents(members, Infinity).reverse()
 }
+
+// How long the requests of a cancelled interview stay in the list after
+// the cancellation was sent (decided 2026-12-03). They are only left out
+// of the list and its counts: the records stay on the server, in the audit
+// log and in the record audit, and a link to one still opens it.
+export const KEEP_CANCELLED_DAYS = 30
+
+/** When the cancellation of the interview a request belongs to was sent,
+ *  or null when it was not cancelled (a cancel that waits counts as not). */
+export function cancelledAt(approvals: readonly Approval[], approval: Approval): string | null {
+  const root = approval.parent_id ?? approval.id
+  const cancel = approvals.find(
+    (a) => a.action === 'cancel' && a.parent_id === root && a.sent && a.completed_at !== null,
+  )
+  return cancel?.completed_at ?? null
+}
+
+/** The requests the list shows at a moment (milliseconds): every one but
+ *  those of an interview whose cancellation went out more than
+ *  KEEP_CANCELLED_DAYS days before. */
+export function listed(approvals: readonly Approval[], now: number): Approval[] {
+  const limit = now - KEEP_CANCELLED_DAYS * 86_400_000
+  return approvals.filter((a) => {
+    const at = cancelledAt(approvals, a)
+    return at === null || Date.parse(at) >= limit
+  })
+}
