@@ -340,6 +340,9 @@ class CardOut(BaseModel):
     # True when a newer CV of this person waits for a person to decide: the
     # card is still the kept CV's.
     pending_cv: bool = False
+    # The pseudonym of the CV this one repeats (`CandidateOut.duplicate_of`),
+    # so the card says what the shortlist knows; empty when it repeats none.
+    duplicate_of: str = ""
 
 
 class QuestionIn(BaseModel):

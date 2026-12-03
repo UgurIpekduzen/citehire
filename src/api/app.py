@@ -1462,6 +1462,7 @@ def read_card(
                 ),
                 dates_apart=pseudonym in services.repository.dates_apart(),
                 pending_cv=pseudonym in services.repository.pending(),
+                duplicate_of=item.duplicate_of,
             )
     raise HTTPException(404, "no CV with this pseudonym")
 

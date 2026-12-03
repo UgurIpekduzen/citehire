@@ -250,6 +250,7 @@ export class FakeApi implements Api {
       items: found.judgements,
       dates_apart: found.dates_apart ?? false,
       pending_cv: this.pending.has(pseudonym),
+      duplicate_of: found.duplicate_of ?? '',
     }
   }
 

@@ -94,9 +94,12 @@ async function journey(lang: Lang) {
   await user.click(screen.getByRole('link', { name: t('shortlist.card.label', { pseudonym: best }) }))
   expect(await screen.findByRole('heading', { level: 1, name: best })).toBeInTheDocument()
   expect(thumb()).toBe('2')
+  await user.click(screen.getByRole('button', { name: t('candidate.ask.open') }))
   await user.type(screen.getByLabelText(t('candidate.ask.label')), 'Anything?')
   await user.click(screen.getByRole('button', { name: t('candidate.ask.submit') }))
   expect(await screen.findByText(t('candidate.answer.yes'))).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: t('candidate.ask.close') }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expectClean()
 
   // 5. The approval queue: propose, approve and send.

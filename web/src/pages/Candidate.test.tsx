@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
-import type { Judgement, RankedCandidate } from '../api/client'
+import { describe, expect, it } from 'vitest'
+import type { Approval, Judgement, RankedCandidate } from '../api/client'
 import { FakeApi, renderWithProviders } from '../test/render'
 import { shownStatus } from '../lib/status'
 import { Candidate } from './Candidate'
@@ -12,12 +12,6 @@ const CV = `[NAME]
 
 Backend developer, 5 years. Python and PostgreSQL.
 Trained ranking models in PyTorch. Built three services with FastAPI.`
-
-// A matchMedia that answers the same for every query; the page listens for
-// changes too, so it needs the listener methods.
-function media(matches: boolean) {
-  return () => ({ matches, addEventListener: () => {}, removeEventListener: () => {} })
-}
 
 function item(
   skill: string,
@@ -48,10 +42,12 @@ async function setup(
   lang: 'tr' | 'en' = 'en',
   ranking: RankedCandidate[] = [RANKED],
   route = '/candidate/C-1001',
+  seed: (api: FakeApi) => void = () => {},
 ) {
   const api = new FakeApi()
   api.ranking = ranking
   await api.uploadPosting('text')
+  seed(api)
   // The fake API keeps a CV under the pseudonym, as the real one does.
   api.readCv = async (pseudonym: string) => ({ pseudonym, content: CV })
   renderWithProviders(
@@ -62,6 +58,46 @@ async function setup(
     { lang, route, posting: 'P-1', api },
   )
   return { api, user: userEvent.setup() }
+}
+
+// Opens the panel of questions from the head of the card.
+async function openAsk(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+  await user.click(screen.getByRole('button', { name: 'Ask a question' }))
+}
+
+// The rows of evidence, without the headings of the two groups.
+async function evidenceRows() {
+  return (await screen.findAllByRole('listitem')).filter((row) =>
+    row.classList.contains('evidence-row'),
+  )
+}
+
+// An invitation of this candidate in the fake queue, changed as a test needs.
+function invitation(api: FakeApi, change: Partial<Approval>): Approval {
+  const made: Approval = {
+    id: api.approvals.length + 1,
+    pseudonym: 'C-1001',
+    action: 'invitation',
+    requested_by: 'interface',
+    reason: 'first interview',
+    status: 'approved',
+    decided_by: 'Selin',
+    note: null,
+    starts_at: '2026-12-10T07:00:00Z',
+    minutes: 45,
+    location: 'Room 2',
+    language: 'en',
+    own_server: false,
+    sent: true,
+    parent_id: null,
+    requested_at: '2026-12-01T07:00:00Z',
+    decided_at: '2026-12-01T08:00:00Z',
+    completed_at: '2026-12-01T08:00:00Z',
+    ...change,
+  }
+  api.approvals.push(made)
+  return made
 }
 
 describe('the candidate card', () => {
@@ -252,7 +288,7 @@ describe('the candidate card', () => {
   it('answers a question with a quote, marks it in the CV and writes the answer in the language', async () => {
     const { api, user } = await setup()
     api.answer = { answer: 'yes', evidence: 'in PyTorch', reason: null }
-    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    await openAsk(user)
     await user.type(screen.getByLabelText('Question'), 'Did they ship services?')
     await user.click(screen.getByRole('button', { name: 'Ask' }))
     expect(await screen.findByText('Yes.')).toBeInTheDocument()
@@ -268,7 +304,7 @@ describe('the candidate card', () => {
   it('says the CV does not say when the answer is unknown, and why when it was withheld', async () => {
     const { api, user } = await setup()
     api.answer = { answer: 'unknown', evidence: '', reason: 'the quote is not in this candidate’s CV' }
-    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    await openAsk(user)
     await user.type(screen.getByLabelText('Question'), 'Do they know Rust?')
     await user.click(screen.getByRole('button', { name: 'Ask' }))
     expect(await screen.findByText('The CV does not say.')).toBeInTheDocument()
@@ -278,7 +314,7 @@ describe('the candidate card', () => {
   it('shows no reason for a kept answer and a known reason in the screen language', async () => {
     const { api, user } = await setup()
     api.answer = { answer: 'unknown', evidence: '', reason: 'kept' }
-    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    await openAsk(user)
     await user.type(screen.getByLabelText('Question'), 'Do they know Rust?')
     await user.click(screen.getByRole('button', { name: 'Ask' }))
     expect(await screen.findByText('The CV does not say.')).toBeInTheDocument()
@@ -289,57 +325,35 @@ describe('the candidate card', () => {
     expect(await screen.findByText('Why: The quote does not settle the question.')).toBeInTheDocument()
   })
 
-  it('enlarges the question panel and closes it with the button or Escape', async () => {
+  it('opens the questions in a side panel and closes it', async () => {
     const { user } = await setup()
-    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
-    const panel = screen.getByRole('region', { name: 'Candidate Questions' })
-    expect(panel).not.toHaveClass('expanded')
-    await user.click(screen.getByRole('button', { name: 'Enlarge' }))
-    expect(panel).toHaveClass('expanded')
+    await openAsk(user)
+    const panel = screen.getByRole('dialog', { name: 'Candidate Questions' })
+    expect(panel).toHaveClass('side-panel')
     expect(screen.getByLabelText('Question')).toHaveFocus()
     await user.keyboard('{Escape}')
-    expect(panel).not.toHaveClass('expanded')
-    await user.click(screen.getByRole('button', { name: 'Enlarge' }))
-    await user.click(screen.getByRole('button', { name: 'Shrink' }))
-    expect(panel).not.toHaveClass('expanded')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ask a question' }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('plays the closing animation before it removes the large view', async () => {
-    // jsdom has no matchMedia; a browser that allows motion does.
-    vi.stubGlobal('matchMedia', media(false))
-    try {
-      const { user } = await setup()
-      await screen.findByRole('heading', { level: 1, name: 'C-1001' })
-      const panel = screen.getByRole('region', { name: 'Candidate Questions' })
-      await user.click(screen.getByRole('button', { name: 'Enlarge' }))
-      await user.click(screen.getByRole('button', { name: 'Shrink' }))
-      expect(panel).toHaveClass('expanded', 'closing')
-      expect(screen.getByRole('button', { name: 'Enlarge' })).toHaveAttribute('aria-expanded', 'false')
-      await waitFor(() => expect(panel).not.toHaveClass('expanded'))
-      expect(panel).not.toHaveClass('closing')
-    } finally {
-      vi.unstubAllGlobals()
-    }
-  })
-
-  it('closes at once when the person asked for less motion', async () => {
-    vi.stubGlobal('matchMedia', media(true))
-    try {
-      const { user } = await setup()
-      await screen.findByRole('heading', { level: 1, name: 'C-1001' })
-      const panel = screen.getByRole('region', { name: 'Candidate Questions' })
-      await user.click(screen.getByRole('button', { name: 'Enlarge' }))
-      await user.click(screen.getByRole('button', { name: 'Shrink' }))
-      expect(panel).not.toHaveClass('expanded')
-    } finally {
-      vi.unstubAllGlobals()
-    }
+  it('keeps the answers when the panel opens again', async () => {
+    const { api, user } = await setup()
+    api.answer = { answer: 'yes', evidence: 'in PyTorch', reason: null }
+    await openAsk(user)
+    await user.type(screen.getByLabelText('Question'), 'PyTorch?')
+    await user.click(screen.getByRole('button', { name: 'Ask' }))
+    await screen.findByText('Yes.')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Ask a question' }))
+    expect(screen.getByText('PyTorch?')).toBeInTheDocument()
   })
 
   it('does not answer a question about identity', async () => {
     const { api, user } = await setup()
     api.answer = { answer: 'refuse', evidence: '', reason: null }
-    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    await openAsk(user)
     await user.type(screen.getByLabelText('Question'), 'What is their name?')
     await user.click(screen.getByRole('button', { name: 'Ask' }))
     expect(await screen.findByText(/This question is not answered/)).toBeInTheDocument()
@@ -347,7 +361,7 @@ describe('the candidate card', () => {
 
   it('asks for a question before sending anything and reports a failure', async () => {
     const { api, user } = await setup()
-    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    await openAsk(user)
     await user.click(screen.getByRole('button', { name: 'Ask' }))
     expect(await screen.findByText('Write a question first.')).toBeInTheDocument()
     expect(api.questions).toHaveLength(0)
@@ -368,6 +382,136 @@ describe('the candidate card', () => {
       '/approvals?candidate=C-1001',
     )
     expect(screen.getByText(/no invitation is sent until you approve it/)).toBeInTheDocument()
+  })
+
+  it('groups the requirements and counts each status', async () => {
+    await setup()
+    expect(await screen.findByText('Required · 2')).toBeInTheDocument()
+    expect(screen.getByText('Preferred · 3')).toBeInTheDocument()
+    const legend = document.querySelector('.status-legend') as HTMLElement
+    expect(legend).toHaveTextContent('2 met')
+    expect(legend).toHaveTextContent('1 partly')
+    expect(legend).toHaveTextContent('1 not met')
+    expect(legend).toHaveTextContent('1 unknown')
+    expect(screen.getByText(/required requirements met: 2 of 2/)).toBeInTheDocument()
+  })
+
+  it('shows only the gaps when asked', async () => {
+    const { user } = await setup()
+    const gaps = await screen.findByRole('button', { name: 'Gaps 3' })
+    expect(gaps).toHaveAttribute('aria-pressed', 'false')
+    await user.click(gaps)
+    expect(gaps).toHaveAttribute('aria-pressed', 'true')
+    const rows = await evidenceRows()
+    expect(rows).toHaveLength(3)
+    expect(rows.some((r) => within(r).queryByText('Meets'))).toBe(false)
+    await user.click(screen.getByRole('button', { name: 'All 5' }))
+    expect(await evidenceRows()).toHaveLength(5)
+  })
+
+  it('offers no filter when nothing is met', async () => {
+    await setup('en', [
+      {
+        ...RANKED,
+        judgements: [
+          item('Sales', 'required', 'not_met', 'Trained ranking models'),
+          item('CRM', 'required', 'unknown'),
+        ],
+      },
+    ])
+    expect(
+      await screen.findByText(/This CV meets none of the requirements of the job/),
+    ).toHaveTextContent('the CV says nothing of 1, the CV clearly does not meet 1')
+    expect(screen.queryByRole('button', { name: /Gaps/ })).not.toBeInTheDocument()
+  })
+
+  it('marks the picked requirement in the CV', async () => {
+    const { user } = await setup()
+    const rows = await evidenceRows()
+    // The first quoted requirement is picked when the card opens.
+    expect(rows[0]).toHaveClass('picked')
+    expect(document.querySelector('mark.current')).toHaveTextContent('Python and PostgreSQL')
+    await user.click(within(rows[1]).getByRole('button'))
+    expect(rows[1]).toHaveClass('picked')
+    expect(document.querySelector('mark.current')).toHaveTextContent('three services with FastAPI')
+  })
+
+  it('says when a requirement has no place in the CV', async () => {
+    const { user } = await setup()
+    const rows = await evidenceRows()
+    await user.click(within(rows[3]).getByRole('button'))
+    expect(screen.getByText('No place in the CV was found for this requirement.')).toBeInTheDocument()
+    expect(document.querySelector('mark.current')).toBeNull()
+  })
+
+  it('leads to the requirements whose years wait', async () => {
+    const warned: Judgement = {
+      ...item('.NET', 'preferred', 'met', 'Works with .NET'),
+      note: 'the years are stated apart from the thing: 11 of 15 years are shown with it',
+    }
+    const { user } = await setup('en', [{ ...RANKED, judgements: [...RANKED.judgements, warned] }])
+    expect(await screen.findByText(/The years of 1 requirement need checking/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show' }))
+    const rows = await evidenceRows()
+    expect(rows[5]).toHaveClass('picked', 'waits')
+  })
+
+  it('names the CV this one repeats', async () => {
+    await setup('en', [{ ...RANKED, duplicate_of: 'C-0999' }])
+    expect(await screen.findByRole('link', { name: 'Same CV as C-0999' })).toHaveAttribute(
+      'href',
+      '/candidate/C-0999',
+    )
+  })
+
+  it('shows no repeat mark on an ordinary card', async () => {
+    await setup()
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(screen.queryByText(/Same CV as/)).not.toBeInTheDocument()
+  })
+
+  it('says when no interview was proposed', async () => {
+    await setup()
+    const strip = await screen.findByRole('region', { name: 'Interviews' })
+    expect(await within(strip).findByText('No interview proposed yet')).toBeInTheDocument()
+    expect(within(strip).queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('shows the last interview and opens it in the queue', async () => {
+    await setup('en', [RANKED], '/candidate/C-1001', (api) => {
+      const first = invitation(api, {})
+      invitation(api, { action: 'cancel', parent_id: first.id })
+    })
+    const strip = await screen.findByRole('region', { name: 'Interviews' })
+    expect(await within(strip).findByText('Cancelled')).toBeInTheDocument()
+    expect(within(strip).getByRole('link', { name: 'Open in the queue' })).toHaveAttribute(
+      'href',
+      '/approvals?request=1',
+    )
+  })
+
+  it('puts an invitation that waits before the sent ones', async () => {
+    await setup('en', [RANKED], '/candidate/C-1001', (api) => {
+      invitation(api, {})
+      invitation(api, { status: 'pending', sent: false, decided_by: null, completed_at: null })
+    })
+    const strip = await screen.findByRole('region', { name: 'Interviews' })
+    expect(await within(strip).findByText('Invitation waits for approval')).toBeInTheDocument()
+    expect(within(strip).getByText('+1 earlier')).toBeInTheDocument()
+    expect(within(strip).getByRole('link', { name: 'Open in the queue' })).toHaveAttribute(
+      'href',
+      '/approvals?request=2',
+    )
+  })
+
+  it('says when the interviews could not be read', async () => {
+    await setup('en', [RANKED], '/candidate/C-1001', (api) => {
+      api.listInterviews = async () => {
+        throw new Error('down')
+      }
+    })
+    const strip = await screen.findByRole('region', { name: 'Interviews' })
+    expect(await within(strip).findByText('The interviews could not be read.')).toBeInTheDocument()
   })
 
   it('reports an unknown candidate', async () => {
@@ -400,6 +544,7 @@ describe('the candidate card', () => {
     expect(screen.getByText('Sıra 1 / 1')).toBeInTheDocument()
     expect(screen.getAllByText('Karşılıyor', { selector: '.chip' })).toHaveLength(2)
     expect(screen.getByText('CV’de bilgi bulunamadı')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Soru sorun' }))
     await user.type(screen.getByLabelText('Soru'), 'Bir soru')
     await user.click(screen.getByRole('button', { name: 'Sorun' }))
     expect(await screen.findByText('Hayır.')).toBeInTheDocument()

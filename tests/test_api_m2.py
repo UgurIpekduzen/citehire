@@ -252,6 +252,16 @@ def test_the_card_matches_the_ranking_and_quotes_every_claim(
             if item["status"] != "unknown":
                 assert item["quote"] in content
         assert sum(card["counts"].values()) == len(card["items"])
+        assert card["duplicate_of"] == entry["duplicate_of"]
+
+
+def test_the_card_names_the_cv_it_repeats(env: Env) -> None:
+    """A CV uploaded again with a line added says which one it repeats."""
+    cv = "Backend developer building REST APIs in Python and Docker daily"
+    posting_id, (first, second) = env.fill([cv, "Curriculum vitae. " + cv])
+    url = f"/postings/{posting_id}/candidates/{{}}/card"
+    assert env.client.get(url.format(second)).json()["duplicate_of"] == first
+    assert env.client.get(url.format(first)).json()["duplicate_of"] == ""
 
 
 # --- Questions and agent runs -----------------------------------------

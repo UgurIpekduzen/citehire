@@ -350,6 +350,8 @@ export interface RankedCandidate {
   partly_read?: boolean
   // Scored on a CV with a range of dates apart from every job.
   dates_apart?: boolean
+  // The pseudonym of the CV this one repeats; empty when it repeats none.
+  duplicate_of?: string
   judgements: Judgement[]
 }
 
@@ -375,7 +377,8 @@ export interface Card {
   // be unknown for that reason, so a person reads the years in the CV.
   dates_apart?: boolean
   // A newer CV of this person waits for a person; the card is the kept one's.
-  pending_cv?: boolean
+  pending_cv?: boolean  // The pseudonym of the CV this one repeats; empty when it repeats none.
+  duplicate_of?: string
 }
 
 // The reply to a question about one candidate. A yes or a no always comes

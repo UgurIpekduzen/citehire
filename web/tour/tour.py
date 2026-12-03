@@ -25,7 +25,6 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from playwright.sync_api import Locator, Page, sync_playwright
-from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 BASE_URL = os.environ.get("TOUR_URL", "http://127.0.0.1:5173")
 API_URL = os.environ.get("TOUR_API", "http://127.0.0.1:8000")
@@ -62,8 +61,7 @@ EN = {
     "Soru": "Question",
     "Adayın AWS deneyimi var mı?": "Does the candidate have AWS experience?",
     "Sorun": "Ask",
-    "Büyütün": "Enlarge",
-    "Küçültün": "Shrink",
+    "Soru sorun": "Ask a question",
     "Görüşme önerin": "Propose an interview",
     "Kaydedin": "Save",
     "Çalışan": "Working as",
@@ -205,33 +203,6 @@ def expect_animation(page: Page, selector: str, name: str) -> None:
         raise AssertionError(f"{selector}: animation {found!r}, not {name!r}")
 
 
-def watch_animations(page: Page) -> None:
-    """Start recording the names of the animations that begin on the page.
-
-    A closing animation ends and its element leaves the page within a
-    fifth of a second, so the computed style cannot be read afterwards;
-    the start event can.
-    """
-    page.evaluate(
-        "window.__started = [];"
-        "document.addEventListener('animationstart',"
-        " event => window.__started.push(event.animationName), true)"
-    )
-
-
-def expect_started(page: Page, name: str) -> None:
-    """Fail the step when the named animation did not begin since the watch."""
-    try:
-        page.wait_for_function(
-            "name => window.__started.includes(name)", arg=name, timeout=2000
-        )
-    except PlaywrightTimeoutError:
-        found = page.evaluate("window.__started")
-        raise AssertionError(
-            f"animation {name!r} did not start: {found}"
-        ) from None
-
-
 def pool(page: Page) -> None:
     """Screen 1: add six CV files; the OCR model reads each page.
 
@@ -302,10 +273,14 @@ def shortlist(page: Page) -> None:
 
 
 def candidate(page: Page) -> None:
-    """Screen 4: open the first card and ask one question."""
+    """Screen 4: open the first card and ask one question in its panel."""
     page.locator('a[href^="/candidate/"]').first.click()
-    page.get_by_label(t("Soru"), exact=True).wait_for(timeout=SLOW_MS)
+    ask = page.get_by_role("button", name=t("Soru sorun"), exact=True)
+    ask.wait_for(timeout=SLOW_MS)
     pause(page)
+    ask.click()
+    expect_animation(page, ".backdrop", "ask-fade")
+    expect_animation(page, ".side-panel", "panel-in")
     page.get_by_label(t("Soru"), exact=True).fill(
         t("Adayın AWS deneyimi var mı?")
     )
@@ -314,18 +289,8 @@ def candidate(page: Page) -> None:
     expect_animation(page, ".bubble.you", "bubble-you")
     expect_animation(page, ".bubble.agent", "bubble-agent")
     pause(page)
-    # The question panel in its large view, then back.
-    page.get_by_role("button", name=t("Büyütün")).click()
-    expect_animation(page, ".backdrop", "ask-fade")
-    expect_animation(page, ".ask-panel.expanded", "ask-open")
-    pause(page)
-    watch_animations(page)
-    page.get_by_role("button", name=t("Küçültün")).click()
-    expect_started(page, "ask-close")
-    expect_started(page, "ask-fade-out")
-    page.locator(".ask-panel.expanded").wait_for(
-        state="detached", timeout=2000
-    )
+    page.get_by_role("button", name=t("Kapatın"), exact=True).click()
+    page.locator(".side-panel").wait_for(state="detached", timeout=2000)
     page.wait_for_timeout(1000)
     # The card's own button opens the proposal form with this candidate
     # chosen, as a person would: the best candidate of the list.

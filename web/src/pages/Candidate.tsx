@@ -1,27 +1,29 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+// The card of one candidate for the job picked: why the score is what it
+// is. A head with the score, the code and the two things a person does here
+// (ask about the candidate, propose an interview); a strip with the parts of
+// the score and one with the interviews; then the requirements beside the CV
+// with the identity taken out, as tall as the window, so a requirement picked
+// on the left shows its quote in the CV on the right. Nothing here shows an
+// identity value, and nothing claimed is shown without its quote.
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import {
-  ApiError,
-  type Answer,
-  type Api,
-  type Card,
-  type Posting,
-} from '../api/client'
+import { ApiError, type Api, type Card, type Judgement, type Posting } from '../api/client'
+import { AskPanel, type Exchange } from '../components/AskPanel'
 import { InfoTip } from '../components/InfoTip'
-import { Waiting } from '../components/Waiting'
+import { InterviewStrip } from '../components/InterviewStrip'
+import { PendingCv } from '../components/PendingCv'
 import { ScoreRing } from '../components/ScoreRing'
-import { visible } from '../lib/visible'
+import { Waiting } from '../components/Waiting'
+import { YearsCheck } from '../components/YearsCheck'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
+import { shownDetail } from '../lib/detail'
 import { segments } from '../lib/highlight'
-import { shownReason } from '../lib/reason'
-import { YearsCheck } from '../components/YearsCheck'
-import { PendingCv } from '../components/PendingCv'
 import { shownNotes, warnedYears } from '../lib/note'
 import { shownStatus } from '../lib/status'
+import { visible } from '../lib/visible'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
-import { shownDetail } from '../lib/detail'
 
 interface Loaded {
   key: string
@@ -30,29 +32,28 @@ interface Loaded {
   content: string
 }
 
-interface Exchange {
-  question: string
-  answer: Answer
-}
+type Status = Judgement['status']
 
-// The large question panel keeps its place for this long while it closes;
-// it is the length of the ask-close animation in index.css.
-const CLOSE_MS = 200
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
-
-const STATUS_CHIP = {
+// Each status its own colour: grey for unknown, so it is not taken for a
+// partly met one.
+const STATUS_CHIP: Record<Status, string> = {
   met: 'chip ok',
   partial: 'chip warn',
   not_met: 'chip bad',
-  unknown: 'chip warn',
-} as const
+  unknown: 'chip neutral',
+}
+const ORDER: readonly Status[] = ['met', 'partial', 'not_met', 'unknown']
+const GROUPS = ['required', 'preferred'] as const
 
-function Reason({ reason }: { reason: string | null }) {
-  const { t } = useI18n()
-  const shown = shownReason(reason)
-  if (shown === null) return null
-  const text = 'key' in shown ? t(shown.key) : shown.raw
-  return <span className="muted small">{t('candidate.answer.why', { reason: text })}</span>
+// The requirement picked when the card opens: the first one with a quote,
+// in the order the list shows; none when nothing is met, so the CV opens
+// without a note that it holds nothing.
+function firstPick(items: readonly Judgement[]): number | null {
+  for (const group of GROUPS) {
+    const at = items.findIndex((i) => i.importance === group && shownStatus(i) !== 'unknown')
+    if (at !== -1) return at
+  }
+  return null
 }
 
 export function Candidate({ api: given }: { api?: Api }) {
@@ -67,42 +68,15 @@ export function Candidate({ api: given }: { api?: Api }) {
   const [data, setData] = useState<Loaded | null>(null)
   const [error, setError] = useState<{ key: string; text: string } | null>(null)
   const [question, setQuestion] = useState('')
-  const [expanded, setExpanded] = useState(false)
-  // The large view stays in the page while its closing animation runs.
-  const [closing, setClosing] = useState(false)
-  const closeTimer = useRef<number | undefined>(undefined)
-  const askInput = useRef<HTMLInputElement | null>(null)
-  const open = expanded && !closing
-
-  // Close the large view: with the closing animation, or at once when the
-  // person asked for less motion (or the browser cannot tell: a test).
-  const collapse = useCallback(() => {
-    if (!(typeof window.matchMedia === 'function' && !window.matchMedia(REDUCED_MOTION).matches)) {
-      setExpanded(false)
-      return
-    }
-    setClosing(true)
-    closeTimer.current = window.setTimeout(() => {
-      setExpanded(false)
-      setClosing(false)
-    }, CLOSE_MS)
-  }, [])
-
-  useEffect(() => () => window.clearTimeout(closeTimer.current), [])
-
-  // Escape closes the large view, as it does for any dialog.
-  useEffect(() => {
-    if (!open) return
-    const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') collapse()
-    }
-    window.addEventListener('keydown', close)
-    askInput.current?.focus()
-    return () => window.removeEventListener('keydown', close)
-  }, [open, collapse])
   const [asking, setAsking] = useState(false)
+  const [askOpen, setAskOpen] = useState(false)
   const [asked, setAsked] = useState<{ key: string; list: Exchange[] }>({ key: '', list: [] })
   const [problem, setProblem] = useState<string | null>(null)
+  // The requirement picked (its place in the card's list) and whether the
+  // list shows only what is not met; both belong to one card.
+  const [picked, setPicked] = useState<{ key: string; index: number | null } | null>(null)
+  const [gaps, setGaps] = useState<{ key: string; on: boolean }>({ key: '', on: false })
+  const cvBox = useRef<HTMLPreElement | null>(null)
 
   const key = `${postingId}/${pseudonym}/${applicantsOnly ? 'applicants' : 'all'}`
   // Counts a person's answers, so the card is read again after one.
@@ -130,6 +104,18 @@ export function Candidate({ api: given }: { api?: Api }) {
     }
   }, [api, postingId, pseudonym, applicantsOnly, key, t, answers])
 
+  const loaded = data?.key === key ? data : null
+  const pick = loaded === null ? null : picked?.key === key ? picked.index : firstPick(loaded.card.items)
+
+  // The quote of the requirement picked is brought into the middle of the CV
+  // box; only the box scrolls, never the page (on a phone the CV is below).
+  useEffect(() => {
+    const box = cvBox.current
+    const mark = box?.querySelector<HTMLElement>('mark.current')
+    if (!box || !mark) return
+    box.scrollTop = Math.max(0, mark.offsetTop - box.clientHeight / 2)
+  }, [pick, loaded])
+
   if (postingId === null) {
     return (
       <section className="card stack">
@@ -151,7 +137,6 @@ export function Candidate({ api: given }: { api?: Api }) {
     </Link>
   )
   const failed = error?.key === key ? error : null
-  const loaded = data?.key === key ? data : null
 
   if (failed) {
     return (
@@ -174,14 +159,36 @@ export function Candidate({ api: given }: { api?: Api }) {
 
   const { card, posting, content } = loaded
   const exchanges = asked.key === key ? asked.list : []
+  const statuses = card.items.map(shownStatus)
+  const count = (status: Status) => statuses.filter((s) => s === status).length
+  const met = count('met')
+  const noneMet = met === 0 && count('partial') === 0
+  // "Gaps" is offered only when it shows less than all and more than none.
+  const offerGaps = met > 0 && card.items.length > met
+  const gapsOnly = offerGaps && gaps.key === key && gaps.on
+  const required = card.items.filter((i) => i.importance === 'required')
+  const requiredMet = required.filter((i) => shownStatus(i) === 'met').length
+  const warned = card.items.flatMap((item, index) => (warnedYears(item.note) ? [index] : []))
 
-  // The quotes to mark in the CV: those of the findings, then those of the
-  // answers given on this screen.
+  // The quotes to mark in the CV, one place for each requirement (an empty
+  // one marks nothing) so a mark knows its requirement, then the quotes of
+  // the answers given on this card.
   const quotes = [
-    ...card.items.filter((i) => shownStatus(i) !== 'unknown').map((i) => i.quote),
+    ...card.items.map((i, index) => (statuses[index] !== 'unknown' ? i.quote : '')),
     ...exchanges.filter((e) => e.answer.evidence !== '').map((e) => e.answer.evidence),
   ]
   const parts = segments(content, quotes)
+  const nowhere = pick !== null && statuses[pick] === 'unknown'
+
+  function choose(index: number) {
+    setPicked({ key, index })
+  }
+
+  function showWarned() {
+    setGaps({ key, on: false })
+    choose(warned[0])
+    document.getElementById(`requirement-${warned[0]}`)?.scrollIntoView?.({ block: 'nearest' })
+  }
 
   async function ask(event: FormEvent) {
     event.preventDefault()
@@ -215,23 +222,47 @@ export function Candidate({ api: given }: { api?: Api }) {
   const share = Math.round(posting.weights.similarity * 100)
 
   return (
-    <div className="stack-lg">
+    <div className="pool-page cand-page">
       {back}
 
-      <div className="row wide">
+      <header className="card cand-head">
         <ScoreRing score={card.score} size="large" />
-        <div className="stack">
-          <h1 className="h1 mono">{card.pseudonym}</h1>
+        <div className="cand-id">
           <div className="row">
+            <h1 className="h1 mono">{card.pseudonym}</h1>
             <span className="chip neutral">{t('candidate.blind')}</span>
             <span className="chip ok">
               {t('candidate.rank', { rank: number(card.rank), total: number(card.pool_size) })}
             </span>
+            {card.duplicate_of && (
+              <Link className="chip warn chip-link" to={`/candidate/${encodeURIComponent(card.duplicate_of)}`}>
+                {t('candidate.duplicate', { pseudonym: card.duplicate_of })}
+              </Link>
+            )}
             {card.dates_apart && <span className="chip warn">{t('candidate.apart.chip')}</span>}
             {card.pending_cv && <span className="chip warn">{t('candidate.pending.chip')}</span>}
           </div>
+          <span className="muted small">
+            {card.title ? `${card.title} · ` : ''}
+            {t('candidate.head.required', { met: number(requiredMet), total: number(required.length) })}
+          </span>
         </div>
-      </div>
+        <div className="cand-actions">
+          <button type="button" className="btn ghost" onClick={() => setAskOpen(true)}>
+            {t('candidate.ask.open')}
+          </button>
+          <Link
+            className="btn primary"
+            to={`/approvals?candidate=${encodeURIComponent(card.pseudonym)}`}
+            aria-describedby="invite-note"
+          >
+            {t('candidate.decision.invite')}
+          </Link>
+          <span id="invite-note" className="visually-hidden">
+            {t('candidate.decision.note')}
+          </span>
+        </div>
+      </header>
 
       {card.pending_cv && (
         <PendingCv api={api} pseudonym={card.pseudonym} onDecided={() => setAnswers((n) => n + 1)} />
@@ -245,229 +276,194 @@ export function Candidate({ api: given }: { api?: Api }) {
         </p>
       )}
 
-      <div className="split">
-        <div className="grow stack-lg">
-          <section className="card stack" aria-labelledby="score-title">
-            <h2 id="score-title" className="h2">
-              {t('candidate.score.title')}
-            </h2>
-            <div className="tiles">
-              <div className="part">
-                <span className="part-label">
-                  {t('candidate.score.coverage')}
-                  <InfoTip label={t('candidate.score.coverage')}>
-                    {t('candidate.score.coverageInfo')}
-                  </InfoTip>
-                </span>
-                <span className="part-value">{number(card.coverage, 2)}</span>
-                <span className="bar-track">
-                  <span className="bar-fill" style={{ width: `${card.coverage * 100}%` }} />
-                </span>
-              </div>
-              <div className="part">
-                <span className="part-label">
-                  {t('candidate.score.similarity')}
-                  <InfoTip label={t('candidate.score.similarity')}>
-                    {t('candidate.score.similarityInfo')}
-                  </InfoTip>
-                </span>
-                <span className="part-value">{number(card.similarity, 2)}</span>
-                <span className="bar-track">
-                  <span className="bar-fill" style={{ width: `${card.similarity * 100}%` }} />
-                </span>
-                {share !== 0 && (
-                  <span className="part-note">
-                    {t('candidate.score.similarityOn', { share: number(share) })}
-                  </span>
-                )}
-              </div>
-              <div className="part total">
-                <span className="part-label">
-                  {t('candidate.score.total')}
-                  <InfoTip label={t('candidate.score.total')}>
-                    {t('candidate.score.totalInfo')}
-                  </InfoTip>
-                </span>
-                <span className="part-value">{number(card.score, 2)}</span>
-              </div>
-            </div>
-          </section>
+      <div className="cand-grid">
+        <section className="card cand-strip cand-score" aria-labelledby="score-title">
+          <h2 id="score-title" className="visually-hidden">
+            {t('candidate.score.title')}
+          </h2>
+          <div className="part">
+            <span className="part-label">
+              {t('candidate.score.coverage')}
+              <InfoTip label={t('candidate.score.coverage')}>{t('candidate.score.coverageInfo')}</InfoTip>
+            </span>
+            <span className="part-value">{number(card.coverage, 2)}</span>
+          </div>
+          <div className="part">
+            <span className="part-label">
+              {t('candidate.score.similarity')}
+              <InfoTip label={t('candidate.score.similarity')}>{t('candidate.score.similarityInfo')}</InfoTip>
+            </span>
+            <span className="part-value">{number(card.similarity, 2)}</span>
+            {share !== 0 && (
+              <span className="part-note">{t('candidate.score.similarityOn', { share: number(share) })}</span>
+            )}
+          </div>
+          <div className="part total">
+            <span className="part-label">
+              {t('candidate.score.total')}
+              <InfoTip label={t('candidate.score.total')}>{t('candidate.score.totalInfo')}</InfoTip>
+            </span>
+            <span className="part-value">{number(card.score, 2)}</span>
+          </div>
+        </section>
+        <InterviewStrip api={api} pseudonym={card.pseudonym} />
 
-          <section className="card stack" aria-labelledby="evidence-title">
+        <section className="card cand-pane" aria-labelledby="evidence-title">
+          <div className="cand-pane-head">
             <h2 id="evidence-title" className="h2">
               {t('candidate.evidence.title')}
             </h2>
-            <ul
-              className="evidence scroll-y scroll-evidence"
-              tabIndex={0}
-              aria-labelledby="evidence-title"
-            >
-              {card.items.map((item) => {
-                const status = shownStatus(item)
-                return (
-                  <li key={item.skill} className="evidence-row">
-                    <span className="strong" translate="no">
-                      {item.skill}{' '}
-                      <span className="muted weak">
-                        · {t(`candidate.evidence.${item.importance}` as TextKey)}
-                      </span>
-                    </span>
-                    <span className={STATUS_CHIP[status]}>
-                      {t(`candidate.status.${status}` as TextKey)}
-                    </span>
-                    <span className="evidence-text">
-                      {status === 'unknown' ? (
-                        <span className="muted small">
-                          {item.status !== 'unknown'
-                            ? t('candidate.evidence.noQuote')
-                            : t('candidate.evidence.noInfo')}
+            {offerGaps && (
+              <div className="pick-two" role="group" aria-label={t('candidate.filter.label')}>
+                <button type="button" aria-pressed={!gapsOnly} onClick={() => setGaps({ key, on: false })}>
+                  {t('candidate.filter.all')} {number(card.items.length)}
+                </button>
+                <button type="button" aria-pressed={gapsOnly} onClick={() => setGaps({ key, on: true })}>
+                  {t('candidate.filter.gaps')} {number(card.items.length - met)}
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="status-bar" aria-hidden="true">
+            {ORDER.filter((s) => count(s) > 0).map((s) => (
+              <span key={s} className={`status-${s}`} style={{ flexGrow: count(s) }} />
+            ))}
+          </div>
+          <p className="status-legend">
+            {ORDER.filter((s) => count(s) > 0).map((s) => (
+              <span key={s}>
+                <i className={`status-${s}`} aria-hidden="true" />
+                {t(`candidate.bar.${s}` as TextKey, { count: number(count(s)) })}
+              </span>
+            ))}
+          </p>
+          {noneMet && (
+            <p className="small none-met">
+              {t('candidate.noneMet.lead')}{' '}
+              {[
+                count('unknown') > 0 && t('candidate.noneMet.unknown', { count: number(count('unknown')) }),
+                count('not_met') > 0 && t('candidate.noneMet.notMet', { count: number(count('not_met')) }),
+              ]
+                .filter(Boolean)
+                .join(', ')}
+              .
+            </p>
+          )}
+          {warned.length > 0 && (
+            <div className="years-strip">
+              <span>⚠ {t('candidate.years.strip', { count: number(warned.length) })}</span>
+              <button type="button" className="btn ghost compact" onClick={showWarned}>
+                {t('candidate.years.show')}
+              </button>
+            </div>
+          )}
+          <ul className="evidence scroll-y scroll-evidence" tabIndex={0} aria-labelledby="evidence-title">
+            {GROUPS.map((group) => {
+              const rows = card.items.flatMap((item, index) =>
+                item.importance === group && !(gapsOnly && statuses[index] === 'met') ? [index] : [],
+              )
+              if (rows.length === 0) return null
+              return [
+                <li key={group} className="evidence-group" aria-hidden="true">
+                  {t(`candidate.group.${group}` as TextKey, { count: number(rows.length) })}
+                </li>,
+                ...rows.map((index) => {
+                  const item = card.items[index]
+                  const status = statuses[index]
+                  const waits = warnedYears(item.note)
+                  return (
+                    <li
+                      key={`${item.skill}-${index}`}
+                      id={`requirement-${index}`}
+                      className={`evidence-row${index === pick ? ' picked' : ''}${waits ? ' waits' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        className="evidence-pick"
+                        aria-pressed={index === pick}
+                        onClick={() => choose(index)}
+                      >
+                        <span className="evidence-head">
+                          <span className="strong" translate="no">
+                            {item.skill}
+                            <span className="visually-hidden">
+                              {' '}
+                              · {t(`candidate.evidence.${item.importance}` as TextKey)}
+                            </span>
+                          </span>
+                          <span className={STATUS_CHIP[status]}>{t(`candidate.status.${status}` as TextKey)}</span>
                         </span>
-                      ) : (
-                        <q className="quote mono" translate="no">
-                          {visible(item.quote)}
-                        </q>
-                      )}
-                      {shownNotes(item.note).map((note, index) => (
-                        <span key={index} className={note.warning ? 'judge-warn small' : 'muted small'}>
+                        {status === 'unknown' ? (
+                          <span className="muted small">
+                            {item.status !== 'unknown'
+                              ? t('candidate.evidence.noQuote')
+                              : t('candidate.evidence.noInfo')}
+                          </span>
+                        ) : (
+                          <q className="quote mono" translate="no">
+                            {visible(item.quote)}
+                          </q>
+                        )}
+                      </button>
+                      {shownNotes(item.note).map((note, at) => (
+                        <span key={at} className={note.warning ? 'judge-warn small' : 'muted small'}>
                           {'key' in note ? t(note.key, note.values) : visible(note.raw)}
                         </span>
                       ))}
-                      {warnedYears(item.note) && (
+                      {waits && (
                         <YearsCheck
                           api={api}
                           postingId={postingId}
                           pseudonym={pseudonym}
                           skill={item.skill}
-                          onAnswered={() => setAnswers((count) => count + 1)}
+                          onAnswered={() => setAnswers((n) => n + 1)}
                         />
                       )}
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
+                    </li>
+                  )
+                }),
+              ]
+            })}
+          </ul>
+        </section>
 
-          <section className="card stack" aria-labelledby="cv-title">
+        <section className="card cand-pane" aria-labelledby="cv-title">
+          <div className="cand-pane-head stacked">
             <h2 id="cv-title" className="h2">
               {t('candidate.cv.title')}
             </h2>
-            <p className="muted small">{t('candidate.cv.hint')}</p>
-            <pre className="content" translate="no">
-              {parts.map((part, index) =>
-                part.marked.length > 0 ? (
-                  <mark key={index} title={t('candidate.cv.mark')}>
-                    {visible(part.text)}
-                  </mark>
-                ) : (
-                  visible(part.text)
-                ),
-              )}
-            </pre>
-          </section>
-        </div>
-
-        <div className="side stack-lg">
-          {expanded && <div className={closing ? 'backdrop closing' : 'backdrop'} onClick={collapse} />}
-          <section
-            className={
-              closing ? 'card stack ask-panel expanded closing' : expanded ? 'card stack ask-panel expanded' : 'card stack ask-panel'
-            }
-            aria-labelledby="ask-title"
-          >
-            <div className="ask-head">
-              <div className="stack tight">
-                <h2 id="ask-title" className="h2">
-                  {t('candidate.ask.title')}
-                </h2>
-                <span className="muted small">{t('candidate.ask.hint')}</span>
-              </div>
-              <button
-                type="button"
-                className="icon-btn small"
-                aria-expanded={open}
-                aria-label={open ? t('candidate.ask.collapse') : t('candidate.ask.expand')}
-                title={open ? t('candidate.ask.collapse') : t('candidate.ask.expand')}
-                onClick={() => (open ? collapse() : setExpanded(true))}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+            <span className="muted small">{t('candidate.cv.hint')}</span>
+          </div>
+          {nowhere && <p className="small cv-nowhere">{t('candidate.cv.nowhere')}</p>}
+          <pre ref={cvBox} className="content cv-text" translate="no">
+            {parts.map((part, index) =>
+              part.marked.length > 0 ? (
+                <mark
+                  key={index}
+                  title={t('candidate.cv.mark')}
+                  className={pick !== null && part.marked.includes(pick) ? 'current' : undefined}
                 >
-                  {open ? (
-                    <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
-                  ) : (
-                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-                  )}
-                </svg>
-              </button>
-            </div>
-            <div className="chat-scroll">
-              <ol className="chat" aria-live="polite">
-              {exchanges.map((exchange, index) => (
-                <li key={index} className="stack tight">
-                  <div className="bubble you">
-                    <span className="visually-hidden">{t('candidate.ask.you')}: </span>
-                    {exchange.question}
-                  </div>
-                  <div className="bubble agent">
-                    <span className="visually-hidden">{t('candidate.ask.agent')}: </span>
-                    {t(`candidate.answer.${exchange.answer.answer}` as TextKey)}
-                    {exchange.answer.evidence !== '' && (
-                      <q className="quote mono" translate="no">
-                        {visible(exchange.answer.evidence)}
-                      </q>
-                    )}
-                    <Reason reason={exchange.answer.reason} />
-                  </div>
-                </li>
-              ))}
-              </ol>
-            </div>
-            <form className="add" onSubmit={(event) => void ask(event)}>
-              <label className="visually-hidden" htmlFor="ask-input">
-                {t('candidate.ask.label')}
-              </label>
-              <input
-                id="ask-input"
-                ref={askInput}
-                type="text"
-                value={question}
-                placeholder={t('candidate.ask.placeholder')}
-                maxLength={300}
-                disabled={asking}
-                onChange={(event) => setQuestion(event.target.value)}
-              />
-              <button type="submit" className="btn primary compact" disabled={asking}>
-                {asking ? t('candidate.ask.busy') : t('candidate.ask.submit')}
-              </button>
-            </form>
-            <div role="status" aria-live="polite">
-              {problem && <p className="notice bad">{problem}</p>}
-            </div>
-          </section>
-
-          <section className="card stack" aria-labelledby="decision-title">
-            <h2 id="decision-title" className="h2">
-              {t('candidate.decision.title')}
-            </h2>
-            <Link
-              className="btn primary"
-              to={`/approvals?candidate=${encodeURIComponent(card.pseudonym)}`}
-            >
-              {t('candidate.decision.invite')}
-            </Link>
-            <span className="muted small">{t('candidate.decision.note')}</span>
-          </section>
-        </div>
+                  {visible(part.text)}
+                </mark>
+              ) : (
+                visible(part.text)
+              ),
+            )}
+          </pre>
+        </section>
       </div>
+
+      {askOpen && (
+        <AskPanel
+          exchanges={exchanges}
+          question={question}
+          asking={asking}
+          problem={problem}
+          onQuestion={setQuestion}
+          onAsk={(event) => void ask(event)}
+          onClose={() => setAskOpen(false)}
+        />
+      )}
     </div>
   )
 }
