@@ -33,6 +33,7 @@ import { shownDetail } from '../lib/detail'
 import { latestEvents } from '../lib/events'
 import { INTERVIEW_KINDS } from '../lib/interviewKinds'
 import { cancelledAt, grouped, stepsOf, type Filter } from '../lib/queue'
+import { Coded } from '../components/Coded'
 
 // A page of the list (decided 2026-12-04 on the sketch: about two screens).
 const PAGE = 30
@@ -501,7 +502,11 @@ export function Approvals({ api: given }: { api?: Api }) {
           </p>
 
           <div role="status" aria-live="polite" className="pool-notices">
-            {notice && <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>{notice.text}</p>}
+            {notice && (
+              <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>
+                <Coded text={notice.text} />
+              </p>
+            )}
           </div>
 
           {page === null ? (

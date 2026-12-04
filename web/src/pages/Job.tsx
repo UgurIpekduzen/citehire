@@ -15,6 +15,7 @@ import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
 import { shownDetail } from '../lib/detail'
+import { Coded } from '../components/Coded'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -391,7 +392,9 @@ export function Job({ api: given }: { api?: Api }) {
 
       <div role="status" aria-live="polite">
         {notice && (
-          <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>{notice.text}</p>
+          <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>
+            <Coded text={notice.text} />
+          </p>
         )}
       </div>
 

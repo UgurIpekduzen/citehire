@@ -10,6 +10,7 @@ export const common: Record<keyof typeof tr, string> = {
   'common.nav.approvals': 'Approvals',
   'common.nav.interviews': 'Interviews',
   'common.nav.status': 'System',
+  'common.nav.statusDown': ': a core service is not running',
   'common.person.label': 'Working as',
   'common.person.pick': 'Pick who you are',
   'common.person.option': '{name} · {role}',

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { Api, Health, HealthComponent } from '../api/client'
+import type { Api, Health, HealthComponent, StartupCheck } from '../api/client'
 import { useApi } from '../api/context'
+import { Coded } from '../components/Coded'
 import { TeamPanel } from '../components/TeamPanel'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
+import { useTeam } from '../team/context'
 
 // How often the page asks again, in seconds.
 export const REFRESH_SECONDS = 30
@@ -33,6 +35,7 @@ const ICONS = {
 export function Status({ api: given }: { api?: Api }) {
   const { t, lang, number } = useI18n()
   const injected = useApi()
+  const { members, reload } = useTeam()
   const api = given ?? injected
   const [tick, setTick] = useState(0)
   const [state, setState] = useState<Loaded | 'unreachable' | null>(null)
@@ -58,13 +61,17 @@ export function Status({ api: given }: { api?: Api }) {
     }
   }, [api, tick])
 
-  // Ask again at a fixed pace, but not while the tab is hidden.
+  // Ask again at a fixed pace, but not while the tab is hidden. The team is
+  // read at the same pace here, so a change made at another computer shows
+  // on this page while it stays open (2026-12-04).
   useEffect(() => {
     const timer = window.setInterval(() => {
-      if (!document.hidden) setTick((n) => n + 1)
+      if (document.hidden) return
+      setTick((n) => n + 1)
+      void reload()
     }, REFRESH_SECONDS * 1000)
     return () => window.clearInterval(timer)
-  }, [])
+  }, [reload])
 
   function refresh() {
     setChecking(true)
@@ -88,8 +95,10 @@ export function Status({ api: given }: { api?: Api }) {
       )
     }
     if (component.status === 'locked') {
+      // Locked is the wanted state of the identity store: drawn as healthy,
+      // with its lock, not in the colour of a failure (2026-12-04).
       return (
-        <span className="chip locked">
+        <span className="chip ok">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <rect x="4" y="11" width="16" height="10" rx="2" />
             <path d="M8 11V7a4 4 0 0 1 8 0v4" />
@@ -156,6 +165,39 @@ export function Status({ api: given }: { api?: Api }) {
     }
   }
 
+  // A start-up check in the page's language, from the values the server
+  // sends with it; the server's English line when they are not known.
+  function startupText(check: StartupCheck): string | null {
+    const f = check.facts ?? {}
+    const value = (key: string) => {
+      const found = f[key]
+      return typeof found === 'number' ? number(found) : String(found)
+    }
+    if (f.state === 'unreachable') return t('status.startup.d.unreachable')
+    switch (check.id) {
+      case 'ollama_version':
+        if ('running' in f) return t('status.startup.d.version', { running: value('running'), pinned: value('pinned') })
+        break
+      case 'model_digest':
+        if (f.state === 'matches') return t('status.startup.d.digest.matches')
+        if (f.state === 'differs') return t('status.startup.d.digest.differs')
+        if (f.state === 'unpinned') return t('status.startup.d.digest.unpinned')
+        if (f.state === 'missing') return t('status.startup.d.digest.missing', { model: value('model') })
+        break
+      case 'context_window':
+        if (f.state === 'not_loaded') return t('status.startup.d.window.notLoaded')
+        if ('reported' in f) {
+          return t('status.startup.d.window', { reported: value('reported'), configured: value('configured') })
+        }
+        break
+      case 'data_mode':
+        if (f.state === 'invalid') return t('status.startup.d.mode.invalid')
+        if ('mode' in f) return value('mode')
+        break
+    }
+    return null
+  }
+
   function card(component: HealthComponent) {
     return (
       <article key={component.id} className="card stack tight-card" aria-label={name(component)}>
@@ -166,7 +208,9 @@ export function Status({ api: given }: { api?: Api }) {
           </div>
           {chip(component)}
         </div>
-        <p className="small detail">{detail(component)}</p>
+        <p className="small detail">
+          <Coded text={detail(component)} />
+        </p>
         {component.kind === 'optional' && component.status === 'down' && (
           <button type="button" className="btn ghost compact self-start" onClick={refresh} disabled={checking}>
             {t('status.retry')}
@@ -199,13 +243,34 @@ export function Status({ api: given }: { api?: Api }) {
   return (
     <div className="stack-lg">
       <div className="stack">
+        {/* The mode is said by its label alone; a sentence under the title
+            repeated it (2026-12-04). A pause of the cloud calls is a label
+            beside it. */}
         {health && (
-          <span className={health.mode.data === 'invalid' ? 'chip warn self-start' : 'chip neutral self-start'}>
-            {t(`status.mode.${health.mode.data}` as TextKey)}
-          </span>
+          <div className="chips">
+            <span className={health.mode.data === 'invalid' ? 'chip warn' : 'chip neutral'}>
+              {t(`status.mode.${health.mode.data}` as TextKey)}
+            </span>
+            {health.mode.cloud_paused && <span className="chip warn">{t('status.mode.paused')}</span>}
+          </div>
         )}
         <h1 className="h1">{t('status.title')}</h1>
-        <p className="lead">{t('status.intro')}</p>
+        {/* The whole width: under the 72 characters of the other pages the
+            sentence left its last word alone on a line (2026-12-04). */}
+        <p className="lead lead-full">{t('status.intro')}</p>
+        {/* The team is kept at the foot of the page; this line says who is on
+            it and leads there. An empty list is the first thing to fix. */}
+        {members !== null && (
+          <p className={members.length === 0 ? 'small notice bad self-start head-line' : 'small head-line'}>
+            {members.length === 0
+              ? t('status.team.lineEmpty')
+              : t('status.team.line', {
+                  count: number(members.length),
+                  names: members.map((member) => member.name).join(', '),
+                })}{' '}
+            · <a className="link" href="#team">{t(members.length === 0 ? 'status.team.lineAdd' : 'status.team.lineEdit')}</a>
+          </p>
+        )}
       </div>
 
       {banner === null ? (
@@ -217,10 +282,10 @@ export function Status({ api: given }: { api?: Api }) {
           <div className="stack tight">
             <strong>{t(banner.title as TextKey)}</strong>
             <span>
-              {t(banner.text as TextKey, { names: coreDown.map(name).join(', ') })}
+              <Coded text={t(banner.text as TextKey, { names: coreDown.map(name).join(', ') })} />
             </span>
             {health && (
-              <span className="mono small">
+              <span className="small checked-line">
                 {t('status.banner.checked', {
                   time: time.format(new Date(health.checked_at)),
                   seconds: number(REFRESH_SECONDS),
@@ -235,7 +300,7 @@ export function Status({ api: given }: { api?: Api }) {
       )}
 
       {health && (
-        <div className="split">
+        <div className="split status-split">
           <div className="grow stack-lg">
             <div className="stack">
               <span className="label">{t('status.core')}</span>
@@ -253,13 +318,21 @@ export function Status({ api: given }: { api?: Api }) {
                 {t('status.startup.title')}
               </h2>
               <ul className="checks">
-                {health.startup.map((check) => (
+                {health.startup.map((check) => {
+                  const written = startupText(check)
+                  return (
                   <li key={check.id}>
                     <span className="stack tight">
                       <span>{t(`status.startup.${check.id}` as TextKey)}</span>
-                      <span className="mono small muted" lang="en" translate="no">
-                        {check.detail}
-                      </span>
+                      {written === null ? (
+                        <span className="mono small muted" lang="en" translate="no">
+                          {check.detail}
+                        </span>
+                      ) : (
+                        <span className="mono small muted" translate="no">
+                          {written}
+                        </span>
+                      )}
                     </span>
                     {check.ok === null ? (
                       <span className="chip neutral">{t('status.startup.unknown')}</span>
@@ -275,19 +348,12 @@ export function Status({ api: given }: { api?: Api }) {
                       </span>
                     )}
                   </li>
-                ))}
+                  )
+                })}
               </ul>
-              <span className="muted small">{t('status.startup.note')}</span>
-            </section>
-
-            <section className="card stack" aria-labelledby="run-title">
-              <h2 id="run-title" className="h2">
-                {t('status.run.title')}
-              </h2>
-              <span className="small">{t(`status.run.${health.mode.data}` as TextKey)}</span>
-              {health.mode.cloud_paused && (
-                <span className="small strong">{t('status.run.paused')}</span>
-              )}
+              <span className="muted small">
+                <Coded text={t('status.startup.note')} />
+              </span>
             </section>
           </aside>
         </div>

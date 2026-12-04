@@ -26,6 +26,7 @@ import { shownDetail } from '../lib/detail'
 import { isAddress } from '../lib/place'
 import { localInput, startOfWeek } from '../lib/week'
 import type { TextKey } from '../locales'
+import { Coded } from '../components/Coded'
 
 const REASONS = [
   ['first interview', 'first_interview'],
@@ -408,7 +409,7 @@ export function Interviews({ api: given }: { api?: Api }) {
         <div className="stack-lg">
           {notice && (
             <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'} role="status">
-              {notice.text}
+              <Coded text={notice.text} />
             </p>
           )}
           {schedule && <ScheduleEditor schedule={schedule} busy={savingHours} onSave={saveHours} />}

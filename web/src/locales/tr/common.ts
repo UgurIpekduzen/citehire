@@ -8,6 +8,7 @@ export const common = {
   'common.nav.approvals': 'Onay',
   'common.nav.interviews': 'Görüşmeler',
   'common.nav.status': 'Sistem',
+  'common.nav.statusDown': ': bir çekirdek servis çalışmıyor',
   'common.person.label': 'Çalışan',
   'common.person.pick': 'Kim olduğunuzu seçin',
   'common.person.option': '{name} · {role}',

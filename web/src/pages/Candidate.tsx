@@ -27,6 +27,7 @@ import { shownStatus } from '../lib/status'
 import { visible } from '../lib/visible'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
+import { Coded } from '../components/Coded'
 
 interface Loaded {
   key: string
@@ -155,7 +156,7 @@ export function Candidate({ api: given }: { api?: Api }) {
       <div className="stack-lg">
         {back}
         <p className="notice bad" role="alert">
-          {failed.text}
+          <Coded text={failed.text} />
         </p>
       </div>
     )

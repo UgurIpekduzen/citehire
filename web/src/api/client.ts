@@ -347,7 +347,11 @@ export interface StartupCheck {
   id: string
   // null: not known yet (the window cannot be read before a model is loaded).
   ok: boolean | null
+  // In English, as the preflight prints it.
   detail: string
+  // The values behind the detail, for writing it in the page's language;
+  // an older server sends none.
+  facts?: Record<string, string | number | null>
 }
 
 export interface Health {

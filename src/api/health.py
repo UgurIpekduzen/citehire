@@ -180,6 +180,7 @@ def startup_checks(state: OllamaState | None) -> list[dict]:
                     "id": name,
                     "ok": None,
                     "detail": "model server not reachable",
+                    "facts": {"state": "unreachable"},
                 }
             )
     else:
@@ -199,13 +200,28 @@ def startup_checks(state: OllamaState | None) -> list[dict]:
                     "id": name,
                     "ok": result.ok if known else None,
                     "detail": result.detail,
+                    "facts": result.facts,
                 }
             )
     try:
         mode = config.data_mode()
-        results.append({"id": "data_mode", "ok": True, "detail": mode})
+        results.append(
+            {
+                "id": "data_mode",
+                "ok": True,
+                "detail": mode,
+                "facts": {"mode": mode},
+            }
+        )
     except config.ConfigError as error:
-        results.append({"id": "data_mode", "ok": False, "detail": str(error)})
+        results.append(
+            {
+                "id": "data_mode",
+                "ok": False,
+                "detail": str(error),
+                "facts": {"state": "invalid"},
+            }
+        )
     return results
 
 

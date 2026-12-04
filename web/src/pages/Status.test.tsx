@@ -34,7 +34,7 @@ describe('the status screen', () => {
   it('shows the identity store as locked, never as healthy', async () => {
     await show()
     const identity = await screen.findByRole('article', { name: 'Identity store' })
-    expect(within(identity).getByText('Locked')).toBeInTheDocument()
+    expect(within(identity).getByText('Locked · protected')).toHaveClass('chip', 'ok')
     expect(within(identity).queryByText('Healthy')).not.toBeInTheDocument()
   })
 
@@ -62,7 +62,8 @@ describe('the status screen', () => {
     expect(screen.getByText(/Not running: Local model\./)).toBeInTheDocument()
     const model = screen.getByRole('article', { name: 'Local model' })
     expect(within(model).getByText('Not running')).toBeInTheDocument()
-    expect(within(model).getByText('qwen3:8b is not pulled: `task pull-model`')).toBeInTheDocument()
+    expect(within(model).getByText('task pull-model', { selector: 'code' })).toBeInTheDocument()
+    expect(within(model).queryByText(/`/)).not.toBeInTheDocument()
   })
 
   it('tells a model that is not loaded from one that is gone', async () => {
@@ -102,14 +103,65 @@ describe('the status screen', () => {
     expect(within(checks).getAllByText('Passed')).toHaveLength(2)
   })
 
-  it('shows the run mode in words, and the cloud pause', async () => {
+  it('writes the start-up checks in the page language', async () => {
+    await show(
+      {
+        ...HEALTHY,
+        startup: [
+          {
+            id: 'ollama_version',
+            ok: true,
+            detail: 'running 0.24.0, pinned 0.24.0',
+            facts: { running: '0.24.0', pinned: '0.24.0' },
+          },
+          { id: 'model_digest', ok: true, detail: 'matches the pinned build', facts: { state: 'matches' } },
+          {
+            id: 'context_window',
+            ok: true,
+            detail: 'server reports 8192, configured 8192',
+            facts: { reported: 8192, configured: 8192 },
+          },
+          { id: 'data_mode', ok: true, detail: 'demo', facts: { mode: 'demo' } },
+        ],
+      },
+      'tr',
+    )
+    const checks = (await screen.findByRole('heading', { name: 'Başlangıç Kontrolü' })).closest('section') as HTMLElement
+    expect(within(checks).getByText('çalışan 0.24.0 · sabit 0.24.0')).toBeInTheDocument()
+    expect(within(checks).getByText('sabitlenen sürümle aynı')).toBeInTheDocument()
+    expect(within(checks).getByText('sunucu 8.192 · ayar 8.192')).toBeInTheDocument()
+    expect(within(checks).queryByText(/server reports/)).not.toBeInTheDocument()
+    expect(within(checks).getByText('task check', { selector: 'code' })).toBeInTheDocument()
+  })
+
+  it('names the team under the title and leads to it', async () => {
+    const api = new FakeApi()
+    renderWithProviders(<Status api={api} />, { api })
+    const line = await screen.findByText(/Team \(2\): Ayşe, Mert/)
+    expect(within(line).getByRole('link', { name: 'Edit the team ↓' })).toHaveAttribute('href', '#team')
+  })
+
+  it('warns under the title when the team is empty', async () => {
+    const api = new FakeApi()
+    api.team = []
+    renderWithProviders(<Status api={api} />, { api })
+    const line = await screen.findByText(/The team list is empty/, { selector: 'p.head-line' })
+    expect(line).toHaveClass('notice', 'bad')
+    expect(within(line).getByRole('link', { name: 'Add a person ↓' })).toBeInTheDocument()
+  })
+
+  it('shows the run mode by its label alone', async () => {
+    // The sentence under the title said the label again; a pause is a label.
     await show({
       ...HEALTHY,
       mode: { data: 'real', cloud_paused: true },
     })
-    expect(await screen.findByText(/Real mode: cloud calls are closed/)).toBeInTheDocument()
-    expect(screen.getByText(/Cloud calls are paused/)).toBeInTheDocument()
-    expect(screen.getByText('Real mode · data never leaves your computer', { selector: '.chip' })).toBeInTheDocument()
+    expect(
+      await screen.findByText('Real mode · data never leaves your computer', { selector: '.chip' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Cloud calls paused', { selector: '.chip.warn' })).toBeInTheDocument()
+    expect(screen.queryByText(/Real mode: cloud calls are closed/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Run Mode' })).not.toBeInTheDocument()
   })
 
   it('says so when the API cannot be reached', async () => {
@@ -117,7 +169,7 @@ describe('the status screen', () => {
     api.unreachable = true
     renderWithProviders(<Status api={api} />)
     expect(await screen.findByText('The API cannot be reached')).toBeInTheDocument()
-    expect(screen.getByText(/Is `task api` running\?/)).toBeInTheDocument()
+    expect(screen.getByText('task api', { selector: 'code' })).toBeInTheDocument()
   })
 
   it('checks again when asked and shows the new state', async () => {
@@ -126,6 +178,16 @@ describe('the status screen', () => {
     api.health = { ...HEALTHY, status: 'degraded', components: withPart('mail', { status: 'down', facts: { web: false } }) }
     await user.click(screen.getByRole('button', { name: 'Check now' }))
     expect(await screen.findByText('The core is running')).toBeInTheDocument()
+  })
+
+  it('reads the team again at the same pace', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const api = new FakeApi()
+    renderWithProviders(<Status api={api} />, { api })
+    await screen.findByText(/Team \(2\): Ayşe, Mert/)
+    api.team = [...api.team, { id: 9, name: 'Selin', role: 'Recruiter' }]
+    await vi.advanceTimersByTimeAsync(REFRESH_SECONDS * 1000)
+    expect(await screen.findByText(/Team \(3\): Ayşe, Mert, Selin/)).toBeInTheDocument()
   })
 
   it('asks again at its own pace and not while the tab is hidden', async () => {
@@ -147,7 +209,8 @@ describe('the status screen', () => {
     expect(await screen.findByText('Her şey çalışıyor')).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Yerel model' })).toBeInTheDocument()
     expect(screen.getByText('qwen3:8b · bağlam 8.192 · GPU bellek 9,4 GB')).toBeInTheDocument()
-    expect(screen.getByText('Kilitli')).toBeInTheDocument()
+    expect(screen.getByText('Kilitli · korunuyor')).toBeInTheDocument()
+    expect(screen.getByText(/asistan erişemez/)).toBeInTheDocument()
     expect(screen.getByText('Başlangıç Kontrolü')).toBeInTheDocument()
     expect(screen.getByText('Demo modu · sentetik veri', { selector: '.chip' })).toBeInTheDocument()
   })

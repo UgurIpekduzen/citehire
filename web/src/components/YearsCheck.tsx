@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
 import { useTeam } from '../team/context'
 import { TokenGate } from './TokenGate'
+import { Coded } from './Coded'
 
 // A person's answer about one requirement of years that the program could
 // not settle: "met" confirms it, "partial" lowers it. It needs the API key
@@ -65,7 +66,7 @@ export function YearsCheck({
       </div>
       {problem && (
         <p className="notice bad small" role="alert">
-          {problem}
+          <Coded text={problem} />
         </p>
       )}
     </div>

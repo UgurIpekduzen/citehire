@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useI18n } from '../i18n/context'
 import { useTeam } from '../team/context'
@@ -6,9 +7,27 @@ import { useTeam } from '../team/context'
 // Approvals, answers about years and erasures carry this name. With no API
 // key there is no list to pick from, so nothing is shown; with an empty
 // list it leads to the System page, where the team is kept.
+// On a phone the closed picker showed "Deniz · Rec…": there it lists the
+// names alone (they are unique on the list).
+const NARROW = '(max-width: 720px)'
+
+function narrowNow(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(NARROW).matches
+}
+
 export function PersonPicker() {
   const { t } = useI18n()
   const { members, me, pick } = useTeam()
+  const [narrow, setNarrow] = useState(narrowNow)
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const query = window.matchMedia(NARROW)
+    const follow = () => setNarrow(query.matches)
+    query.addEventListener('change', follow)
+    return () => query.removeEventListener('change', follow)
+  }, [])
+
   if (members === null) return null
   if (members.length === 0) {
     return (
@@ -28,7 +47,7 @@ export function PersonPicker() {
         <option value="">{t('common.person.pick')}</option>
         {members.map((member) => (
           <option key={member.id} value={member.id}>
-            {t('common.person.option', { name: member.name, role: member.role })}
+            {narrow ? member.name : t('common.person.option', { name: member.name, role: member.role })}
           </option>
         ))}
       </select>

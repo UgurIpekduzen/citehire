@@ -2632,6 +2632,146 @@ article[tabindex='-1']:focus {
   }
 }
 
+/* The System page: names to type shown as code in a sentence; the run
+   mode and the team under the title; the question before a person comes
+   off the team (2026-12-04). */
+.inline-code {
+  font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
+  font-size: 0.92em;
+  background: var(--hover);
+  border-radius: 6px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+.head-line {
+  margin: 0;
+}
+.checked-line {
+  opacity: 0.8;
+}
+.team-confirm {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--bad-bg);
+  color: var(--bad-text);
+  border-radius: 12px;
+  padding: 8px 8px 8px 14px;
+}
+.team-confirm > span {
+  flex: 1 1 200px;
+}
+.team-confirm .btn.danger {
+  background: var(--bad-text);
+  color: var(--surface);
+  box-shadow: none;
+}
+@media (min-width: 721px) {
+  .team-confirm {
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
+}
+
+/* The start-up check beside the health cards, level with them: it began
+   at the group's label and ended before the last card (2026-12-04). The
+   side moves down by the label's line and the stack's gap (12px at 1.5
+   plus 12px), and its rows share the height. Only while the cards stand
+   in two columns (two of 260 and a gap of 14, the side's 330, the gap of
+   24, 80 of page padding and a scroll bar of about 15: 984, measured in
+   Chrome): below, the cards make one tall column and the side goes under
+   them, as its rows would stand far apart. */
+@media (max-width: 983px) {
+  .status-split > .side {
+    flex-basis: 100%;
+  }
+}
+@media (min-width: 984px) {
+  .status-split {
+    align-items: stretch;
+  }
+  .status-split > .side {
+    display: flex;
+    flex-direction: column;
+    padding-top: 30px;
+  }
+  .status-split > .side > section {
+    flex: 1;
+  }
+  .status-split .checks {
+    flex: 1;
+    justify-content: space-between;
+  }
+}
+
+/* The top bar on a phone: brand and tools on one row, the screens on a
+   second row that scrolls sideways; three rows took about 210 pixels of
+   844 (2026-12-04). The fade at the edges says the row goes on. */
+@media (max-width: 720px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    margin: 8px 12px 0;
+    border-radius: 22px;
+    padding: 8px;
+    gap: 4px 6px;
+  }
+  .brand {
+    padding-left: 8px;
+  }
+  .tools {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+    gap: 2px;
+  }
+  /* Brand and tools share 350 pixels on a 390 phone: measured 103 and
+     256 with a 110 picker, 15 too many (2026-12-04). */
+  .person-select {
+    max-width: 96px;
+  }
+  /* The padding keeps the first and last item clear of the fade. */
+  .nav-list {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding: 0 12px;
+    flex-wrap: nowrap;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  }
+  .nav-list::-webkit-scrollbar {
+    display: none;
+  }
+  .nav {
+    min-height: 40px;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+}
+
+/* A red dot on the System item when a core part is down: seen from every
+   screen, so a stopped model is found before an upload fails on it. One
+   red for both themes: the dark theme's bad text is a pale pink that
+   does not read as a warning at this size. */
+.nav-alert {
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #d64545;
+  box-shadow: 0 0 0 2px var(--surface);
+  flex: none;
+}
+
+/* A lead that may take the page's width (the System page's). */
+.lead.lead-full {
+  max-width: none;
+}
+
 /* Motion for what a person does to a component: pointing at it, pressing it,
    focusing it, opening it. Short, on transform, shadow and colour only, so
    nothing moves the layout. The animations that belong to one screen (the

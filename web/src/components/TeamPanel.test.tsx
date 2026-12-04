@@ -57,10 +57,25 @@ describe('the team on the System page', () => {
   it('takes a person off the list and says the records stay', async () => {
     const { api, user } = show()
     await user.click(await screen.findByRole('button', { name: 'Remove Mert from the list' }))
+    const asked = screen.getByRole('group', { name: /Take Mert off the list/ })
+    expect(api.team).toHaveLength(2)
+    expect(within(asked).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    await user.click(within(asked).getByRole('button', { name: 'Remove' }))
     expect(
       await screen.findByText('Mert removed from the list; their past records are unchanged.'),
     ).toBeInTheDocument()
     expect(api.team.map((m) => m.name)).toEqual(['Ayşe'])
+  })
+
+  it('keeps a person when the removal is not confirmed', async () => {
+    const { api, user } = show()
+    await user.click(await screen.findByRole('button', { name: 'Remove Mert from the list' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove Mert from the list' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('group')).not.toBeInTheDocument()
+    expect(api.team).toHaveLength(2)
   })
 
   it('says the list is empty', async () => {

@@ -177,6 +177,23 @@ def test_the_startup_checks_are_the_ones_of_the_preflight(services) -> None:
     assert checks["context_window"]["ok"] is True
 
 
+def test_the_startup_checks_carry_their_values(services) -> None:
+    """The interface writes a check in its language from these values."""
+    wrong = health.collect(
+        services, probes(state(version="0.1.0", digest="other"))
+    )
+    facts = {c["id"]: c["facts"] for c in wrong["startup"]}
+    assert facts["ollama_version"] == {
+        "running": "0.1.0",
+        "pinned": config.OLLAMA_VERSION,
+    }
+    assert facts["model_digest"]["state"] == "differs"
+    assert facts["context_window"]["configured"] == config.LLM_CONTEXT_LENGTH
+    assert set(facts["data_mode"]) == {"mode"}
+    down = health.collect(services, probes(None))
+    assert down["startup"][0]["facts"] == {"state": "unreachable"}
+
+
 def test_a_window_cannot_be_read_before_the_model_is_loaded(services) -> None:
     report = health.collect(services, probes(state(loaded=False)))
     checks = {c["id"]: c for c in report["startup"]}

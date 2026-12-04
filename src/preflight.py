@@ -21,7 +21,7 @@ import sys
 import urllib.error
 import urllib.request
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import config
 
@@ -40,6 +40,9 @@ class Result:
     name: str
     ok: bool
     detail: str
+    # The values behind the detail, for a page that writes the detail in
+    # its own language: a `state` word and the numbers or names it names.
+    facts: dict = field(default_factory=dict)
 
 
 def check_version(reported: str) -> Result:
@@ -49,6 +52,7 @@ def check_version(reported: str) -> Result:
         "ollama version",
         ok,
         f"running {reported}, pinned {config.OLLAMA_VERSION}",
+        {"running": reported, "pinned": config.OLLAMA_VERSION},
     )
 
 
@@ -66,15 +70,22 @@ def check_model(tags: dict) -> Result:
             "model digest",
             False,
             f"{config.LLM_MODEL} is not pulled; run `task pull-model`",
+            {"state": "missing", "model": config.LLM_MODEL},
         )
     digest = found[0]["digest"]
     if not config.LLM_MODEL_DIGEST:
-        return Result("model digest", False, f"not pinned; found {digest}")
+        return Result(
+            "model digest",
+            False,
+            f"not pinned; found {digest}",
+            {"state": "unpinned", "digest": digest},
+        )
     ok = digest == config.LLM_MODEL_DIGEST
     return Result(
         "model digest",
         ok,
         "matches the pinned build" if ok else f"found {digest}, differs",
+        {"state": "matches" if ok else "differs", "digest": digest},
     )
 
 
@@ -89,13 +100,19 @@ def check_context(processes: dict) -> Result:
         m for m in processes.get("models", []) if m["name"] == config.LLM_MODEL
     ]
     if not loaded:
-        return Result("context window (reported)", False, "model not loaded")
+        return Result(
+            "context window (reported)",
+            False,
+            "model not loaded",
+            {"state": "not_loaded"},
+        )
     window = loaded[0].get("context_length")
     ok = window == config.LLM_CONTEXT_LENGTH
     return Result(
         "context window (reported)",
         ok,
         f"server reports {window}, configured {config.LLM_CONTEXT_LENGTH}",
+        {"reported": window, "configured": config.LLM_CONTEXT_LENGTH},
     )
 
 

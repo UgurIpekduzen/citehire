@@ -700,7 +700,11 @@ class CheckOut(BaseModel):
 
     id: str
     ok: bool | None
+    # In English, as the preflight prints it.
     detail: str
+    # The values behind the detail, so the interface can write it in its
+    # own language; empty when there are none.
+    facts: dict[str, str | int | None] = {}
 
 
 class ModeOut(BaseModel):

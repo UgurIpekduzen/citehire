@@ -9,6 +9,7 @@ import { shownReason } from '../lib/reason'
 import { visible } from '../lib/visible'
 import type { TextKey } from '../locales'
 import { Modal } from './Modal'
+import { Coded } from './Coded'
 
 export interface Exchange {
   question: string
@@ -114,7 +115,11 @@ export function AskPanel({
         </button>
       </form>
       <div role="status" aria-live="polite">
-        {problem && <p className="notice bad">{problem}</p>}
+        {problem && (
+          <p className="notice bad">
+            <Coded text={problem} />
+          </p>
+        )}
       </div>
     </Modal>
   )

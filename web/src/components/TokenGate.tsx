@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
+import { Coded } from './Coded'
 
 // The key the approval endpoints need, asked for on the screens that use
 // them (the approval queue and the interviews). It is kept in memory only.
@@ -14,10 +15,12 @@ export function TokenGate({ message }: { message: TextKey | null }) {
       <h2 id="token-title" className="h2">
         {t('approvals.token.title')}
       </h2>
-      <p className="muted small">{t('approvals.token.text')}</p>
+      <p className="muted small">
+        <Coded text={t('approvals.token.text')} />
+      </p>
       {message && (
         <p className="notice bad" role="alert">
-          {t(message)}
+          <Coded text={t(message)} />
         </p>
       )}
       <form

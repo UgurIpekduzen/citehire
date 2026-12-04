@@ -9,6 +9,7 @@ import type { AuditSummary } from '../api/client'
 import { useI18n } from '../i18n/context'
 import { eventText, type ApprovalEvent } from '../lib/events'
 import { Modal } from './Modal'
+import { Coded } from './Coded'
 
 export function AuditPanel({
   events,
@@ -70,10 +71,14 @@ export function AuditPanel({
                   requests: audit.requests,
                   openings: audit.openings,
                 })
-              : t('approvals.audit.check.bad', {
-                  violations: audit.violations,
-                  unapproved: audit.unapproved,
-                })}
+              : (
+                  <Coded
+                    text={t('approvals.audit.check.bad', {
+                      violations: audit.violations,
+                      unapproved: audit.unapproved,
+                    })}
+                  />
+                )}
           </span>
         )}
         <span className="muted small">{t('approvals.audit.note')}</span>

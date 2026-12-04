@@ -21,6 +21,10 @@ function same(a: string, b: string): boolean {
 
 // Reads the team list with the API key and keeps the person picked for the
 // open tab (sessionStorage, by name: a renamed person is picked again).
+// The list is read again when the tab comes back into view or the window
+// gets the focus, so a change made in another tab shows without a reload
+// (until 2026-12-04 it was read once). It is not polled: a team changes
+// seldom, and the server checks every name it is given anyway.
 export function TeamProvider({ children }: { children: ReactNode }) {
   const api = useApi()
   const { hasToken } = useAuth()
@@ -50,6 +54,20 @@ export function TeamProvider({ children }: { children: ReactNode }) {
       current = false
     }
   }, [api, hasToken])
+
+  // Back in view: read the list again.
+  useEffect(() => {
+    if (!hasToken) return
+    const again = () => {
+      if (document.visibilityState === 'visible') void reload()
+    }
+    document.addEventListener('visibilitychange', again)
+    window.addEventListener('focus', again)
+    return () => {
+      document.removeEventListener('visibilitychange', again)
+      window.removeEventListener('focus', again)
+    }
+  }, [hasToken, reload])
 
   const pick = useCallback(
     (id: number | null) => {

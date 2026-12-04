@@ -10,6 +10,7 @@ import { usePosting, type ShortlistSnapshot } from '../posting/context'
 import { shownDetail } from '../lib/detail'
 import { waitsForPerson, warnedYears } from '../lib/note'
 import type { TextKey } from '../locales'
+import { Coded } from '../components/Coded'
 
 // How many candidates the shortlist shows before "show all".
 export const TOP = 5
@@ -129,7 +130,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
       <div className="stack-lg">
         <h1 className="h1">{t('shortlist.title')}</h1>
         <p className="notice bad" role="alert">
-          {failed.text}
+          <Coded text={failed.text} />
         </p>
       </div>
     )
@@ -259,7 +260,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
 
       {failed && (
         <p className="notice bad" role="alert">
-          {failed.text} {t('shortlist.refreshFailed')}
+          <Coded text={failed.text} /> {t('shortlist.refreshFailed')}
         </p>
       )}
 

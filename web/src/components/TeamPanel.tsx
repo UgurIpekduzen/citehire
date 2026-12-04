@@ -1,16 +1,18 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, type Api, type Member } from '../api/client'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
 import { useTeam } from '../team/context'
+import { Coded } from './Coded'
 import { TokenGate } from './TokenGate'
 
 // The hiring team, kept on the System page: the people who ask, decide and
 // erase, a short label and a role each. The records carry the label, so a
 // first name or a short label is asked for, not a full name (the server
 // refuses one, as it refuses an address in any text of an approval).
-// Taking a person off the list changes nothing they did.
+// Taking a person off the list changes nothing they did; it is asked once
+// more in the row, as one click was enough before (2026-12-04).
 export function TeamPanel({ api }: { api: Api }) {
   const { t } = useI18n()
   const { hasToken, forget } = useAuth()
@@ -20,8 +22,21 @@ export function TeamPanel({ api }: { api: Api }) {
   const [editing, setEditing] = useState<Member | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  // The person whose removal waits for a yes.
+  const [removing, setRemoving] = useState<Member | null>(null)
+  const keep = useRef<HTMLButtonElement>(null)
+
+  // The question takes the focus on its safe answer.
+  useEffect(() => {
+    if (removing !== null) keep.current?.focus()
+  }, [removing])
 
   if (!hasToken) return <TokenGate message={null} />
+
+  async function remove(member: Member) {
+    setRemoving(null)
+    await run(() => api.removeMember(member.id), t('status.team.removed', { name: member.name }))
+  }
 
   async function run(action: () => Promise<unknown>, done: string) {
     setBusy(true)
@@ -103,6 +118,25 @@ export function TeamPanel({ api }: { api: Api }) {
                   {me?.id === member.id && <span className="muted"> {t('status.team.you')}</span>}
                 </span>
                 <span className="muted">{member.role}</span>
+                {removing?.id === member.id ? (
+                  <div
+                    className="team-confirm"
+                    role="group"
+                    aria-label={t('status.team.confirm', { name: member.name })}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') setRemoving(null)
+                    }}
+                  >
+                    <span>{t('status.team.confirm', { name: member.name })}</span>
+                    <button type="button" className="btn danger compact" disabled={busy} onClick={() => void remove(member)}>
+                      {t('status.team.removeYes')}
+                    </button>
+                    <button ref={keep} type="button" className="btn ghost compact" onClick={() => setRemoving(null)}>
+                      {t('status.team.cancel')}
+                    </button>
+                  </div>
+                ) : (
+                  <>
                 <button
                   type="button"
                   className="btn ghost compact"
@@ -117,12 +151,12 @@ export function TeamPanel({ api }: { api: Api }) {
                   className="btn ghost compact"
                   disabled={busy}
                   aria-label={t('status.team.removeOne', { name: member.name })}
-                  onClick={() =>
-                    void run(() => api.removeMember(member.id), t('status.team.removed', { name: member.name }))
-                  }
+                  onClick={() => setRemoving(member)}
                 >
                   {t('status.team.remove')}
                 </button>
+                  </>
+                )}
               </li>
             ),
           )}
@@ -150,7 +184,11 @@ export function TeamPanel({ api }: { api: Api }) {
         </button>
       </form>
       <div role="status" aria-live="polite">
-        {notice && <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>{notice.text}</p>}
+        {notice && (
+          <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>
+            <Coded text={notice.text} />
+          </p>
+        )}
       </div>
     </section>
   )

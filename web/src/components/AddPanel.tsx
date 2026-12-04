@@ -15,6 +15,7 @@ import { FileDrop } from './FileDrop'
 import { IdentityFields } from './IdentityFields'
 import { Modal } from './Modal'
 import { UploadQueue, type QueueItem, type QueueState } from './UploadQueue'
+import { Coded } from './Coded'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -292,7 +293,9 @@ export function AddPanel({
       <UploadQueue items={queue} seconds={seconds} busy={busy} onClear={() => setQueue([])} />
       <div role="status" aria-live="polite">
         {notice && (
-          <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>{notice.text}</p>
+          <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>
+            <Coded text={notice.text} />
+          </p>
         )}
       </div>
     </Modal>

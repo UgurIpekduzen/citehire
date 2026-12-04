@@ -152,7 +152,6 @@ describe('the code of the screens', () => {
       'status.c.': ['api', 'model', 'ocr', 'profiles', 'identity', 'tools', 'mail', 'traces'],
       'status.startup.': ['ollama_version', 'model_digest', 'context_window', 'data_mode'],
       'status.mode.': ['demo', 'real', 'invalid'],
-      'status.run.': ['demo', 'real', 'invalid'],
       'candidate.status.': ['met', 'partial', 'not_met', 'unknown'],
       'candidate.answer.': ['yes', 'no', 'unknown', 'refuse'],
       'candidate.evidence.': ['required', 'preferred'],

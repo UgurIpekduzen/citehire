@@ -21,6 +21,8 @@ function stubApi() {
         return json(await api.uploadCvFile(init.body as File))
       }
       if (path === '/cvs') return json(await api.listCvs())
+      // The top bar asks whether the core runs on every screen.
+      if (path === '/health') return json(await api.readHealth())
       return json(await api.readCv(decodeURIComponent(path.split('/')[2])))
     }),
   )

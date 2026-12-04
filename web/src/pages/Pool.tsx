@@ -10,6 +10,7 @@ import { AddPanel } from '../components/AddPanel'
 import { ConfirmIdentity } from '../components/ConfirmIdentity'
 import { CvDialog } from '../components/CvDialog'
 import { EraseDialog } from '../components/EraseDialog'
+import { Coded } from '../components/Coded'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -181,7 +182,9 @@ export function Pool({ api: given }: { api?: Api }) {
 
       <div role="status" aria-live="polite" className="pool-notices">
         {notice && (
-          <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>{notice.text}</p>
+          <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>
+            <Coded text={notice.text} />
+          </p>
         )}
       </div>
       {waiting > 0 && (

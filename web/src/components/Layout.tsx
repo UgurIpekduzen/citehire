@@ -1,10 +1,16 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
+import type { Api } from '../api/client'
+import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { LanguageSwitch } from './LanguageSwitch'
 import { PersonPicker } from './PersonPicker'
 import { ThemeToggle } from './ThemeToggle'
+
+// How often the top bar asks whether the core runs: the pace of the System
+// page, so a service that stops shows on every screen within it.
+const HEALTH_SECONDS = 30
 
 const SCREENS: readonly { to: string; label: TextKey }[] = [
   { to: '/', label: 'common.nav.job' },
@@ -24,12 +30,43 @@ function activeIndex(pathname: string): number {
   return SCREENS.findIndex((screen) => screen.to === pathname)
 }
 
+// Whether a core part of the system is down, or the API does not answer.
+// Asked at a fixed pace and again when the tab comes back into view; not
+// while the tab is hidden. An optional service that is down (mail, traces)
+// is not shown here: it stops nothing a person does (2026-12-04).
+function useCoreDown(api: Api): boolean {
+  const [down, setDown] = useState(false)
+  useEffect(() => {
+    let current = true
+    const ask = () => {
+      if (document.hidden) return
+      api
+        .readHealth()
+        .then((health) => current && setDown(health.status === 'down'))
+        .catch(() => current && setDown(true))
+    }
+    const shown = () => {
+      if (document.visibilityState === 'visible') ask()
+    }
+    ask()
+    const timer = window.setInterval(ask, HEALTH_SECONDS * 1000)
+    document.addEventListener('visibilitychange', shown)
+    return () => {
+      current = false
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', shown)
+    }
+  }, [api])
+  return down
+}
+
 export function Layout() {
   const { t, lang } = useI18n()
   const { pathname } = useLocation()
   const index = activeIndex(pathname)
   const list = useRef<HTMLElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
+  const coreDown = useCoreDown(useApi())
 
   // The green pill slides to the item of the screen. It is placed by hand on
   // the element, not through state: it follows the layout (a language with
@@ -47,6 +84,14 @@ export function Layout() {
       pill.style.width = `${link.offsetWidth}px`
       pill.style.height = `${link.offsetHeight}px`
       pill.style.transform = `translate(${link.offsetLeft}px, ${link.offsetTop}px)`
+      // On a phone the items stand in one row that scrolls: bring the
+      // item of the screen into it. A row that fits does not move.
+      const row = list.current
+      if (row && row.scrollWidth > row.clientWidth) {
+        const end = link.offsetLeft + link.offsetWidth
+        if (end > row.scrollLeft + row.clientWidth) row.scrollLeft = end - row.clientWidth + 16
+        else if (link.offsetLeft < row.scrollLeft) row.scrollLeft = Math.max(0, link.offsetLeft - 16)
+      }
     }
     place()
     // The first placement is not animated; the pill moves only after it.
@@ -61,7 +106,9 @@ export function Layout() {
       cancelAnimationFrame(frame)
       observer?.disconnect()
     }
-  }, [index, lang])
+    // The dot widens the System item; on a phone the row scrolls and keeps
+    // its width, so the observer would not see it.
+  }, [index, lang, coreDown])
 
   return (
     <div className="app">
@@ -83,6 +130,12 @@ export function Layout() {
               className={position === index ? 'nav on' : 'nav'}
             >
               {t(screen.label)}
+              {screen.to === '/status' && coreDown && (
+                <>
+                  <span className="nav-alert" aria-hidden="true" />
+                  <span className="visually-hidden">{t('common.nav.statusDown')}</span>
+                </>
+              )}
             </Link>
           ))}
         </nav>
