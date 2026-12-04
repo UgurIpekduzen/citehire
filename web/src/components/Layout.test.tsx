@@ -1,4 +1,4 @@
-/** The top bar's red dot on the System item when the core is down. */
+/** The top bar's red dot on the System item: a core part down or a violation. */
 import { act, screen } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -18,14 +18,14 @@ function withPart(id: string, status: 'ok' | 'down', overall: Health['status']):
 }
 
 // The top bar alone, on a screen with nothing in it.
-function show(api: FakeApi) {
+function show(api: FakeApi, token: string | null = 'a-token') {
   renderWithProviders(
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<p>screen</p>} />
       </Route>
     </Routes>,
-    { api },
+    { api, token },
   )
 }
 
@@ -56,6 +56,22 @@ describe('the System item of the top bar', () => {
     show(api)
     await act(async () => {})
     expect(screen.getByRole('link', { name: 'System' })).toBeInTheDocument()
+    expect(document.querySelector('.nav-alert')).toBeNull()
+  })
+
+  it('shows a dot when the record check finds a violation', async () => {
+    const api = new FakeApi()
+    api.readAudit = async () => ({ ...(await new FakeApi().readAudit()), violations: 1 })
+    show(api)
+    expect(await screen.findByRole('link', { name: 'System: the record audit found a violation' })).toBeInTheDocument()
+  })
+
+  it('reads no record check without the key', async () => {
+    const api = new FakeApi()
+    const read = vi.spyOn(api, 'readAudit')
+    show(api, null)
+    await act(async () => {})
+    expect(read).not.toHaveBeenCalled()
     expect(document.querySelector('.nav-alert')).toBeNull()
   })
 

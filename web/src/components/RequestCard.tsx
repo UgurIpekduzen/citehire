@@ -39,7 +39,7 @@ export function RequestCard({
   approval: Approval
   approver: string
   busy: boolean
-  // Lit for a moment after a line of the audit log led here.
+  // Lit for a moment after a finding of the record audit led here.
   flash: boolean
   // Every step of the interview this request belongs to, oldest first.
   steps: readonly ApprovalEvent[]
@@ -155,7 +155,7 @@ export function RequestCard({
       {/* Only a change to a sent invitation (a reschedule or a cancel) that
           still waits has a history worth seeing before the decision: when
           the invitation went out and how often it moved. Closed, so the
-          letter stays in sight; the rest is in the audit log. */}
+          letter stays in sight; the rest is in the steps of the queue. */}
       {approval.action !== 'invitation' &&
         (state === 'pending' || state === 'approved') &&
         steps.length > 1 && (

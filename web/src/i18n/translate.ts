@@ -28,7 +28,17 @@ export function translate(
     if (strict) throw new MissingTranslationError(lang, key)
     text = dictionaries.en[key] ?? key
   }
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) =>
+  // A word that follows a number: {count|entry|entries} is the first form
+  // for one and the second for any other value. English needs it ("1
+  // violations" was shown until 2026-12-04); Turkish keeps a noun after a
+  // number singular and does not use it. The value is the one given,
+  // which may be formatted already ("1", "1.000"): only a plain 1 is one.
+  const forms = text.replace(
+    /\{(\w+)\|([^|{}]*)\|([^|{}]*)\}/g,
+    (whole, name: string, one: string, other: string) =>
+      name in params ? (String(params[name]) === '1' ? one : other) : whole,
+  )
+  return forms.replace(/\{(\w+)\}/g, (whole, name: string) =>
     name in params ? String(params[name]) : whole,
   )
 }

@@ -80,5 +80,5 @@ export const interviews = {
   'interviews.done.reschedule': 'The new time for {pseudonym} is in the approval queue.',
   'interviews.done.cancel': 'The cancellation for {pseudonym} is in the approval queue.',
   'interviews.allCancelled':
-    'There is no interview to hold: every invitation sent was cancelled. The cancellations are recorded in the approval queue and the audit log.',
+    'There is no interview to hold: every invitation sent was cancelled. The cancellations are recorded in the approval queue.',
 } as const

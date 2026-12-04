@@ -1,9 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Health, HealthComponent } from '../api/client'
+import { Route, Routes, useLocation } from 'react-router'
+import type { AuditSummary } from '../api/client'
 import { FakeApi, HEALTHY, renderWithProviders } from '../test/render'
-import { REFRESH_SECONDS, Status } from './Status'
+import { FOLD_KEY, REFRESH_SECONDS, Status } from './Status'
 
 function withPart(id: string, change: Partial<HealthComponent>): Health['components'] {
   return HEALTHY.components.map((c) => (c.id === id ? { ...c, ...change } : c))
@@ -18,6 +20,36 @@ async function show(health: Health = HEALTHY, lang: 'tr' | 'en' = 'en') {
 
 afterEach(() => vi.useRealTimers())
 
+// Every part open, as most tests read the lines of the parts.
+beforeEach(() => {
+  window.localStorage.setItem(FOLD_KEY, JSON.stringify(['core', 'optional', 'startup']))
+})
+
+// A record check with one violation, on request 3 of C-1003.
+const BROKEN: AuditSummary = {
+  requests: 3,
+  carried_out: 1,
+  openings: 1,
+  violations: 1,
+  warnings: 0,
+  unapproved: 0,
+  findings: [
+    {
+      severity: 'violation',
+      code: 'carried-out-without-opening',
+      request_id: 3,
+      pseudonym: 'C-1003',
+      detail: 'carried out with no opening on the audit table',
+    },
+  ],
+}
+
+// Where a link of the page led.
+function Address() {
+  const { pathname, search } = useLocation()
+  return <p data-testid="address">{pathname + search}</p>
+}
+
 describe('the status screen', () => {
   it('says everything is running and shows the parts with their facts', async () => {
     await show()
@@ -25,10 +57,41 @@ describe('the status screen', () => {
     const model = screen.getByRole('article', { name: 'Local model' })
     expect(within(model).getByText('Healthy')).toBeInTheDocument()
     expect(within(model).getByText('qwen3:8b · context 8,192 · GPU memory 9.4 GB')).toBeInTheDocument()
-    expect(screen.getByText('7 records · only the approval service can open it; the agent cannot reach it')).toBeInTheDocument()
+    expect(screen.getByText('7 records · only the approval service can open it · record audit clean (0 openings checked)')).toBeInTheDocument()
     expect(screen.getByText('2 postings · 7 CVs')).toBeInTheDocument()
     expect(screen.getByText('5 tools offered')).toBeInTheDocument()
     expect(screen.getByText('Demo mode · synthetic data', { selector: '.chip' })).toBeInTheDocument()
+  })
+
+  it('marks the identity store when the record check fails', async () => {
+    // The check folds into the card it is about; no card of its own.
+    const api = new FakeApi()
+    api.readAudit = async () => BROKEN
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<Status api={api} />} />
+        <Route path="/approvals" element={<Address />} />
+      </Routes>,
+      { api },
+    )
+    const user = userEvent.setup()
+    expect(await screen.findByText('The record audit found a violation')).toBeInTheDocument()
+    const identity = screen.getByRole('article', { name: 'Identity store' })
+    expect(within(identity).getByText('Audit: 1 violation')).toHaveClass('chip', 'bad')
+    expect(screen.queryByRole('article', { name: /record audit/i })).not.toBeInTheDocument()
+    const list = within(identity).getByRole('list', { name: 'Findings of the record audit' })
+    await user.click(within(list).getByRole('button', { name: /C-1003/ }))
+    expect(screen.getByTestId('address')).toHaveTextContent('/approvals?request=3')
+  })
+
+  it('reads no record check without the key', async () => {
+    const api = new FakeApi()
+    const read = vi.spyOn(api, 'readAudit')
+    api.health = HEALTHY
+    renderWithProviders(<Status api={api} />, { token: null })
+    expect(await screen.findByText('Everything is running')).toBeInTheDocument()
+    expect(screen.getByText('7 records · only the approval service can open it; the agent cannot reach it')).toBeInTheDocument()
+    expect(read).not.toHaveBeenCalled()
   })
 
   it('shows the identity store as locked, never as healthy', async () => {
@@ -45,7 +108,7 @@ describe('the status screen', () => {
       components: withPart('traces', { status: 'down' }),
     })
     expect(await screen.findByText('The core is running')).toBeInTheDocument()
-    expect(screen.getByText(/not affected/, { selector: 'span' })).toBeInTheDocument()
+    expect(screen.getByText(/not affected/, { selector: '.banner span' })).toBeInTheDocument()
     const traces = screen.getByRole('article', { name: 'Trace viewer' })
     expect(within(traces).getByText('Not answering')).toBeInTheDocument()
     expect(within(traces).getByText('The core is not affected')).toBeInTheDocument()
@@ -94,7 +157,7 @@ describe('the status screen', () => {
         { id: 'data_mode', ok: true, detail: 'demo' },
       ],
     })
-    const checks = (await screen.findByRole('heading', { name: 'Start-up Check' })).closest('section') as HTMLElement
+    const checks = await screen.findByRole('region', { name: 'Start-up Check' })
     const version = within(checks).getByText('The Ollama version is pinned').closest('li') as HTMLElement
     expect(within(version).getByText('Failed')).toBeInTheDocument()
     expect(within(version).getByText('running 0.1.0, pinned 0.24.0')).toBeInTheDocument()
@@ -126,7 +189,7 @@ describe('the status screen', () => {
       },
       'tr',
     )
-    const checks = (await screen.findByRole('heading', { name: 'Başlangıç Kontrolü' })).closest('section') as HTMLElement
+    const checks = await screen.findByRole('region', { name: 'Başlangıç Kontrolü' })
     expect(within(checks).getByText('çalışan 0.24.0 · sabit 0.24.0')).toBeInTheDocument()
     expect(within(checks).getByText('sabitlenen sürümle aynı')).toBeInTheDocument()
     expect(within(checks).getByText('sunucu 8.192 · ayar 8.192')).toBeInTheDocument()
@@ -134,20 +197,55 @@ describe('the status screen', () => {
     expect(within(checks).getByText('task check', { selector: 'code' })).toBeInTheDocument()
   })
 
-  it('names the team under the title and leads to it', async () => {
+  it('puts the team under the state, above the parts', async () => {
+    // The team is checked often; a line under the title led down to it.
     const api = new FakeApi()
     renderWithProviders(<Status api={api} />, { api })
-    const line = await screen.findByText(/Team \(2\): Ayşe, Mert/)
-    expect(within(line).getByRole('link', { name: 'Edit the team ↓' })).toHaveAttribute('href', '#team')
+    const team = await screen.findByRole('region', { name: 'Team' })
+    const core = await screen.findByRole('region', { name: 'Core' })
+    expect(team.compareDocumentPosition(core) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText(/Team \(2\)/)).not.toBeInTheDocument()
   })
 
-  it('warns under the title when the team is empty', async () => {
+  it('puts the start-up check above the core', async () => {
     const api = new FakeApi()
-    api.team = []
     renderWithProviders(<Status api={api} />, { api })
-    const line = await screen.findByText(/The team list is empty/, { selector: 'p.head-line' })
-    expect(line).toHaveClass('notice', 'bad')
-    expect(within(line).getByRole('link', { name: 'Add a person ↓' })).toBeInTheDocument()
+    const startup = await screen.findByRole('region', { name: 'Start-up Check' })
+    const core = screen.getByRole('region', { name: 'Core' })
+    expect(startup.compareDocumentPosition(core) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('keeps the healthy parts folded at first', async () => {
+    window.localStorage.removeItem(FOLD_KEY)
+    const api = new FakeApi()
+    renderWithProviders(<Status api={api} />, { api })
+    const core = await screen.findByRole('region', { name: 'Core' })
+    const head = within(core).getByRole('button', { name: /^Core/ })
+    expect(head).toHaveAttribute('aria-expanded', 'false')
+    expect(within(core).getByText(/healthy$/, { selector: '.chip' })).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'API' })).not.toBeInTheDocument()
+  })
+
+  it('opens a part and keeps it open in this browser', async () => {
+    window.localStorage.removeItem(FOLD_KEY)
+    const { user } = await show()
+    const core = await screen.findByRole('region', { name: 'Core' })
+    await user.click(within(core).getByRole('button', { name: /^Core/ }))
+    expect(within(core).getByRole('article', { name: 'API' })).toBeInTheDocument()
+    expect(JSON.parse(window.localStorage.getItem(FOLD_KEY) ?? '[]')).toEqual(['core'])
+  })
+
+  it('shows a part that is down while it is folded', async () => {
+    window.localStorage.removeItem(FOLD_KEY)
+    await show({
+      ...HEALTHY,
+      status: 'down',
+      components: withPart('model', { status: 'down', facts: { name: 'qwen3:8b', pulled: true } }),
+    })
+    const core = await screen.findByRole('region', { name: 'Core' })
+    expect(within(core).getByRole('button', { name: /^Core/ })).toHaveAttribute('aria-expanded', 'false')
+    expect(within(core).getByRole('article', { name: 'Local model' })).toBeInTheDocument()
+    expect(within(core).queryByRole('article', { name: 'API' })).not.toBeInTheDocument()
   })
 
   it('shows the run mode by its label alone', async () => {
@@ -184,10 +282,11 @@ describe('the status screen', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const api = new FakeApi()
     renderWithProviders(<Status api={api} />, { api })
-    await screen.findByText(/Team \(2\): Ayşe, Mert/)
+    const team = await screen.findByRole('region', { name: 'Team' })
+    await within(team).findByText('Mert')
     api.team = [...api.team, { id: 9, name: 'Selin', role: 'Recruiter' }]
     await vi.advanceTimersByTimeAsync(REFRESH_SECONDS * 1000)
-    expect(await screen.findByText(/Team \(3\): Ayşe, Mert, Selin/)).toBeInTheDocument()
+    expect(await within(team).findByText('Selin')).toBeInTheDocument()
   })
 
   it('asks again at its own pace and not while the tab is hidden', async () => {
@@ -210,7 +309,7 @@ describe('the status screen', () => {
     expect(screen.getByRole('article', { name: 'Yerel model' })).toBeInTheDocument()
     expect(screen.getByText('qwen3:8b · bağlam 8.192 · GPU bellek 9,4 GB')).toBeInTheDocument()
     expect(screen.getByText('Kilitli · korunuyor')).toBeInTheDocument()
-    expect(screen.getByText(/asistan erişemez/)).toBeInTheDocument()
+    expect(screen.getByText(/kayıt denetimi temiz/)).toBeInTheDocument()
     expect(screen.getByText('Başlangıç Kontrolü')).toBeInTheDocument()
     expect(screen.getByText('Demo modu · sentetik veri', { selector: '.chip' })).toBeInTheDocument()
   })

@@ -90,4 +90,5 @@ export const common = {
   'common.schedule.zoneDiffers': 'Bu tarayıcı ({browser}), sunucudan ({server}) farklı bir saat diliminde. Sunucunun saatleri geçerlidir.',
   'common.detail.interviewStarted': '{id} numaralı görüşme başlamış.',
   'common.detail.nothingChanges': 'Hiçbir şey değişmiyor: yeni bir zaman, süre ya da yer girin.',
+  'common.nav.auditBad': ': kayıt denetiminde ihlal var',
 } as const

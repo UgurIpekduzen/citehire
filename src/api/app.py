@@ -1936,6 +1936,16 @@ def audit_approvals(services: ServicesDep) -> schemas.AuditOut:
         unapproved=report.unapproved,
         refused=report.refusals,
         erasures=report.erasures,
+        findings=[
+            schemas.FindingOut(
+                severity=f.severity,
+                code=f.code,
+                request_id=f.request_id,
+                pseudonym=f.pseudonym,
+                detail=f.text,
+            )
+            for f in report.findings
+        ],
     )
 
 

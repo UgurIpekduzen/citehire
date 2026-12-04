@@ -392,7 +392,7 @@ export function Interviews({ api: given }: { api?: Api }) {
   }
 
   // A cancelled interview leaves the calendar: it will not take place, and
-  // its steps stay in the approval queue and the audit log.
+  // its steps stay in the approval queue.
   const live = interviews?.filter((i) => i.state !== 'cancelled') ?? null
   const selected = live?.find((i) => i.id === selectedId) ?? null
 

@@ -669,6 +669,19 @@ class PreviewOut(BaseModel):
     attachment: str
 
 
+class FindingOut(BaseModel):
+    """One thing the audit of the records found, for the interface."""
+
+    severity: Literal["violation", "warning"]
+    # What the finding is about (`audit.RUN_NOT_APPROVED` and the others);
+    # the interface writes its sentence from this, in its language.
+    code: str
+    request_id: int | None
+    pseudonym: str | None
+    # In English, as the audit writes it.
+    detail: str
+
+
 class AuditOut(BaseModel):
     """What the audit of the approval records found."""
 
@@ -682,6 +695,9 @@ class AuditOut(BaseModel):
     # Refused steps on the record, and the erasures of candidates.
     refused: int = 0
     erasures: int = 0
+    # Each finding, so a person reads them in the application; they hold
+    # request numbers and pseudonyms, never an identity value.
+    findings: list[FindingOut] = []
 
 
 class ComponentOut(BaseModel):

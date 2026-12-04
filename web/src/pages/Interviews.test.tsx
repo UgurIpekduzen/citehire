@@ -813,10 +813,5 @@ describe('the approval queue with changes', () => {
     await user.click(screen.getByRole('button', { name: /^All/ }))
     const list = screen.getByRole('region', { name: 'Requests' })
     expect(within(list).getAllByRole('button', { name: /^C-1001/ })).toHaveLength(2)
-    await user.click(screen.getByRole('button', { name: 'Audit log' }))
-    const log = screen.getByRole('dialog', { name: 'Audit Log' })
-    await waitFor(() => expect(within(log).getByText(/A reschedule was proposed for C-1001/)).toBeInTheDocument())
-    // Only invitations are counted as invitations sent.
-    expect(within(log).getByText('Invitations sent: 1')).toBeInTheDocument()
   })
 })

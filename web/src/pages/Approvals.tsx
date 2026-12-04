@@ -7,8 +7,8 @@
 // The list comes a page at a time, filtered and counted on the server
 // (GET /approvals/page): the records are never deleted. A request a link
 // names that the page lacks comes with the page and stands on top. The
-// audit panel still reads every request, when it opens. Nothing here shows
-// a candidate's identity.
+// findings of the record check stand in a band over the queue, only when
+// there are some. Nothing here shows a candidate's identity.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import {
@@ -19,7 +19,7 @@ import {
   type AuditSummary,
   type CvSummary,
 } from '../api/client'
-import { AuditPanel } from '../components/AuditPanel'
+import { AuditFindings } from '../components/AuditFindings'
 import { ProposalPanel } from '../components/ProposalPanel'
 import { RequestCard } from '../components/RequestCard'
 import { TokenGate } from '../components/TokenGate'
@@ -30,7 +30,7 @@ import { useSchedule } from '../api/useSchedule'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { shownDetail } from '../lib/detail'
-import { latestEvents } from '../lib/events'
+import { findingsTitle } from '../lib/findings'
 import { INTERVIEW_KINDS } from '../lib/interviewKinds'
 import { cancelledAt, grouped, stepsOf, type Filter } from '../lib/queue'
 import { Coded } from '../components/Coded'
@@ -146,15 +146,14 @@ export function Approvals({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
   const [schedule] = useSchedule(api)
-  const { t, number } = useI18n()
+  const i18n = useI18n()
+  const { t, number } = i18n
   const { hasToken, forget } = useAuth()
   const [params, setParams] = useSearchParams()
   const [page, setPage] = useState<ApprovalPage | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
   // List the requests of interviews cancelled long ago too.
   const [oldCancels, setOldCancels] = useState(false)
-  // Every request, read when the audit panel opens.
-  const [everything, setEverything] = useState<Approval[] | null>(null)
   const [audit, setAudit] = useState<AuditSummary | null>(null)
   const [pool, setPool] = useState<CvSummary[]>([])
   const { me } = useTeam()
@@ -163,11 +162,10 @@ export function Approvals({ api: given }: { api?: Api }) {
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [gateMessage, setGateMessage] = useState<TextKey | null>(null)
   const [formOpen, setFormOpen] = useState(params.has('candidate'))
-  const [auditOpen, setAuditOpen] = useState(false)
   // The filter a person picked; null: the one the queue opens on.
   const [chosen, setChosen] = useState<Filter | null>(null)
   const [query, setQuery] = useState('')
-  // The request a line of the audit log led to.
+  // The request a finding of the record check led to.
   const [flash, setFlash] = useState<number | null>(null)
   // The request picked. The address keeps a copy for a reload or a link;
   // the page reads its own, as the router applies a new address after the
@@ -177,28 +175,27 @@ export function Approvals({ api: given }: { api?: Api }) {
     const id = Number(params.get('request'))
     return Number.isInteger(id) && id > 0 ? id : null
   })
-  // The request a link or the audit panel opened: it stands on top of the
+  // The request a link or a finding opened: it stands on top of the
   // list when the page does not hold it, until another is picked.
   const [linkedId, setLinkedId] = useState<number | null>(picked)
   // The pick as the next call to the server should see it; a handler sets
   // it with the state.
   const pickedNow = useRef<number | null>(picked)
-  // Raised to read the first page again when nothing else changed (a line
-  // of the audit panel names a request the page may lack).
+  // Raised to read the first page again when nothing else changed (a
+  // finding names a request the page may lack).
   const [again, setAgain] = useState(0)
 
-  // Once the panel is gone, the request picked takes the focus (after the
-  // panel has given it back to its button) and is lit for a moment; its
-  // line in the list scrolls into sight.
+  // The request a finding led to takes the focus and is lit for a moment;
+  // its line in the list scrolls into sight.
   useEffect(() => {
-    if (flash === null || auditOpen) return
+    if (flash === null) return
     // The pane is already at the top of the request: the focus does not
     // scroll it under its own edge.
     document.getElementById(`request-${flash}`)?.focus({ preventScroll: true })
     document.querySelector(`[data-request="${flash}"]`)?.scrollIntoView?.({ block: 'nearest' })
     const timer = window.setTimeout(() => setFlash(null), 2000)
     return () => window.clearTimeout(timer)
-  }, [flash, auditOpen])
+  }, [flash])
 
   // The text of a failure, or null when the key is gone and the page shows
   // the key box again.
@@ -285,25 +282,15 @@ export function Approvals({ api: given }: { api?: Api }) {
     }
   }, [firstPage, hasToken, failed, again])
 
-  // The audit panel reads every request each time it opens.
-  useEffect(() => {
-    if (!auditOpen) return
-    let current = true
-    api
-      .listApprovals()
-      .then((all) => {
-        if (current) setEverything(all)
-      })
-      .catch((error: unknown) => {
-        if (!current) return
-        setAuditOpen(false)
-        failed(error)
-      })
-    return () => {
-      current = false
-      setEverything(null)
-    }
-  }, [api, auditOpen, failed])
+  // A finding's request, opened in the queue whatever the filter shows.
+  function openFound(id: number) {
+    setChosen('all')
+    setQuery('')
+    select(id)
+    setLinkedId(id)
+    setAgain((n) => n + 1)
+    setFlash(id)
+  }
 
   async function loadMore() {
     if (page === null || page.next_offset === null) return
@@ -426,9 +413,6 @@ export function Approvals({ api: given }: { api?: Api }) {
   // "cancelled later" mark read them.
   const known = merged(shownPage.related, [...shownPage.items, ...(shownPage.linked ? [shownPage.linked] : [])])
   const nothing = count.pending + count.approved + count.sent + count.rejected + shownPage.hidden === 0
-  // Every step of every request: the audit panel searches them.
-  const events = everything === null ? [] : latestEvents(everything, Infinity)
-  const sentCount = (everything ?? []).filter((a) => a.sent && a.action === 'invitation').length
   // The request picked, even when the filter no longer lists it (one just
   // decided); else the first of the list. A new filter or search drops the
   // pick, so the request open is always one the list shows then.
@@ -474,14 +458,6 @@ export function Approvals({ api: given }: { api?: Api }) {
             <button type="button" className="btn ghost" onClick={() => setFormOpen(true)}>
               {t('approvals.new.open')}
             </button>
-            <button type="button" className="btn ghost" onClick={() => setAuditOpen(true)}>
-              {t('approvals.audit.open')}
-              {audit !== null && audit.violations > 0 && (
-                <span className="chip bad">
-                  {t('approvals.audit.badge', { count: number(audit.violations) })}
-                </span>
-              )}
-            </button>
           </div>
         )}
       </div>
@@ -496,10 +472,27 @@ export function Approvals({ api: given }: { api?: Api }) {
             ) : (
               <span>{t('approvals.who.as', { name: me.name, role: me.role })}</span>
             )}
-            <button type="button" className="link small" onClick={forget}>
+            {/* Forgetting the key is an action, so it is a button of the
+                application, not a link (2026-12-04). */}
+            <button type="button" className="btn ghost compact" onClick={forget}>
               {t('approvals.token.forget')}
             </button>
           </p>
+
+          {/* The record check shows only when it found something: a clean
+              check is said on the System page, not here (2026-12-04). */}
+          {audit !== null && (audit.findings ?? []).length > 0 && (
+            <section
+              className={audit.violations > 0 ? 'banner bad-note audit-band' : 'banner warn-note audit-band'}
+              aria-labelledby="audit-band-title"
+            >
+              <div className="stack tight grow">
+                <strong id="audit-band-title">{findingsTitle(i18n, audit.violations, audit.warnings)}</strong>
+                <span className="small">{t('approvals.audit.banner.text')}</span>
+                <AuditFindings findings={audit.findings ?? []} onPick={openFound} />
+              </div>
+            </section>
+          )}
 
           <div role="status" aria-live="polite" className="pool-notices">
             {notice && (
@@ -668,23 +661,6 @@ export function Approvals({ api: given }: { api?: Api }) {
             />
           )}
 
-          {auditOpen && everything !== null && (
-            <AuditPanel
-              events={events}
-              audit={audit}
-              sentCount={sentCount}
-              onPick={(id) => {
-                setChosen('all')
-                setQuery('')
-                select(id)
-                setLinkedId(id)
-                setAgain((n) => n + 1)
-                setFlash(id)
-                setAuditOpen(false)
-              }}
-              onClose={() => setAuditOpen(false)}
-            />
-          )}
         </>
       )}
     </div>

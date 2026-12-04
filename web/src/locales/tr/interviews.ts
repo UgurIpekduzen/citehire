@@ -80,5 +80,5 @@ export const interviews = {
   'interviews.done.reschedule': '{pseudonym} için yeni zaman onay kuyruğunda.',
   'interviews.done.cancel': '{pseudonym} için iptal onay kuyruğunda.',
   'interviews.allCancelled':
-    'Yapılacak görüşme yok: gönderilen davetlerin hepsi iptal edildi. İptallerin kaydı onay kuyruğunda ve denetim kaydında.',
+    'Yapılacak görüşme yok: gönderilen davetlerin hepsi iptal edildi. İptallerin kaydı onay kuyruğunda.',
 } as const

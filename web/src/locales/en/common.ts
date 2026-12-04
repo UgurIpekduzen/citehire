@@ -91,4 +91,5 @@ export const common: Record<keyof typeof tr, string> = {
   'common.schedule.zoneDiffers': 'This browser is in another time zone ({browser}) than the server ({server}). The hours of the server apply.',
   'common.detail.interviewStarted': 'Interview {id} has already started.',
   'common.detail.nothingChanges': 'Nothing would change: give a new time, length or place.',
+  'common.nav.auditBad': ': the record audit found a violation',
 }

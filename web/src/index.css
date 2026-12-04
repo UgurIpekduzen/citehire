@@ -589,6 +589,9 @@ tr.picked {
   background: none;
   border: 0;
   padding: 0;
+  /* A button does not take the page's typeface by itself; a link-looking
+     button was drawn in the browser's own until 2026-12-04. */
+  font-family: inherit;
   font-size: 14px;
   font-weight: 500;
   color: var(--link);
@@ -1202,21 +1205,8 @@ mark {
   border-top: 1px solid var(--hover);
 }
 
-/* The status screen. */
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px;
-}
-.tight-card {
-  padding: 20px 22px;
-  gap: 10px;
-}
 .top {
   align-items: flex-start;
-}
-.big-name {
-  font-size: 16px;
 }
 .detail {
   color: var(--text);
@@ -1251,26 +1241,6 @@ mark {
   background: var(--bad-bg);
   color: var(--bad-text);
 }
-.checks {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 1.45;
-}
-.checks li {
-  background: var(--bg);
-  border-radius: 14px;
-  padding: 10px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
 .waiting {
   display: flex;
   flex-direction: column;
@@ -1851,29 +1821,10 @@ th[aria-sort] .sort {
 th[aria-sort] .sort-arrow {
   opacity: 1;
 }
-/* The audit log in its side panel: each line a button to its request. */
-.audit-list li {
-  padding: 0;
-}
-.audit-line {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  padding: 10px 14px;
-  border-radius: 14px;
-  cursor: pointer;
-}
-.audit-line:hover {
-  background: var(--hover);
-}
 .page-head .btn .chip {
   margin-left: 8px;
 }
-/* The request a line of the audit log led to: its pane is lit for a
+/* The request a finding of the record check led to: its pane is lit for a
    moment. */
 .queue-detail:has(> article.flash) {
   box-shadow:
@@ -1899,9 +1850,6 @@ article[tabindex='-1']:focus {
   gap: 6px 14px;
   margin: -6px 0 0;
   color: var(--muted);
-}
-.who-line .link {
-  font-size: inherit;
 }
 .queue-split {
   flex: 1;
@@ -2643,9 +2591,6 @@ article[tabindex='-1']:focus {
   padding: 1px 6px;
   white-space: nowrap;
 }
-.head-line {
-  margin: 0;
-}
 .checked-line {
   opacity: 0.8;
 }
@@ -2672,37 +2617,6 @@ article[tabindex='-1']:focus {
   .team-confirm {
     flex: 0 1 auto;
     margin-left: auto;
-  }
-}
-
-/* The start-up check beside the health cards, level with them: it began
-   at the group's label and ended before the last card (2026-12-04). The
-   side moves down by the label's line and the stack's gap (12px at 1.5
-   plus 12px), and its rows share the height. Only while the cards stand
-   in two columns (two of 260 and a gap of 14, the side's 330, the gap of
-   24, 80 of page padding and a scroll bar of about 15: 984, measured in
-   Chrome): below, the cards make one tall column and the side goes under
-   them, as its rows would stand far apart. */
-@media (max-width: 983px) {
-  .status-split > .side {
-    flex-basis: 100%;
-  }
-}
-@media (min-width: 984px) {
-  .status-split {
-    align-items: stretch;
-  }
-  .status-split > .side {
-    display: flex;
-    flex-direction: column;
-    padding-top: 30px;
-  }
-  .status-split > .side > section {
-    flex: 1;
-  }
-  .status-split .checks {
-    flex: 1;
-    justify-content: space-between;
   }
 }
 
@@ -2770,6 +2684,199 @@ article[tabindex='-1']:focus {
 /* A lead that may take the page's width (the System page's). */
 .lead.lead-full {
   max-width: none;
+}
+
+/* The findings of the record check: a box a finding, in its severity's
+   colour, with the way to its request at the right. On the approval page
+   they stand in a band of the same colour, so there each box takes the
+   colour of the page and keeps its severity in the text. */
+.audit-findings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.audit-finding {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  padding: 10px 12px;
+  border-radius: 14px;
+}
+button.audit-finding {
+  cursor: pointer;
+}
+.audit-findings li.bad .audit-finding {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+.audit-findings li.warn .audit-finding {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+.audit-go {
+  margin-left: auto;
+  /* In the middle of the box, however many lines the finding takes. */
+  align-self: center;
+  padding-left: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.audit-band .audit-findings {
+  margin-top: 6px;
+}
+.audit-band .audit-findings li .audit-finding {
+  background: var(--surface);
+  color: var(--text);
+}
+.audit-band .audit-finding strong {
+  /* Not the banner title's size. */
+  font-size: inherit;
+}
+.audit-band .audit-findings li.bad strong {
+  color: var(--bad-text);
+}
+.audit-band .audit-findings li.warn strong {
+  color: var(--warn-text);
+}
+
+/* The status screen: three parts a person folds (the core, the optional
+   services, the start-up check), each a card with a heading that opens it
+   and a line a part under it; a folded part keeps the lines that need a
+   look (2026-12-04). */
+.fold {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.fold-title {
+  margin: 0;
+  font-size: inherit;
+}
+.fold-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 22px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold-name {
+  font-size: 17px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.fold-sum {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 400;
+}
+.fold-chips {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.fold-chev {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.fold.closed .fold-chev {
+  transform: rotate(-90deg);
+}
+.fold-body {
+  padding: 0 22px;
+}
+.fold-body:has(li) {
+  padding-bottom: 8px;
+}
+.fold-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fold-rows > li {
+  border-top: 1px solid var(--border);
+}
+/* Name, technology, what it says, chip: one row on a wide screen. */
+.fold-row {
+  display: grid;
+  grid-template-columns: 170px 150px minmax(0, 1fr) auto;
+  gap: 6px 16px;
+  align-items: center;
+  padding: 12px 0;
+  font-size: 13.5px;
+}
+.fold-rows > li.fold-row {
+  grid-template-columns: 320px minmax(0, 1fr) auto;
+}
+.fold-detail {
+  color: var(--text);
+}
+.fold-extra {
+  grid-column: 1 / -1;
+}
+.fold-note {
+  margin: 0;
+  padding: 4px 0 16px;
+}
+/* On a phone: the name and the chip on a line, the rest under it. */
+@media (max-width: 720px) {
+  .fold-sum {
+    display: none;
+  }
+  .fold-head {
+    padding: 14px 18px;
+  }
+  .fold-body {
+    padding: 0 18px;
+  }
+  .fold-row,
+  .fold-rows > li.fold-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .fold-row > .mono,
+  .fold-row > .fold-detail {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  .fold-row > .fold-extra {
+    order: 4;
+  }
+}
+
+/* The banner's check of the system: a word and an arrow, as `.audit-go`. */
+.banner-go {
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.banner-go:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.banner-go:disabled {
+  cursor: default;
+  opacity: 0.7;
 }
 
 /* Motion for what a person does to a component: pointing at it, pressing it,

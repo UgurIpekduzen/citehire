@@ -77,15 +77,18 @@ optional note; nothing is sent, the score does not change); the shortlist
 leaves reserves out and shows them, or everyone, on request. The
 approval queue lists the requests by what is still to be done, the nearest
 meeting first, and shows the one picked beside the list: its e-mail, the
-steps of its interview and the decision. A new proposal and the audit log
-open in side panels. The invitation of an interview cancelled since is
-marked; 30 days after the cancellation was sent, the requests of that
-interview leave the list (not the records: the audit log, the record audit
-and a link still reach them) and can be shown again from the line that
-counts them. The list comes 30 requests at a time from the server
-(`GET /approvals/page`), which filters and counts it, so the queue does not
-read every record; the requests of one interview that stand together are
-never cut between two pages.
+steps of its interview and the decision. A new proposal opens in a side
+panel. The record audit of the approvals is read in the application: its
+findings stand in a band over the queue (only when there are some) and on
+the identity store's line of the System page, each leading to its request,
+and a violation puts a red dot on the System item of the top bar. The
+invitation of an interview cancelled since is marked; 30 days after the
+cancellation was sent, the requests of that interview leave the list (not
+the records: the record audit and a link still reach them) and can be shown
+again from the line that counts them. The list comes 30 requests at a time
+from the server (`GET /approvals/page`), which filters and counts it, so the
+queue does not read every record; the requests of one interview that stand
+together are never cut between two pages.
 
 **Adding CVs.** A CV enters as a file (PDF, PNG or JPEG) and every page is
 read by the OCR model, about 17 seconds a page. In the interface the CV pool

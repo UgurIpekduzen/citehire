@@ -324,6 +324,16 @@ export interface Preview {
   attachment: string
 }
 
+// One thing the audit of the records found. The sentence is written by the
+// screen from the code; detail is the audit's own, in English.
+export interface AuditFinding {
+  severity: 'violation' | 'warning'
+  code: string
+  request_id: number | null
+  pseudonym: string | null
+  detail: string
+}
+
 export interface AuditSummary {
   requests: number
   carried_out: number
@@ -331,6 +341,8 @@ export interface AuditSummary {
   violations: number
   warnings: number
   unapproved: number
+  // An older server sends none.
+  findings?: AuditFinding[]
 }
 
 // One part of the system, as /health describes it. The facts are numbers

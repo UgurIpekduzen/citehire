@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react'
-import type { Api, Health, HealthComponent, StartupCheck } from '../api/client'
+import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
+import type { Api, AuditSummary, Health, HealthComponent, StartupCheck } from '../api/client'
 import { useApi } from '../api/context'
+import { useAuth } from '../auth/context'
+import { AuditFindings } from '../components/AuditFindings'
 import { Coded } from '../components/Coded'
 import { TeamPanel } from '../components/TeamPanel'
 import { useI18n } from '../i18n/context'
@@ -22,6 +25,75 @@ const TECH: Record<string, string> = {
   traces: 'Phoenix',
 }
 
+// The three parts of the page a person can fold. A healthy part is folded
+// by default and a part with a problem shows that line folded too, so the
+// page is short when all is well and nothing wrong hides (2026-12-04, on
+// the sketches: a line a part, not a box a part). What a person opened is
+// kept in this browser.
+const FOLDS = ['core', 'optional', 'startup'] as const
+type Fold = (typeof FOLDS)[number]
+export const FOLD_KEY = 'citehire.status.open'
+
+function readOpen(): Fold[] {
+  try {
+    const kept: unknown = JSON.parse(window.localStorage.getItem(FOLD_KEY) ?? '[]')
+    return Array.isArray(kept) ? FOLDS.filter((fold) => kept.includes(fold)) : []
+  } catch {
+    return []
+  }
+}
+
+// One part: a heading that opens and closes it, with what it holds said in
+// a few words and a chip; under it its lines, or only the lines that need
+// a look while it is folded.
+function Part({
+  title,
+  summary,
+  chips,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string
+  summary: string
+  chips: ReactNode
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <section className={open ? 'card fold' : 'card fold closed'} aria-labelledby={`${id}-name`}>
+      <h2 className="fold-title">
+        <button type="button" className="fold-head" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+          <svg
+            className="fold-chev"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+          <span id={`${id}-name`} className="fold-name">
+            {title}
+          </span>
+          <span className="fold-sum">{summary}</span>
+          <span className="fold-chips">{chips}</span>
+        </button>
+      </h2>
+      <div id={id} className="fold-body">
+        {children}
+      </div>
+    </section>
+  )
+}
+
 interface Loaded {
   health: Health
   ms: number
@@ -35,11 +107,19 @@ const ICONS = {
 export function Status({ api: given }: { api?: Api }) {
   const { t, lang, number } = useI18n()
   const injected = useApi()
-  const { members, reload } = useTeam()
+  const { reload } = useTeam()
   const api = given ?? injected
   const [tick, setTick] = useState(0)
   const [state, setState] = useState<Loaded | 'unreachable' | null>(null)
   const [checking, setChecking] = useState(false)
+  const [opened, setOpened] = useState<Fold[]>(readOpen)
+  // The record check of the approvals; it needs the key, the health does
+  // not. Without a key the identity card says only what it holds.
+  const { hasToken } = useAuth()
+  const [read, setAudit] = useState<AuditSummary | null>(null)
+  // A check read under a key that was forgotten since is not shown.
+  const audit = hasToken ? read : null
+  const navigate = useNavigate()
 
   useEffect(() => {
     let current = true
@@ -61,6 +141,20 @@ export function Status({ api: given }: { api?: Api }) {
     }
   }, [api, tick])
 
+  // The record check, read with the health. A failure leaves the card as
+  // it was: the check is not a service, and the health says what is down.
+  useEffect(() => {
+    if (!hasToken) return
+    let current = true
+    api
+      .readAudit()
+      .then((summary) => current && setAudit(summary))
+      .catch(() => current && setAudit(null))
+    return () => {
+      current = false
+    }
+  }, [api, hasToken, tick])
+
   // Ask again at a fixed pace, but not while the tab is hidden. The team is
   // read at the same pace here, so a change made at another computer shows
   // on this page while it stays open (2026-12-04).
@@ -72,6 +166,12 @@ export function Status({ api: given }: { api?: Api }) {
     }, REFRESH_SECONDS * 1000)
     return () => window.clearInterval(timer)
   }, [reload])
+
+  function toggle(fold: Fold) {
+    const next = opened.includes(fold) ? opened.filter((f) => f !== fold) : [...opened, fold]
+    setOpened(next)
+    window.localStorage.setItem(FOLD_KEY, JSON.stringify(next))
+  }
 
   function refresh() {
     setChecking(true)
@@ -86,6 +186,17 @@ export function Status({ api: given }: { api?: Api }) {
   }
 
   function chip(component: HealthComponent) {
+    // The identity store carries the record check of its openings: a
+    // violation is drawn on its card, which stays where it is in the grid
+    // (a card of its own stood alone in the last row, 2026-12-04).
+    if (component.id === 'identity' && component.status !== 'down' && violations > 0) {
+      return (
+        <span className="chip bad">
+          <span aria-hidden="true">{ICONS.warn}</span>
+          {t('status.audit.chip', { count: number(violations) })}
+        </span>
+      )
+    }
     if (component.status === 'ok') {
       return (
         <span className="chip ok">
@@ -148,8 +259,9 @@ export function Status({ api: given }: { api?: Api }) {
           ? t('status.d.profiles.ok', { postings: number(Number(f.postings)), cvs: number(Number(f.cvs)) })
           : t('status.d.profiles.down')
       case 'identity':
-        return component.status === 'down'
-          ? t('status.d.identity.down')
+        if (component.status === 'down') return t('status.d.identity.down')
+        return audit !== null && (audit.findings ?? []).length === 0 && audit.violations === 0
+          ? t('status.d.identity.clean', { records: number(Number(f.records)), openings: number(audit.openings) })
           : t('status.d.identity.ok', { records: number(Number(f.records)) })
       case 'tools':
         return component.status === 'ok'
@@ -198,31 +310,93 @@ export function Status({ api: given }: { api?: Api }) {
     return null
   }
 
-  function card(component: HealthComponent) {
+  // Whether a part of the system needs a look: down, or the identity store
+  // with findings of the record audit.
+  function needsLook(component: HealthComponent): boolean {
+    if (component.status === 'down') return true
+    return component.id === 'identity' && (audit?.findings ?? []).length > 0
+  }
+
+  function line(component: HealthComponent) {
     return (
-      <article key={component.id} className="card stack tight-card" aria-label={name(component)}>
-        <div className="row between top">
-          <div className="stack tight">
-            <span className="strong big-name">{name(component)}</span>
-            <span className="mono small muted">{TECH[component.id] ?? component.id}</span>
-          </div>
+      <li key={component.id}>
+        <article className="fold-row" aria-label={name(component)}>
+          <span className="strong">{name(component)}</span>
+          <span className="mono small muted">{TECH[component.id] ?? component.id}</span>
+          <span className="small fold-detail">
+            <Coded text={detail(component)} />
+          </span>
           {chip(component)}
-        </div>
-        <p className="small detail">
-          <Coded text={detail(component)} />
-        </p>
-        {component.kind === 'optional' && component.status === 'down' && (
-          <button type="button" className="btn ghost compact self-start" onClick={refresh} disabled={checking}>
-            {t('status.retry')}
-          </button>
+          {component.id === 'identity' && audit !== null && (audit.findings ?? []).length > 0 && (
+            <div className="fold-extra">
+              <AuditFindings
+                findings={audit.findings ?? []}
+                onPick={(id) => void navigate(`/approvals?request=${id}`)}
+              />
+            </div>
+          )}
+          {component.kind === 'optional' && component.status === 'down' && (
+            <div className="fold-extra">
+              <button type="button" className="btn ghost compact" onClick={refresh} disabled={checking}>
+                {t('status.retry')}
+              </button>
+            </div>
+          )}
+        </article>
+      </li>
+    )
+  }
+
+  function startupLine(check: StartupCheck) {
+    const written = startupText(check)
+    return (
+      <li key={check.id} className="fold-row">
+        <span className="strong">{t(`status.startup.${check.id}` as TextKey)}</span>
+        {written === null ? (
+          <span className="mono small muted fold-detail" lang="en" translate="no">
+            {check.detail}
+          </span>
+        ) : (
+          <span className="mono small muted fold-detail" translate="no">
+            {written}
+          </span>
         )}
-      </article>
+        {check.ok === null ? (
+          <span className="chip neutral">{t('status.startup.unknown')}</span>
+        ) : check.ok ? (
+          <span className="chip ok">
+            <span aria-hidden="true">{ICONS.ok}</span>
+            {t('status.startup.pass')}
+          </span>
+        ) : (
+          <span className="chip bad">
+            <span aria-hidden="true">{ICONS.warn}</span>
+            {t('status.startup.fail')}
+          </span>
+        )}
+      </li>
+    )
+  }
+
+  // A chip of a part's heading.
+  function sumChip(tone: 'ok' | 'warn' | 'bad' | 'neutral', text: string) {
+    return (
+      <span className={`chip ${tone}`}>
+        {tone !== 'neutral' && <span aria-hidden="true">{tone === 'ok' ? ICONS.ok : ICONS.warn}</span>}
+        {text}
+      </span>
     )
   }
 
   const core = health?.components.filter((c) => c.kind === 'core') ?? []
   const optional = health?.components.filter((c) => c.kind === 'optional') ?? []
   const coreDown = core.filter((c) => c.status === 'down')
+  const violations = audit?.violations ?? 0
+  const coreLook = core.filter(needsLook)
+  const optionalLook = optional.filter(needsLook)
+  const failed = health?.startup.filter((check) => check.ok === false) ?? []
+  const passed = health?.startup.filter((check) => check.ok === true).length ?? 0
+  const unknown = health?.startup.filter((check) => check.ok === null).length ?? 0
   const time = new Intl.DateTimeFormat(lang, {
     hour: '2-digit',
     minute: '2-digit',
@@ -234,7 +408,11 @@ export function Status({ api: given }: { api?: Api }) {
       ? { tone: 'warn-note', title: 'status.banner.unreachable.title', text: 'status.banner.unreachable.text' }
       : health === null
         ? null
-        : health.status === 'ok'
+        : health.status !== 'down' && violations > 0
+          ? // The services answer but the records hold a step without an
+            // approval: the page does not say that everything is fine.
+            { tone: 'bad-note', title: 'status.banner.audit.title', text: 'status.banner.audit.text' }
+          : health.status === 'ok'
           ? { tone: 'ok-note', title: 'status.banner.ok.title', text: 'status.banner.ok.text' }
           : health.status === 'degraded'
             ? { tone: 'warn-note', title: 'status.banner.degraded.title', text: 'status.banner.degraded.text' }
@@ -258,19 +436,6 @@ export function Status({ api: given }: { api?: Api }) {
         {/* The whole width: under the 72 characters of the other pages the
             sentence left its last word alone on a line (2026-12-04). */}
         <p className="lead lead-full">{t('status.intro')}</p>
-        {/* The team is kept at the foot of the page; this line says who is on
-            it and leads there. An empty list is the first thing to fix. */}
-        {members !== null && (
-          <p className={members.length === 0 ? 'small notice bad self-start head-line' : 'small head-line'}>
-            {members.length === 0
-              ? t('status.team.lineEmpty')
-              : t('status.team.line', {
-                  count: number(members.length),
-                  names: members.map((member) => member.name).join(', '),
-                })}{' '}
-            · <a className="link" href="#team">{t(members.length === 0 ? 'status.team.lineAdd' : 'status.team.lineEdit')}</a>
-          </p>
-        )}
       </div>
 
       {banner === null ? (
@@ -293,73 +458,86 @@ export function Status({ api: given }: { api?: Api }) {
               </span>
             )}
           </div>
-          <button type="button" className="btn ghost" onClick={refresh} disabled={checking}>
-            {checking ? t('status.checking') : t('status.check')}
+          {/* A word and an arrow in the banner's own colour, as a finding
+              of the record check leads to its request; a pill beside the
+              state looked like a second card (2026-12-04). */}
+          <button type="button" className="banner-go" onClick={refresh} disabled={checking}>
+            {checking ? (
+              t('status.checking')
+            ) : (
+              <>
+                {t('status.check')} <span aria-hidden="true">→</span>
+              </>
+            )}
           </button>
         </section>
       )}
 
-      {health && (
-        <div className="split status-split">
-          <div className="grow stack-lg">
-            <div className="stack">
-              <span className="label">{t('status.core')}</span>
-              <div className="cards">{core.map(card)}</div>
-            </div>
-            <div className="stack">
-              <span className="label">{t('status.optional')}</span>
-              <div className="cards">{optional.map(card)}</div>
-            </div>
-          </div>
+      {/* The team is set up once and checked often: it stands under the
+          state of the system, above the parts (2026-12-04). The start-up
+          check comes first of the parts: it is read once, when the server
+          starts, and says whether the model is the one pinned. */}
+      <TeamPanel api={api} />
 
-          <aside className="side stack-lg">
-            <section className="card stack" aria-labelledby="startup-title">
-              <h2 id="startup-title" className="h2">
-                {t('status.startup.title')}
-              </h2>
-              <ul className="checks">
-                {health.startup.map((check) => {
-                  const written = startupText(check)
-                  return (
-                  <li key={check.id}>
-                    <span className="stack tight">
-                      <span>{t(`status.startup.${check.id}` as TextKey)}</span>
-                      {written === null ? (
-                        <span className="mono small muted" lang="en" translate="no">
-                          {check.detail}
-                        </span>
-                      ) : (
-                        <span className="mono small muted" translate="no">
-                          {written}
-                        </span>
-                      )}
-                    </span>
-                    {check.ok === null ? (
-                      <span className="chip neutral">{t('status.startup.unknown')}</span>
-                    ) : check.ok ? (
-                      <span className="chip ok">
-                        <span aria-hidden="true">{ICONS.ok}</span>
-                        {t('status.startup.pass')}
-                      </span>
-                    ) : (
-                      <span className="chip bad">
-                        <span aria-hidden="true">{ICONS.warn}</span>
-                        {t('status.startup.fail')}
-                      </span>
-                    )}
-                  </li>
-                  )
-                })}
-              </ul>
-              <span className="muted small">
+      {health && (
+        <div className="stack">
+          <Part
+            title={t('status.startup.title')}
+            summary={t('status.fold.startup.sum')}
+            chips={
+              <>
+                {failed.length > 0
+                  ? sumChip('bad', t('status.fold.startup.fail', { count: number(failed.length) }))
+                  : sumChip('ok', t('status.fold.startup.pass', { count: number(passed) }))}
+                {unknown > 0 && sumChip('neutral', t('status.fold.startup.unknown', { count: number(unknown) }))}
+              </>
+            }
+            open={opened.includes('startup')}
+            onToggle={() => toggle('startup')}
+          >
+            <ul className="fold-rows">{(opened.includes('startup') ? health.startup : failed).map(startupLine)}</ul>
+            {opened.includes('startup') && (
+              <p className="muted small fold-note">
                 <Coded text={t('status.startup.note')} />
-              </span>
-            </section>
-          </aside>
+              </p>
+            )}
+          </Part>
+          <Part
+            title={t('status.core')}
+            summary={
+              coreLook.length > 0
+                ? t('status.fold.core.look', { count: number(core.length), look: number(coreLook.length) })
+                : t('status.fold.core.sum', { count: number(core.length) })
+            }
+            chips={
+              coreLook.length > 0
+                ? sumChip('bad', t('status.fold.look', { count: number(coreLook.length) }))
+                : sumChip('ok', t('status.fold.core.ok', { ok: number(core.length), count: number(core.length) }))
+            }
+            open={opened.includes('core')}
+            onToggle={() => toggle('core')}
+          >
+            <ul className="fold-rows">{(opened.includes('core') ? core : coreLook).map(line)}</ul>
+          </Part>
+          <Part
+            title={t('status.optional')}
+            summary={
+              optionalLook.length > 0
+                ? t('status.fold.optional.look', { count: number(optional.length), look: number(optionalLook.length) })
+                : t('status.fold.optional.sum', { count: number(optional.length) })
+            }
+            chips={
+              optionalLook.length > 0
+                ? sumChip('warn', t('status.fold.optional.down', { count: number(optionalLook.length) }))
+                : sumChip('ok', t('status.fold.optional.ok', { ok: number(optional.length), count: number(optional.length) }))
+            }
+            open={opened.includes('optional')}
+            onToggle={() => toggle('optional')}
+          >
+            <ul className="fold-rows">{(opened.includes('optional') ? optional : optionalLook).map(line)}</ul>
+          </Part>
         </div>
       )}
-
-      <TeamPanel api={api} />
     </div>
   )
 }

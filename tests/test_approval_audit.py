@@ -194,6 +194,21 @@ def test_a_removed_audit_row_is_caught(world: World) -> None:
     assert audit.NO_OPENING in audit.audit(world.store).codes
 
 
+def test_a_request_finding_names_its_candidate(world: World) -> None:
+    """The interface shows the candidate's code beside a finding."""
+    request = world.approved(0)
+    invitation.send_invitation(world.service, request.id, Sink())
+    with world.store.lock:
+        world.store.connection.execute("DELETE FROM audit")
+        world.store.connection.commit()
+    (found,) = audit.audit(world.store).findings
+    assert (found.code, found.request_id, found.pseudonym) == (
+        audit.NO_OPENING,
+        request.id,
+        request.pseudonym,
+    )
+
+
 def test_an_opening_under_another_approvers_name_is_caught(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:

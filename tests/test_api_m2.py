@@ -484,6 +484,7 @@ def test_the_audit_endpoint_reports_the_records(tmp_path: Path) -> None:
             "unapproved": 0,
             "refused": 0,
             "erasures": 0,
+            "findings": [],
         }
         number = invite(env, pseudonyms[0]).json()["id"]
         env.client.post(
@@ -505,6 +506,16 @@ def test_the_audit_endpoint_reports_the_records(tmp_path: Path) -> None:
         env.store.reveal(pseudonyms[0], RevealGrant("reviewer", "peek"))
         broken = env.client.get("/approvals/audit", headers=AUTH).json()
         assert broken["violations"] == 1 and broken["unapproved"] == 1
+        # The finding itself, for the interface: a code and a pseudonym.
+        assert broken["findings"] == [
+            {
+                "severity": "violation",
+                "code": "opening-without-request",
+                "request_id": None,
+                "pseudonym": pseudonyms[0],
+                "detail": f"opening of {pseudonyms[0]} names no request",
+            }
+        ]
     env.close()
 
 

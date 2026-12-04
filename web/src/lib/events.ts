@@ -41,7 +41,7 @@ export function latestEvents(approvals: Approval[], limit = 12): ApprovalEvent[]
     .slice(0, limit)
 }
 
-// The line of an event, as the audit log and the steps of an interview
+// The line of an event, as the steps of an interview
 // write it: a change to a sent invitation (a reschedule or a cancel) names
 // its kind; the decisions read the same.
 function eventKey(action: string, kind: ApprovalEvent['kind']): TextKey {

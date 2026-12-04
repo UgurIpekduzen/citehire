@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import type { Api } from '../api/client'
 import { useApi } from '../api/context'
+import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { LanguageSwitch } from './LanguageSwitch'
@@ -30,12 +31,18 @@ function activeIndex(pathname: string): number {
   return SCREENS.findIndex((screen) => screen.to === pathname)
 }
 
-// Whether a core part of the system is down, or the API does not answer.
-// Asked at a fixed pace and again when the tab comes back into view; not
-// while the tab is hidden. An optional service that is down (mail, traces)
-// is not shown here: it stops nothing a person does (2026-12-04).
-function useCoreDown(api: Api): boolean {
+// What the System item of the menu warns of: a core part of the system
+// that is down (or an API that does not answer), else a violation the
+// record check of the approvals found (read only with the key), else
+// nothing. Asked at a fixed pace and again when the tab comes back into
+// view; not while the tab is hidden. An optional service that is down
+// (mail, traces) is not shown here: it stops nothing a person does
+// (2026-12-04).
+type Alert = 'down' | 'audit' | null
+
+function useSystemAlert(api: Api, hasToken: boolean): Alert {
   const [down, setDown] = useState(false)
+  const [broken, setBroken] = useState(false)
   useEffect(() => {
     let current = true
     const ask = () => {
@@ -44,6 +51,15 @@ function useCoreDown(api: Api): boolean {
         .readHealth()
         .then((health) => current && setDown(health.status === 'down'))
         .catch(() => current && setDown(true))
+      if (!hasToken) {
+        setBroken(false)
+        return
+      }
+      // A check that cannot be read draws nothing: the health says why.
+      api
+        .readAudit()
+        .then((audit) => current && setBroken(audit.violations > 0))
+        .catch(() => current && setBroken(false))
     }
     const shown = () => {
       if (document.visibilityState === 'visible') ask()
@@ -56,8 +72,8 @@ function useCoreDown(api: Api): boolean {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', shown)
     }
-  }, [api])
-  return down
+  }, [api, hasToken])
+  return down ? 'down' : broken ? 'audit' : null
 }
 
 export function Layout() {
@@ -66,7 +82,7 @@ export function Layout() {
   const index = activeIndex(pathname)
   const list = useRef<HTMLElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
-  const coreDown = useCoreDown(useApi())
+  const alert = useSystemAlert(useApi(), useAuth().hasToken)
 
   // The green pill slides to the item of the screen. It is placed by hand on
   // the element, not through state: it follows the layout (a language with
@@ -108,7 +124,7 @@ export function Layout() {
     }
     // The dot widens the System item; on a phone the row scrolls and keeps
     // its width, so the observer would not see it.
-  }, [index, lang, coreDown])
+  }, [index, lang, alert])
 
   return (
     <div className="app">
@@ -130,10 +146,10 @@ export function Layout() {
               className={position === index ? 'nav on' : 'nav'}
             >
               {t(screen.label)}
-              {screen.to === '/status' && coreDown && (
+              {screen.to === '/status' && alert !== null && (
                 <>
                   <span className="nav-alert" aria-hidden="true" />
-                  <span className="visually-hidden">{t('common.nav.statusDown')}</span>
+                  <span className="visually-hidden">{t(alert === 'down' ? 'common.nav.statusDown' : 'common.nav.auditBad')}</span>
                 </>
               )}
             </Link>

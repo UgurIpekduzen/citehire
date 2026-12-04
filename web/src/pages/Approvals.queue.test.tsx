@@ -183,7 +183,7 @@ describe('the list of the approval queue', () => {
     })
     expect(await screen.findByRole('article', { name: 'C-1002' })).toBeInTheDocument()
     expect(screen.queryByText(/Steps of this interview/)).not.toBeInTheDocument()
-    // A sent invitation neither: its steps are in the audit log.
+    // A sent invitation neither: its steps are in the queue.
     await user.click(screen.getByRole('button', { name: 'Sent 1' }))
     expect(await screen.findByRole('article', { name: 'C-1001' })).toBeInTheDocument()
     expect(screen.queryByText(/Steps of this interview/)).not.toBeInTheDocument()

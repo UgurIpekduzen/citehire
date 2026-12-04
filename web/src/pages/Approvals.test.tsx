@@ -59,14 +59,14 @@ describe('the approval queue without a key', () => {
     expect(screen.getByText('API Key Required')).toBeInTheDocument()
     expect(screen.getByLabelText('API key')).toHaveAttribute('type', 'password')
     expect(api.approvals).toHaveLength(0)
-    expect(screen.queryByRole('button', { name: 'Audit log' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New interview proposal' })).not.toBeInTheDocument()
   })
 
   it('takes the key and then shows the queue', async () => {
     const { user } = await setup(propose, { token: null })
     await user.type(screen.getByLabelText('API key'), 'a-secret-key')
     await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('button', { name: 'Audit log' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'New interview proposal' })).toBeInTheDocument()
     // The key is not on the page.
     expect(document.body.textContent).not.toContain('a-secret-key')
   })
@@ -120,8 +120,6 @@ describe('the approval queue', () => {
       within(card).getByText('The identity was opened at this step and the invitation was sent. The value is not shown on screen.'),
     ).toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: 'Approve and send' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Audit log' }))
-    expect(await screen.findByText('Invitations sent: 1')).toBeInTheDocument()
   })
 
   it('rejects without sending anything', async () => {
@@ -151,101 +149,70 @@ describe('the approval queue', () => {
     expect(api.sends).toEqual([1, 1])
   })
 
-  it('opens the audit log in a side panel and closes it again', async () => {
-    const { user } = await setup(async (a) => {
-      await propose(a, 'C-1001')
-    })
-    expect(screen.queryByRole('dialog', { name: 'Audit Log' })).not.toBeInTheDocument()
-    await user.click(await screen.findByRole('button', { name: 'Audit log' }))
-    expect(screen.getByRole('dialog', { name: 'Audit Log' })).toBeInTheDocument()
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog', { name: 'Audit Log' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Audit log' }))
-    await user.click(screen.getByTestId('backdrop'))
-    expect(screen.queryByRole('dialog', { name: 'Audit Log' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Audit log' }))
-    await user.click(screen.getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('dialog', { name: 'Audit Log' })).not.toBeInTheDocument()
+  it('shows no record check band when the records hold', async () => {
+    // A clean check is said on the System page, not over the queue.
+    await setup(propose)
+    await screen.findByRole('article', { name: 'C-1001' })
+    expect(screen.queryByRole('region', { name: /record audit/ })).not.toBeInTheDocument()
   })
 
-  it('writes the audit log from the records, newest first, and counts what was sent', async () => {
-    const { user } = await setup(async (a) => {
-      await propose(a, 'C-1001')
-      await propose(a, 'C-1002')
+  it('lists each finding in a band and opens its request', async () => {
+    // Read in the application: no command is named for the detail.
+    const api = new FakeApi()
+    await propose(api)
+    await propose(api, 'C-1002')
+    api.readAudit = async () => ({
+      requests: 2,
+      carried_out: 1,
+      openings: 0,
+      violations: 1,
+      warnings: 1,
+      unapproved: 0,
+      findings: [
+        { severity: 'warning', code: 'refusal-burst', request_id: null, pseudonym: null, detail: '9 refused' },
+        {
+          severity: 'violation',
+          code: 'carried-out-without-opening',
+          request_id: 2,
+          pseudonym: 'C-1002',
+          detail: 'carried out with no opening on the audit table',
+        },
+      ],
     })
-    const first = await screen.findByRole('article', { name: 'C-1001' })
-    await user.click(within(first).getByRole('button', { name: 'Approve and send' }))
-    await within(first).findByText('Sent', { selector: '.chip' })
-    await user.click(screen.getByRole('button', { name: 'Audit log' }))
-    const log = screen.getByRole('dialog', { name: 'Audit Log' })
-    expect(within(log).getByText(/Invitation sent for C-1001 · identity opened/)).toBeInTheDocument()
-    expect(within(log).getByText(/C-1001 approved · Mert/)).toBeInTheDocument()
-    expect(within(log).getAllByText(/An interview was proposed for C-100\d/)).toHaveLength(2)
-    expect(within(log).getByText('Invitations sent: 1')).toBeInTheDocument()
-    expect(within(log).getByText(/no action without an approval/)).toBeInTheDocument()
-    expect(within(log).getByText(/cannot send e-mail or write to a calendar/)).toBeInTheDocument()
-    expect(within(log).getByText('4 entries')).toBeInTheDocument()
-  })
-
-  it('keeps the entries of one candidate code', async () => {
-    const { user } = await setup(async (a) => {
-      await propose(a, 'C-1001')
-      await propose(a, 'C-1002')
-    })
-    await user.click(await screen.findByRole('button', { name: 'Audit log' }))
-    const log = screen.getByRole('dialog', { name: 'Audit Log' })
-    await user.type(within(log).getByRole('searchbox', { name: 'Filter by candidate code' }), '1002')
-    expect(within(log).getAllByText(/An interview was proposed for/)).toHaveLength(1)
-    expect(within(log).getByText(/proposed for C-1002/)).toBeInTheDocument()
-    expect(within(log).getByText('Showing 1 of 2 entries')).toBeInTheDocument()
-    await user.clear(within(log).getByRole('searchbox'))
-    await user.type(within(log).getByRole('searchbox'), 'zz')
-    expect(within(log).getByText('No entry matches this code.')).toBeInTheDocument()
-  })
-
-  it('goes to the request of an entry and lights it', async () => {
-    const { user } = await setup(async (a) => {
-      await propose(a, 'C-1001')
-      await propose(a, 'C-1002')
-    })
-    await user.click(await screen.findByRole('button', { name: 'Audit log' }))
-    const log = screen.getByRole('dialog', { name: 'Audit Log' })
-    await user.click(within(log).getByText(/proposed for C-1001/))
-    expect(screen.queryByRole('dialog', { name: 'Audit Log' })).not.toBeInTheDocument()
-    const card = screen.getByRole('article', { name: 'C-1001' })
+    renderWithProviders(<Approvals api={api} />, { api })
+    const user = userEvent.setup()
+    const band = await screen.findByRole('region', { name: 'The record audit found 1 violation and 1 warning' })
+    expect(band).toHaveClass('bad-note')
+    expect(within(band).queryByText(/task /)).not.toBeInTheDocument()
+    const list = within(band).getByRole('list', { name: 'Findings of the record audit' })
+    const lines = within(list).getAllByRole('listitem')
+    // The violation comes first; the warning has no request to go to.
+    expect(lines[0]).toHaveTextContent('Violation Carried out with no record of the identity opening · C-1002Go to the request →')
+    expect(within(lines[1]).queryByRole('button')).not.toBeInTheDocument()
+    await user.click(within(lines[0]).getByRole('button'))
+    const card = await screen.findByRole('article', { name: 'C-1002' })
     await waitFor(() => expect(card).toHaveFocus())
     expect(card).toHaveClass('flash')
   })
 
-  it('warns when the record check finds a violation', async () => {
+  it('draws a band of warnings only in the warning colour', async () => {
     const api = new FakeApi()
     await propose(api)
     api.readAudit = async () => ({
       requests: 1,
       carried_out: 0,
-      openings: 1,
-      violations: 1,
-      warnings: 0,
-      unapproved: 1,
+      openings: 0,
+      violations: 0,
+      warnings: 2,
+      unapproved: 0,
+      findings: [
+        { severity: 'warning', code: 'stuck', request_id: 1, pseudonym: 'C-1001', detail: 'stuck' },
+        { severity: 'warning', code: 'refusal-burst', request_id: null, pseudonym: null, detail: '9 refused' },
+      ],
     })
-    window.sessionStorage.setItem('citehire.approver', 'Mert')
     renderWithProviders(<Approvals api={api} />, { api })
-    const user = userEvent.setup()
-    // Seen with the panel closed, on its button.
-    const open = await screen.findByRole('button', { name: /Audit log/ })
-    expect(await within(open).findByText('1 violations')).toBeInTheDocument()
-    await user.click(open)
-    expect(
-      within(screen.getByRole('dialog', { name: 'Audit Log' })).getByText(
-        /The record audit found 1 violations \(1 actions without an approval\)/,
-      ),
-    ).toBeInTheDocument()
-  })
-
-  it('shows no violation mark when the records hold', async () => {
-    await setup(propose)
-    const open = await screen.findByRole('button', { name: 'Audit log' })
-    expect(within(open).queryByText(/violations/)).not.toBeInTheDocument()
+    const band = await screen.findByRole('region', { name: 'The record audit found 2 warnings' })
+    expect(band).toHaveClass('warn-note')
   })
 
   it('puts waiting proposals before the finished ones', async () => {
@@ -372,7 +339,7 @@ describe('the approval queue in Turkish', () => {
     expect(within(card).getByText('İlk görüşme')).toBeInTheDocument()
     expect(await within(card).findByText('Konu: ilk görüşme daveti')).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Onaylayın ve gönderin' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Denetim kaydı' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Yeni görüşme önerisi' })).toBeInTheDocument()
     await user.click(within(card).getByRole('button', { name: 'Reddedin' }))
     expect(await within(card).findByText('Reddedildi', { selector: '.chip' })).toBeInTheDocument()
   })

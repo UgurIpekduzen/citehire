@@ -29,7 +29,7 @@ purpose. It reads; it changes nothing and opens no identity.
 import re
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import config
 from src.approval.log import ApprovalLog, Request
@@ -71,6 +71,9 @@ class Finding:
     code: str
     request_id: int | None
     text: str
+    # The candidate's code when the finding knows it; the interface shows
+    # it (a pseudonym is no identity value).
+    pseudonym: str | None = None
 
 
 @dataclass(frozen=True)
@@ -102,9 +105,11 @@ class Report:
         return {f.code for f in self.findings}
 
 
-def broken(code: str, number: int | None, text: str) -> Finding:
+def broken(
+    code: str, number: int | None, text: str, pseudonym: str | None = None
+) -> Finding:
     """Make a finding that means a rule was broken."""
-    return Finding(VIOLATION, code, number, text)
+    return Finding(VIOLATION, code, number, text, pseudonym)
 
 
 def request_findings(request: Request, openings: list[tuple]) -> list[Finding]:
@@ -153,7 +158,7 @@ def request_findings(request: Request, openings: list[tuple]) -> list[Finding]:
             else "taken but never opened"
         )
         found.append(Finding(WARNING, STUCK, number, text))
-    return found
+    return [replace(f, pseudonym=request.pseudonym) for f in found]
 
 
 def opening_findings(
@@ -168,6 +173,7 @@ def opening_findings(
                 OPENING_WITHOUT_REQUEST,
                 None,
                 f"opening of {pseudonym} names no request",
+                pseudonym,
             )
         ]
     number = int(match.group(1))
@@ -175,26 +181,38 @@ def opening_findings(
     if request is None:
         return [
             broken(
-                OPENING_UNKNOWN_REQUEST, number, "opening points to no request"
+                OPENING_UNKNOWN_REQUEST,
+                number,
+                "opening points to no request",
+                pseudonym,
             )
         ]
     found = []
     if request.status != "approved":
         found.append(
             broken(
-                OPENED_NOT_APPROVED, number, f"opened while {request.status}"
+                OPENED_NOT_APPROVED,
+                number,
+                f"opened while {request.status}",
+                pseudonym,
             )
         )
     if request.pseudonym != pseudonym:
         found.append(
             broken(
-                OTHER_CANDIDATE, number, "opened another candidate's identity"
+                OTHER_CANDIDATE,
+                number,
+                "opened another candidate's identity",
+                pseudonym,
             )
         )
     if request.decided_by != approver:
         found.append(
             broken(
-                OTHER_APPROVER, number, "opened under another approver's name"
+                OTHER_APPROVER,
+                number,
+                "opened under another approver's name",
+                pseudonym,
             )
         )
     return found

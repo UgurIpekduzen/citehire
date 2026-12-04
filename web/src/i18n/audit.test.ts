@@ -163,6 +163,13 @@ describe('the code of the screens', () => {
       ],
       'approvals.state.': ['pending', 'approved', 'sent', 'rejected'],
       'approvals.audit.': ['requested', 'approved', 'rejected', 'sent'],
+      'approvals.audit.severity.': ['violation', 'warning'],
+      'approvals.audit.finding.': [
+        'run-not-approved', 'opened-not-approved', 'opening-without-request', 'opening-unknown-request',
+        'opened-other-candidate', 'opened-under-other-approver', 'approved-without-approver',
+        'approved-without-time', 'times-out-of-order', 'carried-out-without-opening', 'stuck',
+        'refusal-burst',
+      ],
     }
     const missing = Object.entries(wanted).flatMap(([prefix, ends]) =>
       ends.filter((end) => !keys.includes(prefix + end)).map((end) => prefix + end),

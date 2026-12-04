@@ -27,6 +27,17 @@ describe('translate', () => {
     expect(translate(small, 'tr', 'a.nowhere')).toBe('a.nowhere')
   })
 
+  it('writes the form of a word for one and for more', () => {
+    const counted: Dictionaries = {
+      tr: { n: '{count} kayıt' },
+      en: { n: '{count} {count|entry|entries}' },
+    }
+    expect(translate(counted, 'en', 'n', { count: '1' })).toBe('1 entry')
+    expect(translate(counted, 'en', 'n', { count: 2 })).toBe('2 entries')
+    expect(translate(counted, 'en', 'n', { count: '0' })).toBe('0 entries')
+    expect(translate(counted, 'en', 'n')).toBe('{count} {count|entry|entries}')
+  })
+
   it('fails for a missing text while developing', () => {
     expect(() => translate(small, 'en', 'a.only', {}, true)).toThrow(
       MissingTranslationError,
