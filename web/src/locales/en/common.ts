@@ -22,7 +22,7 @@ export const common: Record<keyof typeof tr, string> = {
   'common.theme.toDark': 'Switch to the dark theme',
   'common.skip': 'Skip to content',
   'common.loading': 'Loading…',
-  'common.error.network': 'The API cannot be reached. Is `task api` running?',
+  'common.error.network': 'The API cannot be reached: the application’s server does not answer. Try again in a moment.',
   'common.error.server': 'The action failed: {detail}',
   'common.waiting.best.title': 'Best So Far',
   'common.waiting.best.met': '{met}/{total} requirements',

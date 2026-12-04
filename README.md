@@ -54,7 +54,24 @@ RTX 3060), [uv](https://docs.astral.sh/uv/), [Task](https://taskfile.dev) and
 Python 3.12.
 
 ```bash
-cp .env.example .env     # DATA_MODE stays "real" unless you set "demo"
+task start   # set up and start everything, then open http://127.0.0.1:5173
+```
+
+`task start` is the one command of an installation. It makes `.env` from
+`.env.example` when there is none, the identity key and the API token when
+they are missing (it never replaces or prints one; keep a copy of `.env`, a
+lost identity key cannot be recovered), starts Ollama, Phoenix and MailDev on
+127.0.0.1 and runs the API (127.0.0.1:8000) and the interface
+(127.0.0.1:5173, Turkish and English) together; Ctrl+C stops both, and
+`task serve` starts them again. The first run installs the packages and the
+images and takes a few minutes. The two models (about 12 GB) are downloaded
+from their lines on the System page of the interface; the interface names no
+command. Task is installed once, from its
+[installation page](https://taskfile.dev/installation/).
+
+For development, the steps one by one:
+
+```bash
 task setup               # install the Python dependencies
 task identity-key        # make the key of the identity store in .env
 task up                  # Ollama, Phoenix and MailDev, all on 127.0.0.1
@@ -63,13 +80,11 @@ task check               # format, lint, tests and the model server checks
 ```
 
 `task check:offline` runs the same without the model server (no GPU needed).
-Task is installed once, from its
-[installation page](https://taskfile.dev/installation/).
-To use the application: `task api-token`, `task api` (the API on
-127.0.0.1:8000) and `task web` (the interface on 127.0.0.1:5173, Turkish and
-English); the first `task web` installs the packages in a container and
-takes a few minutes. `task --list` shows every command. Add the hiring team
-on the System page first (a first name or a short label and a role each):
+`task api` and `task web` run the API and the interface alone. The API makes
+the token of its approval endpoints itself on its first start
+(`data/api-token`, owner-only; `API_TOKEN` in `.env` wins when set).
+`task --list` shows every command. Add the hiring team on the System page
+first (a first name or a short label and a role each):
 an approval, a years check, a reserve and an erasure carry the name of a
 person on that list, picked in the top bar, and the one who asked may not
 decide. A candidate can be put on reserve for a job from the card (an

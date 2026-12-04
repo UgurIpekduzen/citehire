@@ -21,7 +21,7 @@ export const common = {
   'common.skip': 'İçeriğe geç',
   'common.loading': 'Yükleniyor…',
   'common.error.network':
-    'API’ye ulaşılamadı. `task api` çalışıyor mu?',
+    'API’ye ulaşılamadı: uygulamanın sunucusu yanıt vermiyor. Biraz sonra yeniden deneyin.',
   'common.error.server': 'İşlem başarısız oldu: {detail}',
   'common.waiting.best.title': 'Şimdilik En İyiler',
   'common.waiting.best.met': '{met}/{total} gereksinim',

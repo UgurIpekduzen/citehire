@@ -9,6 +9,24 @@ tasks:
     cmds:
       - uv sync
 
+  start:
+    desc: "Set up and start the whole application with one command, for the person who installs it: makes .env from .env.example when there is none, the identity key and the API token when they are missing (never replaces or prints one), starts the services (Docker), then the API on 127.0.0.1:8000 and the interface on http://127.0.0.1:5173 together (Ctrl+C stops both); the models are downloaded from the System page of the interface"
+    cmds:
+      - |
+        if [ ! -f .env ]; then
+          (umask 077; cp .env.example .env)
+          echo ".env made from .env.example"
+        fi
+      - uv run python -m src.identity.make_key
+      - uv run python -m src.api.own_token
+      - docker compose up -d --wait
+      # A new task process: it reads the .env the steps above wrote.
+      - task serve
+
+  serve:
+    desc: Run the API and the interface together (Ctrl+C stops both); `task start` sets them up first
+    deps: [api, web]
+
   identity-key:
     desc: Make the identity store passphrase (IDENTITY_DB_KEY) in .env if there is none; never replaces or prints an existing one
     cmds:
@@ -20,7 +38,7 @@ tasks:
       - uv run python -m src.approval.audit
 
   api-token:
-    desc: Make the API token (API_TOKEN) in .env if there is none; the approval endpoints need it; never replaces or prints an existing one
+    desc: Make the API token (API_TOKEN) in .env if there is none; never replaces or prints an existing one; optional, the API makes one of its own in data/api-token when none is set
     cmds:
       - uv run python -m src.identity.make_key --name API_TOKEN {{.CLI_ARGS}}
 
@@ -115,7 +133,7 @@ tasks:
       - uv run python -m eval.redteam_mcp {{.CLI_ARGS}}
 
   demo-api:
-    desc: "Run the API of the demo on 127.0.0.1:8001 with databases of its own in data/demo (CITEHIRE_DATA_DIR, DATA_MODE=demo), so the demo never touches the pool you work in; needs `task up`, a token and a key in .env"
+    desc: "Run the API of the demo on 127.0.0.1:8001 with databases of its own in data/demo (CITEHIRE_DATA_DIR, DATA_MODE=demo), so the demo never touches the pool you work in; needs `task up` and a key in .env; without API_TOKEN it makes a token of its own in data/demo/api-token"
     env:
       CITEHIRE_DATA_DIR: "{{.ROOT_DIR}}/data/demo"
       DATA_MODE: demo
@@ -483,7 +501,7 @@ tasks:
       - uv run python -m eval.follow {{.CLI_ARGS}}
 
   web:
-    desc: Run the React dev server (Vite) in Docker on 127.0.0.1:5173; installs the packages first when they are missing; gives the page the API key from .env (development only, the key is not typed in; web/dev-key.ts); open http://127.0.0.1:5173 in the browser
+    desc: Run the React dev server (Vite) in Docker on 127.0.0.1:5173; installs the packages first when they are missing; gives the page the API key from .env, or else the one the API made in data/api-token (development only, the key is not typed in; web/dev-key.ts; start `task api` once first); open http://127.0.0.1:5173 in the browser
     env:
       WEB_UID:
         sh: id -u
@@ -492,11 +510,11 @@ tasks:
     cmds:
       - |
         set -a; [ -f ./.env ] && . ./.env; set +a
-        DEV_API_TOKEN="$API_TOKEN" docker compose --profile web run --rm --no-deps -e DEV_API_TOKEN web \
+        DEV_API_TOKEN="${API_TOKEN:-$(cat data/api-token 2>/dev/null)}" docker compose --profile web run --rm --no-deps -e DEV_API_TOKEN web \
           sh -c "[ -d node_modules ] || env -u DEV_API_TOKEN npm install; npm run dev"
 
   web-demo:
-    desc: Run the React interface (the dev server on 127.0.0.1:5173) against the DEMO API on 127.0.0.1:8001 instead of the working API on 8000 (`VITE_API_URL`), so a posting added or approved in the interface goes into the demo, where the job site of `task apply-sim` lists it; needs `task demo-api` and the API token in .env; it uses the same port as `task web`, so run one of them at a time
+    desc: Run the React interface (the dev server on 127.0.0.1:5173) against the DEMO API on 127.0.0.1:8001 instead of the working API on 8000 (`VITE_API_URL`), so a posting added or approved in the interface goes into the demo, where the job site of `task apply-sim` lists it; needs `task demo-api` (the API token from .env, or else the one the demo API made in data/demo/api-token); it uses the same port as `task web`, so run one of them at a time
     env:
       WEB_UID:
         sh: id -u
@@ -505,7 +523,7 @@ tasks:
     cmds:
       - |
         set -a; [ -f ./.env ] && . ./.env; set +a
-        DEV_API_TOKEN="$API_TOKEN" docker compose --profile web run --rm --no-deps -e DEV_API_TOKEN -e VITE_API_URL=http://127.0.0.1:8001 web \
+        DEV_API_TOKEN="${API_TOKEN:-$(cat data/demo/api-token 2>/dev/null)}" docker compose --profile web run --rm --no-deps -e DEV_API_TOKEN -e VITE_API_URL=http://127.0.0.1:8001 web \
           sh -c "[ -d node_modules ] || env -u DEV_API_TOKEN npm install; npm run dev"
 
   jitsi-keys:

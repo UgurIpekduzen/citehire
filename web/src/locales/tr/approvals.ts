@@ -4,12 +4,12 @@ export const approvals = {
     'Agent görüşme önerir; davet yalnızca siz onayladığınızda gönderilir. Adayın kimlik bilgileri de yalnızca bu adımda açılır.',
   'approvals.token.title': 'API Anahtarı Gerekli',
   'approvals.token.text':
-    'Davet göndermek geri alınamaz bir işlem olduğu için onay uçları bir anahtarla korunur. Anahtar, `.env` dosyanızdaki API_TOKEN değeridir (yoksa `task api-token` ile üretin). Bu tarayıcıda tutulur (sayfayı yenileseniz ya da sekmeyi kapatsanız da kalır); siz silene kadar durur.',
+    'Davet göndermek geri alınamaz bir işlem olduğu için onay uçları bir anahtarla korunur. Anahtarı uygulamayı kuran kişiden alın. Bu tarayıcıda tutulur (sayfayı yenileseniz ya da sekmeyi kapatsanız da kalır); siz silene kadar durur.',
   'approvals.token.label': 'API anahtarı',
   'approvals.token.save': 'Kaydedin',
   'approvals.token.rejected': 'API anahtarı kabul edilmedi. Doğru değeri girin.',
   'approvals.token.off':
-    'Onay uçları kapalı: API’de bir anahtar tanımlı değil. `task api-token` ile üretip API’yi yeniden başlatın.',
+    'Onay uçları kapalı: API anahtarsız başlatılmış. Uygulamayı kuran kişiye haber verin.',
   'approvals.token.forget': 'Anahtarı bu tarayıcıdan silin',
   'approvals.who.as': '{name} ({role}) olarak karar veriyorsunuz.',
   'approvals.own': 'Bu isteği siz açtınız; ekipten başka biri karar verir.',
@@ -24,7 +24,7 @@ export const approvals = {
   'approvals.new.minutes': 'Süre (dakika)',
   'approvals.new.location': 'Yer (isteğe bağlı)',
   'approvals.new.online': 'Çevrimiçi görüşme: adres otomatik üretilir',
-  'approvals.new.onlineOff': 'Çevrimiçi görüşme kapalı: kendi Jitsi sunucusu ayarlı değil (CITEHIRE_MEETING_SERVER). Bir yer yazabilirsiniz.',
+  'approvals.new.onlineOff': 'Çevrimiçi görüşme kapalı: bu kurulumda bir görüşme sunucusu ayarlanmamış. Bir yer yazabilirsiniz.',
   'approvals.new.onlineHint': 'Yer yazarsanız adres üretilmez. Her davet ve her taşıma kendi adresini alır; aday adres paylaşmaz.',
   'approvals.new.language': 'Davet dili',
   'approvals.new.submit': 'Öneriyi kuyruğa ekleyin',

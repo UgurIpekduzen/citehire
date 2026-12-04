@@ -334,6 +334,19 @@ export interface AuditFinding {
   detail: string
 }
 
+// How far the download of one of the application's models got
+// (`GET /models/pulls`); the total grows while the server names more parts.
+export interface Pull {
+  name: string
+  state: 'idle' | 'pulling' | 'done' | 'failed'
+  completed: number
+  total: number
+}
+
+export type PullRole = 'model' | 'ocr'
+
+export type Pulls = Record<PullRole, Pull>
+
 export interface AuditSummary {
   requests: number
   carried_out: number
@@ -605,6 +618,9 @@ export const api = {
       { method: 'DELETE' },
     ),
   readHealth: () => request<Health>('/health'),
+  readPulls: () => request<Pulls>('/models/pulls'),
+  // Start downloading a model of the configuration; the role, never a name.
+  startPull: (role: PullRole) => request<Pull>(`/models/${role}/pull`, { method: 'POST' }),
   listApprovals: () => request<Approval[]>('/approvals'),
   pageApprovals: (query: ApprovalPageQuery) => {
     const params = new URLSearchParams()

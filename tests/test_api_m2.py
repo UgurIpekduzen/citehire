@@ -648,7 +648,7 @@ def test_the_approval_endpoints_are_off_without_a_token(
     with env.client:
         reply = env.client.request(method.upper(), path, headers=AUTH, json={})
     env.store.close()
-    assert reply.status_code == 503 and "task api-token" in reply.text
+    assert reply.status_code == 503 and "without a token" in reply.text
 
 
 def test_the_other_endpoints_do_not_need_the_token(env: Env) -> None:
@@ -837,18 +837,27 @@ def test_the_default_app_opens_both_stores(
     assert b"Python developer" not in (tmp_path / "work.db").read_bytes()
 
 
-def test_the_default_app_without_a_token_keeps_approvals_off(
+def test_the_default_app_makes_a_token_of_its_own(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Without a token in the environment the real API keeps its own.
+
+    The approvals are on (a wrong token is refused, not 503) and the token
+    is in the data folder's file; the other routes need none.
+    """
     import config
     from src.api.app import create_default_app
 
     monkeypatch.setattr(config, "IDENTITY_DB_PATH", tmp_path / "id.db")
     monkeypatch.setattr(config, "WORK_DB_PATH", tmp_path / "work.db")
+    monkeypatch.setattr(config, "API_TOKEN_FILE", tmp_path / "api-token")
     monkeypatch.setenv(config.IDENTITY_KEY_VARIABLE, KEY)
     monkeypatch.delenv(config.API_TOKEN_VARIABLE, raising=False)
     with TestClient(create_default_app(), base_url=LOOPBACK) as api:
-        assert api.get("/approvals", headers=AUTH).status_code == 503
+        assert api.get("/approvals", headers=AUTH).status_code == 401
+        own = (tmp_path / "api-token").read_text().strip()
+        mine = {"Authorization": f"Bearer {own}"}
+        assert api.get("/approvals", headers=mine).status_code == 200
         assert api.get("/cvs").status_code == 200
 
 

@@ -95,7 +95,7 @@ from starlette.responses import JSONResponse, RedirectResponse, Response
 import config
 from src import tracing
 from src.agents import qa, session
-from src.api import health, limits, schemas
+from src.api import health, limits, model_pull, own_token, schemas
 from src.api.repository import (
     SOURCE_APPLICATION,
     SOURCE_RECRUITER,
@@ -170,6 +170,8 @@ class Services:
     probes: health.Probes = health.REAL
     token: str | None = None
     owned: list = field(default_factory=list)
+    # The downloads of the two models started on the System page.
+    pulls: model_pull.Puller = field(default_factory=model_pull.Puller)
     # The failed attempts at the withdrawal route (see `limits.py`).
     withdraw_limit: limits.AttemptWindow = field(
         default_factory=lambda: limits.AttemptWindow(
@@ -233,7 +235,7 @@ def require_token(
     """Let a request through only with the API token as a bearer token."""
     if services.token is None:
         raise HTTPException(
-            503, "approvals are off: make a token with `task api-token`"
+            503, "approvals are off: the API was started without a token"
         )
     given = (authorization or "").removeprefix("Bearer ").strip()
     if not hmac.compare_digest(given.encode(), services.token.encode()):
@@ -726,6 +728,31 @@ def read_health(services: ServicesDep) -> dict:
     "down". The answer holds names, counts and settings only.
     """
     return health.collect(services, services.probes)
+
+
+@router.get("/models/pulls", response_model=schemas.PullsOut)
+def read_pulls(services: ServicesDep) -> dict:
+    """Say how far the downloads of the two models got.
+
+    Holds the model names and byte counts only; no token is needed, as the
+    health answer says as much.
+    """
+    return services.pulls.states()
+
+
+@router.post(
+    "/models/{role}/pull",
+    response_model=schemas.PullOut,
+    dependencies=[Approver],
+)
+def start_pull(role: Literal["model", "ocr"], services: ServicesDep) -> dict:
+    """Start downloading the language model or the reading model.
+
+    The role names one of the two models of the configuration, never a
+    name a caller chose. Needs the token: a download of gigabytes is not
+    started by any page that can reach the API.
+    """
+    return services.pulls.start(role)
 
 
 @router.post("/postings", response_model=schemas.PostingOut)
@@ -2129,15 +2156,16 @@ def create_default_app() -> FastAPI:
 
     Raises:
         config.ConfigError: If the identity passphrase is not set or the
-            API token is too short.
+            API token set in the environment is too short.
     """
     # Only the real app traces; a test app made by create_app never does.
     tracing.enable()
     identities = intake.open_default_store()
     repository = Repository(config.WORK_DB_PATH, config.identity_db_key())
-    app = create_app(
-        identities, repository=repository, token=config.api_token()
-    )
+    # A token set in the environment wins; otherwise the API keeps one of
+    # its own, so the approvals are never off for want of a command.
+    token = config.api_token() or own_token.read_or_make(config.API_TOKEN_FILE)
+    app = create_app(identities, repository=repository, token=token)
     app.state.services.owned = [identities, repository]
     # The official days of the chosen country are written at every start and
     # are locked; the days a person adds stay beside them.

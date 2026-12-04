@@ -6,12 +6,12 @@ export const approvals: Record<keyof typeof tr, string> = {
     'The agent proposes interviews; an invitation is sent only when you approve it. The candidate’s identity is opened only at that step.',
   'approvals.token.title': 'API Key Required',
   'approvals.token.text':
-    'Sending an invitation cannot be undone, so the approval endpoints are protected by a key. It is the API_TOKEN value in your `.env` file (make one with `task api-token` if there is none). It is kept in this browser (it stays when you reload the page or close the tab) until you forget it.',
+    'Sending an invitation cannot be undone, so the approval endpoints are protected by a key. Ask the person who set up the application for it. It is kept in this browser (it stays when you reload the page or close the tab) until you forget it.',
   'approvals.token.label': 'API key',
   'approvals.token.save': 'Save',
   'approvals.token.rejected': 'The API key was not accepted. Enter the right value.',
   'approvals.token.off':
-    'The approval endpoints are off: the API has no key set. Make one with `task api-token` and restart the API.',
+    'The approval endpoints are off: the API was started without a key. Tell the person who set up the application.',
   'approvals.token.forget': 'Forget the key in this browser',
   'approvals.who.as': 'You decide as {name} ({role}).',
   'approvals.own': 'You asked for this; another person of the team decides it.',
@@ -26,7 +26,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.new.minutes': 'Length (minutes)',
   'approvals.new.location': 'Place (optional)',
   'approvals.new.online': 'Online interview: the address is made for you',
-  'approvals.new.onlineOff': 'Online interviews are off: our own Jitsi server is not set (CITEHIRE_MEETING_SERVER). You can type a place.',
+  'approvals.new.onlineOff': 'Online interviews are off: no meeting server is set up for this installation. You can type a place.',
   'approvals.new.onlineHint': 'If you type a place, no address is made. Every invitation and every move gets its own address; candidates do not share one.',
   'approvals.new.language': 'Language of the invitation',
   'approvals.new.submit': 'Add the proposal to the queue',

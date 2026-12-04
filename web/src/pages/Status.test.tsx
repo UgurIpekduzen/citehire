@@ -5,7 +5,7 @@ import type { Health, HealthComponent } from '../api/client'
 import { Route, Routes, useLocation } from 'react-router'
 import type { AuditSummary } from '../api/client'
 import { FakeApi, HEALTHY, renderWithProviders } from '../test/render'
-import { FOLD_KEY, REFRESH_SECONDS, Status } from './Status'
+import { FOLD_KEY, PULL_SECONDS, REFRESH_SECONDS, Status } from './Status'
 
 function withPart(id: string, change: Partial<HealthComponent>): Health['components'] {
   return HEALTHY.components.map((c) => (c.id === id ? { ...c, ...change } : c))
@@ -125,8 +125,67 @@ describe('the status screen', () => {
     expect(screen.getByText(/Not running: Local model\./)).toBeInTheDocument()
     const model = screen.getByRole('article', { name: 'Local model' })
     expect(within(model).getByText('Not running')).toBeInTheDocument()
-    expect(within(model).getByText('task pull-model', { selector: 'code' })).toBeInTheDocument()
-    expect(within(model).queryByText(/`/)).not.toBeInTheDocument()
+    expect(within(model).getByText('qwen3:8b is not downloaded')).toBeInTheDocument()
+    expect(within(model).queryByText(/task/)).not.toBeInTheDocument()
+  })
+
+  it('downloads a missing model from its line', async () => {
+    // The page started the download a person ran in a terminal before.
+    const { api, user } = await show({
+      ...HEALTHY,
+      status: 'down',
+      components: withPart('model', { status: 'down', facts: { name: 'qwen3:8b', pulled: false } }),
+    })
+    const model = await screen.findByRole('article', { name: 'Local model' })
+    await user.click(within(model).getByRole('button', { name: 'Download the model' }))
+    expect(api.pullsStarted).toEqual(['model'])
+    expect(await within(model).findByText('The download is starting…')).toBeInTheDocument()
+  })
+
+  it('shows how far a download got', async () => {
+    const api = new FakeApi()
+    api.health = {
+      ...HEALTHY,
+      status: 'down',
+      components: withPart('ocr', { status: 'down', facts: { name: 'deepseek-ocr', pulled: false } }),
+    }
+    const gib = 1024 ** 3
+    api.pulls.ocr = { name: 'deepseek-ocr', state: 'pulling', completed: 1.5 * gib, total: 6 * gib }
+    renderWithProviders(<Status api={api} />)
+    const ocr = await screen.findByRole('article', { name: 'OCR' })
+    expect(await within(ocr).findByText('1.5 of 6 GB downloaded (25%)')).toBeInTheDocument()
+    expect(within(ocr).getByRole('progressbar', { name: 'Downloading deepseek-ocr' })).toHaveAttribute('value', String(1.5 * gib))
+    expect(within(ocr).queryByRole('button', { name: 'Download the model' })).not.toBeInTheDocument()
+  })
+
+  it('reads the health again when a download ends', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const api = new FakeApi()
+    api.health = {
+      ...HEALTHY,
+      status: 'down',
+      components: withPart('model', { status: 'down', facts: { name: 'qwen3:8b', pulled: false } }),
+    }
+    api.pulls.model = { name: 'qwen3:8b', state: 'pulling', completed: 0, total: 0 }
+    renderWithProviders(<Status api={api} />)
+    await screen.findByText('The download is starting…')
+    api.pulls.model = { name: 'qwen3:8b', state: 'done', completed: 5, total: 5 }
+    api.health = HEALTHY
+    await vi.advanceTimersByTimeAsync(PULL_SECONDS * 1000 + 50)
+    expect(await screen.findByText('Everything is running')).toBeInTheDocument()
+  })
+
+  it('offers no download without the key', async () => {
+    const api = new FakeApi()
+    api.health = {
+      ...HEALTHY,
+      status: 'down',
+      components: withPart('model', { status: 'down', facts: { name: 'qwen3:8b', pulled: false } }),
+    }
+    renderWithProviders(<Status api={api} />, { token: null })
+    const model = await screen.findByRole('article', { name: 'Local model' })
+    expect(within(model).queryByRole('button', { name: 'Download the model' })).not.toBeInTheDocument()
+    expect(within(model).getByText(/enter the API key on the Approvals page/)).toBeInTheDocument()
   })
 
   it('tells a model that is not loaded from one that is gone', async () => {
@@ -194,7 +253,7 @@ describe('the status screen', () => {
     expect(within(checks).getByText('sabitlenen sürümle aynı')).toBeInTheDocument()
     expect(within(checks).getByText('sunucu 8.192 · ayar 8.192')).toBeInTheDocument()
     expect(within(checks).queryByText(/server reports/)).not.toBeInTheDocument()
-    expect(within(checks).getByText('task check', { selector: 'code' })).toBeInTheDocument()
+    expect(within(checks).getByText(/burada yapılmaz/)).toBeInTheDocument()
   })
 
   it('puts the team under the state, above the parts', async () => {
@@ -267,7 +326,8 @@ describe('the status screen', () => {
     api.unreachable = true
     renderWithProviders(<Status api={api} />)
     expect(await screen.findByText('The API cannot be reached')).toBeInTheDocument()
-    expect(screen.getByText('task api', { selector: 'code' })).toBeInTheDocument()
+    expect(screen.getByText(/the application’s server does not answer/)).toBeInTheDocument()
+    expect(screen.queryByText(/task/)).not.toBeInTheDocument()
   })
 
   it('checks again when asked and shows the new state', async () => {

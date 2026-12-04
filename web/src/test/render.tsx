@@ -32,6 +32,9 @@ import {
   type PostingSummary,
   type Preview,
   type Progress,
+  type Pull,
+  type PullRole,
+  type Pulls,
   type Ranking,
   type RequirementInput,
 } from '../api/client'
@@ -635,6 +638,26 @@ export class FakeApi implements Api {
   async readHealth(): Promise<Health> {
     this.check()
     return this.health
+  }
+
+  // The model downloads: each start moves a role to pulling, and a test
+  // sets the next state it reads.
+  pulls: Pulls = {
+    model: { name: 'qwen3:8b', state: 'idle', completed: 0, total: 0 },
+    ocr: { name: 'deepseek-ocr', state: 'idle', completed: 0, total: 0 },
+  }
+  pullsStarted: PullRole[] = []
+
+  async readPulls(): Promise<Pulls> {
+    this.check()
+    return structuredClone(this.pulls)
+  }
+
+  async startPull(role: PullRole): Promise<Pull> {
+    this.guard()
+    this.pullsStarted.push(role)
+    this.pulls[role] = { ...this.pulls[role], state: 'pulling', completed: 0, total: 0 }
+    return { ...this.pulls[role] }
   }
 
   // What the "separation" says of a CV sent with no typed identity, what

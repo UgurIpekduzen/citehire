@@ -2879,6 +2879,23 @@ button.audit-finding {
   opacity: 0.7;
 }
 
+/* The download of a missing model on its line of the System page: a bar
+   and the bytes, or the button that starts it. */
+.model-pull {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+.model-pull progress {
+  width: min(320px, 100%);
+  accent-color: var(--accent);
+}
+.model-pull [role='alert'] {
+  color: var(--bad-text);
+}
+
 /* Motion for what a person does to a component: pointing at it, pressing it,
    focusing it, opening it. Short, on transform, shadow and colour only, so
    nothing moves the layout. The animations that belong to one screen (the

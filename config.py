@@ -212,6 +212,10 @@ API_ALLOWED_ORIGINS = ("http://127.0.0.1:5173", "http://localhost:5173")
 # interface from any page or program that can reach 127.0.0.1.
 API_TOKEN_VARIABLE = "API_TOKEN"
 API_TOKEN_MIN_LENGTH = 32
+# Where the real API keeps a token of its own when the environment sets
+# none (`src/api/own_token.py`): a person never makes one in a terminal.
+# It lies beside the databases, so the demo's folder has its own.
+API_TOKEN_FILE = DATA_DIR / "api-token"
 
 
 def api_token() -> str | None:
@@ -230,6 +234,13 @@ def api_token() -> str | None:
             f"{API_TOKEN_MIN_LENGTH} characters"
         )
     return token
+
+
+# A pull of a model started on the System page (`src/api/model_pull.py`)
+# fails when the model server sends nothing for this long. Ollama writes a
+# progress line every few hundred milliseconds while it downloads; two
+# minutes leaves room for a slow registry without hanging for ever.
+MODEL_PULL_IDLE_SECONDS = 120
 
 
 # --- Invitation e-mail --------------------------------------------------

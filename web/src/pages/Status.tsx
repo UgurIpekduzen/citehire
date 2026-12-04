@@ -1,10 +1,11 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import type { Api, AuditSummary, Health, HealthComponent, StartupCheck } from '../api/client'
+import type { Api, AuditSummary, Health, HealthComponent, PullRole, Pulls, StartupCheck } from '../api/client'
 import { useApi } from '../api/context'
 import { useAuth } from '../auth/context'
 import { AuditFindings } from '../components/AuditFindings'
 import { Coded } from '../components/Coded'
+import { ModelPull } from '../components/ModelPull'
 import { TeamPanel } from '../components/TeamPanel'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
@@ -12,6 +13,9 @@ import { useTeam } from '../team/context'
 
 // How often the page asks again, in seconds.
 export const REFRESH_SECONDS = 30
+// How often a running download of a model is read: often enough that the
+// bar moves, seldom enough to cost nothing.
+export const PULL_SECONDS = 2
 
 // The technology behind each part: names of products, not translated.
 const TECH: Record<string, string> = {
@@ -120,6 +124,9 @@ export function Status({ api: given }: { api?: Api }) {
   // A check read under a key that was forgotten since is not shown.
   const audit = hasToken ? read : null
   const navigate = useNavigate()
+  // The downloads of the two models; null until the server answered.
+  const [pulls, setPulls] = useState<Pulls | null>(null)
+  const pulling = pulls !== null && (pulls.model.state === 'pulling' || pulls.ocr.state === 'pulling')
 
   useEffect(() => {
     let current = true
@@ -154,6 +161,45 @@ export function Status({ api: given }: { api?: Api }) {
       current = false
     }
   }, [api, hasToken, tick])
+
+  // The downloads, read with the health: a download started at another
+  // computer, or before the page was reloaded, shows here too.
+  useEffect(() => {
+    let current = true
+    api
+      .readPulls()
+      .then((next) => current && setPulls(next))
+      .catch(() => current && setPulls(null))
+    return () => {
+      current = false
+    }
+  }, [api, tick])
+
+  // While a model downloads, its bar is read every few seconds; when the
+  // last download ends, the health is read again, so the line says whether
+  // the model is there now.
+  useEffect(() => {
+    if (!pulling) return
+    const timer = window.setInterval(() => {
+      api
+        .readPulls()
+        .then((next) => {
+          setPulls(next)
+          if (next.model.state !== 'pulling' && next.ocr.state !== 'pulling') setTick((n) => n + 1)
+        })
+        .catch(() => undefined)
+    }, PULL_SECONDS * 1000)
+    return () => window.clearInterval(timer)
+  }, [api, pulling])
+
+  function startPull(role: PullRole) {
+    api
+      .startPull(role)
+      .then((pull) => setPulls((old) => (old === null ? old : { ...old, [role]: pull })))
+      .catch(() =>
+        setPulls((old) => (old === null ? old : { ...old, [role]: { ...old[role], state: 'failed' } })),
+      )
+  }
 
   // Ask again at a fixed pace, but not while the tab is hidden. The team is
   // read at the same pace here, so a change made at another computer shows
@@ -332,6 +378,15 @@ export function Status({ api: given }: { api?: Api }) {
               <AuditFindings
                 findings={audit.findings ?? []}
                 onPick={(id) => void navigate(`/approvals?request=${id}`)}
+              />
+            </div>
+          )}
+          {(component.id === 'model' || component.id === 'ocr') && component.facts.pulled === false && (
+            <div className="fold-extra">
+              <ModelPull
+                pull={pulls === null ? null : pulls[component.id]}
+                canStart={hasToken}
+                onStart={() => startPull(component.id as PullRole)}
               />
             </div>
           )}

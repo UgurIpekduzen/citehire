@@ -738,3 +738,21 @@ class HealthOut(BaseModel):
     mode: ModeOut
     components: list[ComponentOut]
     startup: list[CheckOut]
+
+
+class PullOut(BaseModel):
+    """How far the download of one of the application's models got."""
+
+    name: str
+    state: Literal["idle", "pulling", "done", "failed"]
+    # Bytes downloaded and the size of the parts known so far; the total
+    # grows while the model server announces more parts.
+    completed: int
+    total: int
+
+
+class PullsOut(BaseModel):
+    """The downloads of the language model and the reading model."""
+
+    model: PullOut
+    ocr: PullOut
