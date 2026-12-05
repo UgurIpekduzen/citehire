@@ -90,7 +90,7 @@ describe('the status screen', () => {
     api.health = HEALTHY
     renderWithProviders(<Status api={api} />, { token: null })
     expect(await screen.findByText('Everything is running')).toBeInTheDocument()
-    expect(screen.getByText('7 records · only the approval service can open it; the agent cannot reach it')).toBeInTheDocument()
+    expect(screen.getByText('7 records · only the approval service can open it, the agent cannot reach it')).toBeInTheDocument()
     expect(read).not.toHaveBeenCalled()
   })
 
@@ -203,7 +203,7 @@ describe('the status screen', () => {
       ...HEALTHY,
       components: withPart('mail', { facts: { web: false } }),
     })
-    expect(await screen.findByText('SMTP is open; the web page does not answer')).toBeInTheDocument()
+    expect(await screen.findByText('SMTP is open, but the web page does not answer')).toBeInTheDocument()
   })
 
   it('lists the start-up checks with their result and the unknown one apart', async () => {
@@ -253,7 +253,7 @@ describe('the status screen', () => {
     expect(within(checks).getByText('sabitlenen sürümle aynı')).toBeInTheDocument()
     expect(within(checks).getByText('sunucu 8.192 · ayar 8.192')).toBeInTheDocument()
     expect(within(checks).queryByText(/server reports/)).not.toBeInTheDocument()
-    expect(within(checks).getByText(/burada yapılmaz/)).toBeInTheDocument()
+    expect(within(checks).getByText(/burada uzun bir istemle ölçülmez/)).toBeInTheDocument()
   })
 
   it('puts the team under the state, above the parts', async () => {

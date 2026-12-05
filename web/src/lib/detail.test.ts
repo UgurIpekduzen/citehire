@@ -49,8 +49,8 @@ const CASES: [string, string, string][] = [
   ],
   [
     'note looks like it holds identity (email, phone)',
-    'A field looks like it holds identity (email, phone); remove names and contact details.',
-    'Bir alan kimlik bilgisi içeriyor gibi görünüyor (email, phone); ad ve iletişim bilgilerini çıkarın.',
+    'A field looks like it holds identity (email, phone). Remove names and contact details.',
+    'Bir alan kimlik bilgisi içeriyor gibi görünüyor (email, phone). Ad ve iletişim bilgilerini çıkarın.',
   ],
   ['no request 7', 'There is no proposal 7.', '7 numaralı öneri yok.'],
   ['no interview 7', 'There is no interview 7.', '7 numaralı görüşme yok.'],

@@ -72,7 +72,7 @@ describe('the wait of a long model call', () => {
     expect(screen.getByRole('region', { name: 'Best So Far' })).toBeInTheDocument()
     expect(screen.getByText('4/8 requirements')).toBeInTheDocument()
     expect(screen.getByText('50')).toBeInTheDocument()
-    expect(screen.getByText(/the order can change/)).toBeInTheDocument()
+    expect(screen.getByText(/The order can change/)).toBeInTheDocument()
     const rows = () => screen.getAllByRole('listitem')
     expect(rows().map((row) => row.textContent)).toEqual([
       expect.stringContaining('C-AAAA'),

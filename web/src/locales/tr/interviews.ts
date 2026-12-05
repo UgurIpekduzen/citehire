@@ -61,7 +61,7 @@ export const interviews = {
   'interviews.length': '{minutes} dakika',
   'interviews.room.open': 'Görüşme odasını açın',
   'interviews.room.opening': 'Açılıyor…',
-  'interviews.room.note': 'Siz moderatör olursunuz; aday katılımcı olarak girer.',
+  'interviews.room.note': 'Siz moderatör olursunuz, aday katılımcı olarak girer.',
   'interviews.room.early': 'Oda henüz açılmadı. Açılış: {time}.',
   'interviews.room.blocked': 'Tarayıcı yeni sekmeyi engelledi. Bu site için açılır pencerelere izin verin, sonra yeniden deneyin.',
   'interviews.changes': 'Gönderilen değişiklik: {count}',

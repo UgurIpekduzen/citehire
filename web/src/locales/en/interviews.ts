@@ -61,7 +61,7 @@ export const interviews = {
   'interviews.length': '{minutes} minutes',
   'interviews.room.open': 'Open the interview room',
   'interviews.room.opening': 'Opening…',
-  'interviews.room.note': 'You become the moderator; the candidate joins as a participant.',
+  'interviews.room.note': 'You become the moderator, and the candidate joins as a participant.',
   'interviews.room.early': 'The room is not open yet. It opens: {time}.',
   'interviews.room.blocked': 'The browser blocked the new tab. Allow pop-ups for this site and try again.',
   'interviews.changes': 'Changes sent: {count}',

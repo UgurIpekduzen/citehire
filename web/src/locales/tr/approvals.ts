@@ -1,10 +1,10 @@
 export const approvals = {
   'approvals.title': 'Onay Kuyruğu',
   'approvals.intro':
-    'Agent görüşme önerir; davet yalnızca siz onayladığınızda gönderilir. Adayın kimlik bilgileri de yalnızca bu adımda açılır.',
+    'Agent görüşme önerir, davet ise yalnızca siz onayladığınızda gönderilir. Adayın kimlik bilgileri de yalnızca bu adımda açılır.',
   'approvals.token.title': 'API Anahtarı Gerekli',
   'approvals.token.text':
-    'Davet göndermek geri alınamaz bir işlem olduğu için onay uçları bir anahtarla korunur. Anahtarı uygulamayı kuran kişiden alın. Bu tarayıcıda tutulur (sayfayı yenileseniz ya da sekmeyi kapatsanız da kalır); siz silene kadar durur.',
+    'Davet göndermek geri alınamaz bir işlem olduğu için onay uçları bir anahtarla korunur. Anahtarı uygulamayı kuran kişiden alın. Anahtar bu tarayıcıda siz silene kadar tutulur, sayfayı yenileseniz ya da sekmeyi kapatsanız da kalır.',
   'approvals.token.label': 'API anahtarı',
   'approvals.token.save': 'Kaydedin',
   'approvals.token.rejected': 'API anahtarı kabul edilmedi. Doğru değeri girin.',
@@ -12,7 +12,7 @@ export const approvals = {
     'Onay uçları kapalı: API anahtarsız başlatılmış. Uygulamayı kuran kişiye haber verin.',
   'approvals.token.forget': 'Anahtarı bu tarayıcıdan silin',
   'approvals.who.as': '{name} ({role}) olarak karar veriyorsunuz.',
-  'approvals.own': 'Bu isteği siz açtınız; ekipten başka biri karar verir.',
+  'approvals.own': 'Bu isteği siz açtınız. Kararı ekipten başka biri verir.',
   'approvals.new.open': 'Yeni görüşme önerisi',
   'approvals.new.title': 'Yeni Görüşme Önerisi',
   'approvals.new.candidate': 'Aday',
@@ -25,7 +25,7 @@ export const approvals = {
   'approvals.new.location': 'Yer (isteğe bağlı)',
   'approvals.new.online': 'Çevrimiçi görüşme: adres otomatik üretilir',
   'approvals.new.onlineOff': 'Çevrimiçi görüşme kapalı: bu kurulumda bir görüşme sunucusu ayarlanmamış. Bir yer yazabilirsiniz.',
-  'approvals.new.onlineHint': 'Yer yazarsanız adres üretilmez. Her davet ve her taşıma kendi adresini alır; aday adres paylaşmaz.',
+  'approvals.new.onlineHint': 'Yer yazarsanız adres üretilmez. Her davet ve her taşıma kendi adresini alır, adaylar adres paylaşmaz.',
   'approvals.new.language': 'Davet dili',
   'approvals.new.submit': 'Öneriyi kuyruğa ekleyin',
   'approvals.new.busy': 'Ekleniyor…',
@@ -98,7 +98,7 @@ export const approvals = {
   'approvals.audit.kind.reschedule': 'yeniden planlama',
   'approvals.audit.kind.cancel': 'iptal',
   'approvals.audit.placeholder': 'Aday kodu (C-…)',
-  'approvals.new.hint': 'Öneri kuyruğa girer; davet, ekipten başka biri onaylayınca gönderilir.',
+  'approvals.new.hint': 'Öneri kuyruğa girer. Davet, ekipten başka biri onaylayınca gönderilir.',
   'approvals.steps.title': 'Bu görüşmenin adımları · {count}',
   'approvals.list.title': 'İstekler',
   'approvals.list.search': 'İstekleri aday koduna göre arayın',
@@ -114,9 +114,9 @@ export const approvals = {
   'approvals.filter.all': 'Hepsi',
   'approvals.list.cancelled': 'Sonradan iptal edildi',
   'approvals.cancelledOn':
-    'Bu görüşme {when} tarihinde iptal edildi. Kayıtları iptalden {days} gün sonra listeden kalkar; kayıtlar silinmez.',
+    'Bu görüşme {when} tarihinde iptal edildi. Kayıtları iptalden {days} gün sonra listeden kalkar ama silinmez.',
   'approvals.list.hidden':
-    'İptalinin üzerinden {days} gün geçen görüşmelerin {count} kaydı listede gösterilmiyor; kayıtlar silinmez.',
+    'İptalinin üzerinden {days} gün geçen görüşmelerin {count} kaydı listede gösterilmiyor. Kayıtlar silinmez.',
   'approvals.list.linked': 'Bağlantıyla açılan',
   'approvals.list.shown': 'Gösterilen: {shown} / {total}',
   'approvals.list.more': '{count} tane daha gösterin',
@@ -127,5 +127,5 @@ export const approvals = {
   'approvals.audit.banner.both': 'Kayıt denetimi {violations} ihlal ve {warnings} uyarı buldu',
   'approvals.audit.banner.violations': 'Kayıt denetimi {violations} ihlal buldu',
   'approvals.audit.banner.warnings': 'Kayıt denetimi {warnings} uyarı buldu',
-  'approvals.audit.banner.text': 'İlgili isteği satırından açabilirsiniz. Denetim yalnızca okur; kayıtlar değiştirilmez.',
+  'approvals.audit.banner.text': 'İlgili isteği satırından açabilirsiniz. Denetim yalnızca okur, kayıtları değiştirmez.',
 } as const

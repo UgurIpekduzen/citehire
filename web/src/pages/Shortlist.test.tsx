@@ -245,7 +245,7 @@ describe('the shortlist screen', () => {
     const api = new FakeApi()
     await api.uploadPosting('text')
     renderWithProviders(<Shortlist api={api} />, { posting: 'P-1' })
-    expect(screen.getByText(/this can take about a minute/)).toBeInTheDocument()
+    expect(screen.getByText(/which can take about a minute/)).toBeInTheDocument()
     expect(await screen.findByText('The pool is empty. Add CVs first.')).toBeInTheDocument()
   })
 

@@ -38,7 +38,7 @@ export const shortlist = {
   'shortlist.card': 'Kartı açın',
   'shortlist.card.label': '{pseudonym} kartını açın',
   'shortlist.refreshing': 'Önceki taramanın sonuçları gösteriliyor, güncelleniyor…',
-  'shortlist.refreshFailed': 'Aşağıdaki sonuçlar önceki taramadan; yenilenemedi.',
+  'shortlist.refreshFailed': 'Sonuçlar yenilenemedi. Aşağıdakiler önceki taramadan.',
   'shortlist.privacy': 'Verileriniz bilgisayarınızdan çıkmadı.',
   'shortlist.score.title': 'Skor nasıl hesaplanır?',
   'shortlist.score.credit': 'Karşılanan gereksinim tam, kısmen karşılanan yarım sayılır.',

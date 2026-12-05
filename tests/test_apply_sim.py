@@ -573,3 +573,18 @@ def test_the_site_keeps_nothing_of_who_applied(site) -> None:
     kept = str(site.store.db.execute("SELECT * FROM application").fetchall())
     for value in ("Zerrin", "zerrin", "532"):
         assert value not in kept
+
+
+def test_no_text_holds_a_semicolon() -> None:
+    """The site's texts join two thoughts with a full stop or a comma.
+
+    A semicolon reads as written for a document, not said to a person
+    (decided 2026-12-05, as for the interface of the application).
+    """
+    found = [
+        f"{lang}:{key}"
+        for lang, table in (("tr", texts.TR), ("en", texts.EN))
+        for key, value in table.items()
+        if isinstance(value, str) and ";" in value
+    ]
+    assert found == []

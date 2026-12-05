@@ -20,7 +20,7 @@ COOKIE = "lang"
 TR = {
     "site": "İlan Pano",
     "banner": (
-        "Bu bir simülasyondur; CiteHire'ın ana uygulamasının parçası "
+        "Bu bir simülasyondur. CiteHire'ın ana uygulamasının parçası "
         "değildir. İlanlar ve başvurular örnek veridir."
     ),
     "footer": "Simülasyon · CiteHire'ın ana uygulamasının parçası değildir",
@@ -54,8 +54,8 @@ TR = {
     "saved_sub": "Bu liste yalnızca bu tarayıcıda tutulur.",
     "apps_title": "Başvurularım",
     "apps_sub": (
-        "Bu liste yalnızca bu tarayıcıda tutulur; başvurunuzun durumunu "
-        "göstermez."
+        "Bu liste yalnızca bu tarayıcıda tutulur ve başvurunuzun "
+        "durumunu göstermez."
     ),
     "similar_title": "Benzer ilanlar",
     "company_title": "Açık ilanlar",
@@ -120,7 +120,7 @@ TR = {
         "dosyanız ve CV'nizde yazan iletişim bilgileri ve bağlantılar."
     ),
     "notice_use": (
-        "Nasıl işlenir: CV'niz yerel bir okuma modeliyle okunur; kimlik "
+        "Nasıl işlenir: CV'niz yerel bir okuma modeliyle okunur. Kimlik "
         "bilgileriniz CV'nizden ayrılıp şifreli ayrı bir depoda tutulur. "
         "Değerlendirmede yalnızca kimliksiz içerik kullanılır."
     ),
@@ -129,15 +129,15 @@ TR = {
         "bir görüşme daveti için açılır."
     ),
     "notice_keep": (
-        "Ne kadar kalır: Bu simülasyonda bir saklama süresi tanımlı değildir; "
-        "verileriniz demo veritabanında kalır."
+        "Ne kadar kalır: Bu simülasyonda bir saklama süresi tanımlı değildir. "
+        "Verileriniz demo veritabanında kalır."
     ),
     "notice_withdraw": (
         "Geri çekme: Verilerinizin silinmesini işe alım ekibine yazarak "
-        "isteyebilirsiniz; silinen veri geri getirilemez."
+        "isteyebilirsiniz. Silinen veri geri getirilemez."
     ),
     "notice_sample": (
-        "Bu metin simülasyon için yazılmış bir örnektir; hukuki bir metin "
+        "Bu metin simülasyon için yazılmış bir örnektir, hukuki bir metin "
         "değildir."
     ),
     "apply_button": "Başvur",
@@ -172,7 +172,7 @@ TR = {
 EN = {
     "site": "Job Board",
     "banner": (
-        "This is a simulation; it is not a part of the CiteHire "
+        "This is a simulation. It is not a part of the CiteHire "
         "application. The postings and applications are sample data."
     ),
     "footer": "Simulation · not a part of the CiteHire application",
@@ -206,7 +206,7 @@ EN = {
     "saved_sub": "This list is kept only in this browser.",
     "apps_title": "My applications",
     "apps_sub": (
-        "This list is kept only in this browser; it does not show the state "
+        "This list is kept only in this browser and does not show the state "
         "of your application."
     ),
     "similar_title": "Similar jobs",
@@ -267,7 +267,7 @@ EN = {
         "CV file and the contact details and links written in it."
     ),
     "notice_use": (
-        "How it is used: your CV is read by a local reading model; your "
+        "How it is used: your CV is read by a local reading model. Your "
         "identity details are separated from your CV and kept in a separate "
         "encrypted store. Only the content without identity is used in the "
         "evaluation."
@@ -277,16 +277,15 @@ EN = {
         "example for an interview invitation."
     ),
     "notice_keep": (
-        "How long: this simulation has no retention period; your data stays "
+        "How long: this simulation has no retention period. Your data stays "
         "in the demo database."
     ),
     "notice_withdraw": (
         "Withdrawal: you can ask the hiring team to erase your data by "
-        "writing to them; erased data cannot be brought back."
+        "writing to them. Erased data cannot be brought back."
     ),
     "notice_sample": (
-        "This text is a sample written for the simulation; it is not a legal "
-        "text."
+        "This text is a sample written for the simulation, not a legal text."
     ),
     "apply_button": "Apply",
     "receipt_title": "Your application was received",

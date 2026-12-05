@@ -3,7 +3,7 @@ import type { approvals as tr } from '../tr/approvals'
 export const approvals: Record<keyof typeof tr, string> = {
   'approvals.title': 'Approval Queue',
   'approvals.intro':
-    'The agent proposes interviews; an invitation is sent only when you approve it. The candidate’s identity is opened only at that step.',
+    'The agent proposes interviews, and an invitation is sent only when you approve it. The candidate’s identity is opened only at that step.',
   'approvals.token.title': 'API Key Required',
   'approvals.token.text':
     'Sending an invitation cannot be undone, so the approval endpoints are protected by a key. Ask the person who set up the application for it. It is kept in this browser (it stays when you reload the page or close the tab) until you forget it.',
@@ -14,7 +14,7 @@ export const approvals: Record<keyof typeof tr, string> = {
     'The approval endpoints are off: the API was started without a key. Tell the person who set up the application.',
   'approvals.token.forget': 'Forget the key in this browser',
   'approvals.who.as': 'You decide as {name} ({role}).',
-  'approvals.own': 'You asked for this; another person of the team decides it.',
+  'approvals.own': 'You asked for this. Another person of the team decides it.',
   'approvals.new.open': 'New interview proposal',
   'approvals.new.title': 'New Interview Proposal',
   'approvals.new.candidate': 'Candidate',
@@ -27,7 +27,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.new.location': 'Place (optional)',
   'approvals.new.online': 'Online interview: the address is made for you',
   'approvals.new.onlineOff': 'Online interviews are off: no meeting server is set up for this installation. You can type a place.',
-  'approvals.new.onlineHint': 'If you type a place, no address is made. Every invitation and every move gets its own address; candidates do not share one.',
+  'approvals.new.onlineHint': 'If you type a place, no address is made. Every invitation and every move gets its own address, and candidates do not share one.',
   'approvals.new.language': 'Language of the invitation',
   'approvals.new.submit': 'Add the proposal to the queue',
   'approvals.new.busy': 'Adding…',
@@ -100,7 +100,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.audit.kind.reschedule': 'reschedule',
   'approvals.audit.kind.cancel': 'cancellation',
   'approvals.audit.placeholder': 'Candidate code (C-…)',
-  'approvals.new.hint': 'The proposal goes into the queue; the invitation is sent when another person of the team approves it.',
+  'approvals.new.hint': 'The proposal goes into the queue. The invitation is sent when another person of the team approves it.',
   'approvals.steps.title': 'Steps of this interview · {count}',
   'approvals.list.title': 'Requests',
   'approvals.list.search': 'Search the requests by candidate code',
@@ -116,9 +116,9 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.filter.all': 'All',
   'approvals.list.cancelled': 'Cancelled later',
   'approvals.cancelledOn':
-    'This interview was cancelled on {when}. Its records leave the list {days} days after the cancellation; they are never deleted.',
+    'This interview was cancelled on {when}. Its records leave the list {days} days after the cancellation, but they are never deleted.',
   'approvals.list.hidden':
-    '{count} {count|record|records} of interviews cancelled more than {days} {days|day|days} ago {count|is|are} not listed; they are never deleted.',
+    '{count} {count|record|records} of interviews cancelled more than {days} {days|day|days} ago {count|is|are} not listed. They are never deleted.',
   'approvals.list.linked': 'Opened by a link',
   'approvals.list.shown': 'Showing {shown} of {total}',
   'approvals.list.more': 'Show {count} more',

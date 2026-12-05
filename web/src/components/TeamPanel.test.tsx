@@ -62,7 +62,7 @@ describe('the team on the System page', () => {
     expect(within(asked).getByRole('button', { name: 'Cancel' })).toHaveFocus()
     await user.click(within(asked).getByRole('button', { name: 'Remove' }))
     expect(
-      await screen.findByText('Mert removed from the list; their past records are unchanged.'),
+      await screen.findByText('Mert removed from the list. Their past records are unchanged.'),
     ).toBeInTheDocument()
     expect(api.team.map((m) => m.name)).toEqual(['Ayşe'])
   })

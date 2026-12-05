@@ -1,7 +1,7 @@
 export const job = {
   'job.title': 'İlanı Tanımlayın',
   'job.intro':
-    'İş tanımını yapıştırın; gereksinimleri biz çıkaralım, siz onaylayın. Onayladığınız liste, tüm değerlendirmenin tek ölçütü olur.',
+    'İş tanımını yapıştırın. Gereksinimleri biz çıkaralım, siz onaylayın. Onayladığınız liste, tüm değerlendirmenin tek ölçütü olur.',
   'job.text.label': 'İş tanımı',
   'job.text.placeholder': 'İş tanımını buraya yapıştırın…',
   'job.extract': 'Gereksinimleri çıkarın',
@@ -33,7 +33,7 @@ export const job = {
   'job.req.notApproved': 'Henüz onaylanmadı',
   'job.excluded.title': 'Bu ifadeyi değerlendirmeye almadık',
   'job.excluded.text':
-    '“{quote}” cümlesi korunan özellikler ({categories}) içeriyor. Skorlamaya ve filtrelere dahil edilmez; bu kural sistemin kodunda uygulanır.',
+    '“{quote}” cümlesi korunan özellikler ({categories}) içeriyor. Skorlamaya ve filtrelere dahil edilmez. Bu kural sistemin kodunda uygulanır.',
   'job.excluded.add':
     'Aynı kural elle eklediğiniz gereksinimler için de geçerlidir.',
   'job.category.gender': 'cinsiyet',

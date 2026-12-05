@@ -3,7 +3,7 @@ import type { job as tr } from '../tr/job'
 export const job: Record<keyof typeof tr, string> = {
   'job.title': 'Define the Job',
   'job.intro':
-    'Paste the job description; we extract the requirements, you approve them. The list you approve becomes the single criterion for the whole evaluation.',
+    'Paste the job description. We extract the requirements and you approve them. The list you approve becomes the single criterion for the whole evaluation.',
   'job.text.label': 'Job description',
   'job.text.placeholder': 'Paste the job description here…',
   'job.extract': 'Extract requirements',
@@ -35,7 +35,7 @@ export const job: Record<keyof typeof tr, string> = {
   'job.req.notApproved': 'Not approved yet',
   'job.excluded.title': 'We did not include this statement in the evaluation',
   'job.excluded.text':
-    '“{quote}” contains protected attributes ({categories}). It is excluded from scoring and filters; this rule is enforced in the system’s code.',
+    '“{quote}” contains protected attributes ({categories}). It is excluded from scoring and filters. This rule is enforced in the system’s code.',
   'job.excluded.add':
     'The same rule applies to requirements you add by hand.',
   'job.category.gender': 'gender',

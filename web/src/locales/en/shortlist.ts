@@ -21,7 +21,7 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.showAll': 'Show all ({total})',
   'shortlist.showTop': 'Show only the top {count} candidates',
   'shortlist.loading':
-    'Evaluating the candidates. The first time, the model runs for every CV; this can take about a minute.',
+    'Evaluating the candidates. The first time, the model runs for every CV, which can take about a minute.',
   'shortlist.none.title': 'No Job Selected',
   'shortlist.none.text':
     'The shortlist is made for a job whose requirements you approved.',
@@ -40,7 +40,7 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.card': 'Open the card',
   'shortlist.card.label': 'Open the card of {pseudonym}',
   'shortlist.refreshing': 'Showing the results of the earlier scan, updating…',
-  'shortlist.refreshFailed': 'The results below are from the earlier scan; they could not be refreshed.',
+  'shortlist.refreshFailed': 'The results could not be refreshed. Those below are from the earlier scan.',
   'shortlist.privacy': 'Your data did not leave your computer.',
   'shortlist.score.title': 'How is the score calculated?',
   'shortlist.score.credit': 'A requirement met counts whole, one partly met counts half.',

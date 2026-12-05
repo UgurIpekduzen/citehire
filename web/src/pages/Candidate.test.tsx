@@ -112,7 +112,7 @@ describe('the candidate card', () => {
   it('warns that the years may be unknown when dates stand apart', async () => {
     await setup('en', [{ ...RANKED, dates_apart: true }])
     expect(await screen.findByText('Dates apart')).toBeInTheDocument()
-    expect(screen.getByText(/Requirements shown as unknown: 1; check their years/)).toBeInTheDocument()
+    expect(screen.getByText(/Requirements shown as unknown: 1. Check their years/)).toBeInTheDocument()
   })
 
   it('shows no dates apart warning on an ordinary card', async () => {
@@ -381,7 +381,7 @@ describe('the candidate card', () => {
       'href',
       '/approvals?candidate=C-1001',
     )
-    expect(screen.getByText(/no invitation is sent until you approve it/)).toBeInTheDocument()
+    expect(screen.getByText(/No invitation is sent until you approve it/)).toBeInTheDocument()
   })
 
   it('groups the requirements and counts each status', async () => {

@@ -240,7 +240,7 @@ describe('the approval queue', () => {
     const card = await screen.findByRole('article', { name: 'C-1001' })
     expect(within(card).getByRole('button', { name: 'Approve and send' })).toBeDisabled()
     expect(within(card).getByRole('button', { name: 'Reject' })).toBeDisabled()
-    expect(within(card).getByText('You asked for this; another person of the team decides it.')).toBeInTheDocument()
+    expect(within(card).getByText('You asked for this. Another person of the team decides it.')).toBeInTheDocument()
     expect(api.decisions).toHaveLength(0)
   })
 })
