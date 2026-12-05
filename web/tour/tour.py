@@ -533,13 +533,17 @@ def week_block(page: Page, invited: str, minutes: int) -> Locator:
 
 
 def open_card(page: Page, invited: str, minutes: int) -> Locator:
-    """Pick the invited candidate's interview in the calendar; its card."""
+    """Pick the invited candidate's interview in the calendar; its box.
+
+    The box opens beside the meeting; its new-time and cancel buttons open
+    the full card below the calendar, which the steps find on the page.
+    """
     go_to(page, t("Görüşmeler"))
     block = week_block(page, invited, minutes)
     block.scroll_into_view_if_needed()
     pause(page)
     block.click()
-    return page.locator(f'article[aria-label="{invited}"]')
+    return page.get_by_role("dialog", name=invited)
 
 
 def expect_gone(page: Page, invited: str, minutes: int) -> None:

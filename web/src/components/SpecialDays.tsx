@@ -98,9 +98,10 @@ export function SpecialDays({ busy, onPut }: { busy: boolean; onPut: (day: Speci
   )
 }
 
-// The special day picked on the calendar: what it is, and a remove button
-// when it is the person's own. An official day shows its lock instead.
-export function SpecialDayCard({
+// What the box beside the calendar shows of a special day picked in a day's
+// header: its name, date and kind, and a way to remove it unless it is an
+// official day (those are locked).
+export function SpecialDayPeek({
   day,
   busy,
   onDelete,
@@ -115,29 +116,36 @@ export function SpecialDayCard({
   const date = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
-    <article className="card stack" aria-label={specialName(day, lang)}>
-      <div className="row">
-        <span className="strong" translate="no">
-          {specialName(day, lang)}
-        </span>
+    <div className="peek">
+      <button type="button" className="peek-close" aria-label={t('interviews.days.close')} onClick={onClose}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+      <div className="peek-head">
+        <span className={`peek-mark ${day.kind}`} aria-hidden="true" />
+        <div className="stack-xs">
+          <h2 className="peek-title" translate="no">
+            {specialName(day, lang)}
+          </h2>
+          <p className="peek-when">{date.format(new Date(`${day.day}T00:00:00`))}</p>
+        </div>
+      </div>
+      <div className="row peek-chips">
         <span className={day.kind === 'holiday' ? 'chip bad' : 'chip warn'}>
           {day.kind === 'holiday'
             ? t('interviews.days.holiday')
             : t('interviews.days.short', { time: day.ends_at ?? '' })}
         </span>
         {day.official && <span className="chip neutral">{t('interviews.days.official')}</span>}
-        <button type="button" className="btn ghost compact push-right" onClick={onClose}>
-          {t('interviews.days.close')}
-        </button>
       </div>
-      <p>{date.format(new Date(`${day.day}T00:00:00`))}</p>
       {day.official ? (
-        <p className="muted small">{t('interviews.days.officialNote')}</p>
+        <p className="muted small peek-text">{t('interviews.days.officialNote')}</p>
       ) : (
-        <div className="row">
+        <div className="peek-acts">
           <button
             type="button"
-            className="btn ghost compact"
+            className="btn ghost peek-cancel"
             disabled={busy}
             aria-label={t('interviews.days.remove', { name: specialName(day, lang) })}
             onClick={() => void onDelete(day.day).then((done) => done && onClose())}
@@ -146,6 +154,6 @@ export function SpecialDayCard({
           </button>
         </div>
       )}
-    </article>
+    </div>
   )
 }

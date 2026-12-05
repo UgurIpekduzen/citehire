@@ -57,7 +57,11 @@ function DayBands({
 }
 
 // The week as a grid of days and hours, like a calendar program. It only
-// shows and selects: the change itself is made in the card below it.
+// shows and selects: the page opens a box beside the meeting picked.
+// The least height (px) that holds a meeting's two lines, the pseudonym over
+// the time range; a shorter meeting (under about 40 minutes) gets one line,
+// the pseudonym and its start: two lines were cut in half (2026-12-06).
+const TWO_LINES_PX = 32
 // How many overlapping meetings are drawn side by side; the rest of a crowded
 // group is reached through a "+N" button that lists the day.
 const LANES_SHOWN = 3
@@ -74,9 +78,11 @@ export function WeekCalendar({
   interviews: Interview[]
   week: Date
   selectedId: number | null
-  onSelect: (id: number) => void
+  // Called with the meeting picked and the element it is drawn as, which
+  // the box that shows the meeting opens beside.
+  onSelect: (id: number, anchor: HTMLElement) => void
   // Called with the special day whose name in a day's header is clicked.
-  onDay: (day: SpecialDay) => void
+  onDay: (day: SpecialDay, anchor: HTMLElement) => void
   onWeek: (monday: Date) => void
   // The working day to mark; none until the server has answered.
   schedule: Schedule | null
@@ -130,12 +136,11 @@ export function WeekCalendar({
           ›
         </button>
         <h2 className="h2 cal-title">{title.format(addDays(week, 3))}</h2>
-        <span className="muted small push-right">
-          {t('interviews.cal.count', { count: number(spans.length) })}
+        {/* How many meetings the week on show holds, read with its month. */}
+        <span className="chip neutral cal-count">
+          {spans.length === 0 ? t('interviews.cal.empty') : t('interviews.cal.count', { count: number(spans.length) })}
         </span>
       </div>
-
-      {spans.length === 0 && <p className="muted small">{t('interviews.cal.none')}</p>}
 
       <div className="cal-scroll">
         <div className="cal-grid">
@@ -152,7 +157,7 @@ export function WeekCalendar({
                     className={`cal-dayname small ${special.kind}`}
                     translate="no"
                     title={specialName(special, lang)}
-                    onClick={() => onDay(special)}
+                    onClick={(event) => onDay(special, event.currentTarget)}
                   >
                     {specialName(special, lang)}
                   </button>
@@ -162,6 +167,14 @@ export function WeekCalendar({
               </div>
             )
           })}
+
+          {/* An empty week says so over its days, in the morning's hours
+              rather than over the lunch break. */}
+          {spans.length === 0 && (
+            <p className="cal-empty muted" style={{ top: CAL_PAD + HOUR_PX / 2 }}>
+              {t('interviews.cal.none')}
+            </p>
+          )}
 
           <div className="cal-hours" style={{ height: hours.length * HOUR_PX + CAL_PAD }}>
             <div className="cal-inner" style={{ top: CAL_PAD }}>
@@ -203,28 +216,30 @@ export function WeekCalendar({
                         })
                         // A crowded group leaves the last quarter for "+N".
                         const lanes = item.lanes > LANES_SHOWN ? LANES_SHOWN + 1 : item.lanes
+                        const height = (item.height / 60) * HOUR_PX - 2
+                        const oneLine = height < TWO_LINES_PX
                         return (
                           <button
                             key={item.id}
                             type="button"
-                            className={`cal-event ${state}${selectedId === item.id ? ' selected' : ''}`}
+                            className={`cal-event ${state}${oneLine ? ' one-line' : ''}${selectedId === item.id ? ' selected' : ''}`}
                             style={{
                               top: (item.top / 60) * HOUR_PX,
-                              height: (item.height / 60) * HOUR_PX - 2,
+                              height,
                               left: `${(item.lane / lanes) * 100}%`,
                               width: `${100 / lanes}%`,
                             }}
-                            title={`${found.pseudonym}, ${range}`}
+                            title={t('interviews.cal.tip', { pseudonym: found.pseudonym, range })}
                             aria-pressed={selectedId === item.id}
                             aria-label={t('interviews.cal.event', {
                               pseudonym: found.pseudonym,
                               range,
                               state: t(stateKey),
                             })}
-                            onClick={() => onSelect(item.id)}
+                            onClick={(event) => onSelect(item.id, event.currentTarget)}
                           >
                             <span className="cal-line1 mono strong">{found.pseudonym}</span>
-                            <span className="cal-line2 small">{range}</span>
+                            <span className="cal-line2 small">{oneLine ? clock.format(item.start) : range}</span>
                           </button>
                         )
                       })}
@@ -262,7 +277,7 @@ export function WeekCalendar({
                 type="button"
                 className={`btn ghost compact${selectedId === span.id ? ' selected' : ''}`}
                 aria-pressed={selectedId === span.id}
-                onClick={() => onSelect(span.id)}
+                onClick={(event) => onSelect(span.id, event.currentTarget)}
               >
                 {span.interview.pseudonym} · {clock.format(span.start)}
               </button>

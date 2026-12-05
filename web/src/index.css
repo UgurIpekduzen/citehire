@@ -1465,6 +1465,17 @@ mark {
 .cal-title { margin: 0 8px; text-transform: capitalize; }
 .cal-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
 .cal-grid { display: grid; grid-template-columns: 4.75rem repeat(7, minmax(7rem, 1fr)); min-width: 53rem; }
+/* The line of an empty week, over the day columns of the hours' row. It is
+   placed absolutely in that area, so it takes no cell and the days keep
+   their places in the grid. */
+.cal-grid { position: relative; }
+.cal-empty { position: absolute; grid-column: 2 / -1; grid-row: 2; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; padding: 8px 16px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 90%, transparent); font-size: 14px; text-align: center; white-space: nowrap; pointer-events: none; }
+.cal-count { margin-left: 2px; }
+/* A phone sees only the first days of the scrolled grid: the line starts at
+   the first day and wraps within the screen. */
+@media (max-width: 720px) {
+  .cal-empty { left: 8px; transform: none; white-space: normal; width: max-content; max-width: calc(100vw - 7.5rem); text-align: left; }
+}
 .cal-head { display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); }
 .cal-head.cal-corner { border-left: 0; }
 .cal-daynum { font-size: 1.25rem; line-height: 1.6rem; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; }
@@ -1479,7 +1490,10 @@ mark {
 .cal-day.today { background: color-mix(in srgb, var(--accent-soft) 35%, transparent); }
 .cal-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); opacity: 0.6; }
 .cal-event { position: absolute; display: flex; flex-direction: column; gap: 0; padding: 2px 6px; overflow: hidden; text-align: left; font: inherit; color: var(--text); background: var(--accent-soft); border: 0; border-left: 4px solid var(--accent); border-radius: 6px; cursor: pointer; box-sizing: border-box; }
-.cal-event:hover { filter: brightness(0.96); }
+/* A meeting shows it can be opened: darker and lifted under the pointer
+   (the line under the calendar that said so was removed on 2026-12-06). */
+.cal-event:hover { background: color-mix(in srgb, var(--accent-soft) 80%, var(--accent) 20%); box-shadow: 0 3px 10px rgba(40, 30, 10, 0.18); z-index: 2; }
+.cal-event.waiting:hover { background: color-mix(in srgb, var(--warn-bg) 80%, var(--warn-text) 20%); }
 .cal-event.waiting { background: var(--warn-bg); border-left-color: var(--warn-text); color: var(--warn-text); }
 .cal-event.selected { outline: 2px solid var(--focus); outline-offset: 1px; z-index: 1; }
 .cal-event:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; z-index: 1; }
@@ -1500,6 +1514,10 @@ span.cal-dayname { cursor: default; text-decoration: none; }
 /* A line of a meeting never wraps: it is cut with an ellipsis, so text does
    not run into the next block; the whole text is in the title. */
 .cal-event .cal-line1, .cal-event .cal-line2 { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A short meeting: the pseudonym and its start on one line (WeekCalendar). */
+.cal-event.one-line { flex-direction: row; align-items: center; gap: 6px; }
+.cal-event.one-line .cal-line1 { flex: 0 1 auto; }
+.cal-event.one-line .cal-line2 { flex: 0 0 auto; }
 .cal-more { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-dayname { min-width: 0; }
 
@@ -2893,6 +2911,176 @@ button.audit-finding {
   accent-color: var(--accent);
 }
 .model-pull [role='alert'] {
+  color: var(--bad-text);
+}
+
+/* The box that opens beside a meeting or a special day picked in the week
+   calendar, as a calendar program shows an event; a sheet at the bottom on a
+   phone (Popover.tsx). */
+.popover {
+  position: absolute;
+  z-index: 40;
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 12px 40px rgba(40, 30, 10, 0.22);
+  padding: 14px 18px 18px;
+  font-size: 14px;
+}
+.popover:focus {
+  outline: none;
+}
+.popover:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.popover.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  max-width: none;
+  max-height: 85vh;
+  overflow-y: auto;
+  border-radius: 20px 20px 0 0;
+  padding-bottom: 26px;
+}
+.peek {
+  position: relative;
+}
+.peek-close {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.peek-close:hover {
+  background: var(--hover);
+}
+.peek-head {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding-right: 34px;
+}
+.peek-head .stack-xs {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.peek-mark {
+  width: 14px;
+  height: 14px;
+  margin-top: 7px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.peek-mark.waiting,
+.peek-mark.short {
+  background: var(--warn-mark);
+  box-shadow: inset 0 0 0 1px var(--warn-text);
+}
+.peek-mark.holiday {
+  background: var(--bad-bg);
+  box-shadow: inset 0 0 0 1px var(--bad-text);
+}
+.peek-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.peek-title.mono {
+  font-size: 18px;
+}
+.peek-when {
+  margin: 0;
+  color: var(--muted);
+}
+.peek-go {
+  justify-self: start;
+  margin-top: 4px;
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.peek-go:hover {
+  text-decoration: underline;
+}
+.peek-chips {
+  gap: 6px;
+  margin: 12px 0 0 30px;
+}
+.peek-rows {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.peek-row {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.peek-row svg {
+  margin-top: 2px;
+  color: var(--muted);
+}
+.peek-cell {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.peek-cell .box-text {
+  overflow-wrap: anywhere;
+}
+.peek-note {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-size: 13px;
+}
+.peek-note .peek-go {
+  color: inherit;
+}
+.peek-text {
+  margin: 12px 0 0 30px;
+}
+.peek-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+.peek-acts .btn {
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+.peek-acts .wide,
+.peek-acts .btn:only-child {
+  grid-column: 1 / -1;
+}
+.peek-acts .peek-cancel {
   color: var(--bad-text);
 }
 

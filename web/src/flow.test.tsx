@@ -127,10 +127,13 @@ async function journey(lang: Lang) {
   await nav('common.nav.interviews')
   expect(await screen.findByRole('heading', { level: 1, name: t('interviews.title') })).toBeInTheDocument()
   expect(thumb()).toBe('4')
-  // The calendar opens on the week of the meeting; picking it opens the card.
+  // The calendar opens on the week of the meeting; picking it opens a box.
   await user.click(await screen.findByRole('button', { name: new RegExp(`^${best},`) }))
+  // The meeting opens in a box beside it; a new time is asked on the full
+  // card below the calendar.
+  const box = await screen.findByRole('dialog', { name: best })
+  await user.click(within(box).getByRole('button', { name: t('interviews.reschedule') }))
   const interview = await screen.findByRole('article', { name: best })
-  await user.click(within(interview).getByRole('button', { name: t('interviews.reschedule') }))
   await user.click(within(interview).getByRole('button', { name: t('interviews.form.submit') }))
   expect(await screen.findByText(t('interviews.done.reschedule', { pseudonym: best }))).toBeInTheDocument()
   expect(within(interview).getByText(t('interviews.state.waiting'))).toBeInTheDocument()
@@ -156,14 +159,19 @@ describe('the check for raw text', () => {
   })
 })
 
+// A walk through all seven screens is many steps: run with the other test
+// files it took 4.6 s of the default 5 before the calendar's box added one
+// more step (2026-12-06), so it has a limit of its own.
+const JOURNEY_MS = 15_000
+
 describe('the seven screens end to end', () => {
   it('work in English', async () => {
     await journey('en')
-  })
+  }, JOURNEY_MS)
 
   it('work in Turkish', async () => {
     await journey('tr')
-  })
+  }, JOURNEY_MS)
 })
 
 describe('the status screen in every state, in both languages', () => {

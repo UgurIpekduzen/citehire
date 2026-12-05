@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import {
   ApiError,
@@ -15,8 +15,9 @@ import { useAuth } from '../auth/context'
 import { useTeam } from '../team/context'
 import { OnlineChoice } from '../components/OnlineChoice'
 import { PlaceLine } from '../components/PlaceLine'
+import { Popover } from '../components/Popover'
 import { ScheduleEditor } from '../components/ScheduleEditor'
-import { SpecialDayCard, SpecialDays } from '../components/SpecialDays'
+import { SpecialDayPeek, SpecialDays } from '../components/SpecialDays'
 import { SlotSuggestion } from '../components/SlotSuggestion'
 import { ScheduleHint } from '../components/ScheduleHint'
 import { TokenGate } from '../components/TokenGate'
@@ -24,7 +25,7 @@ import { WeekCalendar } from '../components/WeekCalendar'
 import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
 import { isAddress } from '../lib/place'
-import { localInput, startOfWeek } from '../lib/week'
+import { localInput, specialName, startOfWeek } from '../lib/week'
 import type { TextKey } from '../locales'
 import { Coded } from '../components/Coded'
 
@@ -37,6 +38,10 @@ const REASONS = [
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
+// What the full card opens on: its summary, the new-time form or the
+// cancel question.
+type Panel = 'none' | 'time' | 'cancel'
+
 function InterviewCard({
   api,
   interview,
@@ -45,6 +50,7 @@ function InterviewCard({
   onReschedule,
   onCancel,
   onOpenRoom,
+  initialPanel = 'none',
 }: {
   api: Api
   interview: Interview
@@ -53,12 +59,20 @@ function InterviewCard({
   onReschedule: (input: RescheduleInput) => Promise<boolean>
   onCancel: () => Promise<boolean>
   onOpenRoom: () => Promise<void>
+  // The step the box beside the calendar asked for: the card opens on it.
+  initialPanel?: Panel
 }) {
   const { t, lang, number } = useI18n()
   // Online meetings are on when our own meeting server is set (loading: yes).
   const online = schedule?.online_meetings !== false
   // One panel is open at a time: the new-time form or the cancel question.
-  const [panel, setPanel] = useState<'none' | 'time' | 'cancel'>('none')
+  const [panel, setPanel] = useState<Panel>(initialPanel)
+  // The card opens under a tall calendar, out of sight: it is brought into
+  // view (jsdom has no scrolling, hence the check).
+  const card = useRef<HTMLElement>(null)
+  useEffect(() => {
+    card.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+  }, [])
   // Counts the refusals of the form, so it asks for a free time by itself.
   const [refused, setRefused] = useState(0)
   const [form, setForm] = useState({
@@ -94,7 +108,7 @@ function InterviewCard({
   }
 
   return (
-    <article className="card stack" aria-label={interview.pseudonym}>
+    <article ref={card} className="card stack" aria-label={interview.pseudonym}>
       <div className="row">
         <span className="mono big">{interview.pseudonym}</span>
         <span className="chip neutral">{t('interviews.number', { id: number(interview.id) })}</span>
@@ -233,6 +247,165 @@ function InterviewCard({
   )
 }
 
+// Small line icons of the box beside the calendar, drawn in the text's colour.
+const ICON = {
+  width: 18,
+  height: 18,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+} as const
+const PLACE_ICON = (
+  <svg {...ICON}>
+    <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
+    <circle cx="12" cy="9.5" r="2.5" />
+  </svg>
+)
+const ONLINE_ICON = (
+  <svg {...ICON}>
+    <rect x="3" y="6" width="13" height="12" rx="2" />
+    <path d="M16 10l5-3v10l-5-3z" />
+  </svg>
+)
+const CLOCK_ICON = (
+  <svg {...ICON}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </svg>
+)
+const MAIL_ICON = (
+  <svg {...ICON}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M3 7l9 6 9-6" />
+  </svg>
+)
+const CLOSE_ICON = (
+  <svg {...ICON}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </svg>
+)
+
+// The box that opens beside a meeting picked in the calendar: who, when,
+// where, the invitation, and the actions. A new time and a cancellation are
+// asked on the full card below the calendar (the form does not fit a box);
+// the room opens from here.
+function InterviewPeek({
+  interview,
+  busy,
+  onOpenRoom,
+  onFull,
+  onClose,
+}: {
+  interview: Interview
+  busy: boolean
+  onOpenRoom: () => Promise<void>
+  onFull: (panel: Panel) => void
+  onClose: () => void
+}) {
+  const { t, lang, number } = useI18n()
+  const start = new Date(interview.starts_at)
+  const end = new Date(start.getTime() + interview.minutes * 60_000)
+  const day = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' })
+  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
+  const sentAt = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  const reason = REASONS.find(([code]) => code === interview.reason)
+  const waiting = interview.open_change
+  const online = interview.own_server || isAddress(interview.location)
+  // The language of the invitation; a code with no name is shown as it is.
+  const known = interview.language === 'tr' || interview.language === 'en'
+  const language = known ? t(`approvals.lang.${interview.language}` as TextKey) : interview.language
+
+  return (
+    <div className="peek">
+      <button type="button" className="peek-close" aria-label={t('interviews.days.close')} onClick={onClose}>
+        {CLOSE_ICON}
+      </button>
+      <div className="peek-head">
+        <span className={waiting ? 'peek-mark waiting' : 'peek-mark'} aria-hidden="true" />
+        <div className="stack-xs">
+          <h2 className="peek-title mono">{interview.pseudonym}</h2>
+          <p className="peek-when">
+            {day.format(start)}
+            {' · '}
+            {t('approvals.time.value', { from: clock.format(start), to: clock.format(end) })}
+          </p>
+          <Link
+            className="peek-go"
+            to={`/candidate/${encodeURIComponent(interview.pseudonym)}`}
+            aria-label={t('approvals.card.open', { pseudonym: interview.pseudonym })}
+          >
+            {t('interviews.peek.card')} <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </div>
+      <div className="row peek-chips">
+        <span className="chip neutral">{t('interviews.number', { id: number(interview.id) })}</span>
+        <span className={waiting ? 'chip warn' : 'chip ok'}>
+          {t(waiting ? 'interviews.state.waiting' : 'interviews.state.scheduled')}
+        </span>
+        {reason && <span className="chip neutral">{t(`approvals.reason.${reason[1]}` as TextKey)}</span>}
+      </div>
+      <div className="peek-rows">
+        {interview.location !== '' && (
+          <div className="peek-row">
+            {online ? ONLINE_ICON : PLACE_ICON}
+            <div className="peek-cell">
+              <PlaceLine place={interview.location} ownServer={interview.own_server} note />
+            </div>
+          </div>
+        )}
+        <div className="peek-row">
+          {CLOCK_ICON}
+          <span>
+            {t('interviews.length', { minutes: number(interview.minutes) })} · {language}
+          </span>
+        </div>
+        <div className="peek-row">
+          {MAIL_ICON}
+          <div className="peek-cell">
+            <span>{t('interviews.peek.sent')}</span>
+            <span className="muted small">{sentAt.format(new Date(interview.sent_at))}</span>
+            {interview.changes > 0 && (
+              <span className="muted small">{t('interviews.changes', { count: number(interview.changes) })}</span>
+            )}
+          </div>
+        </div>
+      </div>
+      {waiting && (
+        <p className="notice peek-note" role="status">
+          {t(waiting.action === 'cancel' ? 'interviews.waiting.cancel' : 'interviews.waiting.reschedule')}{' '}
+          <Link className="peek-go" to="/approvals">
+            {t('interviews.waiting.open')} <span aria-hidden="true">→</span>
+          </Link>
+        </p>
+      )}
+      {(interview.own_server || !waiting) && (
+        <div className="peek-acts">
+          {interview.own_server && (
+            <button type="button" className="btn primary wide" disabled={busy} onClick={() => void onOpenRoom()}>
+              {busy ? t('interviews.room.opening') : t('interviews.room.open')}
+            </button>
+          )}
+          {!waiting && (
+            <>
+              <button type="button" className="btn ghost" onClick={() => onFull('time')}>
+                {t('interviews.reschedule')}
+              </button>
+              <button type="button" className="btn ghost peek-cancel" onClick={() => onFull('cancel')}>
+                {t('interviews.cancel')}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function Interviews({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
@@ -248,9 +421,17 @@ export function Interviews({ api: given }: { api?: Api }) {
   const [schedule, setSchedule] = useSchedule(api)
   const [savingHours, setSavingHours] = useState(false)
   const [week, setWeek] = useState<Date | null>(null)
+  // The meeting picked in the calendar and what it is drawn as: the box
+  // opens beside it.
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  // The meeting whose full card is open below the calendar, and on what.
+  const [full, setFull] = useState<{ id: number; panel: Panel } | null>(null)
   // The date (YYYY-MM-DD) of the special day picked on the calendar.
   const [pickedDay, setPickedDay] = useState<string | null>(null)
+  const [dayAnchor, setDayAnchor] = useState<HTMLElement | null>(null)
+  const closePeek = useCallback(() => setSelectedId(null), [])
+  const closeDay = useCallback(() => setPickedDay(null), [])
 
   // What a refusal looks like on this screen: a wrong or missing key sends
   // the person back to the key field, anything else is said in a notice.
@@ -395,6 +576,8 @@ export function Interviews({ api: given }: { api?: Api }) {
   // its steps stay in the approval queue.
   const live = interviews?.filter((i) => i.state !== 'cancelled') ?? null
   const selected = live?.find((i) => i.id === selectedId) ?? null
+  const opened = live?.find((i) => i.id === full?.id) ?? null
+  const pickedSpecial = schedule?.special_days.find((d) => d.day === pickedDay) ?? null
 
   return (
     <div className="stack-lg">
@@ -436,40 +619,67 @@ export function Interviews({ api: given }: { api?: Api }) {
                 interviews={live}
                 week={week}
                 selectedId={selectedId}
-                onSelect={(id) => setSelectedId(id === selectedId ? null : id)}
-                onWeek={setWeek}
-                onDay={(day) => setPickedDay(day.day)}
+                onSelect={(id, element) => {
+                  setPickedDay(null)
+                  setAnchor(element)
+                  setSelectedId(id === selectedId ? null : id)
+                }}
+                onWeek={(monday) => {
+                  setSelectedId(null)
+                  setPickedDay(null)
+                  setWeek(monday)
+                }}
+                onDay={(day, element) => {
+                  setSelectedId(null)
+                  setDayAnchor(element)
+                  setPickedDay(day.day === pickedDay ? null : day.day)
+                }}
                 schedule={schedule}
               />
-              {pickedDay && schedule?.special_days.find((d) => d.day === pickedDay) && (
-                <SpecialDayCard
-                  day={schedule.special_days.find((d) => d.day === pickedDay)!}
-                  busy={savingHours}
-                  onDelete={(day) => changeDays(() => api.deleteSpecialDay(day), 'interviews.days.removed')}
-                  onClose={() => setPickedDay(null)}
-                />
+              {pickedSpecial && (
+                <Popover anchor={dayAnchor} label={specialName(pickedSpecial, lang)} onClose={closeDay}>
+                  <SpecialDayPeek
+                    day={pickedSpecial}
+                    busy={savingHours}
+                    onDelete={(day) => changeDays(() => api.deleteSpecialDay(day), 'interviews.days.removed')}
+                    onClose={closeDay}
+                  />
+                </Popover>
               )}
-              {selected ? (
+              {selected && (
+                <Popover anchor={anchor} label={selected.pseudonym} onClose={closePeek}>
+                  <InterviewPeek
+                    interview={selected}
+                    busy={busyId === selected.id}
+                    onOpenRoom={() => openRoom(selected)}
+                    onFull={(panel) => {
+                      setSelectedId(null)
+                      setFull({ id: selected.id, panel })
+                    }}
+                    onClose={closePeek}
+                  />
+                </Popover>
+              )}
+              {opened && (
                 <InterviewCard
                   api={api}
-                  key={selected.id}
-                  interview={selected}
+                  key={`${opened.id}-${full?.panel}`}
+                  interview={opened}
                   schedule={schedule}
-                  busy={busyId === selected.id}
+                  busy={busyId === opened.id}
+                  initialPanel={full?.panel}
                   onReschedule={(input) =>
                     change(
-                      selected,
-                      () => api.requestReschedule(selected.id, { ...input, requested_by: asker }),
+                      opened,
+                      () => api.requestReschedule(opened.id, { ...input, requested_by: asker }),
                       'interviews.done.reschedule',
                     )
                   }
                   onCancel={() =>
-                    change(selected, () => api.requestCancel(selected.id, asker), 'interviews.done.cancel')
+                    change(opened, () => api.requestCancel(opened.id, asker), 'interviews.done.cancel')
                   }
-                  onOpenRoom={() => openRoom(selected)}
+                  onOpenRoom={() => openRoom(opened)}
                 />
-              ) : (
-                live.length > 0 && <p className="muted">{t('interviews.cal.pick')}</p>
               )}
             </>
           )}

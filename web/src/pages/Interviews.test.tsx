@@ -15,9 +15,17 @@ const NEXT_MONDAY = addDays(startOfWeek(new Date()), 7)
 const TUESDAY = new Date(addDays(NEXT_MONDAY, 1).setHours(10, 0, 0, 0)).toISOString()
 const WEDNESDAY = new Date(addDays(NEXT_MONDAY, 2).setHours(10, 0, 0, 0)).toISOString()
 
-// Picks a meeting in the calendar and gives back its card.
+// Picks a meeting in the calendar and gives back the box beside it.
 async function pick(user: ReturnType<typeof userEvent.setup>, pseudonym: string) {
   await user.click(await screen.findByRole('button', { name: new RegExp(`^${pseudonym},`) }))
+  return screen.findByRole('dialog', { name: pseudonym })
+}
+
+// Picks a meeting, presses a button of its box and gives back the full card
+// that opens below the calendar.
+async function openFull(user: ReturnType<typeof userEvent.setup>, pseudonym: string, button: string) {
+  const box = await pick(user, pseudonym)
+  await user.click(within(box).getByRole('button', { name: button }))
   return screen.findByRole('article', { name: pseudonym })
 }
 
@@ -68,7 +76,7 @@ describe('the calendar of interviews', () => {
     expect(await screen.findByText(/No invitation has been sent yet/)).toBeInTheDocument()
     // The calendar is there, empty, on this week.
     expect(screen.getByRole('region', { name: 'Week calendar' })).toBeInTheDocument()
-    expect(screen.getByText('Interviews this week: 0')).toBeInTheDocument()
+    expect(screen.getByText('No interviews')).toBeInTheDocument()
   })
 
   it('opens on the week of the next meeting and shows only the sent invitations', async () => {
@@ -88,23 +96,74 @@ describe('the calendar of interviews', () => {
     expect(await screen.findByRole('button', { name: /^C-1001, 10:00 AM–10:45 AM, Scheduled/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^C-1002,/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^C-1003,/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Interviews this week: 2')).toBeInTheDocument()
-    // Nothing is picked yet, so no card is open.
+    expect(screen.getByText('2 interviews')).toBeInTheDocument()
+    // Nothing is picked yet, so no box and no card is open, and no line
+    // under the calendar says how to pick one (the meetings show it).
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
-    expect(screen.getByText(/Select an interview in the calendar/)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Select an interview in the calendar/)).not.toBeInTheDocument()
   })
 
-  it('opens the card of the meeting that is picked and closes it on a second click', async () => {
+  it('opens a box beside the meeting and closes it on a second click', async () => {
     const { user } = await setup(async (api) => {
       await sentInvitation(api, 'C-1001', TUESDAY)
     })
-    const card = await pick(user, 'C-1001')
-    expect(within(card).getByText('Scheduled')).toBeInTheDocument()
-    expect(within(card).getByText('Interview no. 1')).toBeInTheDocument()
-    expect(within(card).getByText('45 minutes')).toBeInTheDocument()
-    expect(within(card).getByText('Place: Room 4')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^C-1001,/ }))
+    // The pointer's tip says a meeting opens with a click.
+    expect(await screen.findByRole('button', { name: /^C-1001,/ })).toHaveAttribute(
+      'title',
+      expect.stringMatching(/^C-1001, .* · click for the details$/),
+    )
+    const box = await pick(user, 'C-1001')
+    expect(within(box).getByText('Scheduled')).toBeInTheDocument()
+    expect(within(box).getByText('Interview no. 1')).toBeInTheDocument()
+    expect(within(box).getByText('First interview')).toBeInTheDocument()
+    expect(within(box).getByText('45 minutes · English')).toBeInTheDocument()
+    expect(within(box).getByText('Place: Room 4')).toBeInTheDocument()
+    expect(within(box).getByText('Invitation sent')).toBeInTheDocument()
+    expect(within(box).getByRole('link', { name: 'Open the card of C-1001' })).toHaveAttribute('href', '/candidate/C-1001')
+    // The full card is not open: only the box shows the meeting.
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^C-1001,/ }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('closes the box with Escape, its close button or a click elsewhere', async () => {
+    const { user } = await setup(async (api) => {
+      await sentInvitation(api, 'C-1001', TUESDAY)
+    })
+    await pick(user, 'C-1001')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const box = await pick(user, 'C-1001')
+    await user.click(within(box).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await pick(user, 'C-1001')
+    await user.click(screen.getByRole('heading', { name: 'Interviews', level: 1 }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('draws a short meeting on one line with its start', async () => {
+    await setup(async (api) => {
+      await sentInvitation(api, 'C-1001', TUESDAY)
+      const short = await api.requestApproval({
+        pseudonym: 'C-1002',
+        reason: 'first interview',
+        starts_at: WEDNESDAY,
+        minutes: 30,
+        location: 'Room 4',
+        online: false,
+        language: 'en',
+      })
+      await api.decide(short.id, true, 'Reviewer')
+      await api.sendInvitation(short.id)
+    })
+    const long = await screen.findByRole('button', { name: /^C-1001,/ })
+    const short = screen.getByRole('button', { name: /^C-1002,/ })
+    // Two lines do not fit in half an hour: they were cut in half.
+    expect(short).toHaveClass('one-line')
+    expect(short.querySelector('.cal-line2')?.textContent).toMatch(/^\d{2}:\d{2} [AP]M$/)
+    expect(long).not.toHaveClass('one-line')
+    expect(long.querySelector('.cal-line2')?.textContent).toMatch(/–/)
   })
 
   it('moves between weeks and comes back to today', async () => {
@@ -114,7 +173,9 @@ describe('the calendar of interviews', () => {
     await screen.findByRole('button', { name: /^C-1001,/ })
     await user.click(screen.getByRole('button', { name: 'Next week' }))
     expect(screen.queryByRole('button', { name: /^C-1001,/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Interviews this week: 0')).toBeInTheDocument()
+    expect(screen.getByText('No interviews')).toBeInTheDocument()
+    // The empty week says so over its days.
+    expect(screen.getByText(/^No interview in this week\. Use the arrows/)).toHaveClass('cal-empty')
     await user.click(screen.getByRole('button', { name: 'Previous week' }))
     expect(screen.getByRole('button', { name: /^C-1001,/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Next week' }))
@@ -148,8 +209,7 @@ describe('the working hours', () => {
 
   it('says in which hours an interview can be planned when a time is changed', async () => {
     const { user } = await setup((api) => sentInvitation(api, 'C-1001', TUESDAY))
-    const card = await pick(user, 'C-1001')
-    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const card = await openFull(user, 'C-1001', 'Reschedule')
     expect(
       await within(card).findByText(/Interviews are planned from 09:00 to 18:00, not during lunch \(12:00–13:00\)/),
     ).toBeInTheDocument()
@@ -162,8 +222,7 @@ describe('the working hours', () => {
       await sentInvitation(a, 'C-1001', TUESDAY)
     })
     void api
-    const card = await pick(user, 'C-1001')
-    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const card = await openFull(user, 'C-1001', 'Reschedule')
     expect(await within(card).findByText(/another time zone/)).toBeInTheDocument()
   })
 
@@ -174,9 +233,8 @@ describe('the working hours', () => {
       },
       { lang: 'tr' },
     )
-    const card = await pick(user, 'C-1001')
+    const card = await openFull(user, 'C-1001', 'Yeniden planlayın')
     api.refuse = 'the meeting overlaps the lunch break (12:00-13:00)'
-    await user.click(within(card).getByRole('button', { name: 'Yeniden planlayın' }))
     await user.click(within(card).getByRole('button', { name: 'Değişikliği kuyruğa ekleyin' }))
     expect(
       await screen.findByText('İşlem başarısız oldu: Görüşme öğle arasıyla (12:00-13:00) çakışamaz.'),
@@ -323,13 +381,13 @@ describe('holidays, short days and working days', () => {
       }
     })
     await user.click(await screen.findByRole('button', { name: 'Köprü' }))
-    const card = await screen.findByRole('article', { name: 'Köprü' })
+    const card = await screen.findByRole('dialog', { name: 'Köprü' })
     expect(within(card).getByText('Holiday')).toBeInTheDocument()
     expect(within(card).queryByText('Official')).not.toBeInTheDocument()
     await user.click(within(card).getByRole('button', { name: 'Remove Köprü' }))
     expect(await screen.findByText('The day was removed.')).toBeInTheDocument()
     expect(api.schedule.special_days).toEqual([])
-    expect(screen.queryByRole('article', { name: 'Köprü' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Köprü' })).not.toBeInTheDocument()
   })
 
   it('shows an official day locked, with no way to remove it', async () => {
@@ -341,12 +399,12 @@ describe('holidays, short days and working days', () => {
       }
     })
     await user.click(await screen.findByRole('button', { name: 'Resmi Gün' }))
-    const card = await screen.findByRole('article', { name: 'Resmi Gün' })
+    const card = await screen.findByRole('dialog', { name: 'Resmi Gün' })
     expect(within(card).getByText('Official')).toBeInTheDocument()
     expect(within(card).getByText(/locked: it cannot be changed or removed/)).toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
     await user.click(within(card).getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('article', { name: 'Resmi Gün' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Resmi Gün' })).not.toBeInTheDocument()
   })
 
   it('names an official day in the language of the screen', async () => {
@@ -366,7 +424,7 @@ describe('holidays, short days and working days', () => {
     expect(await screen.findByRole('button', { name: 'Republic Day' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cumhuriyet Bayramı' })).not.toBeInTheDocument()
     await english.user.click(screen.getByRole('button', { name: 'Republic Day' }))
-    expect(await screen.findByRole('article', { name: 'Republic Day' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Republic Day' })).toBeInTheDocument()
   })
 
   it('shows the stored name when there is no English one', async () => {
@@ -380,7 +438,7 @@ describe('holidays, short days and working days', () => {
       }
     })
     await user.click(await screen.findByRole('button', { name: 'Neujahr' }))
-    expect(await screen.findByRole('article', { name: 'Neujahr' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Neujahr' })).toBeInTheDocument()
   })
 
   it('shows the Turkish name when the screen is Turkish', async () => {
@@ -449,9 +507,8 @@ describe('holidays, short days and working days', () => {
       },
       { lang: 'tr' },
     )
-    const card = await pick(user, 'C-1001')
+    const card = await openFull(user, 'C-1001', 'Yeniden planlayın')
     api.refuse = 'the meeting falls on a holiday (Zafer Bayramı)'
-    await user.click(within(card).getByRole('button', { name: 'Yeniden planlayın' }))
     await user.click(within(card).getByRole('button', { name: 'Değişikliği kuyruğa ekleyin' }))
     expect(await screen.findByText('İşlem başarısız oldu: Görüşme tatil gününe (Zafer Bayramı) konamaz.')).toBeInTheDocument()
   })
@@ -490,8 +547,7 @@ describe('the nearest free time', () => {
   it('is asked for with the wanted time and the interview being moved, and can be taken', async () => {
     const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', TUESDAY))
     api.suggestion = new Date(addDays(NEXT_MONDAY, 2).setHours(14, 30, 0, 0)).toISOString()
-    const card = await pick(user, 'C-1001')
-    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const card = await openFull(user, 'C-1001', 'Reschedule')
     await user.click(within(card).getByRole('button', { name: 'Find the nearest free time' }))
     expect(await within(card).findByText(/Nearest free time: .*2:30 PM–3:15 PM/)).toBeInTheDocument()
     expect(api.suggests).toHaveLength(1)
@@ -505,8 +561,7 @@ describe('the nearest free time', () => {
 
   it('says so when there is no free time in two weeks', async () => {
     const { user } = await setup((a) => sentInvitation(a, 'C-1001', TUESDAY))
-    const card = await pick(user, 'C-1001')
-    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const card = await openFull(user, 'C-1001', 'Reschedule')
     await user.click(within(card).getByRole('button', { name: 'Find the nearest free time' }))
     expect(await within(card).findByText('No free time in the next two weeks.')).toBeInTheDocument()
   })
@@ -514,8 +569,7 @@ describe('the nearest free time', () => {
   it('is asked for by itself after the server refuses a time', async () => {
     const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', TUESDAY))
     api.suggestion = new Date(addDays(NEXT_MONDAY, 3).setHours(15, 0, 0, 0)).toISOString()
-    const card = await pick(user, 'C-1001')
-    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const card = await openFull(user, 'C-1001', 'Reschedule')
     expect(api.suggests).toHaveLength(0)
     api.refuse = 'the meeting overlaps another interview (C-1002 10:00-10:45)'
     await user.click(within(card).getByRole('button', { name: 'Add the change to the queue' }))
@@ -538,7 +592,7 @@ describe('a crowded slot', () => {
     await user.click(more)
     const list = screen.getByRole('group', { name: 'Interviews of the day' })
     await user.click(within(list).getByRole('button', { name: /C-1005/ }))
-    expect(await screen.findByRole('article', { name: 'C-1005' })).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'C-1005' })).toBeInTheDocument()
   })
 })
 
@@ -546,7 +600,7 @@ describe('the time of an interview', () => {
   it('writes the day, then the hours once: the start is not shown twice', async () => {
     const { user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
     const card = await pick(user, 'C-1001')
-    const line = card.querySelector('.box-text.strong')?.textContent ?? ''
+    const line = card.querySelector('.peek-when')?.textContent ?? ''
     expect(line).toMatch(/^[A-Za-z]+, [A-Za-z]+ \d+ · \d{2}:\d{2} [AP]M–\d{2}:\d{2} [AP]M$/)
     const start = new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit' }).format(new Date(SOON))
     expect(line.split(start).length - 1).toBe(1)
@@ -583,8 +637,7 @@ describe('the online meeting address', () => {
       a.schedule.online_meetings = false
       await sentInvitation(a, 'C-1001', SOON)
     })
-    const card = await pick(user, 'C-1001')
-    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const card = await openFull(user, 'C-1001', 'Reschedule')
     const box = within(card).getByRole('checkbox', { name: 'Online interview: the address is made for you' })
     expect(box).toBeDisabled()
     expect(box).not.toBeChecked()
@@ -596,9 +649,8 @@ describe('the online meeting address', () => {
 
   it('starts the move form without the old address and asks for a new one', async () => {
     const { api, user } = await setup((a) => onlineInvitation(a, 'C-1001', SOON))
-    const card = await pick(user, 'C-1001')
     const first = api.approvals[0].location
-    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const card = await openFull(user, 'C-1001', 'Reschedule')
     expect(within(card).getByLabelText('Place (optional)')).toHaveValue('')
     expect(
       within(card).getByRole('checkbox', { name: 'Online interview: the address is made for you' }),
@@ -612,8 +664,7 @@ describe('the online meeting address', () => {
 
   it('keeps a typed place in the move form and sends no address', async () => {
     const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
-    const card = await pick(user, 'C-1001')
-    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const card = await openFull(user, 'C-1001', 'Reschedule')
     expect(within(card).getByLabelText('Place (optional)')).toHaveValue('Room 4')
     await user.click(within(card).getByRole('button', { name: 'Add the change to the queue' }))
     await screen.findByText('The new time for C-1001 is in the approval queue.')
@@ -694,8 +745,7 @@ describe('the interview room on our own server', () => {
 describe('moving an interview', () => {
   it('adds a reschedule to the approval queue and marks the interview as waiting', async () => {
     const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
-    const card = await pick(user, 'C-1001')
-    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const card = await openFull(user, 'C-1001', 'Reschedule')
     const minutes = within(card).getByLabelText('Length (minutes)')
     await user.clear(minutes)
     await user.type(minutes, '30')
@@ -714,8 +764,7 @@ describe('moving an interview', () => {
 
   it('closes the form without asking for anything', async () => {
     const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
-    const card = await pick(user, 'C-1001')
-    await user.click(within(card).getByRole('button', { name: 'Reschedule' }))
+    const card = await openFull(user, 'C-1001', 'Reschedule')
     await user.click(within(card).getByRole('button', { name: 'Back' }))
     expect(within(card).getByRole('button', { name: 'Reschedule' })).toBeInTheDocument()
     expect(api.approvals).toHaveLength(1)
@@ -725,8 +774,7 @@ describe('moving an interview', () => {
 describe('cancelling an interview', () => {
   it('asks first and does nothing when the person keeps it', async () => {
     const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
-    const card = await pick(user, 'C-1001')
-    await user.click(within(card).getByRole('button', { name: 'Propose cancellation' }))
+    const card = await openFull(user, 'C-1001', 'Propose cancellation')
     expect(within(card).getByText(/Cancel the interview with C-1001\?/)).toBeInTheDocument()
     await user.click(within(card).getByRole('button', { name: 'Keep it' }))
     expect(api.approvals).toHaveLength(1)
@@ -735,8 +783,7 @@ describe('cancelling an interview', () => {
 
   it('adds a cancel to the approval queue after the question', async () => {
     const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
-    const card = await pick(user, 'C-1001')
-    await user.click(within(card).getByRole('button', { name: 'Propose cancellation' }))
+    const card = await openFull(user, 'C-1001', 'Propose cancellation')
     await user.click(within(card).getByRole('button', { name: 'Yes, propose cancellation' }))
     expect(await screen.findByText('The cancellation for C-1001 is in the approval queue.')).toBeInTheDocument()
     expect(api.approvals[1]).toMatchObject({ action: 'cancel', parent_id: 1, status: 'pending' })
@@ -753,7 +800,7 @@ describe('cancelling an interview', () => {
     })
     expect(await screen.findByRole('button', { name: /^C-1002,/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^C-1001,/ })).not.toBeInTheDocument()
-    expect(screen.getByText('Interviews this week: 1')).toBeInTheDocument()
+    expect(screen.getByText('1 interview')).toBeInTheDocument()
   })
 
   it('says when every interview was cancelled', async () => {
@@ -786,10 +833,9 @@ describe('a refusal of the API', () => {
       },
       { lang: 'tr' },
     )
-    const card = await pick(user, 'C-1001')
+    const card = await openFull(user, 'C-1001', 'İptal önerin')
     // Someone else asked for a change meanwhile.
     await api.requestCancel(1)
-    await user.click(within(card).getByRole('button', { name: 'İptal önerin' }))
     await user.click(within(card).getByRole('button', { name: 'Evet, iptal önerin' }))
     expect(
       await screen.findByText('İşlem başarısız oldu: 1 numaralı görüşmenin bekleyen bir değişikliği var.'),
