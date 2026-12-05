@@ -379,7 +379,9 @@ describe('the candidate card', () => {
     )
     expect(screen.getByRole('link', { name: 'Propose an interview' })).toHaveAttribute(
       'href',
-      '/approvals?candidate=C-1001',
+      // The posting the card was read for goes along, so the interview can
+      // say what position it is for.
+      '/approvals?candidate=C-1001&posting=P-1',
     )
     expect(screen.getByText(/No invitation is sent until you approve it/)).toBeInTheDocument()
   })

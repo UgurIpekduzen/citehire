@@ -427,6 +427,9 @@ class ApprovalIn(BaseModel):
     online: bool | None = None
     language: str = "en"
     requested_by: str = Field(default="interface", max_length=100)
+    # The posting the candidate is invited for; the interviews screen names
+    # its title. Left out, the interview names no position.
+    posting_id: str | None = Field(default=None, max_length=64)
 
 
 class ChangeIn(BaseModel):
@@ -659,6 +662,22 @@ class InterviewOut(BaseModel):
     sent_at: str
     # A change that waits for a decision or for sending, if there is one.
     open_change: ApprovalOut | None
+    # The posting the candidate is invited for and its job title, when the
+    # request named a posting that is still there and has a title.
+    posting_id: str | None = None
+    posting_title: str | None = None
+
+
+class ShownNameOut(BaseModel):
+    """The name of the candidate of a scheduled interview.
+
+    Only the name, only for an invitation that was sent and not cancelled,
+    and each answer is written down with the person it was shown to.
+    """
+
+    interview_id: int
+    pseudonym: str
+    name: str
 
 
 class PreviewOut(BaseModel):
@@ -695,6 +714,8 @@ class AuditOut(BaseModel):
     # Refused steps on the record, and the erasures of candidates.
     refused: int = 0
     erasures: int = 0
+    # Names shown on the screen of the interviews.
+    showings: int = 0
     # Each finding, so a person reads them in the application; they hold
     # request numbers and pseudonyms, never an identity value.
     findings: list[FindingOut] = []

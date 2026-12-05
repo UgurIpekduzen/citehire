@@ -337,7 +337,7 @@ export function Candidate({ api: given }: { api?: Api }) {
           )}
           <Link
             className={noneRequired ? 'btn ghost' : 'btn primary'}
-            to={`/approvals?candidate=${encodeURIComponent(card.pseudonym)}`}
+            to={`/approvals?candidate=${encodeURIComponent(card.pseudonym)}${postingId ? `&posting=${encodeURIComponent(postingId)}` : ''}`}
             aria-describedby="invite-note"
           >
             {t('candidate.decision.invite')}

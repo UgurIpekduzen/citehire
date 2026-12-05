@@ -32,6 +32,7 @@ new threat model (no hosting decision has been made).
 | API ↔ browser page | JSON, token | loopback bind, Host list, CORS for the interface's origin only, token (constant-time) for approvals and erasure, field allow-list of the legal profile on replies | `redteam_gate.md`, `tests/test_profile.py`, `tests/test_api_m2.py` |
 | Interface ← CV, quotes, answers (output) | text shown to the person | React shows text as text; only https addresses become links; characters a person cannot see are shown as marks | `web/src/hostile.test.tsx`, `web/src/lib/visible.test.ts` |
 | System → identity store → SMTP | an invitation e-mail | request, decision by another person, then opening; one use; expires after 14 days; every refusal recorded | `redteam_agent.md` (flows 21, trust), `tests/test_approval*.py`, `task approvals-audit` |
+| Identity store → interviews screen | the name (only the name) of the candidate of a scheduled interview | a sent, not cancelled invitation stands behind it; given to a person of the team list (`shown_to`) with the token; each showing written to the `shown` table with the person and the invitation; the record audit flags a showing with no sent invitation, or after its cancel; the ranking, the card, the queue and the agent see no name | `tests/test_interview_names.py`, `task approvals-audit` |
 | System → traces (Phoenix) | spans | only listed attributes leave; the rest is cut, then every field is scanned | `redteam_trace.md`, `tests/test_tracing.py` |
 | System → cloud (evaluation only) | generated text | one gate; generated data only; identity scan; paused by `DATA_MODE=real` | `tests/test_cloud_gate.py`, `src/guardrails/cloud_gate.py` |
 | Supply chain → system | packages, images, actions, model | locked with hashes, images and actions pinned, model digest | `supply_chain.md`, `tests/test_supply_chain.py` |
@@ -140,6 +141,11 @@ an image loses its digest or an action is pinned by tag.
 
 ## What is not closed
 
+- The team list is not a login: anyone with the API token can pick a
+  person of the list and read the names of the scheduled interviews under
+  that name. The showing is written down, but who was at the keyboard is
+  not known. The names are given on purpose (decided 2026-12-06: the team
+  meets the person by name), and only after an invitation was sent.
 - Indirect cues of a protected category (a name, a school, a gap in the years)
   are not found; only explicit statements are (`fairness.md`).
 - An invented use of a skill and a job of many years look like honest lines

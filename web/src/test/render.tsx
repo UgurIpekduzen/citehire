@@ -14,6 +14,7 @@ import {
   type RescheduleInput,
   type Schedule,
   type ScheduleInput,
+  type ShownName,
   type SpecialDay,
   type SuggestInput,
   type AuditSummary,
@@ -353,7 +354,26 @@ export class FakeApi implements Api {
       completed_at: null,
     }
     this.approvals.push(made)
+    if (input.posting_id) this.invitedFor.set(made.id, input.posting_id)
     return made
+  }
+
+  // The posting each invitation named, and the job titles of the postings,
+  // as the server keeps them.
+  invitedFor = new Map<number, string>()
+  postingTitles: Record<string, string> = {}
+
+  // The names the identity store would give, by pseudonym, and who each
+  // answer was shown to (the server writes that down).
+  candidateNames: Record<string, string> = {}
+  shownTo: string[] = []
+  async listInterviewNames(shownTo: string): Promise<ShownName[]> {
+    this.guard()
+    if (!shownTo) throw new ApiError(422, 'shown_to is not on the team list')
+    this.shownTo.push(shownTo)
+    return (await this.listInterviews())
+      .filter((i) => i.state === 'scheduled' && this.candidateNames[i.pseudonym])
+      .map((i) => ({ interview_id: i.id, pseudonym: i.pseudonym, name: this.candidateNames[i.pseudonym] }))
   }
 
   // The working day the fake server has (a test can replace it).
@@ -449,6 +469,8 @@ export class FakeApi implements Api {
           changes,
           sent_at: first.completed_at ?? '',
           open_change: open,
+          posting_id: this.invitedFor.get(first.id) ?? null,
+          posting_title: this.postingTitles[this.invitedFor.get(first.id) ?? ''] ?? null,
         }
       })
     return found.sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))

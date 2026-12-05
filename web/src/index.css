@@ -1513,8 +1513,10 @@ span.cal-dayname { cursor: default; text-decoration: none; }
 .cal-dayname.holiday { color: var(--bad-text); }
 /* A line of a meeting never wraps: it is cut with an ellipsis, so text does
    not run into the next block; the whole text is in the title. */
-.cal-event .cal-line1, .cal-event .cal-line2 { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A short meeting: the pseudonym and its start on one line (WeekCalendar). */
+.cal-event .cal-line1, .cal-event .cal-line2, .cal-event .cal-line3 { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The job title under the time, quieter than both. */
+.cal-event .cal-line3 { opacity: 0.8; }
+/* A short meeting: the candidate and its start on one line (WeekCalendar). */
 .cal-event.one-line { flex-direction: row; align-items: center; gap: 6px; }
 .cal-event.one-line .cal-line1 { flex: 0 1 auto; }
 .cal-event.one-line .cal-line2 { flex: 0 0 auto; }
@@ -3005,6 +3007,18 @@ button.audit-finding {
 }
 .peek-title.mono {
   font-size: 18px;
+}
+/* What the interview is for: the job title and the kind, under the name,
+   in the box beside the calendar and on the full card alike. */
+.peek-role,
+.interview-role {
+  margin: 0;
+  font-weight: 600;
+}
+/* The candidate's name heads the full card as it heads the box. */
+.interview-name {
+  font-size: 20px;
+  font-weight: 700;
 }
 .peek-when {
   margin: 0;

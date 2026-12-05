@@ -10,9 +10,12 @@ same person get two pseudonyms; matching them is not done here.
 
 Going from a pseudonym back to the identity needs a `RevealGrant`, which
 says who approved it and why, and every such step is written to the audit
-table (without any identity value). The approval service is the only
-caller meant to do it; a test checks that no other package imports this
-module (CLAUDE.md, working rules 6 and 8).
+table (without any identity value). A name alone is shown on the screen of
+the interviews (`show_names`) for candidates whose invitation was sent; each
+showing is a row of the `shown` table with the invitation it rests on.
+The approval service is the only caller meant to do either; a test checks
+that no other package imports this module (CLAUDE.md, working rules 6 and
+8).
 
 The passphrase comes from the environment (config.identity_db_key). With
 no passphrase, or a wrong one, the store does not open.
@@ -46,6 +49,11 @@ SCHEMA = (
     # that one holds openings, and every opening must point to an approval.
     "CREATE TABLE IF NOT EXISTS erasure ("
     "at REAL, pseudonym TEXT, erased_by TEXT, what TEXT)",
+    # A name shown to a person of the team on the screen of the interviews,
+    # and the sent invitation that allows it. Not the audit table: a showing
+    # gives a name only and carries nothing out.
+    "CREATE TABLE IF NOT EXISTS shown ("
+    "at REAL, pseudonym TEXT, shown_to TEXT, request_id INTEGER)",
 )
 
 
@@ -280,6 +288,51 @@ class IdentityStore:
             phones=tuple(json.loads(phones)),
             links=tuple(json.loads(links)),
         )
+
+    def show_names(
+        self, invited: list[tuple[str, int]], shown_to: str
+    ) -> dict[str, str]:
+        """Return the names of invited candidates and record the showing.
+
+        Only the name is read, never an e-mail address, phone or link. The
+        caller (the approval service) gives each pseudonym with the number
+        of its sent invitation; this module does not check that, the record
+        audit does. A row of `shown` is written for each name returned; a
+        candidate with no record (erased) or no name gives nothing and
+        writes nothing.
+
+        Args:
+            invited: Pairs of a pseudonym and its invitation's number.
+            shown_to: The person of the team the names are shown to.
+        """
+        if not shown_to.strip():
+            raise ValueError("a showing needs the person it is shown to")
+        found: dict[str, str] = {}
+        with self.lock:
+            now = time.time()
+            for pseudonym, request_id in invited:
+                row = self.connection.execute(
+                    "SELECT name FROM identity WHERE pseudonym = ?",
+                    (pseudonym,),
+                ).fetchone()
+                if row is None or not (row[0] or "").strip():
+                    continue
+                found[pseudonym] = row[0]
+                self.connection.execute(
+                    "INSERT INTO shown VALUES (?, ?, ?, ?)",
+                    (now, pseudonym, shown_to, request_id),
+                )
+            self.connection.commit()
+        return found
+
+    def showings(self) -> list[tuple[float, str, str, int]]:
+        """List every name shown: time, pseudonym, to whom, invitation."""
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT at, pseudonym, shown_to, request_id FROM shown "
+                "ORDER BY rowid"
+            ).fetchall()
+        return [tuple(row) for row in rows]
 
     def erase(
         self, pseudonym: str, erased_by: str, what: str, identity: bool = True

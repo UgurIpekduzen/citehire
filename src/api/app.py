@@ -516,7 +516,17 @@ def approval_out(request: ApprovalRequest) -> schemas.ApprovalOut:
     )
 
 
-def interview_out(found: Interview) -> schemas.InterviewOut:
+def posting_title(services: Services, posting_id: str | None) -> str | None:
+    """Return the job title of a posting, or None when there is none."""
+    if not posting_id:
+        return None
+    stored = services.repository.get_posting(posting_id)
+    return stored.extraction.title if stored else None
+
+
+def interview_out(
+    found: Interview, title: str | None = None
+) -> schemas.InterviewOut:
     """Describe an interview: a sent invitation and its changes."""
     return schemas.InterviewOut(
         id=found.id,
@@ -533,6 +543,8 @@ def interview_out(found: Interview) -> schemas.InterviewOut:
         open_change=(
             approval_out(found.open_change) if found.open_change else None
         ),
+        posting_id=found.posting_id,
+        posting_title=title,
     )
 
 
@@ -1692,6 +1704,10 @@ def request_approval(
     body: schemas.ApprovalIn, services: ServicesDep
 ) -> schemas.ApprovalOut:
     """Ask to invite a candidate; a person must approve before it is sent."""
+    if body.posting_id is not None and (
+        services.repository.get_posting(body.posting_id) is None
+    ):
+        raise HTTPException(422, "no posting has this number")
     try:
         made = services.approvals.request(
             body.pseudonym,
@@ -1703,6 +1719,7 @@ def request_approval(
             body.location,
             body.language,
             online=wants_online(body.online),
+            posting_id=body.posting_id,
         )
     except ApprovalError as error:
         raise approval_error(error) from error
@@ -1774,7 +1791,42 @@ def page_approvals(
 )
 def list_interviews(services: ServicesDep) -> list[schemas.InterviewOut]:
     """List the sent invitations as interviews, soonest meeting first."""
-    return [interview_out(i) for i in services.approvals.interviews()]
+    found = services.approvals.interviews()
+    titles = {
+        i.posting_id: posting_title(services, i.posting_id) for i in found
+    }
+    return [interview_out(i, titles[i.posting_id]) for i in found]
+
+
+@router.get(
+    "/approvals/interviews/names",
+    response_model=list[schemas.ShownNameOut],
+    dependencies=[Approver],
+)
+def list_interview_names(
+    services: ServicesDep, shown_to: str
+) -> list[schemas.ShownNameOut]:
+    """Give the names of the candidates of the scheduled interviews.
+
+    For the screen of the interviews only: the team meets these people by
+    name. `shown_to` is the person of the team list who looks (409 with an
+    empty list, 422 for a name off it); each name given is written down
+    with that person and the invitation it rests on. Only a sent invitation
+    that was not cancelled gives a name, and only the name.
+    """
+    person = team_name(services, shown_to, "shown_to")
+    try:
+        shown = services.approvals.shown_names(person)
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    return [
+        schemas.ShownNameOut(
+            interview_id=each.interview_id,
+            pseudonym=each.pseudonym,
+            name=each.name,
+        )
+        for each in shown
+    ]
 
 
 # What a candidate reads when a short link does not open the room. Turkish
@@ -1963,6 +2015,7 @@ def audit_approvals(services: ServicesDep) -> schemas.AuditOut:
         unapproved=report.unapproved,
         refused=report.refusals,
         erasures=report.erasures,
+        showings=report.showings,
         findings=[
             schemas.FindingOut(
                 severity=f.severity,

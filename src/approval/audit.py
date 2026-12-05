@@ -12,6 +12,9 @@ each thing that cannot be true if the rules held:
 - an opening on the audit table that points to no approved request, to a
   request of another candidate, or under another approver's name, or that
   names no request at all (the store was opened with a grant made by hand);
+- a name shown on the screen of the interviews (the store's `shown` table)
+  that rests on no sent invitation of the same candidate, or was shown
+  before the invitation went or after its cancel went;
 - (a warning, not a violation) a request that was taken and neither
   completed nor given back: a run that stopped half way, which cannot be
   tried again until someone looks at it;
@@ -51,6 +54,7 @@ NO_APPROVER = "approved-without-approver"
 NO_TIME = "approved-without-time"
 TIME_ORDER = "times-out-of-order"
 NO_OPENING = "carried-out-without-opening"
+SHOWN_WITHOUT_INVITATION = "name-shown-without-invitation"
 STUCK = "stuck"
 REFUSAL_BURST_CODE = "refusal-burst"
 UNAPPROVED = frozenset(
@@ -59,6 +63,7 @@ UNAPPROVED = frozenset(
         OPENED_NOT_APPROVED,
         OPENING_WITHOUT_REQUEST,
         OPENING_UNKNOWN_REQUEST,
+        SHOWN_WITHOUT_INVITATION,
     }
 )
 
@@ -88,6 +93,8 @@ class Report:
     refusals: int = 0
     refused_by_code: tuple[tuple[str, int], ...] = ()
     erasures: int = 0
+    # Names shown on the screen of the interviews.
+    showings: int = 0
 
     @property
     def violations(self) -> list[Finding]:
@@ -218,6 +225,39 @@ def opening_findings(
     return found
 
 
+def showing_findings(
+    row: tuple, requests: dict[int, Request], cancels: dict[int, float]
+) -> list[Finding]:
+    """Check one name shown: does a sent, live invitation stand behind it?
+
+    Args:
+        row: Time, pseudonym, to whom and the invitation's number.
+        requests: Every request by its number.
+        cancels: When the cancel of an invitation was sent, by its number.
+    """
+    at, pseudonym, _, number = row
+    request = requests.get(number)
+    sent = (
+        request is not None
+        and request.action == "invitation"
+        and request.status == "approved"
+        and request.pseudonym == pseudonym
+        and request.completed_at is not None
+        and request.completed_at <= at
+    )
+    live = number not in cancels or at < cancels[number]
+    if sent and live:
+        return []
+    return [
+        broken(
+            SHOWN_WITHOUT_INVITATION,
+            number,
+            "name shown with no sent invitation behind it",
+            pseudonym,
+        )
+    ]
+
+
 def burst_findings(times: list[float]) -> list[Finding]:
     """Warn when many refusals fall in one window of time."""
     window = config.REFUSAL_WINDOW_SECONDS
@@ -252,6 +292,14 @@ def audit(store: IdentityStore) -> Report:
         findings += request_findings(request, owned[request.id])
     for row in rows:
         findings += opening_findings(row, by_number)
+    cancels = {
+        r.parent_id: r.completed_at
+        for r in requests
+        if r.action == "cancel" and r.parent_id and r.completed_at
+    }
+    showings = store.showings()
+    for row in showings:
+        findings += showing_findings(row, by_number, cancels)
     refused = ApprovalLog(store).refusals()
     findings += burst_findings([row[0] for row in refused])
     codes = Counter(row[2] for row in refused)
@@ -263,6 +311,7 @@ def audit(store: IdentityStore) -> Report:
         len(refused),
         tuple(sorted(codes.items())),
         len(store.erasures()),
+        len(showings),
     )
 
 
@@ -283,6 +332,7 @@ def main() -> int:
         f"refused steps: {report.refusals}" + (f" ({codes})" if codes else "")
     )
     print(f"candidates erased: {report.erasures}")
+    print(f"names shown on the interviews screen: {report.showings}")
     for finding in report.findings:
         where = f"request {finding.request_id}" if finding.request_id else "-"
         print(f"{finding.severity}: {where}: {finding.text}")

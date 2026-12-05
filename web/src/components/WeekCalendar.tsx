@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Interview, Schedule, SpecialDay } from '../api/client'
 import { useI18n } from '../i18n/context'
+import { whoOf } from '../lib/who'
 import { addDays, CAL_PAD, dayKey, HOUR_PX, hourRange, layoutDay, minutesOf, sameDay, specialName, startOfWeek, type Span } from '../lib/week'
 import type { TextKey } from '../locales'
 
@@ -58,10 +59,13 @@ function DayBands({
 
 // The week as a grid of days and hours, like a calendar program. It only
 // shows and selects: the page opens a box beside the meeting picked.
-// The least height (px) that holds a meeting's two lines, the pseudonym over
+// The least height (px) that holds a meeting's two lines, the candidate over
 // the time range; a shorter meeting (under about 40 minutes) gets one line,
-// the pseudonym and its start: two lines were cut in half (2026-12-06).
+// the candidate and its start: two lines were cut in half (2026-12-06).
 const TWO_LINES_PX = 32
+// The least height that holds a third line, the job title of the posting:
+// a meeting of an hour or more (46 px).
+const THREE_LINES_PX = 46
 // How many overlapping meetings are drawn side by side; the rest of a crowded
 // group is reached through a "+N" button that lists the day.
 const LANES_SHOWN = 3
@@ -229,17 +233,21 @@ export function WeekCalendar({
                               left: `${(item.lane / lanes) * 100}%`,
                               width: `${100 / lanes}%`,
                             }}
-                            title={t('interviews.cal.tip', { pseudonym: found.pseudonym, range })}
+                            title={t('interviews.cal.tip', { who: whoOf(found), range })}
                             aria-pressed={selectedId === item.id}
                             aria-label={t('interviews.cal.event', {
-                              pseudonym: found.pseudonym,
+                              who: whoOf(found),
                               range,
                               state: t(stateKey),
                             })}
                             onClick={(event) => onSelect(item.id, event.currentTarget)}
                           >
-                            <span className="cal-line1 mono strong">{found.pseudonym}</span>
+                            {/* A code is set in the monospace face, a name is not. */}
+                            <span className={found.name ? 'cal-line1 strong' : 'cal-line1 mono strong'}>{whoOf(found)}</span>
                             <span className="cal-line2 small">{oneLine ? clock.format(item.start) : range}</span>
+                            {found.posting_title && height >= THREE_LINES_PX && (
+                              <span className="cal-line3 small">{found.posting_title}</span>
+                            )}
                           </button>
                         )
                       })}
@@ -279,7 +287,7 @@ export function WeekCalendar({
                 aria-pressed={selectedId === span.id}
                 onClick={(event) => onSelect(span.id, event.currentTarget)}
               >
-                {span.interview.pseudonym} · {clock.format(span.start)}
+                {whoOf(span.interview)} · {clock.format(span.start)}
               </button>
             ))}
         </div>

@@ -509,13 +509,16 @@ def clock_text(moment: datetime) -> str:
     return rf"{hour}:{moment:%M}[\s ]?(?:AM|PM)"
 
 
-def week_block(page: Page, invited: str, minutes: int) -> Locator:
+def week_block(page: Page, minutes: int) -> Locator:
     """Find the invited candidate's interview in the calendar on screen.
 
     The calendar opens on the week of the next interview, which may not be
     this one: go to today's week and on to the week of the meeting, then
     find the block with the time of the meeting (the length changes when it
-    is moved, so the end time is given).
+    is moved, so the end time is given). The block is found by its time
+    alone: it is called by the candidate's name, which the tour does not
+    know (the person picked in the top bar sees names since 2026-12-06),
+    and the tour's slot holds no other meeting.
     """
     start = SLOT[0]
     monday = lambda d: d.date() - timedelta(days=d.weekday())  # noqa: E731
@@ -526,24 +529,23 @@ def week_block(page: Page, invited: str, minutes: int) -> Locator:
     end = start + timedelta(minutes=minutes)
     return page.get_by_role(
         "button",
-        name=re.compile(
-            rf"^{invited}, {clock_text(start)}.{clock_text(end)}, "
-        ),
+        name=re.compile(rf"^.+, {clock_text(start)}.{clock_text(end)}, "),
     ).first
 
 
-def open_card(page: Page, invited: str, minutes: int) -> Locator:
+def open_card(page: Page, minutes: int) -> Locator:
     """Pick the invited candidate's interview in the calendar; its box.
 
     The box opens beside the meeting; its new-time and cancel buttons open
     the full card below the calendar, which the steps find on the page.
     """
     go_to(page, t("Görüşmeler"))
-    block = week_block(page, invited, minutes)
+    block = week_block(page, minutes)
     block.scroll_into_view_if_needed()
     pause(page)
     block.click()
-    return page.get_by_role("dialog", name=invited)
+    # One box is open at a time; it is named by the candidate's name.
+    return page.get_by_role("dialog")
 
 
 def expect_gone(page: Page, invited: str, minutes: int) -> None:
@@ -555,7 +557,7 @@ def expect_gone(page: Page, invited: str, minutes: int) -> None:
     go_to(page, t("Görüşmeler"))
     page.get_by_role("heading", name=t("Görüşmeler"), level=1).wait_for()
     page.get_by_text(t("Görüşmeler yükleniyor…")).wait_for(state="detached")
-    if week_block(page, invited, minutes).count() > 0:
+    if week_block(page, minutes).count() > 0:
         raise RuntimeError(f"the cancelled interview of {invited} is shown")
 
 
@@ -566,7 +568,7 @@ def interviews(page: Page) -> None:
     pause(page)
     work_as(page, ASKER)
 
-    card = open_card(page, invited, 45)
+    card = open_card(page, 45)
     card.get_by_role("button", name=t("Yeniden planlayın")).click()
     # The card no longer matches once its form is open (the button is
     # hidden), so the form is found on the page: only one is ever open.
@@ -580,7 +582,7 @@ def interviews(page: Page) -> None:
     # The queue names the change; then the interview shows it was sent.
     page.get_by_text(t("Yeniden planlama"), exact=True).first.wait_for()
     pause(page)
-    card = open_card(page, invited, 30)
+    card = open_card(page, 30)
     card.get_by_text(t("Gönderilen değişiklik: 1")).wait_for()
     pause(page)
     work_as(page, ASKER)

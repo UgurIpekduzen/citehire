@@ -38,6 +38,7 @@ export function ProposalPanel({
   pool,
   me,
   candidate,
+  posting = '',
   describe,
   onAdded,
   onClose,
@@ -49,6 +50,10 @@ export function ProposalPanel({
   me: Member | null
   // The candidate the panel opens with ('' for none).
   candidate: string
+  // The posting the candidate's card was read for ('' for none). It goes
+  // with the request only while the code is still that candidate's, so
+  // the interview can say what position it is for.
+  posting?: string
   // The text of a refusal, or null when the page has dealt with it (a key
   // the API no longer takes).
   describe: (error: unknown) => string | null
@@ -127,6 +132,7 @@ export function ProposalPanel({
         online: form.online && online,
         language: form.language,
         requested_by: me.name,
+        posting_id: posting !== '' && form.pseudonym === candidate ? posting : undefined,
       })
       setAdding(false)
       await onAdded(made)

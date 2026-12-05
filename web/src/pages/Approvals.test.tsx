@@ -246,6 +246,20 @@ describe('the approval queue', () => {
 })
 
 describe('a new proposal', () => {
+  it('sends the posting of the card with its candidate only', async () => {
+    const { api, user } = await setup(
+      async (a) => {
+        await a.uploadCv('CV text of one candidate')
+        await a.uploadCv('CV text of another candidate')
+      },
+      { route: '/?candidate=C-1000&posting=P-7' },
+    )
+    await waitFor(() => expect(screen.getByLabelText('Candidate')).toHaveValue('C-1000'))
+    await user.click(screen.getByRole('button', { name: 'Add the proposal to the queue' }))
+    await screen.findByText('The proposal for C-1000 is in the queue.')
+    expect(api.invitedFor.get(api.approvals[0].id)).toBe('P-7')
+  })
+
   it('opens with the candidate of the card and queues the proposal', async () => {
     const { api, user } = await setup(
       async (a) => {

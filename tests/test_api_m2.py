@@ -484,6 +484,7 @@ def test_the_audit_endpoint_reports_the_records(tmp_path: Path) -> None:
             "unapproved": 0,
             "refused": 0,
             "erasures": 0,
+            "showings": 0,
             "findings": [],
         }
         number = invite(env, pseudonyms[0]).json()["id"]

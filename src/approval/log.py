@@ -31,7 +31,7 @@ SCHEMA = (
     "requested_by TEXT, reason TEXT, requested_at REAL, status TEXT, "
     "decided_by TEXT, decided_at REAL, note TEXT, claimed_at REAL, "
     "completed_at REAL, starts_at TEXT, minutes INTEGER, location TEXT, "
-    "language TEXT, parent_id INTEGER)"
+    "language TEXT, parent_id INTEGER, posting_id TEXT)"
 )
 REFUSAL_SCHEMA = (
     "CREATE TABLE IF NOT EXISTS refusal ("
@@ -44,7 +44,7 @@ PSEUDONYM_SHAPE = re.compile(r"^C-[0-9A-F]{8}$")
 COLUMNS = (
     "id, pseudonym, action, requested_by, reason, requested_at, status, "
     "decided_by, decided_at, note, claimed_at, completed_at, starts_at, "
-    "minutes, location, language, parent_id"
+    "minutes, location, language, parent_id, posting_id"
 )
 
 
@@ -78,6 +78,10 @@ class Request:
     # it changes, which is also the number in the calendar UID. None for an
     # invitation itself.
     parent_id: int | None = None
+    # For an invitation: the posting the candidate is invited for, when the
+    # request named one (None for a request made before it was kept, or by
+    # hand without a posting). A change keeps its invitation's.
+    posting_id: str | None = None
 
 
 class ApprovalLog:
@@ -88,7 +92,8 @@ class ApprovalLog:
         self.store = store
         with store.lock:
             store.connection.execute(SCHEMA)
-            # A store made before changes existed has no parent_id.
+            # A store made before changes existed has no parent_id, and one
+            # made before 2026-12-06 has no posting_id.
             columns = {
                 row[1]
                 for row in store.connection.execute(
@@ -99,6 +104,10 @@ class ApprovalLog:
             if "parent_id" not in columns:
                 store.connection.execute(
                     "ALTER TABLE approval ADD COLUMN parent_id INTEGER"
+                )
+            if "posting_id" not in columns:
+                store.connection.execute(
+                    "ALTER TABLE approval ADD COLUMN posting_id TEXT"
                 )
             store.connection.commit()
 
@@ -113,14 +122,15 @@ class ApprovalLog:
         location: str,
         language: str,
         parent_id: int | None = None,
+        posting_id: str | None = None,
     ) -> Request:
         """Write a new pending request and return it."""
         with self.store.lock:
             cursor = self.store.connection.execute(
                 "INSERT INTO approval (pseudonym, action, requested_by, "
                 "reason, requested_at, status, starts_at, minutes, "
-                "location, language, parent_id) VALUES (?, ?, ?, ?, ?, "
-                "'pending', ?, ?, ?, ?, ?)",
+                "location, language, parent_id, posting_id) VALUES (?, ?, ?, "
+                "?, ?, 'pending', ?, ?, ?, ?, ?, ?)",
                 (
                     pseudonym,
                     action,
@@ -132,6 +142,7 @@ class ApprovalLog:
                     location,
                     language,
                     parent_id,
+                    posting_id,
                 ),
             )
             self.store.connection.commit()

@@ -276,6 +276,21 @@ export interface Interview {
   changes: number
   sent_at: string
   open_change: Approval | null
+  // The posting the candidate is invited for and its job title (null for an
+  // invitation made with no posting, or a posting with no title).
+  posting_id: string | null
+  posting_title: string | null
+  // The candidate's name: not in the list's answer. The interviews screen
+  // puts it here from listInterviewNames, for a scheduled interview only.
+  name?: string
+}
+
+// The name of the candidate of a scheduled interview. The server gives only
+// the name, only for a sent invitation, and writes down who it was shown to.
+export interface ShownName {
+  interview_id: number
+  pseudonym: string
+  name: string
 }
 
 // The link the host opens an interview's room with. It holds a token (a
@@ -316,6 +331,9 @@ export interface ApprovalInput {
   language: string
   // The person of the team who asks (picked in the top bar).
   requested_by?: string
+  // The posting the candidate is invited for, when the card it came from
+  // knew it.
+  posting_id?: string
 }
 
 export interface Preview {
@@ -647,6 +665,8 @@ export const api = {
   putSpecialDay: (input: SpecialDay) => request<Schedule>('/schedule/days', json('PUT', input)),
   deleteSpecialDay: (day: string) => request<Schedule>(`/schedule/days/${day}`, { method: 'DELETE' }),
   listInterviews: () => request<Interview[]>('/approvals/interviews'),
+  listInterviewNames: (shownTo: string) =>
+    request<ShownName[]>(`/approvals/interviews/names?shown_to=${encodeURIComponent(shownTo)}`),
   hostLink: (id: number) => request<HostLink>(`/approvals/interviews/${id}/host-link`),
   requestReschedule: (id: number, input: RescheduleInput) =>
     request<Approval>(`/approvals/interviews/${id}/reschedule`, json('POST', input)),

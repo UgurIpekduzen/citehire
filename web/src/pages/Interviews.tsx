@@ -26,6 +26,7 @@ import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
 import { isAddress } from '../lib/place'
 import { localInput, specialName, startOfWeek } from '../lib/week'
+import { whoOf } from '../lib/who'
 import type { TextKey } from '../locales'
 import { Coded } from '../components/Coded'
 
@@ -37,6 +38,23 @@ const REASONS = [
 ] as const
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
+
+type Translate = ReturnType<typeof useI18n>['t']
+
+// What the interview is for, as one phrase: the job title of the posting and
+// the kind of interview ("Backend Developer pozisyonu için ilk görüşme"). None
+// when the invitation named no posting (one made before postings were kept);
+// the kind is then a chip of its own.
+function roleOf(interview: Interview, t: Translate, lang: string): string | null {
+  const reason = REASONS.find(([code]) => code === interview.reason)
+  if (!interview.posting_title || !reason) return null
+  const kind = t(`approvals.reason.${reason[1]}` as TextKey)
+  // The kind starts the English phrase and is inside the Turkish one.
+  return t('interviews.role', {
+    title: interview.posting_title,
+    reason: lang === 'tr' ? kind.toLocaleLowerCase('tr') : kind,
+  })
+}
 
 // What the full card opens on: its summary, the new-time form or the
 // cancel question.
@@ -91,6 +109,7 @@ function InterviewCard({
   const day = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' })
   const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
   const reason = REASONS.find(([code]) => code === interview.reason)
+  const role = roleOf(interview, t, lang)
   const waiting = interview.open_change
   const chip = waiting ? 'chip warn' : 'chip ok'
   const stateKey: TextKey = waiting ? 'interviews.state.waiting' : 'interviews.state.scheduled'
@@ -108,12 +127,17 @@ function InterviewCard({
   }
 
   return (
-    <article ref={card} className="card stack" aria-label={interview.pseudonym}>
+    <article ref={card} className="card stack" aria-label={whoOf(interview)}>
       <div className="row">
-        <span className="mono big">{interview.pseudonym}</span>
+        <span className={interview.name ? 'interview-name' : 'mono big'}>{whoOf(interview)}</span>
+        {interview.name && (
+          <span className="chip neutral mono" title={t('interviews.code', { pseudonym: interview.pseudonym })}>
+            {interview.pseudonym}
+          </span>
+        )}
         <span className="chip neutral">{t('interviews.number', { id: number(interview.id) })}</span>
         <span className={chip}>{t(stateKey)}</span>
-        {reason && <span className="chip neutral">{t(`approvals.reason.${reason[1]}` as TextKey)}</span>}
+        {reason && !role && <span className="chip neutral">{t(`approvals.reason.${reason[1]}` as TextKey)}</span>}
         <Link
           className="btn ghost compact push-right"
           to={`/candidate/${encodeURIComponent(interview.pseudonym)}`}
@@ -122,6 +146,7 @@ function InterviewCard({
           {t('approvals.card.link')}
         </Link>
       </div>
+      {role && <p className="interview-role">{role}</p>}
 
       <div className="box">
         <span className="box-label">{t('interviews.time.title')}</span>
@@ -156,7 +181,7 @@ function InterviewCard({
       {panel === 'time' && (
         <form className="stack rule-top" onSubmit={(event) => void submit(event)} aria-labelledby={`time-${interview.id}`}>
           <h2 id={`time-${interview.id}`} className="h2">
-            {t('interviews.form.title', { pseudonym: interview.pseudonym })}
+            {t('interviews.form.title', { pseudonym: whoOf(interview) })}
           </h2>
           <ScheduleHint schedule={schedule} />
           <SlotSuggestion
@@ -216,7 +241,7 @@ function InterviewCard({
 
       {panel === 'cancel' && (
         <div className="stack rule-top" role="group" aria-label={t('interviews.cancel')}>
-          <p>{t('interviews.cancel.question', { pseudonym: interview.pseudonym })}</p>
+          <p>{t('interviews.cancel.question', { pseudonym: whoOf(interview) })}</p>
           <div className="row">
             <button
               type="button"
@@ -313,6 +338,7 @@ function InterviewPeek({
   const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
   const sentAt = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
   const reason = REASONS.find(([code]) => code === interview.reason)
+  const role = roleOf(interview, t, lang)
   const waiting = interview.open_change
   const online = interview.own_server || isAddress(interview.location)
   // The language of the invitation; a code with no name is shown as it is.
@@ -327,7 +353,8 @@ function InterviewPeek({
       <div className="peek-head">
         <span className={waiting ? 'peek-mark waiting' : 'peek-mark'} aria-hidden="true" />
         <div className="stack-xs">
-          <h2 className="peek-title mono">{interview.pseudonym}</h2>
+          <h2 className={interview.name ? 'peek-title' : 'peek-title mono'}>{whoOf(interview)}</h2>
+          {role && <p className="peek-role">{role}</p>}
           <p className="peek-when">
             {day.format(start)}
             {' · '}
@@ -343,11 +370,16 @@ function InterviewPeek({
         </div>
       </div>
       <div className="row peek-chips">
+        {interview.name && (
+          <span className="chip neutral mono" title={t('interviews.code', { pseudonym: interview.pseudonym })}>
+            {interview.pseudonym}
+          </span>
+        )}
         <span className="chip neutral">{t('interviews.number', { id: number(interview.id) })}</span>
         <span className={waiting ? 'chip warn' : 'chip ok'}>
           {t(waiting ? 'interviews.state.waiting' : 'interviews.state.scheduled')}
         </span>
-        {reason && <span className="chip neutral">{t(`approvals.reason.${reason[1]}` as TextKey)}</span>}
+        {reason && !role && <span className="chip neutral">{t(`approvals.reason.${reason[1]}` as TextKey)}</span>}
       </div>
       <div className="peek-rows">
         {interview.location !== '' && (
@@ -430,6 +462,10 @@ export function Interviews({ api: given }: { api?: Api }) {
   // The date (YYYY-MM-DD) of the special day picked on the calendar.
   const [pickedDay, setPickedDay] = useState<string | null>(null)
   const [dayAnchor, setDayAnchor] = useState<HTMLElement | null>(null)
+  // The candidates' names, by interview number, and the person they were
+  // asked for: a name is given to a person of the team, so another person
+  // picked in the top bar asks again (and is written down again).
+  const [names, setNames] = useState<{ asker: string; byId: Map<number, string> } | null>(null)
   const closePeek = useCallback(() => setSelectedId(null), [])
   const closeDay = useCallback(() => setPickedDay(null), [])
 
@@ -487,6 +523,23 @@ export function Interviews({ api: given }: { api?: Api }) {
     }
   }, [api, hasToken, failed])
 
+  // The names are asked for again when the list changes (a move or a
+  // cancel) or another person is picked. A refusal leaves the codes on
+  // the screen: the page works the same without names.
+  useEffect(() => {
+    if (!hasToken || !asker || interviews === null) return
+    let current = true
+    api
+      .listInterviewNames(asker)
+      .then((list) => {
+        if (current) setNames({ asker, byId: new Map(list.map((n) => [n.interview_id, n.name])) })
+      })
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+  }, [api, hasToken, asker, interviews])
+
   // Opens the room of an interview as its host, in a new tab. The tab is
   // opened first, in the click itself: a browser lets a click open a tab but
   // not a callback that comes after a wait. The link holds a token, so it is
@@ -531,7 +584,7 @@ export function Interviews({ api: given }: { api?: Api }) {
     try {
       await make()
       setInterviews(await api.listInterviews())
-      setNotice({ kind: 'ok', text: t(done, { pseudonym: interview.pseudonym }) })
+      setNotice({ kind: 'ok', text: t(done, { pseudonym: whoOf(interview) }) })
       return true
     } catch (error) {
       failed(error)
@@ -574,8 +627,13 @@ export function Interviews({ api: given }: { api?: Api }) {
 
   // A cancelled interview leaves the calendar: it will not take place, and
   // its steps stay in the approval queue.
-  const live = interviews?.filter((i) => i.state !== 'cancelled') ?? null
+  const byId = names !== null && names.asker === asker ? names.byId : null
+  const live =
+    interviews?.filter((i) => i.state !== 'cancelled').map((i) => ({ ...i, name: byId?.get(i.id) })) ?? null
   const selected = live?.find((i) => i.id === selectedId) ?? null
+  // Names are given to a person of the team: with nobody picked, the page
+  // says where to pick one.
+  const askWho = live !== null && live.length > 0 && !asker
   const opened = live?.find((i) => i.id === full?.id) ?? null
   const pickedSpecial = schedule?.special_days.find((d) => d.day === pickedDay) ?? null
 
@@ -615,6 +673,7 @@ export function Interviews({ api: given }: { api?: Api }) {
                   {t(interviews.length > 0 ? 'interviews.allCancelled' : 'interviews.empty')}
                 </p>
               )}
+              {askWho && <p className="muted">{t('interviews.names.pick')}</p>}
               <WeekCalendar
                 interviews={live}
                 week={week}
@@ -647,7 +706,7 @@ export function Interviews({ api: given }: { api?: Api }) {
                 </Popover>
               )}
               {selected && (
-                <Popover anchor={anchor} label={selected.pseudonym} onClose={closePeek}>
+                <Popover anchor={anchor} label={whoOf(selected)} onClose={closePeek}>
                   <InterviewPeek
                     interview={selected}
                     busy={busyId === selected.id}

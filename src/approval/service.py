@@ -13,6 +13,14 @@ written down:
    fails (the mail server is down) the request is given back and can be
    tried again, each try being its own audited opening.
 
+One thing is shown without a request of its own: the name (only the name)
+of a candidate whose invitation was sent and not cancelled, on the screen
+of the interviews (`shown_names`, decided on 2026-12-06: the team meets the
+person by name, and a code is hard to keep in mind). The blind reading of
+the CVs is over by then, as a person approved the invitation. Each showing
+is written with the person it was shown to and the invitation it rests on,
+and the record audit checks that invitation.
+
 Nothing else opens the identity: the agent and the MCP server do not
 import this package or the store (a test checks it), a rejected, pending
 or already used request opens nothing, and an opening is never made
@@ -234,6 +242,17 @@ class Interview:
     sent_at: float
     # A change that waits for a decision or for sending, if there is one.
     open_change: Request | None
+    # The posting the candidate is invited for, when the request named one.
+    posting_id: str | None = None
+
+
+@dataclass(frozen=True)
+class ShownName:
+    """The name of the candidate of a scheduled interview, as shown."""
+
+    interview_id: int
+    pseudonym: str
+    name: str
 
 
 @dataclass(frozen=True)
@@ -354,6 +373,7 @@ class ApprovalService:
         language: str = "en",
         now: datetime | None = None,
         online: bool = False,
+        posting_id: str | None = None,
     ) -> Request:
         """Ask for approval of an invitation to a candidate.
 
@@ -371,6 +391,9 @@ class ApprovalService:
             now: The current time; replaced in tests.
             online: With no place typed, make a new online meeting address
                 for this invitation.
+            posting_id: The posting the candidate is invited for; kept so
+                the interview can say what it is for. Not checked here:
+                the postings live in the work database (the API checks).
 
         Raises:
             ApprovalError: For an unknown action, reason, language or
@@ -390,6 +413,7 @@ class ApprovalService:
                 language,
                 now,
                 online,
+                posting_id,
             )
 
     def request_change(
@@ -467,6 +491,7 @@ class ApprovalService:
         language: str = "en",
         now: datetime | None = None,
         online: bool = False,
+        posting_id: str | None = None,
     ) -> Request:
         """Ask for approval of an invitation to a candidate.
 
@@ -484,6 +509,9 @@ class ApprovalService:
             now: The current time; replaced in tests.
             online: With no place typed, make a new online meeting address
                 for this invitation.
+            posting_id: The posting the candidate is invited for; kept so
+                the interview can say what it is for. Not checked here:
+                the postings live in the work database (the API checks).
 
         Raises:
             ApprovalError: For an unknown action, reason, language or
@@ -517,6 +545,7 @@ class ApprovalService:
                 minutes,
                 choose_place(location, online, reason=reason),
                 language,
+                posting_id=posting_id,
             )
 
     def busy(self, skip_chain: int | None = None) -> list[Busy]:
@@ -726,6 +755,7 @@ class ApprovalService:
             changes,
             first.completed_at,
             open_change,
+            first.posting_id,
         )
 
     def interviews(self) -> list[Interview]:
@@ -738,6 +768,32 @@ class ApprovalService:
             (i for i in found if i is not None),
             key=lambda i: datetime.fromisoformat(i.starts_at),
         )
+
+    def shown_names(self, shown_to: str) -> list[ShownName]:
+        """Return the names of the candidates of the scheduled interviews.
+
+        Only a sent invitation that was not cancelled gives a name, and only
+        the name: each is written to the store's `shown` table with the
+        person it is shown to and the invitation's number.
+
+        Args:
+            shown_to: The person of the team who looks (from the team list;
+                the API checks that).
+
+        Raises:
+            ApprovalError: If the person's name is empty or looks like
+                identity.
+        """
+        person = clean_text("shown_to", shown_to)
+        live = [i for i in self.interviews() if i.state == "scheduled"]
+        names = self.store.show_names(
+            [(i.pseudonym, i.id) for i in live], person
+        )
+        return [
+            ShownName(i.id, i.pseudonym, names[i.pseudonym])
+            for i in live
+            if i.pseudonym in names
+        ]
 
     def interview(self, interview_id: int) -> Interview:
         """Return one interview.

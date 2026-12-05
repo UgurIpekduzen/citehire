@@ -655,6 +655,7 @@ export function Approvals({ api: given }: { api?: Api }) {
               pool={pool}
               me={me}
               candidate={params.get('candidate') ?? ''}
+              posting={params.get('posting') ?? ''}
               describe={explain}
               onAdded={added}
               onClose={() => setFormOpen(false)}
