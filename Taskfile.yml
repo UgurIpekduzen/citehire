@@ -564,10 +564,11 @@ tasks:
       - docker compose --profile jitsi stop jitsi-web jitsi-prosody jitsi-jicofo jitsi-jvb
 
   web:tour:
-    desc: Walk through the six screens in a real browser (Playwright in Docker) and record a video to data/tour/; needs `task api` and `task web` running, the model up and API_TOKEN in .env; takes a few minutes; `TOUR_LANG=en task web:tour` records the English interface (Turkish by default)
+    desc: "Walk through the seven screens in a real browser (Playwright in Docker) and record a video to data/tour/; needs `task serve` running, the model up and API_TOKEN in .env; takes about ten minutes; at the end it erases the CVs of its six files through the API (`DELETE /cvs/{pseudonym}`, recorded under a person of the team), so the next tour adds them afresh and the pool does not grow; each screen prints its number of seven, the time and what the tour waits for to data/run-tour.txt, so `task follow` shows where it is (the log is removed when every step ran); `TOUR_LANG=en task web:tour` records the English interface (Turkish by default)"
     cmds:
       - mkdir -p data/tour
-      - uv run python -m eval.tour_files data/tour/cvs
+      - echo "== tour $(date -Is) ==" > data/run-tour.txt
+      - uv run python -m eval.tour_files data/tour/cvs >> data/run-tour.txt 2>&1
       - |
         set -a; . ./.env; set +a
         docker run --rm --network host --ipc=host -u "$(id -u):$(id -g)" \
@@ -575,7 +576,10 @@ tasks:
           -e TOUR_TZ="$(readlink -f /etc/localtime | sed 's|.*/zoneinfo/||')" \
           -v /etc/localtime:/etc/localtime:ro -v "$PWD/web/tour:/tour:ro" -v "$PWD/data/tour:/out" -v "$PWD/data/tour/cvs:/cvs:ro" \
           mcr.microsoft.com/playwright/python:v1.49.1-noble \
-          sh -c "pip install -q --user --break-system-packages playwright==1.49.1 && python /tour/tour.py"
+          sh -c "pip install -q --user --break-system-packages playwright==1.49.1 && python /tour/tour.py" >> data/run-tour.txt 2>&1
+      # A task stops at the first failure, so a tour with a failed step
+      # keeps its log.
+      - rm -f data/run-tour.txt
 
   web:npm:
     desc: Run an npm command in the web container, for example `task web:npm -- install` or `-- test`

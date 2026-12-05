@@ -5,8 +5,12 @@ The bot drives a real browser like a person would: it adds six CV files
 synthetic posting, opens a candidate card and asks a question, proposes
 and approves one invitation (it goes to MailDev only), moves that
 interview and cancels it, each change approved as well, and looks at the
-system screen. It pauses PAUSE_SECONDS on every screen so the video can be
-followed, and scrolls a screen once, when the page changes (see `pause`).
+system screen. At the end it erases the CVs it added, through the API's own
+erasure (`DELETE /cvs/{pseudonym}`), so the next tour adds them afresh and
+the video shows a first upload, not "already in the pool", and the pool
+does not grow by six a run. It pauses PAUSE_SECONDS on every screen so
+the video can be followed, and scrolls a screen once, when the page
+changes (see `pause`).
 
 What it does not do: judge whether a screen looks right. It reports only
 steps that failed to run; a person watches the video for the rest.
@@ -24,7 +28,7 @@ from datetime import time as clock
 from pathlib import Path
 from urllib.parse import urlparse
 
-from playwright.sync_api import Locator, Page, sync_playwright
+from playwright.sync_api import Locator, Page, Route, sync_playwright
 
 BASE_URL = os.environ.get("TOUR_URL", "http://127.0.0.1:5173")
 API_URL = os.environ.get("TOUR_API", "http://127.0.0.1:8000")
@@ -45,7 +49,6 @@ SLOW_MS = 300_000
 LANG = os.environ.get("TOUR_LANG", "tr")
 EN = {
     "Ana menü": "Main menu",
-    "CV eklendi": "CVs added",
     "Dosya seçin (.pdf, .png, .jpg)": "Choose files (.pdf, .png, .jpg)",
     "+ CV ekleyin": "+ Add CVs",
     "CV’yi ekleyin": "CVs",
@@ -98,6 +101,8 @@ POSTING = (
 )
 
 FAILED: list[str] = []
+# The pseudonyms of the CVs the tour's files became, erased at the end.
+PSEUDONYMS: list[str] = []
 # The candidate the tour invited, so the interviews step moves that one.
 INVITED: list[str] = []
 # The start of that invitation, to find its block in the calendar.
@@ -173,15 +178,34 @@ def pause(page: Page) -> None:
     page.wait_for_timeout(PAUSE_SECONDS * 1000)
 
 
-def step(page: Page, name: str, action) -> None:
-    """Run one step; note a failure and go on so the video continues."""
-    print(f"> {name}", flush=True)
+def note(text: str) -> None:
+    """Say what the tour waits for, with the time, before a long wait.
+
+    `task follow` shows the tail of the tour's log; without these lines a
+    step that waits minutes for the model looks the same as a stuck one.
+    """
+    print(f"  ... {text} ({datetime.now():%H:%M:%S})", flush=True)
+
+
+def step(page: Page, place: str, name: str, action) -> None:
+    """Run one step; note a failure and go on so the video continues.
+
+    Args:
+        page: The browser page the tour drives.
+        place: Where the step stands in the tour, as `2/7`.
+        name: The screen's name, printed in the log.
+        action: The function that walks the screen.
+    """
+    print(f"> [{place}] {name} ({datetime.now():%H:%M:%S})", flush=True)
+    started = time.monotonic()
     try:
         action(page)
     except Exception as error:  # noqa: BLE001 - the tour must go on
         FAILED.append(name)
         print(f"  FAILED: {str(error).splitlines()[0]}", flush=True)
         page.screenshot(path=str(OUT_DIR / f"failed-{len(FAILED)}.png"))
+        return
+    print(f"  ok in {time.monotonic() - started:.0f} s", flush=True)
 
 
 def go_to(page: Page, label: str) -> None:
@@ -220,9 +244,15 @@ def pool(page: Page) -> None:
         t("Dosya seçin (.pdf, .png, .jpg)"), exact=True
     ).set_input_files(files)
     pause(page)
+    page.route("**/cvs/file*", keep_upload)
     panel.get_by_role("button", name=t("CV’yi ekleyin")).click()
-    page.get_by_text(t("CV eklendi")).wait_for(timeout=SLOW_MS)
-    panel.wait_for(state="detached")
+    note(f"the OCR model reads {len(files)} CVs")
+    # The panel closes when every file went in, whether added, updated or
+    # already in the pool. Waiting for the words "CV added" failed on
+    # 2026-12-05 when the six CVs of an earlier tour were already there.
+    panel.wait_for(state="detached", timeout=SLOW_MS)
+    page.unroute("**/cvs/file*", keep_upload)
+    print(f"  {len(PSEUDONYMS)} CVs kept for the erasure", flush=True)
     pause(page)
     # The output window: what the agent reads of one CV, zoomed in and back.
     page.get_by_role(
@@ -247,6 +277,7 @@ def job(page: Page) -> None:
     approve = page.get_by_role(
         "button", name=t("Onaylayın ve kısa listeyi oluşturun")
     )
+    note("the model extracts the requirements")
     page.get_by_text(t("Çıkarılan Gereksinimler")).wait_for(timeout=SLOW_MS)
     pause(page)
     # The extraction runs on the local model and can take more than the
@@ -261,6 +292,7 @@ def shortlist(page: Page) -> None:
     count = page.locator(".waiting-count")
     count.wait_for(timeout=60_000)
     print(f"  counter: {count.inner_text()}", flush=True)
+    note("the model judges the pool for the posting")
     page.locator('[role="progressbar"]').wait_for(timeout=SLOW_MS)
     # The best candidates so far, as pseudonyms (never an identity).
     page.locator(".waiting-best-row").first.wait_for(timeout=SLOW_MS)
@@ -321,7 +353,9 @@ ASKER, DECIDER = "Deniz", "Selin"
 TEAM_ROLES = {ASKER: "Recruiter", DECIDER: "Hiring manager"}
 
 
-def api_call(path: str, body: dict | None = None) -> object:
+def api_call(
+    path: str, body: dict | None = None, method: str | None = None
+) -> object:
     """Call the API with the token; a body makes it a POST."""
     request = urllib.request.Request(
         f"{API_URL}{path}",
@@ -330,6 +364,7 @@ def api_call(path: str, body: dict | None = None) -> object:
             "Content-Type": "application/json",
             "Authorization": f"Bearer {os.environ['API_TOKEN']}",
         },
+        method=method,
     )
     with urllib.request.urlopen(request, timeout=10) as reply:
         return json.load(reply)
@@ -341,6 +376,36 @@ def ensure_team() -> None:
     for name, role in TEAM_ROLES.items():
         if name.casefold() not in have:
             api_call("/team", {"name": name, "role": role})
+
+
+def keep_upload(route: Route) -> None:
+    """Send a CV file of the page to the API and keep its pseudonym.
+
+    The tour sends the request itself and hands the answer to the page
+    unchanged: the browser drops the body of an answer to a large upload
+    from what it keeps for Playwright ("evicted from inspector cache"), so
+    listening to the page's answers erased none of six (2026-12-05).
+    """
+    if route.request.method != "POST":
+        route.fallback()
+        return
+    answer = route.fetch(timeout=SLOW_MS)
+    if answer.ok:
+        PSEUDONYMS.append(answer.json()["pseudonym"])
+    route.fulfill(response=answer)
+
+
+def erase_uploaded() -> None:
+    """Erase the CVs of the tour's files, each with its identity.
+
+    Every one the tour sent goes, added, updated or already in the pool:
+    the files are the tour's own. The erasure is recorded under a person of
+    the team like any other, closes the requests of that candidate that
+    were not carried out and keeps those that were.
+    """
+    for pseudonym in dict.fromkeys(PSEUDONYMS):
+        api_call(f"/cvs/{pseudonym}?erased_by={DECIDER}", method="DELETE")
+    print(f"  erased {len(set(PSEUDONYMS))} CVs of the tour", flush=True)
 
 
 def work_as(page: Page, name: str) -> None:
@@ -561,7 +626,7 @@ def main() -> int:
         )
         page = context.new_page()
         page.set_default_timeout(30_000)
-        for name, action in (
+        steps = (
             ("CV Havuzu", pool),
             (t("İlan"), job),
             ("Kısa Liste", shortlist),
@@ -569,8 +634,15 @@ def main() -> int:
             (t("Onay"), approvals),
             (t("Görüşmeler"), interviews),
             (t("Sistem"), status),
-        ):
-            step(page, name, action)
+        )
+        for number, (name, action) in enumerate(steps, start=1):
+            step(page, f"{number}/{len(steps)}", name, action)
+        print("> erase the tour's CVs", flush=True)
+        try:
+            erase_uploaded()
+        except (OSError, ValueError) as error:
+            FAILED.append("erase")
+            print(f"  FAILED: {error}", flush=True)
         context.close()
         browser.close()
         saved = name_video(page)
