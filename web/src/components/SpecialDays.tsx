@@ -8,11 +8,19 @@ type NewDay = Omit<SpecialDay, 'official'>
 const EMPTY: NewDay = { day: '', name: '', kind: 'holiday', ends_at: null }
 
 // A way to add a holiday or a short day of one's own (a bridge day, a company
-// holiday, an extra half day). The official holidays are not listed here:
-// they show on the calendar when their day comes and are locked.
-export function SpecialDays({ busy, onPut }: { busy: boolean; onPut: (day: SpecialDay) => Promise<boolean> }) {
+// holiday, an extra half day), opened from the calendar card's header. The
+// official holidays are not listed here: they show on the calendar when
+// their day comes and are locked. The form closes once the day is kept.
+export function SpecialDayForm({
+  busy,
+  onPut,
+  onClose,
+}: {
+  busy: boolean
+  onPut: (day: SpecialDay) => Promise<boolean>
+  onClose: () => void
+}) {
   const { t } = useI18n()
-  const [open, setOpen] = useState(false)
   const [form, setForm] = useState<NewDay>(EMPTY)
 
   async function submit(event: FormEvent) {
@@ -20,80 +28,71 @@ export function SpecialDays({ busy, onPut }: { busy: boolean; onPut: (day: Speci
     const done = await onPut({ ...form, ends_at: form.kind === 'short' ? form.ends_at : null, official: false })
     if (done) {
       setForm(EMPTY)
-      setOpen(false)
+      onClose()
     }
   }
 
   return (
-    <section className="card stack" aria-labelledby="days-title">
-      <div className="row">
-        <h2 id="days-title" className="h2">
-          {t('interviews.days.title')}
-        </h2>
-        {!open && (
-          <button type="button" className="btn ghost compact push-right" onClick={() => setOpen(true)}>
-            {t('interviews.days.open')}
-          </button>
-        )}
-      </div>
+    <section className="stack rule-top" aria-labelledby="days-title">
+      <h3 id="days-title" className="h3">
+        {t('interviews.days.title')}
+      </h3>
       <p className="muted small">{t('interviews.days.note')}</p>
-      {open && (
-        <form className="stack rule-top" onSubmit={(event) => void submit(event)} aria-label={t('interviews.days.add')}>
-          <div className="grid-form">
+      <form className="stack" onSubmit={(event) => void submit(event)} aria-label={t('interviews.days.add')}>
+        <div className="grid-form">
+          <label className="field">
+            <span className="field-label">{t('interviews.days.date')}</span>
+            <input
+              className="text-input"
+              type="date"
+              value={form.day}
+              required
+              onChange={(event) => setForm({ ...form, day: event.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">{t('interviews.days.name')}</span>
+            <input
+              className="text-input"
+              type="text"
+              maxLength={60}
+              value={form.name}
+              required
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">{t('interviews.days.kind')}</span>
+            <select
+              value={form.kind}
+              onChange={(event) => setForm({ ...form, kind: event.target.value as SpecialDay['kind'] })}
+            >
+              <option value="holiday">{t('interviews.days.holiday')}</option>
+              <option value="short">{t('interviews.days.shortKind')}</option>
+            </select>
+          </label>
+          {form.kind === 'short' && (
             <label className="field">
-              <span className="field-label">{t('interviews.days.date')}</span>
+              <span className="field-label">{t('interviews.days.ends')}</span>
               <input
                 className="text-input"
-                type="date"
-                value={form.day}
+                type="time"
+                value={form.ends_at ?? ''}
                 required
-                onChange={(event) => setForm({ ...form, day: event.target.value })}
+                onChange={(event) => setForm({ ...form, ends_at: event.target.value })}
               />
             </label>
-            <label className="field">
-              <span className="field-label">{t('interviews.days.name')}</span>
-              <input
-                className="text-input"
-                type="text"
-                maxLength={60}
-                value={form.name}
-                required
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">{t('interviews.days.kind')}</span>
-              <select
-                value={form.kind}
-                onChange={(event) => setForm({ ...form, kind: event.target.value as SpecialDay['kind'] })}
-              >
-                <option value="holiday">{t('interviews.days.holiday')}</option>
-                <option value="short">{t('interviews.days.shortKind')}</option>
-              </select>
-            </label>
-            {form.kind === 'short' && (
-              <label className="field">
-                <span className="field-label">{t('interviews.days.ends')}</span>
-                <input
-                  className="text-input"
-                  type="time"
-                  value={form.ends_at ?? ''}
-                  required
-                  onChange={(event) => setForm({ ...form, ends_at: event.target.value })}
-                />
-              </label>
-            )}
-          </div>
-          <div className="row">
-            <button type="submit" className="btn primary compact" disabled={busy}>
-              {t('interviews.days.add')}
-            </button>
-            <button type="button" className="btn ghost compact" disabled={busy} onClick={() => setOpen(false)}>
-              {t('interviews.form.back')}
-            </button>
-          </div>
-        </form>
-      )}
+          )}
+        </div>
+        <div className="row">
+          <button type="submit" className="btn primary compact" disabled={busy}>
+            {t('interviews.days.add')}
+          </button>
+          <button type="button" className="btn ghost compact" disabled={busy} onClick={onClose}>
+            {t('interviews.form.back')}
+          </button>
+        </div>
+      </form>
     </section>
   )
 }

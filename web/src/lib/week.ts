@@ -111,6 +111,24 @@ export function weekdayNames(lang: string): string[] {
   return Array.from({ length: 7 }, (_, i) => names.format(new Date(2026, 0, 5 + i)))
 }
 
+// The working days in a few words: a run of three or more days as its first
+// and last ("Mon–Fri"), shorter runs by name, runs joined by commas. Days
+// are 1 (Monday) to 7; a run does not wrap from Sunday to Monday.
+export function daysSummary(workDays: number[], names: string[]): string {
+  const sorted = [...new Set(workDays)].sort((a, b) => a - b)
+  const runs: number[][] = []
+  for (const day of sorted) {
+    const last = runs.at(-1)
+    if (last && last.at(-1) === day - 1) last.push(day)
+    else runs.push([day])
+  }
+  return runs
+    .map((run) =>
+      run.length >= 3 ? `${names[run[0] - 1]}–${names[run.at(-1)! - 1]}` : run.map((d) => names[d - 1]).join(', '),
+    )
+    .join(', ')
+}
+
 // A date as the API writes it, YYYY-MM-DD, from the day on the wall.
 export function dayKey(day: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')

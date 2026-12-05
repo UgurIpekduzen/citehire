@@ -3098,6 +3098,55 @@ button.audit-finding {
   color: var(--bad-text);
 }
 
+/* The working days in the schedule form: chips a person switches on and
+   off, a little larger than a chip that only shows, with the checkbox kept
+   for the keyboard and hidden from the eye. */
+.day-picks {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.day-picks legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.day-pick {
+  position: relative;
+  padding: 7px 16px;
+  font-size: 13.5px;
+  cursor: pointer;
+  user-select: none;
+}
+.day-pick input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.day-pick:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A field's name with an (i) beside it: the note opens under the name,
+   over the field, at most as wide as a short paragraph. */
+.label-line {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.label-line .info-tip {
+  color: var(--muted);
+}
+.label-line .info-note {
+  left: 0;
+  top: calc(100% + 6px);
+  width: min(340px, 85vw);
+}
+
 /* Motion for what a person does to a component: pointing at it, pressing it,
    focusing it, opening it. Short, on transform, shadow and colour only, so
    nothing moves the layout. The animations that belong to one screen (the

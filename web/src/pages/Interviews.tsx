@@ -16,8 +16,8 @@ import { useTeam } from '../team/context'
 import { OnlineChoice } from '../components/OnlineChoice'
 import { PlaceLine } from '../components/PlaceLine'
 import { Popover } from '../components/Popover'
-import { ScheduleEditor } from '../components/ScheduleEditor'
-import { SpecialDayPeek, SpecialDays } from '../components/SpecialDays'
+import { HoursForm, ScheduleSummary } from '../components/ScheduleEditor'
+import { SpecialDayForm, SpecialDayPeek } from '../components/SpecialDays'
 import { SlotSuggestion } from '../components/SlotSuggestion'
 import { ScheduleHint } from '../components/ScheduleHint'
 import { TokenGate } from '../components/TokenGate'
@@ -452,6 +452,8 @@ export function Interviews({ api: given }: { api?: Api }) {
   // The week on show (null until the list is here) and the meeting picked.
   const [schedule, setSchedule] = useSchedule(api)
   const [savingHours, setSavingHours] = useState(false)
+  // Which setting of the calendar card is open: one form at a time.
+  const [setting, setSetting] = useState<'hours' | 'days' | null>(null)
   const [week, setWeek] = useState<Date | null>(null)
   // The meeting picked in the calendar and what it is drawn as: the box
   // opens beside it.
@@ -631,9 +633,6 @@ export function Interviews({ api: given }: { api?: Api }) {
   const live =
     interviews?.filter((i) => i.state !== 'cancelled').map((i) => ({ ...i, name: byId?.get(i.id) })) ?? null
   const selected = live?.find((i) => i.id === selectedId) ?? null
-  // Names are given to a person of the team: with nobody picked, the page
-  // says where to pick one.
-  const askWho = live !== null && live.length > 0 && !asker
   const opened = live?.find((i) => i.id === full?.id) ?? null
   const pickedSpecial = schedule?.special_days.find((d) => d.day === pickedDay) ?? null
 
@@ -653,48 +652,92 @@ export function Interviews({ api: given }: { api?: Api }) {
               <Coded text={notice.text} />
             </p>
           )}
-          {schedule && <ScheduleEditor schedule={schedule} busy={savingHours} onSave={saveHours} />}
-          {schedule && (
-            <SpecialDays
-              busy={savingHours}
-              onPut={(day: SpecialDay) => changeDays(() => api.putSpecialDay(day), 'interviews.days.done')}
-            />
-          )}
-          {live === null || interviews === null || week === null ? (
-            <p className="muted">{t('interviews.loading')}</p>
-          ) : (
-            <>
-              {/* The calendar is always there, empty too: the working hours,
-                  the lunch break and the days off are on it. Above it, why
-                  it holds no interview: none was sent, or every one sent was
-                  cancelled ("none sent yet" would then be wrong). */}
-              {live.length === 0 && (
-                <p className="muted">
-                  {t(interviews.length > 0 ? 'interviews.allCancelled' : 'interviews.empty')}
-                </p>
+          {/* One card: the calendar, the working schedule it is drawn on in
+              one line above it, and the two settings, opened from the
+              header one at a time. The interviews come first: the settings
+              change seldom. */}
+          <section className="card stack" aria-labelledby="cal-title">
+            <div className="row">
+              <h2 id="cal-title" className="h2">
+                {t('interviews.cal.title')}
+              </h2>
+              {schedule && (
+                <>
+                  <span className="muted small">
+                    {schedule.timezone
+                      ? t('interviews.hours.zone', { zone: schedule.timezone, offset: schedule.offset })
+                      : t('interviews.hours.zoneMachine', { offset: schedule.offset })}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn ghost compact push-right"
+                    aria-expanded={setting === 'hours'}
+                    onClick={() => setSetting(setting === 'hours' ? null : 'hours')}
+                  >
+                    {t('interviews.hours.open')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn ghost compact"
+                    aria-expanded={setting === 'days'}
+                    onClick={() => setSetting(setting === 'days' ? null : 'days')}
+                  >
+                    {t('interviews.days.open')}
+                  </button>
+                </>
               )}
-              {askWho && <p className="muted">{t('interviews.names.pick')}</p>}
-              <WeekCalendar
-                interviews={live}
-                week={week}
-                selectedId={selectedId}
-                onSelect={(id, element) => {
-                  setPickedDay(null)
-                  setAnchor(element)
-                  setSelectedId(id === selectedId ? null : id)
-                }}
-                onWeek={(monday) => {
-                  setSelectedId(null)
-                  setPickedDay(null)
-                  setWeek(monday)
-                }}
-                onDay={(day, element) => {
-                  setSelectedId(null)
-                  setDayAnchor(element)
-                  setPickedDay(day.day === pickedDay ? null : day.day)
-                }}
-                schedule={schedule}
+            </div>
+            {schedule && <ScheduleSummary schedule={schedule} />}
+            {schedule && setting === 'hours' && (
+              <HoursForm schedule={schedule} busy={savingHours} onSave={saveHours} onClose={() => setSetting(null)} />
+            )}
+            {schedule && setting === 'days' && (
+              <SpecialDayForm
+                busy={savingHours}
+                onPut={(day: SpecialDay) => changeDays(() => api.putSpecialDay(day), 'interviews.days.done')}
+                onClose={() => setSetting(null)}
               />
+            )}
+            {live === null || interviews === null || week === null ? (
+              <p className="muted">{t('interviews.loading')}</p>
+            ) : (
+              <div className="stack rule-top">
+                {/* The calendar is always there, empty too: the working
+                    hours, the lunch break and the days off are on it. Above
+                    it, why it holds no interview: none was sent, or every
+                    one sent was cancelled ("none sent yet" would then be
+                    wrong). */}
+                {live.length === 0 && (
+                  <p className="muted">
+                    {t(interviews.length > 0 ? 'interviews.allCancelled' : 'interviews.empty')}
+                  </p>
+                )}
+                <WeekCalendar
+                  interviews={live}
+                  week={week}
+                  selectedId={selectedId}
+                  onSelect={(id, element) => {
+                    setPickedDay(null)
+                    setAnchor(element)
+                    setSelectedId(id === selectedId ? null : id)
+                  }}
+                  onWeek={(monday) => {
+                    setSelectedId(null)
+                    setPickedDay(null)
+                    setWeek(monday)
+                  }}
+                  onDay={(day, element) => {
+                    setSelectedId(null)
+                    setDayAnchor(element)
+                    setPickedDay(day.day === pickedDay ? null : day.day)
+                  }}
+                  schedule={schedule}
+                />
+              </div>
+            )}
+          </section>
+          {live !== null && interviews !== null && week !== null && (
+            <>
               {pickedSpecial && (
                 <Popover anchor={dayAnchor} label={specialName(pickedSpecial, lang)} onClose={closeDay}>
                   <SpecialDayPeek

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, hourRange, layoutDay, startOfWeek, type Span } from './week'
+import { addDays, daysSummary, hourRange, layoutDay, startOfWeek, type Span } from './week'
 
 const at = (day: string, time: string) => new Date(`${day}T${time}:00`)
 const span = (id: number, day: string, from: string, to: string): Span => ({
@@ -58,5 +58,22 @@ describe('the hours shown', () => {
 
   it('widens to hold an early and a late meeting', () => {
     expect(hourRange([span(1, '2026-11-12', '06:30', '07:00'), span(2, '2026-11-12', '20:00', '21:15')])).toEqual([6, 22])
+  })
+})
+
+describe('the working days in a few words', () => {
+  const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+  it('gives a run of three or more days as its two ends', () => {
+    expect(daysSummary([1, 2, 3, 4, 5], names)).toBe('Mon–Fri')
+  })
+
+  it('names short runs and joins runs with commas', () => {
+    expect(daysSummary([1, 2, 4, 6, 7], names)).toBe('Mon, Tue, Thu, Sat, Sun')
+    expect(daysSummary([5, 1, 2, 3], names)).toBe('Mon–Wed, Fri')
+  })
+
+  it('does not wrap from Sunday to Monday', () => {
+    expect(daysSummary([7, 1, 2, 3], names)).toBe('Mon–Wed, Sun')
   })
 })
