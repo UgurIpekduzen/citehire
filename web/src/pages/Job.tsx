@@ -15,6 +15,8 @@ import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
 import { shownDetail } from '../lib/detail'
+import { segments } from '../lib/highlight'
+import { visible } from '../lib/visible'
 import { Coded } from '../components/Coded'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
@@ -27,6 +29,9 @@ const CATEGORIES = [
   'family',
   'religion',
   'disability',
+  'ethnicity',
+  'health',
+  'national_origin',
 ] as const
 
 function toInputs(requirements: readonly Requirement[]): RequirementInput[] {
@@ -54,6 +59,12 @@ export function Job({ api: given }: { api?: Api }) {
   const [newSkill, setNewSkill] = useState('')
   const [newImportance, setNewImportance] = useState<Importance>('required')
   const [busy, setBusy] = useState<'extract' | 'approve' | null>(null)
+  // The text of a posting that is open shows as a document with its
+  // requirements marked; it is a box to type in only while it is edited (or
+  // while no posting is open yet).
+  const [editing, setEditing] = useState(false)
+  // The requirement a pointer or the keyboard is on: its place in the text lights up.
+  const [active, setActive] = useState<string | null>(null)
   const [notice, setNotice] = useState<Notice>(null)
 
   const describe = useCallback(
@@ -72,6 +83,7 @@ export function Job({ api: given }: { api?: Api }) {
     setText(next.text)
     setItems(toInputs(next.requirements))
     setDirty(false)
+    setEditing(false)
   }, [])
 
   // The earlier postings, the pool size and the posting that was open.
@@ -139,6 +151,22 @@ export function Job({ api: given }: { api?: Api }) {
     }
   }
 
+  // A new posting starts from an empty box; the earlier one stays kept.
+  function startNew() {
+    setNotice(null)
+    setPosting(null)
+    setPostingId(null)
+    setText('')
+    setItems([])
+    setDirty(false)
+    setEditing(false)
+  }
+
+  function cancelEdit() {
+    setText(posting?.text ?? '')
+    setEditing(false)
+  }
+
   function change(next: RequirementInput[]) {
     setItems(next)
     setDirty(true)
@@ -179,51 +207,100 @@ export function Job({ api: given }: { api?: Api }) {
 
   const weights = posting?.weights ?? { required: 2, preferred: 1 }
   const label = (item: RequirementInput) =>
-    item.min_years
-      ? t('job.req.years', { skill: item.skill, years: number(item.min_years) })
-      : item.skill
+    item.min_years ? t('job.req.years', { skill: item.skill, years: number(item.min_years) }) : item.skill
   const group = (importance: Importance) => items.filter((i) => i.importance === importance)
   const approved = posting?.approved === true && !dirty
 
-  function chips(importance: Importance) {
+  // The text of the open posting, cut where the quotes of the requirements
+  // stand. A requirement added by hand has no quote and marks nothing.
+  const quoted = items.filter((item) => item.quote)
+  const parts =
+    posting === null
+      ? []
+      : segments(
+          text,
+          quoted.map((item) => item.quote as string),
+        )
+  const reading = posting !== null && !editing
+
+  function setImportance(item: RequirementInput, importance: Importance) {
+    change(items.map((i) => (i === item ? { ...i, importance } : i)))
+  }
+
+  // One requirement as a row: its name, the switch between required and
+  // preferred, the button to take it out, and the words of the posting it
+  // was read from.
+  function row(item: RequirementInput) {
+    const required = item.importance === 'required'
     return (
-      <div className="chips">
-        {group(importance).map((item) => (
-          <span key={item.skill} className={`req ${importance}`}>
-            {label(item)}
-            <button
-              type="button"
-              className="x"
-              aria-label={t(
-                importance === 'required' ? 'job.req.makePreferred' : 'job.req.makeRequired',
-                { skill: item.skill },
-              )}
-              data-tip={t(
-                importance === 'required' ? 'job.req.makePreferred' : 'job.req.makeRequired',
-                { skill: item.skill },
-              )}
-              onClick={() =>
-                change(
-                  items.map((i) =>
-                    i === item
-                      ? { ...i, importance: importance === 'required' ? 'preferred' : 'required' }
-                      : i,
-                  ),
-                )
-              }
-            >
-              ⇅
-            </button>
-            <button
-              type="button"
-              className="x"
-              aria-label={t('job.req.remove', { skill: item.skill })}
-              onClick={() => change(items.filter((i) => i !== item))}
-            >
-              ×
-            </button>
-          </span>
-        ))}
+      <div
+        key={item.skill}
+        className={active === item.skill ? 'req-row lit' : 'req-row'}
+        onMouseEnter={() => setActive(item.skill)}
+        onMouseLeave={() => setActive(null)}
+        onFocus={() => setActive(item.skill)}
+        onBlur={() => setActive(null)}
+      >
+        <span className="req-name">{label(item)}</span>
+        <span
+          className="imp-switch"
+          role="group"
+          aria-label={t('job.req.importanceOf', { skill: item.skill })}
+        >
+          <button
+            type="button"
+            className={required ? 'on' : undefined}
+            aria-pressed={required}
+            aria-label={required ? undefined : t('job.req.makeRequired', { skill: item.skill })}
+            onClick={() => setImportance(item, 'required')}
+          >
+            {t('job.req.optionRequired')}
+          </button>
+          <button
+            type="button"
+            className={required ? undefined : 'on'}
+            aria-pressed={!required}
+            aria-label={required ? t('job.req.makePreferred', { skill: item.skill }) : undefined}
+            onClick={() => setImportance(item, 'preferred')}
+          >
+            {t('job.req.short.preferred')}
+          </button>
+        </span>
+        <button
+          type="button"
+          className="icon-btn small"
+          aria-label={t('job.req.remove', { skill: item.skill })}
+          onClick={() => change(items.filter((i) => i !== item))}
+        >
+          ×
+        </button>
+        <span className="req-quote" translate="no">
+          {item.quote ? `“${visible(item.quote)}”` : t('job.req.manual')}
+        </span>
+      </div>
+    )
+  }
+
+  function column(importance: Importance) {
+    const rows = group(importance)
+    const heading = `req-head-${importance}`
+    return (
+      <div className="stack">
+        <span id={heading} className="label">
+          {t(importance === 'required' ? 'job.req.required' : 'job.req.preferred', {
+            count: number(rows.length),
+            weight: number(weights[importance]),
+          })}
+        </span>
+        {rows.length === 0 ? (
+          <p className="muted small">{t('job.req.groupEmpty')}</p>
+        ) : (
+          // A long group scrolls inside its own column, so one long column does
+          // not stretch the page; the focus stop lets a keyboard reach it.
+          <div className="req-list" role="group" aria-labelledby={heading} tabIndex={0}>
+            {rows.map(row)}
+          </div>
+        )}
       </div>
     )
   }
@@ -235,92 +312,152 @@ export function Job({ api: given }: { api?: Api }) {
         <p className="lead">{t('job.intro')}</p>
       </div>
 
-      <div className="split job-split">
-        <section className="card stack grow job-card">
-          <label htmlFor="job-text" className="h2">
-            {t('job.text.label')}
-          </label>
-          {postings.length > 0 && (
-            <label className="field">
-              <span className="field-label">{t('job.previous.label')}</span>
-              <select
-                value={posting?.posting_id ?? ''}
-                onChange={(event) => void choose(event.target.value)}
-                disabled={busy !== null}
-              >
-                <option value="">{t('job.previous.none')}</option>
-                {postings.map((p) => (
-                  <option key={p.posting_id} value={p.posting_id}>
-                    {t('job.previous.item', {
-                      title: p.title ?? t('job.previous.untitled'),
-                      count: number(p.requirements),
-                    })}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <textarea
-            id="job-text"
-            className="fixed"
-            value={text}
-            rows={12}
-            placeholder={t('job.text.placeholder')}
-            onChange={(event) => setText(event.target.value)}
-            disabled={busy !== null}
-            translate="no"
-          />
+      {/* One plan: text, requirements and approval in one card. */}
+      <section className="card plan">
+        <div className="plan-part stack job-card">
           <div className="row">
-            <button
-              type="button"
-              className="btn ghost"
-              disabled={busy !== null}
-              onClick={() => void extract()}
-            >
-              {busy === 'extract' ? t('job.extract.busy') : t('job.extract')}
-            </button>
-            <span className="muted small">{t('job.extract.note')}</span>
+            <label id="job-text-label" htmlFor="job-text" className="h2">
+              {t('job.text.label')}
+            </label>
+            {reading && (
+              <span className="row doc-legend" aria-hidden="true">
+                <mark>{t('job.req.optionRequired')}</mark>
+                <mark className="pref">{t('job.req.optionPreferred')}</mark>
+              </span>
+            )}
+            {reading && (
+              <button
+                type="button"
+                className="btn ghost compact push-right"
+                disabled={busy !== null}
+                onClick={() => setEditing(true)}
+              >
+                {t('job.text.edit')}
+              </button>
+            )}
           </div>
-        </section>
-
-        <section className="card stack side job-card" aria-labelledby="req-title">
-          <h2 id="req-title" className="h2">
-            {t('job.req.title')}
-          </h2>
-          {posting !== null && (
-            <span className={approved ? 'chip ok' : 'chip warn'}>
-              {approved ? t('job.req.approved') : t('job.req.notApproved')}
-            </span>
+          {postings.length > 0 && (
+            <div className="job-pick">
+              <label className="field">
+                <span className="field-label">{t('job.previous.label')}</span>
+                <select
+                  value={posting?.posting_id ?? ''}
+                  onChange={(event) => void choose(event.target.value)}
+                  disabled={busy !== null}
+                >
+                  <option value="">{t('job.previous.none')}</option>
+                  {postings.map((p) => (
+                    <option key={p.posting_id} value={p.posting_id}>
+                      {t('job.previous.item', {
+                        title: p.title ?? t('job.previous.untitled'),
+                        count: number(p.requirements),
+                      })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {(posting !== null || text !== '') && (
+                <button type="button" className="btn ghost" disabled={busy !== null} onClick={startNew}>
+                  {t('job.new')}
+                </button>
+              )}
+            </div>
           )}
-          <div
-            className="req-list stack scroll-y scroll-req"
-            tabIndex={0}
-            aria-labelledby="req-title"
-          >
+          <div className="text-box">
+            {reading ? (
+              <div
+                id="job-text"
+                className="job-doc"
+                role="document"
+                aria-labelledby="job-text-label"
+                tabIndex={0}
+                translate="no"
+              >
+                {parts.map((part, index) => {
+                  if (part.marked.length === 0) return visible(part.text)
+                  const hit = part.marked.map((n) => quoted[n])
+                  const lit = hit.some((item) => item.skill === active)
+                  const required = hit.some((item) => item.importance === 'required')
+                  const classes = [required ? '' : 'pref', lit ? 'current' : ''].filter(Boolean).join(' ')
+                  return (
+                    <mark key={index} className={classes || undefined}>
+                      {visible(part.text)}
+                    </mark>
+                  )
+                })}
+              </div>
+            ) : (
+              <textarea
+                id="job-text"
+                value={text}
+                placeholder={t('job.text.placeholder')}
+                onChange={(event) => setText(event.target.value)}
+                disabled={busy !== null}
+                translate="no"
+              />
+            )}
+          </div>
+          {reading ? (
+            <div className="row">
+              {/* With no requirement left there is nothing to light up, so the
+                  way to read the text again is offered here, not only behind
+                  "edit the text". */}
+              {items.length === 0 && (
+                <button
+                  type="button"
+                  className="btn ghost"
+                  disabled={busy !== null}
+                  onClick={() => void extract()}
+                >
+                  {busy === 'extract' ? t('job.extract.busy') : t('job.extract.again')}
+                </button>
+              )}
+              <span className="muted small">{t('job.doc.hint')}</span>
+            </div>
+          ) : (
+            <div className="row">
+              <button
+                type="button"
+                className="btn ghost"
+                disabled={busy !== null}
+                onClick={() => void extract()}
+              >
+                {busy === 'extract'
+                  ? t('job.extract.busy')
+                  : posting === null
+                    ? t('job.extract')
+                    : t('job.extract.again')}
+              </button>
+              {posting !== null && (
+                <button type="button" className="btn ghost" disabled={busy !== null} onClick={cancelEdit}>
+                  {t('job.text.cancel')}
+                </button>
+              )}
+              <span className="muted small">{t('job.extract.note')}</span>
+            </div>
+          )}
+        </div>
+
+        <section className="plan-part stack job-req" aria-labelledby="req-title">
+          <div className="row">
+            <h2 id="req-title" className="h2">
+              {t('job.req.title')}
+            </h2>
+            {posting !== null && (
+              <span className={approved ? 'chip ok' : 'chip warn'}>
+                {approved ? t('job.req.approved') : t('job.req.notApproved')}
+              </span>
+            )}
+          </div>
           {items.length === 0 ? (
             <p className="muted small">{t('job.req.empty')}</p>
           ) : (
-            <>
-              {group('required').length > 0 && (
-                <div className="stack">
-                  <span className="label">
-                    {t('job.req.required', { weight: number(weights.required) })}
-                  </span>
-                  {chips('required')}
-                </div>
-              )}
-              {group('preferred').length > 0 && (
-                <div className="stack">
-                  <span className="label">
-                    {t('job.req.preferred', { weight: number(weights.preferred) })}
-                  </span>
-                  {chips('preferred')}
-                </div>
-              )}
-            </>
+            <div className="req-cols">
+              {column('required')}
+              {column('preferred')}
+            </div>
           )}
-          </div>
-          <form className="add" onSubmit={onAdd}>
+          <form className="add req-add" onSubmit={onAdd}>
             <label className="visually-hidden" htmlFor="req-new">
               {t('job.req.addLabel')}
             </label>
@@ -353,68 +490,73 @@ export function Job({ api: given }: { api?: Api }) {
           {posting !== null && posting.dropped.length > 0 && (
             <details className="small">
               <summary>
-                {t('job.dropped.summary', { count: number(posting.dropped.length) })}
+                {t('job.dropped.summary', {
+                  count: number(posting.dropped.length),
+                })}
               </summary>
               <ul>
                 {posting.dropped.map((d) => (
                   <li key={d.skill} translate="no">
-                    {t('job.dropped.item', { skill: d.skill, reason: d.reason })}
+                    {t('job.dropped.item', {
+                      skill: d.skill,
+                      reason: d.reason,
+                    })}
                   </li>
                 ))}
               </ul>
             </details>
           )}
         </section>
-      </div>
 
-      {posting?.excluded.map((e) => (
-        <section key={e.quote} role="note" className="warn-note">
-          <span className="warn-mark" aria-hidden="true">
-            !
-          </span>
-          <div className="stack">
-            <strong>{t('job.excluded.title')}</strong>
-            <span>
-              {t('job.excluded.text', {
-                quote: e.quote,
-                categories: e.categories
-                  .map((c) =>
-                    (CATEGORIES as readonly string[]).includes(c)
-                      ? t(`job.category.${c}` as TextKey)
-                      : c,
-                  )
-                  .join(', '),
-              })}
+        {posting?.excluded.map((e) => (
+          <section key={e.quote} role="note" className="warn-note">
+            <span className="warn-mark" aria-hidden="true">
+              !
             </span>
-          </div>
-        </section>
-      ))}
+            <div className="stack">
+              <strong>{t('job.excluded.title')}</strong>
+              <span>
+                {t('job.excluded.text', {
+                  quote: e.quote,
+                  categories: e.categories
+                    .map((c) =>
+                      (CATEGORIES as readonly string[]).includes(c) ? t(`job.category.${c}` as TextKey) : c,
+                    )
+                    .join(', '),
+                })}
+              </span>
+            </div>
+          </section>
+        ))}
 
-      <div role="status" aria-live="polite">
-        {notice && (
-          <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>
-            <Coded text={notice.text} />
-          </p>
-        )}
-      </div>
-
-      <div className="card bar">
-        <div className="stack tight">
-          <strong>
-            {poolCount === 0 ? t('job.footer.empty') : t('job.footer.pool', { count: number(poolCount ?? 0) })}
-          </strong>
-          <span className="muted small">{t('job.footer.note')}</span>
+        <div role="status" aria-live="polite">
+          {notice && (
+            <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>
+              <Coded text={notice.text} />
+            </p>
+          )}
         </div>
-        <button
-          type="button"
-          className="btn primary"
-          disabled={posting === null || items.length === 0 || busy !== null}
-          data-tip={items.length === 0 && posting !== null ? t('job.approve.none') : undefined}
-          onClick={() => void approve()}
-        >
-          {busy === 'approve' ? t('job.approve.busy') : t('job.approve')}
-        </button>
-      </div>
+
+        <div className="plan-part plan-bar bar">
+          <div className="stack tight">
+            <strong>
+              {poolCount === 0
+                ? t('job.footer.empty')
+                : t('job.footer.pool', { count: number(poolCount ?? 0) })}
+            </strong>
+            <span className="muted small">{t('job.footer.note')}</span>
+          </div>
+          <button
+            type="button"
+            className="btn primary"
+            disabled={posting === null || items.length === 0 || busy !== null}
+            data-tip={items.length === 0 && posting !== null ? t('job.approve.none') : undefined}
+            onClick={() => void approve()}
+          >
+            {busy === 'approve' ? t('job.approve.busy') : t('job.approve')}
+          </button>
+        </div>
+      </section>
     </div>
   )
 }

@@ -31,27 +31,34 @@ async function extract(user: ReturnType<typeof userEvent.setup>, text = POSTING)
   await user.click(screen.getByRole('button', { name: 'Extract requirements' }))
 }
 
+// The requirements card: the text of the posting above it marks the same
+// words, so a name is looked for inside the card.
+function list() {
+  return within(screen.getByRole('region', { name: 'Extracted Requirements' }))
+}
+
 describe('the job screen', () => {
   it('extracts the requirements and shows them by importance with the weights', async () => {
     const { api, user } = setup()
     await extract(user)
     expect(await screen.findByText('Python, at least 3 years')).toBeInTheDocument()
-    expect(screen.getByText('Required · weight 2')).toBeInTheDocument()
-    expect(screen.getByText('Preferred · weight 1')).toBeInTheDocument()
-    expect(screen.getByText('Docker')).toBeInTheDocument()
+    expect(screen.getByText(/Required · \d+ · weight 2/)).toBeInTheDocument()
+    expect(screen.getByText(/Preferred · \d+ · weight 1/)).toBeInTheDocument()
+    expect(list().getByText('Docker')).toBeInTheDocument()
     expect(api.postingUploads).toEqual([POSTING])
     expect(screen.getByText('Not approved yet')).toBeInTheDocument()
   })
 
-  it('keeps the requirements in a box that scrolls and takes the keyboard', async () => {
+  it('shows every requirement with the words it was read from', async () => {
     const { user } = setup()
     await extract(user)
-    const label = await screen.findByText('Python, at least 3 years')
-    const box = label.closest('.req-list') as HTMLElement
-    expect(box).toHaveClass('scroll-y')
-    expect(box).toHaveAttribute('tabindex', '0')
-    // The form to add a requirement stays outside the box.
-    expect(box.querySelector('form')).toBeNull()
+    await screen.findByText('Python, at least 3 years')
+    // None sits behind a scroll: both groups are drawn in full.
+    expect(document.querySelector('.scroll-y')).toBeNull()
+    expect(list().getByText('“Python, 3 years”')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('New requirement'), 'Kubernetes')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(list().getByText('Added by hand')).toBeInTheDocument()
   })
 
   it('asks for a text before sending anything', async () => {
@@ -64,27 +71,40 @@ describe('the job screen', () => {
   it('lets the person remove, change and add requirements', async () => {
     const { user } = setup()
     await extract(user)
-    await screen.findByText('SQL')
+    await list().findByText('SQL')
 
     await user.click(screen.getByRole('button', { name: 'Remove the SQL requirement' }))
-    expect(screen.queryByText('SQL')).not.toBeInTheDocument()
+    expect(list().queryByText('SQL')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Make the Docker requirement required' }))
-    const required = screen.getByText('Required · weight 2').parentElement as HTMLElement
+    const required = screen.getByText(/Required · \d+ · weight 2/).parentElement as HTMLElement
     expect(within(required).getByText('Docker')).toBeInTheDocument()
-    expect(screen.queryByText(/Preferred · weight/)).not.toBeInTheDocument()
+    // The group stays on the screen and says that it is empty.
+    expect(list().getByText('No requirements in this group.')).toBeInTheDocument()
 
     await user.type(screen.getByLabelText('New requirement'), 'Kubernetes')
     await user.selectOptions(screen.getByLabelText('Importance'), 'preferred')
     await user.click(screen.getByRole('button', { name: 'Add' }))
-    const preferred = screen.getByText('Preferred · weight 1').parentElement as HTMLElement
+    const preferred = screen.getByText(/Preferred · \d+ · weight 1/).parentElement as HTMLElement
     expect(within(preferred).getByText('Kubernetes')).toBeInTheDocument()
+  })
+
+  it('offers to extract again when none is left', async () => {
+    const { user } = setup()
+    await extract(user)
+    await list().findByText('SQL')
+    expect(screen.queryByRole('button', { name: 'Extract the requirements again' })).not.toBeInTheDocument()
+    for (const button of screen.getAllByRole('button', { name: /^Remove the .* requirement$/ })) {
+      await user.click(button)
+    }
+    await user.click(await screen.findByRole('button', { name: 'Extract the requirements again' }))
+    expect(await list().findByText('SQL')).toBeInTheDocument()
   })
 
   it('does not take the same requirement twice', async () => {
     const { user } = setup()
     await extract(user)
-    await screen.findByText('SQL')
+    await list().findByText('SQL')
     await user.type(screen.getByLabelText('New requirement'), 'sql')
     await user.click(screen.getByRole('button', { name: 'Add' }))
     expect(await screen.findByText('“sql” is already in the list.')).toBeInTheDocument()
@@ -93,7 +113,7 @@ describe('the job screen', () => {
   it('sends the confirmed list and goes to the shortlist', async () => {
     const { api, user } = setup()
     await extract(user)
-    await screen.findByText('SQL')
+    await list().findByText('SQL')
     await user.click(screen.getByRole('button', { name: 'Remove the Docker requirement' }))
     await user.type(screen.getByLabelText('New requirement'), 'Kubernetes')
     await user.click(screen.getByRole('button', { name: 'Add' }))
@@ -113,7 +133,7 @@ describe('the job screen', () => {
   it('cannot be approved without a requirement', async () => {
     const { user } = setup()
     await extract(user)
-    await screen.findByText('SQL')
+    await list().findByText('SQL')
     for (const skill of ['Python', 'SQL', 'Docker']) {
       await user.click(screen.getByRole('button', { name: `Remove the ${skill} requirement` }))
     }
@@ -146,7 +166,7 @@ describe('the job screen', () => {
     await user.click(screen.getByRole('button', { name: 'Gereksinimleri çıkarın' }))
     expect(await screen.findByText('Bu ifadeyi değerlendirmeye almadık')).toBeInTheDocument()
     expect(screen.getByText(/cinsiyet, askerlik durumu/)).toBeInTheDocument()
-    expect(screen.getByText('Zorunlu · ağırlık 2')).toBeInTheDocument()
+    expect(screen.getByText(/Zorunlu · \d+ · ağırlık 2/)).toBeInTheDocument()
     expect(screen.getByText('Python, en az 3 yıl')).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Onaylayın ve kısa listeyi oluşturun' }),
@@ -156,7 +176,7 @@ describe('the job screen', () => {
   it('shows the API’s refusal of a protected requirement the person added', async () => {
     const { user } = setup()
     await extract(user)
-    await screen.findByText('SQL')
+    await list().findByText('SQL')
     await user.type(screen.getByLabelText('New requirement'), 'male only')
     await user.click(screen.getByRole('button', { name: 'Add' }))
     await user.click(screen.getByRole('button', { name: 'Approve and create the shortlist' }))
@@ -183,9 +203,52 @@ describe('the job screen', () => {
     renderWithProviders(<Job api={api} />)
     const picker = await screen.findByLabelText('Earlier jobs')
     await user.selectOptions(picker, 'P-1')
-    expect(await screen.findByText('Go')).toBeInTheDocument()
-    expect(screen.getByLabelText('Job description')).toHaveValue('an earlier posting')
+    expect(await list().findByText('Go')).toBeInTheDocument()
+    expect(screen.getByRole('document', { name: 'Job description' })).toHaveTextContent('an earlier posting')
     expect(screen.getByText('Approved')).toBeInTheDocument()
+  })
+
+  it('marks the requirements in the text and lights the one pointed at', async () => {
+    const { user } = setup()
+    await extract(user)
+    await list().findByText('SQL')
+    const doc = screen.getByRole('document', { name: 'Job description' })
+    const marks = [...doc.querySelectorAll('mark')]
+    expect(marks.map((m) => [m.textContent, m.classList.contains('pref')])).toEqual([
+      ['Python, 3 years', false],
+      ['SQL', false],
+      ['Docker', true],
+    ])
+    await user.hover(list().getByText('SQL'))
+    expect(marks[1]).toHaveClass('current')
+    await user.unhover(list().getByText('SQL'))
+    expect(marks[1]).not.toHaveClass('current')
+  })
+
+  it('opens the text for editing and extracts again from it', async () => {
+    const { api, user } = setup()
+    await extract(user)
+    await list().findByText('SQL')
+    await user.click(screen.getByRole('button', { name: 'Edit the text' }))
+    const box = screen.getByLabelText('Job description')
+    expect(box).toHaveValue(POSTING)
+    await user.type(box, ' Also Go.')
+    await user.click(screen.getByRole('button', { name: 'Extract the requirements again' }))
+    expect(api.postingUploads).toEqual([POSTING, `${POSTING} Also Go.`])
+    expect(await screen.findByRole('document', { name: 'Job description' })).toBeInTheDocument()
+  })
+
+  it('gives up an edit and starts a new posting', async () => {
+    const { user } = setup()
+    await extract(user)
+    await list().findByText('SQL')
+    await user.click(screen.getByRole('button', { name: 'Edit the text' }))
+    await user.type(screen.getByLabelText('Job description'), ' more')
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.getByRole('document', { name: 'Job description' })).toHaveTextContent(/Docker\.$/)
+    await user.click(screen.getByRole('button', { name: 'New job' }))
+    expect(screen.getByLabelText('Job description')).toHaveValue('')
+    expect(screen.getByText(/No requirements yet/)).toBeInTheDocument()
   })
 
   it('shows the pool size and says when the pool is empty', async () => {
