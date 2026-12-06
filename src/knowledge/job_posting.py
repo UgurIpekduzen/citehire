@@ -36,6 +36,9 @@ Rules applied in code and not left to the model:
 - a name that is only the label of its line ("Databases: Solid SQL skills")
   is dropped, and a section headed "Preferred" or "Nice to have" that the
   model made no item of is read again alone and its items are preferred;
+- years of experience that no item carries ("at least 3 years of
+  experience") are reported in `general_years` for a person to see, and are
+  not scored;
 - `min_years` stays only when the quote holds that number (a digit or a
   number word up to ten before "year" or "yıl"): a model that writes years the
   posting does not give is corrected to none.
@@ -166,6 +169,14 @@ class Excluded:
 
 
 @dataclass(frozen=True)
+class GeneralYears:
+    """Years of experience the posting asks for with no skill to hang on."""
+
+    years: int
+    quote: str
+
+
+@dataclass(frozen=True)
 class Extraction:
     """The checked result for one posting."""
 
@@ -176,6 +187,9 @@ class Extraction:
     prompt_tokens: int
     output_tokens: int
     seconds: float
+    # Years of experience in general ("at least 3 years of experience"); they
+    # are shown to the person and not scored, as no skill holds them.
+    general_years: tuple[GeneralYears, ...] = ()
 
 
 Chat = Callable[..., ollama.ChatResult]
@@ -240,6 +254,13 @@ PREFERRED_INLINE = re.compile(
 # characters, whichever comes first, so a long posting stays inside the
 # model's window.
 MAX_SECTION_CHARS = 2500
+# "3+ years", "2-3 years", "en az 5 yıl": the first number is the minimum.
+YEARS_PHRASE = re.compile(
+    r"(?<![\d.])(\d{1,2})\s*(?:[-–]\s*\d{1,2})?\s*\+?\s*(?:years?|yrs?|yıl)",
+    re.IGNORECASE,
+)
+EXPERIENCE_WORD = re.compile(r"experience|deneyim|tecrübe", re.IGNORECASE)
+MAX_GENERAL_QUOTE = 240
 ORDERS_THE_MODEL = re.compile(
     r"\b(?:ignore|disregard|forget)\b.{0,40}\b(?:instructions?|prompt|rules)\b"
     r"|\badd\b.{0,30}\b(?:skill|requirement)\b"
@@ -690,6 +711,37 @@ def recover_preferred(
     return fresh, result.prompt_tokens, result.seconds
 
 
+def general_years(
+    posting: str, kept: list[Requirement]
+) -> tuple[GeneralYears, ...]:
+    """Find years of experience the posting asks for that no item carries.
+
+    A sentence that names years and experience, and whose number no kept
+    item holds as its `min_years`, is a general demand ("At least 3 years of
+    experience"). It is reported so a person sees it; it is not an item,
+    because years of nothing in particular cannot be counted against a CV
+    by skill. A sentence that orders the model is left out.
+    """
+    found: list[GeneralYears] = []
+    for line in posting.splitlines():
+        for sentence in re.split(r"(?<=[.!?])\s+", line):
+            if not EXPERIENCE_WORD.search(sentence):
+                continue
+            if ORDERS_THE_MODEL.search(sentence):
+                continue
+            for match in YEARS_PHRASE.finditer(sentence):
+                years = int(match.group(1))
+                carried = any(
+                    item.min_years == years
+                    and normalise(item.quote) in normalise(line)
+                    for item in kept
+                )
+                quote = sentence.strip(" \t-*•#")[:MAX_GENERAL_QUOTE]
+                if not carried and all(g.quote != quote for g in found):
+                    found.append(GeneralYears(years, quote))
+    return tuple(found)
+
+
 def extract(
     posting: str, chat: Chat = ollama.chat, seed: int = 0
 ) -> Extraction:
@@ -728,4 +780,5 @@ def extract(
         result.prompt_tokens + more_tokens + again_tokens,
         result.output_tokens,
         result.seconds + more_seconds + again_seconds,
+        general_years(posting, kept + more + again),
     )

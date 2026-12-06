@@ -54,6 +54,13 @@ class WeightsOut(BaseModel):
     similarity: float = 0.0
 
 
+class GeneralYearsOut(BaseModel):
+    """Years of experience a posting asks for with no skill attached."""
+
+    years: int
+    quote: str
+
+
 class PostingOut(BaseModel):
     """What the system understood of a posting."""
 
@@ -64,6 +71,8 @@ class PostingOut(BaseModel):
     requirements: list[RequirementOut]
     excluded: list[ExcludedOut]
     dropped: list[DroppedOut]
+    # Years asked for in general; shown, not scored.
+    general_years: list[GeneralYearsOut] = []
     # True once a person confirmed or corrected the requirements.
     approved: bool = False
     weights: WeightsOut = WeightsOut(required=2.0, preferred=1.0)

@@ -341,6 +341,10 @@ def posting_out(posting_id: str, stored: StoredPosting) -> schemas.PostingOut:
             schemas.DroppedOut(skill=d.skill, reason=d.reason)
             for d in extraction.dropped
         ],
+        general_years=[
+            schemas.GeneralYearsOut(years=g.years, quote=g.quote)
+            for g in extraction.general_years
+        ],
     )
 
 

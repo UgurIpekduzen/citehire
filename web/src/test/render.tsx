@@ -148,6 +148,7 @@ export class FakeApi implements Api {
   ]
   excluded: Posting['excluded'] = []
   dropped: Posting['dropped'] = []
+  generalYears: Posting['general_years'] = []
   ranking: Ranking['candidates'] = []
   readonly questions: string[] = []
   // What the fake agent answers to a question.
@@ -200,6 +201,7 @@ export class FakeApi implements Api {
       requirements: this.extracted,
       excluded: this.excluded,
       dropped: this.dropped,
+      general_years: this.generalYears,
       approved: false,
       weights: { required: 2, preferred: 1, similarity: 0 },
     }

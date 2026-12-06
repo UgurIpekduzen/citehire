@@ -529,6 +529,18 @@ export function Job({ api: given }: { api?: Api }) {
           </section>
         ))}
 
+        {posting?.general_years?.map((g) => (
+          <section key={g.quote} role="note" className="warn-note">
+            <span className="warn-mark" aria-hidden="true">
+              i
+            </span>
+            <div className="stack">
+              <strong>{t('job.years.title')}</strong>
+              <span>{t('job.years.text', { quote: g.quote, years: g.years })}</span>
+            </div>
+          </section>
+        ))}
+
         <div role="status" aria-live="polite">
           {notice && (
             <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>
