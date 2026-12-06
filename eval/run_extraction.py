@@ -32,11 +32,12 @@ Needs the model server (`task up`): `task eval-postings`.
 import argparse
 import statistics
 import sys
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from eval import metrics, postings
+from eval import metrics, postings, progress
 from src.guardrails import statements
 from src.knowledge import job_posting
 
@@ -107,13 +108,23 @@ def evaluate(
     extractor: Extractor,
     examples: list[postings.PostingExample],
     repeat: int = 1,
+    show_progress: bool = False,
 ) -> list[Outcome]:
-    """Run the extractor on every example `repeat` times and match."""
-    return [
-        match(extractor(example.text), example)
-        for example in examples
-        for _ in range(repeat)
-    ]
+    """Run the extractor on every example `repeat` times and match.
+
+    A run that writes to a file shows nothing until it ends, so with
+    `show_progress` one line with the time left is printed after each
+    extraction, for `task follow`.
+    """
+    total = len(examples) * repeat
+    started = time.monotonic()
+    outcomes = []
+    for example in examples:
+        for _ in range(repeat):
+            outcomes.append(match(extractor(example.text), example))
+            if show_progress:
+                progress.show("extraction", len(outcomes), total, started)
+    return outcomes
 
 
 def ratio(part: int, whole: int) -> float:
@@ -229,7 +240,9 @@ def main(argv: list[str] | None = None) -> int:
     if not examples:
         print("No labeled postings on this side and language.")
         return 1
-    outcomes = evaluate(job_posting.extract, examples, args.repeat)
+    outcomes = evaluate(
+        job_posting.extract, examples, args.repeat, show_progress=True
+    )
     print("\n".join(report(outcomes, args.repeat)))
     return 0
 
