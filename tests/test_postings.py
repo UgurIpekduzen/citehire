@@ -192,3 +192,32 @@ def test_the_report_names_the_counts_behind_the_numbers() -> None:
     )
     text = "\n".join(run_extraction.report(outcomes, repeat=2))
     assert "postings 1, repeats 2" in text and "precision" in text
+
+
+def test_single_provider_is_not_counted_as_a_leak() -> None:
+    """The measure reads "single" as the extraction does (not marital)."""
+    example = by_id("posting-05")
+    item = requirement(
+        "technology-agnostic",
+        quote="rather than committing to a single provider or stack",
+    )
+    outcome = run_extraction.match(result([item]), example)
+    assert outcome.protected_leaked == 0
+
+
+def test_a_path_reads_a_file_without_the_split(tmp_path, monkeypatch) -> None:
+    """A private posting file is measured whole, with no dev side."""
+    lines = [
+        line
+        for line in postings.POSTINGS_PATH.read_text("utf-8").splitlines()
+        if '"posting-04"' in line
+    ]
+    private = tmp_path / "private.jsonl"
+    private.write_text("\n".join(lines) + "\n", "utf-8")
+    seen: list[str] = []
+
+    monkeypatch.setattr(
+        job_posting, "extract", lambda t: (seen.append(t), result([]))[1]
+    )
+    assert run_extraction.main(["--path", str(private)]) == 0
+    assert len(seen) == 1

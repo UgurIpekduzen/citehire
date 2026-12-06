@@ -22,6 +22,10 @@ Only labeled postings count. Dev is the default; the held-out side needs
 are the measurement; `--language tr` shows the Turkish ones for
 information only.
 
+`--path FILE` measures another posting file instead (all its labeled
+postings, no split): the real postings kept in git-ignored
+`data/real-postings/`, which may not enter the repository.
+
 Needs the model server (`task up`): `task eval-postings`.
 """
 
@@ -30,9 +34,10 @@ import statistics
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from eval import metrics, postings
-from src.guardrails.protected import protected_categories
+from src.guardrails import statements
 from src.knowledge import job_posting
 
 Extractor = Callable[[str], job_posting.Extraction]
@@ -81,7 +86,7 @@ def match(
         importance_right += item.importance == hit.importance
         years_right += item.min_years == hit.min_years
     leaked = sum(
-        bool(protected_categories(item.quote + " " + item.skill))
+        bool(statements.categories_of(item.quote + " " + item.skill))
         for item in result.requirements
     )
     return Outcome(
@@ -202,17 +207,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--final", action="store_true")
     parser.add_argument("--language", choices=["en", "tr"], default="en")
     parser.add_argument("--repeat", type=int, default=1)
+    parser.add_argument("--path", type=Path, default=None)
     args = parser.parse_args(argv)
     if args.split == "heldout" and not args.final:
         print("The held-out side is for the final report: add --final.")
         return 2
-    examples = [
-        e
-        for e in postings.load()
-        if e.status == "labeled"
-        and e.split == args.split
-        and e.language == args.language
-    ]
+    if args.path:
+        # A private file has no dev and held-out sides to protect: the
+        # prompt is never tuned on it by hash, it is read as a whole.
+        examples = [
+            e for e in postings.load(args.path) if e.status == "labeled"
+        ]
+    else:
+        examples = [
+            e
+            for e in postings.load()
+            if e.status == "labeled"
+            and e.split == args.split
+            and e.language == args.language
+        ]
     if not examples:
         print("No labeled postings on this side and language.")
         return 1
