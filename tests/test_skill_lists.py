@@ -136,6 +136,8 @@ def test_a_skipped_preferred_section_is_read_alone() -> None:
     by_name = {r.skill: r.importance for r in result.requirements}
     assert by_name == {"Python": "required", "Rust": "preferred"}
     assert "Requirements" not in chat.calls[1]
+    # The heading goes with its items: bare names say nothing to the model.
+    assert "Preferred Qualifications" in chat.calls[1]
 
 
 def test_a_preferred_section_with_items_is_not_read_again() -> None:

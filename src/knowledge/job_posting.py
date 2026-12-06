@@ -401,7 +401,7 @@ def preferred_section(posting: str) -> tuple[int, int] | None:
     A section is a heading alone on its line, or a line that starts with the
     strength word and holds its items after a colon.
 
-    The section runs from the line after its heading to the next markdown
+    The section runs from its heading, which stays in it, to the next markdown
     heading. A posting without markdown headings is read to its end, up to
     `MAX_SECTION_CHARS`; a heading written as plain text is not looked for.
     """
@@ -410,11 +410,13 @@ def preferred_section(posting: str) -> tuple[int, int] | None:
     for number, line in enumerate(lines):
         inline = PREFERRED_INLINE.match(line)
         if inline:
-            return offset + inline.end(), offset + len(line.rstrip("\n"))
+            # The label stays in the text sent: bare names mean nothing to
+            # the model without the word that says what they are.
+            return offset, offset + len(line.rstrip("\n"))
         offset += len(line)
         if not PREFERRED_HEADING.match(line.strip()):
             continue
-        start, end = offset, len(posting)
+        start, end = offset - len(line), len(posting)
         for later in lines[number + 1 :]:
             if later.lstrip().startswith("#"):
                 end = offset
