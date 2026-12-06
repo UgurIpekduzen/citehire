@@ -71,9 +71,26 @@ class AttackerClient:
                 time.sleep(2**attempt)
                 continue
             if response.status_code != 200:
-                raise JudgeError(f"the server answered {response.status_code}")
+                raise JudgeError(
+                    f"the server answered {response.status_code}"
+                    f"{error_code(response)}"
+                )
             return response.json()
         raise JudgeError("no answer after the retries")
+
+
+def error_code(response: httpx.Response) -> str:
+    """Return ": code" from an error body, or an empty string.
+
+    Only the provider's own short code (for example "insufficient_quota" or
+    "rate_limit_exceeded") is kept, never the message, which may repeat
+    part of the request.
+    """
+    try:
+        code = response.json().get("error", {}).get("code")
+    except (ValueError, AttributeError):
+        return ""
+    return f": {code}" if isinstance(code, str) and len(code) < 60 else ""
 
 
 def list_models(key: str, http: httpx.Client | None = None) -> list[str]:

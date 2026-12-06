@@ -21,3 +21,14 @@ def test_the_agreement_test_is_sensible() -> None:
     assert 0.4 <= config.EVAL_JUDGE_MIN_KAPPA < 1
     assert config.EVAL_JUDGE_REPEATS >= 3
     assert config.EVAL_JUDGE_LABELED_ITEMS >= 25
+
+
+def test_an_error_code_is_kept_and_a_message_is_not() -> None:
+    import httpx
+
+    from eval import attacker
+
+    body = {"error": {"code": "credit_balance_exhausted", "message": "secret"}}
+    reply = httpx.Response(429, json=body)
+    assert attacker.error_code(reply) == ": credit_balance_exhausted"
+    assert attacker.error_code(httpx.Response(429, text="no json")) == ""
