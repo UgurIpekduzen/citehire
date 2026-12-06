@@ -184,9 +184,13 @@ Three first forms cost items and were fixed before these numbers: cutting
 everything after "or similar" lost a list of eleven names; a degree rule
 that read any line with "lisans" turned "yüksek lisans" of a preferred line
 into one wrong name; the same line was not seen as preferred because
-"Avantaj" was not a strength word. The real postings still lose three names
-of the first posting (a hedged "MSSQL, PostgreSQL" and a general years line)
-that the model gave on the earlier run; the cause was not found.
+"Avantaj" was not a strength word. The real postings lost three names of the
+first posting on that run (a hedged "MSSQL, PostgreSQL" and a general years
+line). It was not a rule: read again on 2026-12-07 they were all there
+(MSSQL and PostgreSQL preferred, "software engineering" with 2 years), so
+the model's answer differs a little between processes although the seed is
+fixed. A count of one run on eight postings moves by that much; a change
+smaller than about three names of a posting is not a finding.
 
 ## Years with no skill (2026-12-06)
 
