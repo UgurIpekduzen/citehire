@@ -135,3 +135,27 @@ postings now gets it through the reread as "software engineering" without
 its years), section labels in a posting without colons, and a preferred
 section written as plain text on a line of its own with no markdown
 heading (a line such as "Nice to have: CPA certificate, English." is read).
+
+## Postings outside software (2026-12-06)
+
+The eight real postings are all about AI engineering, so the rules above
+were found on one field. `eval/postings_general.jsonl` holds eight made-up
+postings of other fields (an intensive care nurse, an accountant, a field
+sales representative, a warehouse supervisor, a CNC operator, a primary
+school teacher, a restaurant manager, an HR specialist; four in Turkish),
+67 expected items written from the text by the assistant, not signed by a
+person. `--path eval/postings_general.jsonl --repeat 3`:
+
+| | outside software |
+|---|---|
+| precision | 0.786 (198/252) |
+| recall | 0.985 (198/201) |
+| importance right | 1.000 |
+| min years right | 0.985 |
+
+Little is missed; the loss is in extra items: a field of study as a name
+("Psikoloji", "İşletme"), a Turkish phrase that keeps its verb ("freze
+tezgâhında çalışmış", "mikrometre ile ölçüm yapabilen"), "CAD/CAM" cut in
+two, and a name found twice in two forms. The list reader needs a capital
+letter, so a list in lower case ("negotiation, cold calling") is left to
+the model.
