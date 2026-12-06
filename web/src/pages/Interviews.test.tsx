@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { FakeApi, renderWithProviders } from '../test/render'
+import { FakeApi, renderWithProviders, getByTip, startOf } from '../test/render'
 import { Approvals } from './Approvals'
 import { APPROVER_KEY } from '../lib/approver'
 import { addDays, startOfWeek } from '../lib/week'
@@ -96,7 +96,7 @@ describe('the calendar of interviews', () => {
         language: 'en',
       })
     })
-    expect(await screen.findByRole('button', { name: /^C-1001, 10:00 AM–10:45 AM, Scheduled/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^C-1001, 10:00–10:45, Scheduled/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^C-1002,/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^C-1003,/ })).not.toBeInTheDocument()
     expect(screen.getByText('2 interviews')).toBeInTheDocument()
@@ -113,7 +113,7 @@ describe('the calendar of interviews', () => {
     })
     // The pointer's tip says a meeting opens with a click.
     expect(await screen.findByRole('button', { name: /^C-1001,/ })).toHaveAttribute(
-      'title',
+      'data-tip',
       expect.stringMatching(/^C-1001, .* · click for the details$/),
     )
     const box = await pick(user, 'C-1001')
@@ -164,7 +164,7 @@ describe('the calendar of interviews', () => {
     const short = screen.getByRole('button', { name: /^C-1002,/ })
     // Two lines do not fit in half an hour: they were cut in half.
     expect(short).toHaveClass('one-line')
-    expect(short.querySelector('.cal-line2')?.textContent).toMatch(/^\d{2}:\d{2} [AP]M$/)
+    expect(short.querySelector('.cal-line2')?.textContent).toMatch(/^\d{2}:\d{2}$/)
     expect(long).not.toHaveClass('one-line')
     expect(long.querySelector('.cal-line2')?.textContent).toMatch(/–/)
   })
@@ -307,7 +307,7 @@ describe('changing the working hours', () => {
     await user.click(within(form).getByRole('button', { name: 'Save the schedule' }))
     expect(await screen.findByText('The working schedule was saved.')).toBeInTheDocument()
     expect(api.schedule.timezone).toBe('Europe/Istanbul')
-    expect(screen.getByText(/Local time: Europe\/Istanbul/)).toBeInTheDocument()
+    expect(screen.getByText(/Local time: Istanbul, Europe/)).toBeInTheDocument()
   })
 
   it('says why when the zone is not known', async () => {
@@ -336,9 +336,9 @@ describe('changing the working hours', () => {
   it('explains the zone and country in an (i)', async () => {
     const { user } = await setup()
     const form = await openEditor(user)
-    expect(within(form).queryByText(/A zone name such as/)).not.toBeInTheDocument()
+    expect(within(form).queryByText(/Type a city or a region/)).not.toBeInTheDocument()
     await user.click(within(form).getByRole('button', { name: /Time zone/ }))
-    expect(within(form).getByRole('note')).toHaveTextContent(/A zone name such as Europe\/Istanbul/)
+    expect(within(form).getByRole('note')).toHaveTextContent(/Type a city or a region/)
     expect(within(form).getByText(/They count for interviews planned from now on/)).toBeInTheDocument()
   })
 
@@ -575,12 +575,12 @@ describe('the nearest free time', () => {
     api.suggestion = new Date(addDays(NEXT_MONDAY, 2).setHours(14, 30, 0, 0)).toISOString()
     const card = await openFull(user, 'C-1001', 'Reschedule')
     await user.click(within(card).getByRole('button', { name: 'Find the nearest free time' }))
-    expect(await within(card).findByText(/Nearest free time: .*2:30 PM–3:15 PM/)).toBeInTheDocument()
+    expect(await within(card).findByText(/Nearest free time: .*14:30–15:15/)).toBeInTheDocument()
     expect(api.suggests).toHaveLength(1)
     expect(api.suggests[0]).toMatchObject({ minutes: 45, interview_id: 1 })
     expect(api.suggests[0].starts_at).toBe(new Date(TUESDAY).toISOString())
     await user.click(within(card).getByRole('button', { name: 'Use this time' }))
-    expect(within(card).getByLabelText('Start')).toHaveValue(
+    expect(startOf(card)).toBe(
       `${addDays(NEXT_MONDAY, 2).getFullYear()}-${String(addDays(NEXT_MONDAY, 2).getMonth() + 1).padStart(2, '0')}-${String(addDays(NEXT_MONDAY, 2).getDate()).padStart(2, '0')}T14:30`,
     )
   })
@@ -602,7 +602,7 @@ describe('the nearest free time', () => {
     expect(
       await screen.findByText('The action failed: The interview overlaps another interview (C-1002 10:00-10:45).'),
     ).toBeInTheDocument()
-    expect(await within(card).findByText(/Nearest free time: .*3:00 PM–3:45 PM/)).toBeInTheDocument()
+    expect(await within(card).findByText(/Nearest free time: .*15:00–15:45/)).toBeInTheDocument()
     expect(api.suggests).toHaveLength(1)
   })
 })
@@ -627,8 +627,8 @@ describe('the time of an interview', () => {
     const { user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
     const card = await pick(user, 'C-1001')
     const line = card.querySelector('.peek-when')?.textContent ?? ''
-    expect(line).toMatch(/^[A-Za-z]+, [A-Za-z]+ \d+ · \d{2}:\d{2} [AP]M–\d{2}:\d{2} [AP]M$/)
-    const start = new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit' }).format(new Date(SOON))
+    expect(line).toMatch(/^[A-Za-z]+, [A-Za-z]+ \d+ · \d{2}:\d{2}–\d{2}:\d{2}$/)
+    const start = new Intl.DateTimeFormat('en', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' }).format(new Date(SOON))
     expect(line.split(start).length - 1).toBe(1)
   })
 })
@@ -923,7 +923,7 @@ describe('the names and positions of the interviews', () => {
     expect(within(box).getByRole('heading', { name: 'Elif Kaya' })).toBeInTheDocument()
     expect(within(box).getByText('First interview for the Backend Developer role')).toBeInTheDocument()
     // The code stays, small, for the card's link and the approval queue.
-    expect(within(box).getByTitle('Candidate code C-1')).toHaveTextContent('C-1')
+    expect(getByTip('Candidate code C-1', box)).toHaveTextContent('C-1')
   })
 
   it('writes the position phrase in Turkish', async () => {

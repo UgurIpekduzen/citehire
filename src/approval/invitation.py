@@ -353,7 +353,9 @@ def render_body(
     return BODY[request.action][request.language].format(
         name=name,
         topic=topic_of(request),
-        when=(schedule or Schedule.from_config()).when_text(start),
+        when=(schedule or Schedule.from_config()).when_text(
+            start, request.language
+        ),
         minutes=request.minutes,
         where=where_text(request, joined),
     )

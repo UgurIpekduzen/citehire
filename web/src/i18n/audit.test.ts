@@ -33,6 +33,8 @@ const SAME = new Set([
   'approvals.lang.en',
   'status.c.api',
   'status.c.ocr',
+  // The year's hint of a date box: four letters Y in both languages.
+  'common.date.year',
 ])
 
 describe('translations', () => {
@@ -122,6 +124,22 @@ describe('the code of the screens', () => {
           found.push(where)
         }
       })
+    }
+    expect(found).toEqual([])
+  })
+
+  // One clock in both languages: the time boxes take a 24-hour time and
+  // the working hours are written so, while the English calendar showed
+  // "1:00 PM", the language's own clock. Every time on a screen is 24-hour.
+  it('writes every time on a 24-hour clock', () => {
+    const found: string[] = []
+    for (const path of files(SRC, /\.tsx?$/)) {
+      const code = readFileSync(path, 'utf8')
+      for (const match of code.matchAll(/Intl\.DateTimeFormat\([^,]+,\s*\{([^}]*)\}/g)) {
+        if (/\b(hour|timeStyle):/.test(match[1]) && !/hourCycle: 'h23'/.test(match[1])) {
+          found.push(`${path.replace(SRC, 'src')}: ${match[0].replace(/\s+/g, ' ')}`)
+        }
+      }
     }
     expect(found).toEqual([])
   })

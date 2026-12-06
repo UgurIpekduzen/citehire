@@ -42,6 +42,8 @@
   --scroll-thumb-hover: color-mix(in srgb, var(--accent) 70%, transparent);
   /* The arrow of a select box, in the muted text colour of each theme. */
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%234b6357' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  /* The clear mark of a search box, in the same colour as the arrow. */
+  --clear-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%234b6357' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5l7 7M8.5 1.5l-7 7'/%3E%3C/svg%3E");
 }
 
 :root[data-theme='dark'] {
@@ -75,6 +77,8 @@
   --focus: #3dd6a0;
   --link: #3dd6a0;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%239fb9ab' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  /* The clear mark of a search box, in the same colour as the arrow. */
+  --clear-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none' stroke='%239fb9ab' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5l7 7M8.5 1.5l-7 7'/%3E%3C/svg%3E");
 }
 
 * {
@@ -3145,6 +3149,376 @@ button.audit-finding {
   left: 0;
   top: calc(100% + 6px);
   width: min(340px, 85vw);
+}
+
+/* The list a select box opens, drawn in the theme where the browser lets a
+   page style it (the customizable select of Chromium): the native list was
+   the system's, with a blue highlight on a grey box. Other browsers keep
+   their own list; the box itself is styled above either way. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  /* The box keeps its own arrow (the chevron in the background). */
+  select::picker-icon {
+    display: none;
+  }
+  ::picker(select) {
+    margin-top: 6px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  }
+  option {
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  option::checkmark {
+    display: none;
+  }
+  option:hover,
+  option:focus-visible {
+    background: var(--hover);
+    outline: none;
+  }
+  option:checked {
+    background: var(--ok-bg);
+    color: var(--ok-text);
+    font-weight: 600;
+  }
+}
+
+/* A checkbox in the theme's green, not the browser's blue, at the size of
+   the text beside it; its words read like the other options of a form. */
+input[type='checkbox'] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+.check-line {
+  font-size: 14px;
+  cursor: pointer;
+}
+/* The clear mark of a search box: the browser drew a blue cross. */
+input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-left: 8px;
+  background: var(--clear-mark) center / 10px 10px no-repeat;
+  cursor: pointer;
+  opacity: 0.8;
+}
+input[type='search']::-webkit-search-cancel-button:hover {
+  opacity: 1;
+}
+/* A number box without the browser's small arrows: the arrow keys still
+   step it, and the arrows sat grey against the rounded box. */
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+/* The one tip of the interface (components/Tooltips.tsx), in the theme's
+   ink on the page's ground, the way the (i) notes look but smaller. */
+.tooltip {
+  position: fixed;
+  z-index: 60;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+
+/* The message of a form the browser refused to send (FormChecks.tsx), in
+   place of the browser's own bubble: under its field, with a point towards
+   it, in the colours of a fault. */
+.form-check {
+  position: fixed;
+  z-index: 61;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: var(--bad-bg);
+  color: var(--bad-text);
+  border: 1px solid color-mix(in srgb, var(--bad-text) 40%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.form-check::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-left: inherit;
+  border-top: inherit;
+  transform: rotate(45deg);
+}
+.form-check.above::before {
+  top: auto;
+  bottom: -6px;
+  transform: rotate(225deg);
+}
+
+/* A progress bar in the theme: the browser drew its track in a system grey
+   whatever the theme, and colour only for the part done. A bar with no known
+   end (a download that has not said its size) moves a stripe. */
+progress {
+  appearance: none;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--neutral-bg);
+  color: var(--accent);
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: var(--neutral-bg);
+  border-radius: 999px;
+}
+progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+progress::-moz-progress-bar {
+  background: var(--accent);
+  border-radius: 999px;
+}
+progress:indeterminate {
+  background: linear-gradient(90deg, transparent 0 30%, var(--accent) 30% 55%, transparent 55%) 0 0 / 200% 100%, var(--neutral-bg);
+  animation: progress-stripe 1.4s linear infinite;
+}
+progress:indeterminate::-webkit-progress-bar {
+  background: transparent;
+}
+progress:indeterminate::-moz-progress-bar {
+  background: transparent;
+}
+@keyframes progress-stripe {
+  from {
+    background-position: 100% 0, 0 0;
+  }
+  to {
+    background-position: -100% 0, 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  progress:indeterminate {
+    animation: none;
+  }
+  progress::-webkit-progress-value {
+    transition: none;
+  }
+}
+
+/* A mark where an identity value was taken out of a CV (CvText.tsx): a
+   small chip in the body font inside the monospaced text, so it reads as a
+   note of the system, not as words of the CV. */
+.id-mark {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--neutral-bg);
+  color: var(--neutral-text);
+  border: 1px dashed color-mix(in srgb, var(--neutral-text) 45%, transparent);
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  font-size: 0.82em;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+/* The list a suggestion box opens (a time zone, a time of day), and the
+   month grid of a date box: under the box, in the page's tree, drawn like
+   the list of a select box. */
+.suggest,
+.date-field {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+/* The box fills its column: left to itself it took the browser's width of
+   twenty letters and ran over the next column. */
+.suggest > .text-input,
+.date-field > .text-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.suggest-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+}
+.suggest-item {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.suggest-item:hover,
+.suggest-item[aria-selected='true'] {
+  background: var(--hover);
+}
+.suggest-item.current {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+  font-weight: 600;
+}
+/* A time zone in the list: the city, then its region and offset, muted. */
+.zone-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.zone-item .small {
+  white-space: nowrap;
+}
+.time-input {
+  font-variant-numeric: tabular-nums;
+}
+/* A day and a time side by side under one name; the time box is narrow.
+   In a form's grid the pair takes a whole row: in one column of a side
+   panel the day was cut to "09.12". */
+.date-time {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  gap: 8px;
+  max-width: 380px;
+}
+.grid-form > .field:has(> .date-time) {
+  grid-column: 1 / -1;
+}
+.date-field .text-input {
+  width: 100%;
+  padding-right: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.date-open {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.date-open:hover,
+.date-open[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--text);
+}
+.date-pop {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 292px;
+  max-width: calc(100vw - 32px);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+}
+.date-pop-bar {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.date-pop-title {
+  font-size: 14px;
+  text-transform: capitalize;
+}
+.date-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.date-head {
+  padding: 4px 0;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.date-day {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.date-day:hover {
+  background: var(--hover);
+}
+.date-day.other {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.date-day.today {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.date-day.picked {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.date-day:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 /* Motion for what a person does to a component: pointing at it, pressing it,

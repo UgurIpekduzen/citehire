@@ -13,6 +13,7 @@ import type { TextKey } from '../locales'
 import { Modal } from './Modal'
 import { OnlineChoice } from './OnlineChoice'
 import { ScheduleHint } from './ScheduleHint'
+import { DateTimeField } from './DateField'
 import { SlotSuggestion } from './SlotSuggestion'
 
 // What the server asks for when nothing says otherwise (config.MIN_NOTICE_DAYS).
@@ -156,7 +157,7 @@ export function ProposalPanel({
             data-autofocus
             disabled={adding}
             aria-label={t('pool.dialog.close')}
-            title={t('pool.dialog.close')}
+            data-tip={t('pool.dialog.close')}
             onClick={onClose}
           >
             <svg
@@ -221,16 +222,12 @@ export function ProposalPanel({
                 ))}
               </select>
             </label>
-            <label className="field">
-              <span className="field-label">{t('approvals.new.start')}</span>
-              <input
-                className="text-input"
-                type="datetime-local"
-                value={form.start}
-                onChange={(event) => setForm({ ...form, start: event.target.value })}
-                required
-              />
-            </label>
+            <DateTimeField
+              label={t('approvals.new.start')}
+              value={form.start}
+              required
+              onChange={(start) => setForm({ ...form, start })}
+            />
             <label className="field">
               <span className="field-label">{t('approvals.new.minutes')}</span>
               <input

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { Judgement, RankedCandidate, Ranking } from '../api/client'
-import { FakeApi, renderWithProviders } from '../test/render'
+import { FakeApi, renderWithProviders, findByTip } from '../test/render'
 import { Shortlist, TOP } from './Shortlist'
 
 function judgement(
@@ -99,7 +99,7 @@ describe('the shortlist screen', () => {
   it('keeps a long quote to two lines with the whole in its title', async () => {
     const long = 'Built services. '.repeat(30).trim()
     await setup([candidate(1, 0.5, [judgement('Python', 'required', 'met', long)])])
-    const line = await screen.findByTitle(long)
+    const line = await findByTip(long)
     expect(line).toHaveClass('quote-line')
   })
 
@@ -110,7 +110,7 @@ describe('the shortlist screen', () => {
     ])
     const chip = await screen.findByText('Same CV as C-1001')
     expect(chip).toHaveClass('chip', 'warn')
-    expect(chip).toHaveAttribute('title', expect.stringContaining('nearly the same'))
+    expect(chip).toHaveAttribute('data-tip', expect.stringContaining('nearly the same'))
     expect(screen.getAllByText(/^Same CV as/)).toHaveLength(1)
   })
 

@@ -27,6 +27,61 @@ DEFAULT_COUNTRY = "TR"
 KINDS = ("holiday", "short")
 MAX_NAME = 60
 
+# The names of months and weekdays an e-mail writes a day with, in its own
+# language. Written out, not taken from the machine's locale: the server's
+# locale is not the language of the e-mail, and "2026-12-07" read as a code
+# next to the interface's "7 Aralık Pazartesi".
+MONTHS = {
+    "en": (
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
+    ),
+    "tr": (
+        "Ocak",
+        "Şubat",
+        "Mart",
+        "Nisan",
+        "Mayıs",
+        "Haziran",
+        "Temmuz",
+        "Ağustos",
+        "Eylül",
+        "Ekim",
+        "Kasım",
+        "Aralık",
+    ),
+}
+WEEKDAYS = {
+    "en": (
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+    ),
+    "tr": (
+        "Pazartesi",
+        "Salı",
+        "Çarşamba",
+        "Perşembe",
+        "Cuma",
+        "Cumartesi",
+        "Pazar",
+    ),
+}
+
 
 class ScheduleError(ValueError):
     """The hours or days do not make a working week."""
@@ -139,10 +194,21 @@ class Schedule:
         """Return today's offset of the zone from UTC, as UTC+03:00."""
         return offset_text(self.local(datetime.now(UTC)))
 
-    def when_text(self, moment: datetime) -> str:
-        """Write a moment for an e-mail: local date, time and the offset."""
+    def when_text(self, moment: datetime, language: str = "en") -> str:
+        """Write a moment for an e-mail in its language, with the offset.
+
+        "Monday, 7 December 2026, 15:45 (UTC+03:00)" and "7 Aralık 2026
+        Pazartesi, 15:45 (UTC+03:00)": the day before the month in both,
+        so an English reader outside the United States does not read
+        7 December as 12 July; the clock is 24-hour, as on the screens.
+        """
         local = self.local(moment)
-        return f"{local:%Y-%m-%d %H:%M} ({offset_text(local)})"
+        month = MONTHS[language][local.month - 1]
+        weekday = WEEKDAYS[language][local.weekday()]
+        clock = f"{local:%H:%M} ({offset_text(local)})"
+        if language == "tr":
+            return f"{local.day} {month} {local.year} {weekday}, {clock}"
+        return f"{weekday}, {local.day} {month} {local.year}, {clock}"
 
     def special(self, day: date) -> SpecialDay | None:
         """Return the special day of a date, or None for an ordinary one."""

@@ -69,6 +69,8 @@ EN = {
     "Kaydedin": "Save",
     "Çalışan": "Working as",
     "Başlangıç": "Start",
+    "Tarih": "Date",
+    "Saat": "Time",
     "Öneriyi kuyruğa ekleyin": "Add the proposal to the queue",
     "Onaylayın ve gönderin": "Approve and send",
     "Görüşmeler": "Interviews",
@@ -464,9 +466,11 @@ def approvals(page: Page) -> None:
     )
     start = free_start(wanted, 45)
     SLOT.append(start)
-    page.get_by_label(t("Başlangıç"), exact=True).fill(
-        start.strftime("%Y-%m-%dT%H:%M")
-    )
+    # The start is a day box and a time box under one name; the day box
+    # takes the form YYYY-MM-DD in either language.
+    box = page.get_by_role("group", name=t("Başlangıç"), exact=True)
+    box.get_by_label(t("Tarih"), exact=True).fill(start.strftime("%Y-%m-%d"))
+    box.get_by_label(t("Saat"), exact=True).fill(start.strftime("%H:%M"))
     page.get_by_role("button", name=t("Öneriyi kuyruğa ekleyin")).click()
     # The panel closes once the proposal is in the queue, and the queue then
     # opens it; before that, another waiting request may be the one open.

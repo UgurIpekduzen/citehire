@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { ApiError, MAX_TEXT_CHARS } from '../api/client'
 import { SAMPLE_CVS, sampleFiles } from '../test/sampleCvs'
-import { FakeApi, renderWithProviders } from '../test/render'
+import { FakeApi, renderWithProviders, getByTip, findByTip } from '../test/render'
 import { FILES, addFiles, openPanel, sendListed } from '../test/pool'
 import { Pool } from './Pool'
 
@@ -54,7 +54,7 @@ describe('the CV pool screen', () => {
     await screen.findByText('1 CVs added.')
     await inspect(user, 'C-1000')
     const shown = await screen.findByText(/Backend developer, 5 years/)
-    expect(shown.textContent).toContain('[NAME]')
+    expect(shown.textContent).toContain('name hidden')
     const page = document.body.textContent ?? ''
     for (const value of ['Ayşe', 'Örnek', 'ayse.ornek@example.com', '532 000 00 01']) {
       expect(page).not.toContain(value)
@@ -471,7 +471,7 @@ describe('where a CV came from', () => {
     const { user } = setup()
     await addCv(user)
     await screen.findByText('1 CVs added.')
-    expect(await screen.findByText('HR')).toHaveAttribute('title', 'Added by HR')
+    expect(await screen.findByText('HR')).toHaveAttribute('data-tip', 'Added by HR')
   })
 
   it('marks an application and names the posting on hover', async () => {
@@ -487,7 +487,7 @@ describe('where a CV came from', () => {
       },
     ])
     renderWithProviders(<Pool api={api} />, { api })
-    const chip = await screen.findByTitle('Applied to Backend Engineer · consent 2-tr')
+    const chip = await findByTip('Applied to Backend Engineer · consent 2-tr')
     expect(chip).toHaveTextContent('Candidate')
     expect(screen.queryByText('HR')).not.toBeInTheDocument()
   })
@@ -504,7 +504,7 @@ describe('where a CV came from', () => {
       },
     ])
     renderWithProviders(<Pool api={api} />, { api })
-    expect(await screen.findByTitle('Applied to P-9 · consent 2-en')).toHaveTextContent('Candidate')
+    expect(await findByTip('Applied to P-9 · consent 2-en')).toHaveTextContent('Candidate')
   })
 
   it('shows both when a person was added and also applied', async () => {
@@ -520,7 +520,7 @@ describe('where a CV came from', () => {
       },
     ])
     renderWithProviders(<Pool api={api} />, { api, lang: 'tr' })
-    expect(await screen.findByText('İK')).toHaveAttribute('title', 'İK ekledi')
-    expect(screen.getByTitle('P-9 ilanına başvurdu · onam 2-tr')).toHaveTextContent('Aday')
+    expect(await screen.findByText('İK')).toHaveAttribute('data-tip', 'İK ekledi')
+    expect(getByTip('P-9 ilanına başvurdu · onam 2-tr')).toHaveTextContent('Aday')
   })
 })

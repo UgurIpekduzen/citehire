@@ -17,7 +17,7 @@ export function OnlineChoice({
   const { t } = useI18n()
   return (
     <div className="stack tight">
-      <label className="row">
+      <label className="row check-line">
         <input
           type="checkbox"
           checked={available && checked}

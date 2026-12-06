@@ -118,7 +118,7 @@ def test_the_body_says_when_how_long_where_and_nothing_else(
     first = world.cases[0].name.split()[0]
     assert f"Hello {first}," in body
     assert "first interview" in body
-    assert "2036-12-02 09:30 (UTC+00:00)" in body
+    assert "Tuesday, 2 December 2036, 09:30 (UTC+00:00)" in body
     assert "60 minutes" in body and "Where: Room 4" in body
     for pseudonym in world.pseudonyms:
         assert pseudonym not in str(message)

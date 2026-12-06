@@ -51,7 +51,7 @@ function DayBands({
         className="cal-off cal-lunch"
         style={band(minutesOf(schedule.lunch_start), minutesOf(schedule.lunch_end), first)}
         aria-hidden="true"
-        title={lunch}
+        data-tip={lunch}
       />
     </>
   )
@@ -114,7 +114,7 @@ export function WeekCalendar({
   const title = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' })
   // No leading zero ('9:00 AM'): the short form that still fits a narrow
   // column and the hour column.
-  const clock = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' })
+  const clock = new Intl.DateTimeFormat(lang, { hour: 'numeric', hourCycle: 'h23', minute: '2-digit' })
   const hourLabel = (hour: number) => clock.format(new Date(2000, 0, 1, hour))
 
   return (
@@ -160,7 +160,7 @@ export function WeekCalendar({
                     type="button"
                     className={`cal-dayname small ${special.kind}`}
                     translate="no"
-                    title={specialName(special, lang)}
+                    data-tip={specialName(special, lang)}
                     onClick={(event) => onDay(special, event.currentTarget)}
                   >
                     {specialName(special, lang)}
@@ -233,7 +233,7 @@ export function WeekCalendar({
                               left: `${(item.lane / lanes) * 100}%`,
                               width: `${100 / lanes}%`,
                             }}
-                            title={t('interviews.cal.tip', { who: whoOf(found), range })}
+                            data-tip={t('interviews.cal.tip', { who: whoOf(found), range })}
                             aria-pressed={selectedId === item.id}
                             aria-label={t('interviews.cal.event', {
                               who: whoOf(found),

@@ -18,6 +18,8 @@ test that runs with `task web:check`; none is done by eye.
 | 9 | No raw key, no `{value}` left, no `undefined` or `NaN` on a screen, in both languages | `src/flow.test.tsx` (a journey through all six screens in each language, and the status screen in four states in each) |
 | 10 | The language switch changes every text, keeps what was typed, marks the choice for assistive technology, and follows the rules of the design | `src/App.test.tsx`, `src/i18n/lang.test.ts` |
 | 11 | Numbers, dates and times follow the language | `translate.test.ts`, `App.test.tsx`, the page tests (0,86 and 0.86; 8.192 and 8,192) |
+| 11a | Every time on a screen is on a 24-hour clock in both languages, as the time boxes take it (the English calendar wrote "1:00 PM" until 2026-12-06) | `audit.test.ts` |
+| 11b | An identity mark of a CV text (`[NAME]`, `[EMAIL]` ...) is shown in the screen's language ("ad gizli", "name hidden") | `src/components/CvText.test.tsx` |
 | 12 | What is not translated is marked: CV text, the job description, quotes, the diagnostic lines of the status screen (`translate="no"`, `lang="en"`) | page tests |
 
 ## The six screens

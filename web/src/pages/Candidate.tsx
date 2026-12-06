@@ -28,6 +28,7 @@ import { visible } from '../lib/visible'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
 import { Coded } from '../components/Coded'
+import { CvText } from '../components/CvText'
 
 interface Loaded {
   key: string
@@ -265,7 +266,7 @@ export function Candidate({ api: given }: { api?: Api }) {
   // person decides either.
   const noneRequired = required.length > 0 && requiredMet === 0
   const leadReserve = card.reserve == null && noneRequired
-  const stamp = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
+  const stamp = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })
 
   return (
     <div className="pool-page cand-page">
@@ -284,7 +285,7 @@ export function Candidate({ api: given }: { api?: Api }) {
               <Link
                 className="chip warn chip-link"
                 to={`/candidate/${encodeURIComponent(card.duplicate_of)}`}
-                title={t('candidate.duplicate.note', { pseudonym: card.duplicate_of })}
+                data-tip={t('candidate.duplicate.note', { pseudonym: card.duplicate_of })}
                 aria-description={t('candidate.duplicate.note', { pseudonym: card.duplicate_of })}
               >
                 {t('candidate.duplicate', { pseudonym: card.duplicate_of })}
@@ -433,7 +434,7 @@ export function Candidate({ api: given }: { api?: Api }) {
                   tabIndex={-1}
                   className={`status-${s}${showing === s ? ' on' : ''}`}
                   style={{ flexGrow: count(s) }}
-                  title={t(`candidate.bar.${s}` as TextKey, { count: number(count(s)) })}
+                  data-tip={t(`candidate.bar.${s}` as TextKey, { count: number(count(s)) })}
                   onClick={() => toggleStatus(s)}
                 />
               ) : (
@@ -531,7 +532,7 @@ export function Candidate({ api: given }: { api?: Api }) {
                             </span>
                           ) : (
                             <q className="quote mono" translate="no">
-                              {visible(item.quote)}
+                              <CvText text={item.quote} />
                             </q>
                           )}
                         </button>
@@ -584,13 +585,13 @@ export function Candidate({ api: given }: { api?: Api }) {
               part.marked.length > 0 ? (
                 <mark
                   key={index}
-                  title={t('candidate.cv.mark')}
+                  data-tip={t('candidate.cv.mark')}
                   className={shownPick !== null && part.marked.includes(shownPick) ? 'current' : undefined}
                 >
-                  {visible(part.text)}
+                  <CvText text={part.text} />
                 </mark>
               ) : (
-                visible(part.text)
+                <CvText key={index} text={part.text} />
               ),
             )}
           </pre>

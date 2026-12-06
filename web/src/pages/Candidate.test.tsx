@@ -276,13 +276,15 @@ describe('the candidate card', () => {
       'Trained ranking models',
       'three services with FastAPI',
     ])
-    expect(document.querySelector('pre')?.textContent).toBe(CV)
+    // The identity marks are drawn as chips; the rest is the CV as it is.
+    const shown = CV.replace('[NAME]', 'name hidden').replace('[EMAIL]', 'e-mail hidden').replace('[PHONE]', 'phone hidden')
+    expect(document.querySelector('pre')?.textContent).toBe(shown)
   })
 
   it('shows no identity: the CV is the one without it', async () => {
     await setup()
     await screen.findByRole('heading', { level: 1, name: 'C-1001' })
-    expect(document.querySelector('pre')?.textContent).toContain('[EMAIL]')
+    expect(document.querySelector('pre .id-mark')).toHaveTextContent('name hidden')
   })
 
   it('answers a question with a quote, marks it in the CV and writes the answer in the language', async () => {
@@ -421,7 +423,7 @@ describe('the candidate card', () => {
     const { user } = await setup()
     await screen.findByRole('group', { name: 'Requirements to show' })
     const part = document.querySelector('.status-bar .status-met') as HTMLElement
-    expect(part).toHaveAttribute('title', '2 met')
+    expect(part).toHaveAttribute('data-tip', '2 met')
     await user.click(part)
     expect(await evidenceRows()).toHaveLength(2)
     expect(screen.getByRole('button', { name: '2 met' })).toHaveAttribute('aria-pressed', 'true')
@@ -505,7 +507,7 @@ describe('the candidate card', () => {
     await setup('en', [{ ...RANKED, duplicate_of: 'C-0999' }])
     const chip = await screen.findByRole('link', { name: 'Same CV as C-0999' })
     expect(chip).toHaveAttribute('href', '/candidate/C-0999')
-    expect(chip).toHaveAttribute('title', expect.stringContaining('nearly the same as those of C-0999'))
+    expect(chip).toHaveAttribute('data-tip', expect.stringContaining('nearly the same as those of C-0999'))
   })
 
   it('shows no repeat mark on an ordinary card', async () => {

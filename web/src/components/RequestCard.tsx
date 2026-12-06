@@ -81,8 +81,8 @@ export function RequestCard({
   // The day only: the hours come right after it as a range, and a start time
   // here would show the start twice.
   const day = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' })
-  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
-  const stamp = new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' })
+  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' })
+  const stamp = new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
   const reason = INTERVIEW_KINDS.find(([code]) => code === approval.reason)
 
   return (

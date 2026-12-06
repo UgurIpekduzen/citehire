@@ -7,6 +7,8 @@ import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { LanguageSwitch } from './LanguageSwitch'
 import { PersonPicker } from './PersonPicker'
+import { Tooltips } from './Tooltips'
+import { FormChecks } from './FormChecks'
 import { ThemeToggle } from './ThemeToggle'
 
 // How often the top bar asks whether the core runs: the pace of the System
@@ -164,6 +166,8 @@ export function Layout() {
       <main id="main" className="page">
         <Outlet />
       </main>
+      <Tooltips />
+      <FormChecks />
     </div>
   )
 }

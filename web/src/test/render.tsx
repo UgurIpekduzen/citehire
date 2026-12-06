@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, waitFor, within as inside } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
 import {
@@ -41,6 +41,7 @@ import {
 } from '../api/client'
 import { I18nProvider } from '../i18n/I18nProvider'
 import { offsetText } from '../lib/week'
+import { parseDay } from '../lib/dates'
 import { pageOf } from './approvalPage'
 import type { Lang } from '../i18n/lang'
 import { ApiContext } from '../api/context'
@@ -48,6 +49,29 @@ import { AuthProvider } from '../auth/AuthProvider'
 import { PostingProvider } from '../posting/PostingProvider'
 import { TeamProvider } from '../team/TeamProvider'
 import { ThemeProvider } from '../theme/ThemeProvider'
+
+// The element whose tip (the `data-tip` text the themed tooltip shows) is
+// exactly the text, in the page or in a part of it; it throws when there is
+// none, as getByTitle did for the browser's own tip.
+export function getByTip(text: string, within: ParentNode = document): HTMLElement {
+  const found = [...within.querySelectorAll<HTMLElement>('[data-tip]')].find((e) => e.dataset.tip === text)
+  if (!found) throw new Error(`No element with the tip: ${text}`)
+  return found
+}
+
+// getByTip, waiting for the element as findByTitle did.
+export function findByTip(text: string, within: ParentNode = document): Promise<HTMLElement> {
+  return waitFor(() => getByTip(text, within))
+}
+
+// The start a form's two boxes hold (the day and the time under the name
+// Start, on an English screen), as YYYY-MM-DDTHH:MM.
+export function startOf(form: HTMLElement): string {
+  const group = inside(form).getByRole('group', { name: 'Start' })
+  const day = parseDay((inside(group).getByLabelText('Date') as HTMLInputElement).value, 'en')
+  const time = (inside(group).getByLabelText('Time') as HTMLInputElement).value
+  return `${day}T${time}`
+}
 
 export function renderWithProviders(
   ui: ReactElement,

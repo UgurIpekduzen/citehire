@@ -198,7 +198,7 @@ export function Job({ api: given }: { api?: Api }) {
                 importance === 'required' ? 'job.req.makePreferred' : 'job.req.makeRequired',
                 { skill: item.skill },
               )}
-              title={t(
+              data-tip={t(
                 importance === 'required' ? 'job.req.makePreferred' : 'job.req.makeRequired',
                 { skill: item.skill },
               )}
@@ -409,7 +409,7 @@ export function Job({ api: given }: { api?: Api }) {
           type="button"
           className="btn primary"
           disabled={posting === null || items.length === 0 || busy !== null}
-          title={items.length === 0 && posting !== null ? t('job.approve.none') : undefined}
+          data-tip={items.length === 0 && posting !== null ? t('job.approve.none') : undefined}
           onClick={() => void approve()}
         >
           {busy === 'approve' ? t('job.approve.busy') : t('job.approve')}

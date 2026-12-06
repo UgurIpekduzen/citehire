@@ -454,6 +454,7 @@ export function Status({ api: given }: { api?: Api }) {
   const unknown = health?.startup.filter((check) => check.ok === null).length ?? 0
   const time = new Intl.DateTimeFormat(lang, {
     hour: '2-digit',
+    hourCycle: 'h23',
     minute: '2-digit',
     second: '2-digit',
   })

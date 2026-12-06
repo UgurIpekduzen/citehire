@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { ApiError, type Api, type PendingCv as Pending } from '../api/client'
 import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
-import { visible } from '../lib/visible'
 import { Coded } from './Coded'
+import { CvText } from './CvText'
 
 // A newer CV an application brought for a person already in the pool. The
 // card stays the kept CV's until a person reads the two texts side by side
@@ -76,13 +76,13 @@ export function PendingCv({
             <div className="grow stack">
               <h3 className="label">{t('candidate.pending.kept')}</h3>
               <pre className="content" translate="no">
-                {visible(shown.content)}
+                <CvText text={shown.content} />
               </pre>
             </div>
             <div className="grow stack">
               <h3 className="label">{t('candidate.pending.newer')}</h3>
               <pre className="content" translate="no">
-                {visible(shown.newer)}
+                <CvText text={shown.newer} />
               </pre>
             </div>
           </div>

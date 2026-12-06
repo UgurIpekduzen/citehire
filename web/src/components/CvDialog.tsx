@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useI18n } from '../i18n/context'
+import { CvText } from './CvText'
 
 // The window that shows what the agent reads of one CV: the text with the
 // identity taken out, a line that says what that means, and a zoom for the
@@ -128,7 +129,7 @@ export function CvDialog({
             ref={closeButton}
             className="icon-btn small"
             aria-label={t('pool.dialog.close')}
-            title={t('pool.dialog.close')}
+            data-tip={t('pool.dialog.close')}
             onClick={close}
           >
             <svg
@@ -152,7 +153,7 @@ export function CvDialog({
             type="button"
             className="btn ghost small"
             aria-label={t('pool.zoom.out')}
-            title={t('pool.zoom.out')}
+            data-tip={t('pool.zoom.out')}
             disabled={step === 0}
             onClick={() => zoom(-1)}
           >
@@ -162,7 +163,7 @@ export function CvDialog({
             type="button"
             className="btn ghost small zoom-value"
             aria-label={t('pool.zoom.reset')}
-            title={t('pool.zoom.reset')}
+            data-tip={t('pool.zoom.reset')}
             disabled={step === NORMAL}
             onClick={() => setStep(NORMAL)}
           >
@@ -172,7 +173,7 @@ export function CvDialog({
             type="button"
             className="btn ghost small"
             aria-label={t('pool.zoom.in')}
-            title={t('pool.zoom.in')}
+            data-tip={t('pool.zoom.in')}
             disabled={step === ZOOM_STEPS.length - 1}
             onClick={() => zoom(1)}
           >
@@ -188,7 +189,7 @@ export function CvDialog({
             tabIndex={0}
             style={{ fontSize: `${(BASE_PX * percent) / 100}px` }}
           >
-            {content}
+            <CvText text={content} />
           </pre>
         )}
       </section>

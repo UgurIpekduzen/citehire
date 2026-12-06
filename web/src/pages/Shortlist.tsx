@@ -311,7 +311,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
                       {candidate.duplicate_of && (
                         <span
                           className="chip warn"
-                          title={t('shortlist.duplicate.note', { pseudonym: candidate.duplicate_of })}
+                          data-tip={t('shortlist.duplicate.note', { pseudonym: candidate.duplicate_of })}
                           aria-description={t('shortlist.duplicate.note', {
                             pseudonym: candidate.duplicate_of,
                           })}
@@ -322,7 +322,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
                       {candidate.partly_read && (
                         <span
                           className="chip warn"
-                          title={t('shortlist.partly.note')}
+                          data-tip={t('shortlist.partly.note')}
                           aria-label={t('shortlist.partly.note')}
                         >
                           {t('shortlist.partly.chip')}
@@ -331,7 +331,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
                       {candidate.dates_apart && (
                         <span
                           className="chip warn"
-                          title={t('shortlist.apart.note')}
+                          data-tip={t('shortlist.apart.note')}
                           aria-label={t('shortlist.apart.note')}
                         >
                           {t('shortlist.apart.chip')}
@@ -340,7 +340,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
                       {check.length > 0 && (
                         <span
                           className="chip warn"
-                          title={t('shortlist.check.note')}
+                          data-tip={t('shortlist.check.note')}
                           aria-description={t('shortlist.check.note')}
                         >
                           {t('shortlist.check.chip', { skills: check.join(', ') })}
@@ -371,7 +371,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
                           : t('shortlist.noneMet')}
                     </p>
                     {quote && (
-                      <p className="muted small quote-line" translate="no" title={quote.quote}>
+                      <p className="muted small quote-line" translate="no" data-tip={quote.quote}>
                         {t('shortlist.quote', { quote: quote.quote, skill: quote.skill })}
                       </p>
                     )}

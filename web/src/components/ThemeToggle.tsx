@@ -23,7 +23,7 @@ export function ThemeToggle() {
       className="icon-btn"
       onClick={toggle}
       aria-label={action}
-      title={action}
+      data-tip={action}
     >
       <svg
         aria-hidden="true"

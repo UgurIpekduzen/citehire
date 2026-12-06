@@ -49,7 +49,7 @@ export function Pool({ api: given }: { api?: Api }) {
   const inPart = (cvs ?? []).filter((cv) => cv.partly_read).length
   const apart = (cvs ?? []).filter((cv) => cv.dates_apart).length
   const rows = cvs === null ? [] : shownRows(cvs, sort, query)
-  const when = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
+  const when = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })
 
   const describe = useCallback(
     (error: unknown): string => {
@@ -248,7 +248,7 @@ export function Pool({ api: given }: { api?: Api }) {
                           {at === null ? (
                             <span
                               className="muted"
-                              title={t('pool.table.noDate')}
+                              data-tip={t('pool.table.noDate')}
                               aria-label={t('pool.table.noDate')}
                             >
                               —
@@ -276,7 +276,7 @@ export function Pool({ api: given }: { api?: Api }) {
                                 <span
                                   key={`${origin.source}/${origin.posting_id}`}
                                   className={applicant ? 'chip ok' : 'chip neutral'}
-                                  title={note}
+                                  data-tip={note}
                                   aria-label={note}
                                 >
                                   {applicant
@@ -303,7 +303,7 @@ export function Pool({ api: given }: { api?: Api }) {
                             {cv.partly_read && (
                               <span
                                 className="chip warn"
-                                title={t('pool.partly.note')}
+                                data-tip={t('pool.partly.note')}
                                 aria-label={t('pool.partly.note')}
                               >
                                 {t('pool.partly.chip')}
@@ -312,7 +312,7 @@ export function Pool({ api: given }: { api?: Api }) {
                             {cv.dates_apart && (
                               <span
                                 className="chip warn"
-                                title={t('pool.apart.note')}
+                                data-tip={t('pool.apart.note')}
                                 aria-label={t('pool.apart.note')}
                               >
                                 {t('pool.apart.chip')}
@@ -321,7 +321,7 @@ export function Pool({ api: given }: { api?: Api }) {
                             {cv.pending_cv && (
                               <span
                                 className="chip warn"
-                                title={t('pool.pending.note')}
+                                data-tip={t('pool.pending.note')}
                                 aria-label={t('pool.pending.note')}
                               >
                                 {t('pool.pending.chip')}
@@ -356,7 +356,7 @@ export function Pool({ api: given }: { api?: Api }) {
                             type="button"
                             className="icon-btn small erase"
                             aria-label={t('pool.erase.label', { pseudonym: cv.pseudonym })}
-                            title={t('pool.erase.label', { pseudonym: cv.pseudonym })}
+                            data-tip={t('pool.erase.label', { pseudonym: cv.pseudonym })}
                             onClick={() => setErasing(cv.pseudonym)}
                           >
                             <svg

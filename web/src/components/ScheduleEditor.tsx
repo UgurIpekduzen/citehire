@@ -2,6 +2,8 @@ import { useId, useState, type FormEvent } from 'react'
 import type { Schedule, ScheduleInput } from '../api/client'
 import { InfoTip } from './InfoTip'
 import { useI18n } from '../i18n/context'
+import { ZoneField } from './ZoneField'
+import { TimeField } from './DateField'
 import { daysSummary, weekdayNames } from '../lib/week'
 
 const FIELDS = [
@@ -10,16 +12,6 @@ const FIELDS = [
   ['lunch_start', 'interviews.hours.lunchStart'],
   ['lunch_end', 'interviews.hours.lunchEnd'],
 ] as const
-
-// The zone names the browser knows, for the suggestions of the zone field;
-// none when it cannot tell (the server still checks the name).
-function zoneNames(): string[] {
-  try {
-    return Intl.supportedValuesOf('timeZone')
-  } catch {
-    return []
-  }
-}
 
 // The working schedule in one line above the calendar: the working day, the
 // lunch break and the working days. It changes seldom, so it is a summary;
@@ -61,6 +53,7 @@ export function HoursForm({
   const days = weekdayNames(lang)
   const [form, setForm] = useState<ScheduleInput>(schedule)
   const zoneId = useId()
+  const hoursId = useId()
   const countryId = useId()
 
   async function submit(event: FormEvent) {
@@ -75,17 +68,20 @@ export function HoursForm({
       </h3>
       <form className="stack" onSubmit={(event) => void submit(event)} aria-labelledby="hours-title">
         <div className="grid-form">
+          {/* A label beside the box, not around it: the box opens a list,
+              and a press on the list must not reach the box again. */}
           {FIELDS.map(([name, label]) => (
-            <label key={name} className="field">
-              <span className="field-label">{t(label)}</span>
-              <input
-                className="text-input"
-                type="time"
+            <div key={name} className="field">
+              <label className="field-label" htmlFor={`${hoursId}-${name}`}>
+                {t(label)}
+              </label>
+              <TimeField
+                id={`${hoursId}-${name}`}
                 value={form[name]}
                 required
-                onChange={(event) => setForm({ ...form, [name]: event.target.value })}
+                onChange={(time) => setForm({ ...form, [name]: time })}
               />
-            </label>
+            </div>
           ))}
         </div>
         {/* What a field means is in an (i) beside its name, not in a block
@@ -98,23 +94,14 @@ export function HoursForm({
             </label>
             <InfoTip label={t('interviews.hours.timezone')}>{t('interviews.hours.timezoneNote')}</InfoTip>
           </span>
-          <input
+          <ZoneField
             id={zoneId}
-            className="text-input"
-            type="text"
-            list="zone-names"
             maxLength={64}
             value={form.timezone}
-            autoComplete="off"
             spellCheck={false}
             translate="no"
-            onChange={(event) => setForm({ ...form, timezone: event.target.value.trim() })}
+            onChange={(zone) => setForm({ ...form, timezone: zone })}
           />
-          <datalist id="zone-names">
-            {zoneNames().map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
         </div>
         <div className="field">
           <span className="label-line">
@@ -129,6 +116,7 @@ export function HoursForm({
             type="text"
             maxLength={2}
             pattern="[A-Za-z]{2}"
+            data-check={t('interviews.hours.countryCheck')}
             value={form.country}
             autoComplete="off"
             spellCheck={false}

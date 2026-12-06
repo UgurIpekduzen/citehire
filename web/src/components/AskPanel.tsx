@@ -6,10 +6,10 @@ import { useId, type FormEvent } from 'react'
 import type { Answer } from '../api/client'
 import { useI18n } from '../i18n/context'
 import { shownReason } from '../lib/reason'
-import { visible } from '../lib/visible'
 import type { TextKey } from '../locales'
 import { Modal } from './Modal'
 import { Coded } from './Coded'
+import { CvText } from './CvText'
 
 export interface Exchange {
   question: string
@@ -56,7 +56,7 @@ export function AskPanel({
           type="button"
           className="icon-btn small"
           aria-label={t('candidate.ask.close')}
-          title={t('candidate.ask.close')}
+          data-tip={t('candidate.ask.close')}
           onClick={onClose}
         >
           <svg
@@ -87,7 +87,7 @@ export function AskPanel({
                 {t(`candidate.answer.${exchange.answer.answer}` as TextKey)}
                 {exchange.answer.evidence !== '' && (
                   <q className="quote mono" translate="no">
-                    {visible(exchange.answer.evidence)}
+                    <CvText text={exchange.answer.evidence} />
                   </q>
                 )}
                 <Reason reason={exchange.answer.reason} />

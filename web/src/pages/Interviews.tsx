@@ -28,6 +28,8 @@ import { isAddress } from '../lib/place'
 import { localInput, specialName, startOfWeek } from '../lib/week'
 import { whoOf } from '../lib/who'
 import type { TextKey } from '../locales'
+import { DateTimeField } from '../components/DateField'
+import { placeOf } from '../lib/zones'
 import { Coded } from '../components/Coded'
 
 const REASONS = [
@@ -107,7 +109,7 @@ function InterviewCard({
   // The day only: the hours come right after it as a range, and a start time
   // here would show the start twice.
   const day = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' })
-  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
+  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' })
   const reason = REASONS.find(([code]) => code === interview.reason)
   const role = roleOf(interview, t, lang)
   const waiting = interview.open_change
@@ -131,7 +133,7 @@ function InterviewCard({
       <div className="row">
         <span className={interview.name ? 'interview-name' : 'mono big'}>{whoOf(interview)}</span>
         {interview.name && (
-          <span className="chip neutral mono" title={t('interviews.code', { pseudonym: interview.pseudonym })}>
+          <span className="chip neutral mono" data-tip={t('interviews.code', { pseudonym: interview.pseudonym })}>
             {interview.pseudonym}
           </span>
         )}
@@ -193,16 +195,12 @@ function InterviewCard({
             onUse={(local) => setForm({ ...form, start: local })}
           />
           <div className="grid-form">
-            <label className="field">
-              <span className="field-label">{t('approvals.new.start')}</span>
-              <input
-                className="text-input"
-                type="datetime-local"
-                value={form.start}
-                required
-                onChange={(event) => setForm({ ...form, start: event.target.value })}
-              />
-            </label>
+            <DateTimeField
+              label={t('approvals.new.start')}
+              value={form.start}
+              required
+              onChange={(start) => setForm({ ...form, start })}
+            />
             <label className="field">
               <span className="field-label">{t('approvals.new.minutes')}</span>
               <input
@@ -335,8 +333,8 @@ function InterviewPeek({
   const start = new Date(interview.starts_at)
   const end = new Date(start.getTime() + interview.minutes * 60_000)
   const day = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' })
-  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
-  const sentAt = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' })
+  const sentAt = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', hour: '2-digit', hourCycle: 'h23', minute: '2-digit' })
   const reason = REASONS.find(([code]) => code === interview.reason)
   const role = roleOf(interview, t, lang)
   const waiting = interview.open_change
@@ -371,7 +369,7 @@ function InterviewPeek({
       </div>
       <div className="row peek-chips">
         {interview.name && (
-          <span className="chip neutral mono" title={t('interviews.code', { pseudonym: interview.pseudonym })}>
+          <span className="chip neutral mono" data-tip={t('interviews.code', { pseudonym: interview.pseudonym })}>
             {interview.pseudonym}
           </span>
         )}
@@ -561,6 +559,7 @@ export function Interviews({ api: given }: { api?: Api }) {
           day: 'numeric',
           month: 'long',
           hour: '2-digit',
+          hourCycle: 'h23',
           minute: '2-digit',
         }).format(opens)
         setNotice({ kind: 'error', text: t('interviews.room.early', { time: when }) })
@@ -665,7 +664,7 @@ export function Interviews({ api: given }: { api?: Api }) {
                 <>
                   <span className="muted small">
                     {schedule.timezone
-                      ? t('interviews.hours.zone', { zone: schedule.timezone, offset: schedule.offset })
+                      ? t('interviews.hours.zone', { zone: placeOf(schedule.timezone, t), offset: schedule.offset })
                       : t('interviews.hours.zoneMachine', { offset: schedule.offset })}
                   </span>
                   <button

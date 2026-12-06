@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { FakeApi, renderWithProviders } from '../test/render'
+import { FakeApi, renderWithProviders, startOf } from '../test/render'
 import { Approvals } from './Approvals'
 
 const START = new Date(Date.now() + 3 * 86_400_000).toISOString()
@@ -37,7 +37,7 @@ async function setup(
 
 // How often the start of a meeting is written in its time line.
 function startsShown(text: string, startsAt: string): number {
-  const start = new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit' }).format(
+  const start = new Intl.DateTimeFormat('en', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' }).format(
     new Date(startsAt),
   )
   return text.split(start).length - 1
@@ -48,7 +48,7 @@ describe('the time of a request', () => {
     await setup(propose)
     const card = await screen.findByRole('article', { name: 'C-1001' })
     const line = card.querySelector('.box-text.strong')?.textContent ?? ''
-    expect(line).toMatch(/^[A-Za-z]+, [A-Za-z]+ \d+ · \d{2}:\d{2} [AP]M–\d{2}:\d{2} [AP]M$/)
+    expect(line).toMatch(/^[A-Za-z]+, [A-Za-z]+ \d+ · \d{2}:\d{2}–\d{2}:\d{2}$/)
     expect(startsShown(line, START)).toBe(1)
   })
 })
@@ -384,7 +384,7 @@ describe('the suggested time of a new proposal', () => {
       a.suggestion = answer
     })
     const form = await openForm(user)
-    await waitFor(() => expect(within(form).getByLabelText('Start')).toHaveValue(localOf(answer)))
+    await waitFor(() => expect(startOf(form)).toBe(localOf(answer)))
     expect(api.suggests[0]).toMatchObject({ minutes: 45, min_days: 3 })
     expect(new Date(api.suggests[0].starts_at).getTime()).toBeGreaterThanOrEqual(Date.now() + 3 * DAY - 60_000)
     expect(within(form).getByText(/This time was suggested: at least 3 days ahead/)).toBeInTheDocument()
@@ -394,7 +394,7 @@ describe('the suggested time of a new proposal', () => {
     const { api, user } = await setup(withPool)
     const form = await openForm(user)
     await waitFor(() => expect(api.suggests).toHaveLength(1))
-    const value = (within(form).getByLabelText('Start') as HTMLInputElement).value
+    const value = startOf(form)
     expect(new Date(value).getTime()).toBeGreaterThanOrEqual(Date.now() + 3 * DAY - 60_000)
     expect(within(form).queryByText(/This time was suggested/)).not.toBeInTheDocument()
   })
@@ -409,12 +409,14 @@ describe('the suggested time of a new proposal', () => {
       return { starts_at: answer }
     }
     const form = await openForm(user)
-    const start = within(form).getByLabelText('Start')
-    await user.clear(start)
-    await user.type(start, '2031-05-06T14:30')
+    const start = within(form).getByRole('group', { name: 'Start' })
+    await user.clear(within(start).getByLabelText('Date'))
+    await user.type(within(start).getByLabelText('Date'), '2031-05-06')
+    await user.clear(within(start).getByLabelText('Time'))
+    await user.type(within(start).getByLabelText('Time'), '14:30')
     release()
     await waitFor(() => expect(within(form).queryByText(/This time was suggested/)).not.toBeInTheDocument())
-    expect(start).toHaveValue('2031-05-06T14:30')
+    expect(startOf(form)).toBe('2031-05-06T14:30')
   })
 
   it('asks again for the notice when the nearest free time button is pressed', async () => {

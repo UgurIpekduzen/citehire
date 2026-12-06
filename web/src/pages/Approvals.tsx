@@ -96,8 +96,8 @@ function ListItem({
   const start = new Date(approval.starts_at)
   const end = new Date(start.getTime() + approval.minutes * 60_000)
   const day = new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' })
-  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' })
-  const stamp = new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' })
+  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' })
+  const stamp = new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
   const reason = INTERVIEW_KINDS.find(([code]) => code === approval.reason)
   const kind =
     approval.action === 'reschedule'

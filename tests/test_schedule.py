@@ -79,8 +79,23 @@ def test_the_hours_are_those_of_the_zone_not_of_utc() -> None:
 
 def test_a_time_is_written_in_the_local_clock_with_its_offset() -> None:
     plan = Schedule(time(9), time(18), time(12), time(13), zone=ISTANBUL)
-    assert plan.when_text(at(7, 30)) == "2026-12-01 10:30 (UTC+03:00)"
-    assert PLAN.when_text(at(7, 30)) == "2026-12-01 07:30 (UTC+00:00)"
+    assert (
+        plan.when_text(at(7, 30))
+        == "Tuesday, 1 December 2026, 10:30 (UTC+03:00)"
+    )
+    assert (
+        PLAN.when_text(at(7, 30))
+        == "Tuesday, 1 December 2026, 07:30 (UTC+00:00)"
+    )
+
+
+def test_a_turkish_e_mail_writes_the_day_in_turkish() -> None:
+    """The month and weekday follow the e-mail's language, not the server."""
+    plan = Schedule(time(9), time(18), time(12), time(13), zone=ISTANBUL)
+    assert (
+        plan.when_text(at(7, 30), "tr")
+        == "1 Aralık 2026 Salı, 10:30 (UTC+03:00)"
+    )
 
 
 def test_the_hours_come_from_the_environment(

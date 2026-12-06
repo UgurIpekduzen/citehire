@@ -45,7 +45,7 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.empty': 'The pool is empty. Add a CV file.',
   'pool.agent.title': 'Agent View',
   'pool.agent.hint':
-    'Placeholders ([NAME], [EMAIL], [PHONE], [LINK], [ADDRESS], [BIRTH], [ID], [PERSON]) stand in for identity. The agent and the scoring see only this text. The CV text stays in its own language.',
+    'Marks such as “name hidden” and “e-mail hidden” stand where the identity was. The agent and the scoring see only this text. The CV text stays in its own language.',
   'pool.dialog.close': 'Close',
   'pool.zoom.in': 'Zoom in',
   'pool.zoom.out': 'Zoom out',

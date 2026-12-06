@@ -61,7 +61,7 @@ export function SlotSuggestion({
   }, [retry])
 
   const day = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' })
-  const clock = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' })
+  const clock = new Intl.DateTimeFormat(lang, { hour: 'numeric', hourCycle: 'h23', minute: '2-digit' })
 
   return (
     <div className="stack" aria-live="polite">

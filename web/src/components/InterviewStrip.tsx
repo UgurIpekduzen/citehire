@@ -37,6 +37,7 @@ export function InterviewStrip({ api, pseudonym }: { api: Api; pseudonym: string
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
+    hourCycle: 'h23',
     minute: '2-digit',
   })
 

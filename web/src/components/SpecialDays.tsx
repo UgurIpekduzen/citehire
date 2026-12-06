@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import type { SpecialDay } from '../api/client'
 import { useI18n } from '../i18n/context'
+import { DateField, TimeField } from './DateField'
 import { specialName } from '../lib/week'
 
 // What the form holds: a day of the person's own (never official).
@@ -22,6 +23,7 @@ export function SpecialDayForm({
 }) {
   const { t } = useI18n()
   const [form, setForm] = useState<NewDay>(EMPTY)
+  const ids = useId()
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -40,16 +42,14 @@ export function SpecialDayForm({
       <p className="muted small">{t('interviews.days.note')}</p>
       <form className="stack" onSubmit={(event) => void submit(event)} aria-label={t('interviews.days.add')}>
         <div className="grid-form">
-          <label className="field">
-            <span className="field-label">{t('interviews.days.date')}</span>
-            <input
-              className="text-input"
-              type="date"
-              value={form.day}
-              required
-              onChange={(event) => setForm({ ...form, day: event.target.value })}
-            />
-          </label>
+          {/* Labels beside the day and time boxes, not around them: each
+              opens a picker, and a press in it must not reach the box. */}
+          <div className="field">
+            <label className="field-label" htmlFor={`${ids}-day`}>
+              {t('interviews.days.date')}
+            </label>
+            <DateField id={`${ids}-day`} value={form.day} required onChange={(day) => setForm({ ...form, day })} />
+          </div>
           <label className="field">
             <span className="field-label">{t('interviews.days.name')}</span>
             <input
@@ -72,16 +72,17 @@ export function SpecialDayForm({
             </select>
           </label>
           {form.kind === 'short' && (
-            <label className="field">
-              <span className="field-label">{t('interviews.days.ends')}</span>
-              <input
-                className="text-input"
-                type="time"
+            <div className="field">
+              <label className="field-label" htmlFor={`${ids}-ends`}>
+                {t('interviews.days.ends')}
+              </label>
+              <TimeField
+                id={`${ids}-ends`}
                 value={form.ends_at ?? ''}
                 required
-                onChange={(event) => setForm({ ...form, ends_at: event.target.value })}
+                onChange={(time) => setForm({ ...form, ends_at: time })}
               />
-            </label>
+            </div>
           )}
         </div>
         <div className="row">

@@ -197,7 +197,7 @@ export function AddPanel({
           data-autofocus
           disabled={busy}
           aria-label={t('pool.dialog.close')}
-          title={busy ? t('pool.add.busyClose') : t('pool.dialog.close')}
+          data-tip={busy ? t('pool.add.busyClose') : t('pool.dialog.close')}
           onClick={onClose}
         >
           <svg
@@ -254,7 +254,7 @@ export function AddPanel({
                   type="button"
                   className="icon-btn small"
                   aria-label={t('pool.stage.removeOne', { name: item.file.name })}
-                  title={t('pool.stage.removeOne', { name: item.file.name })}
+                  data-tip={t('pool.stage.removeOne', { name: item.file.name })}
                   onClick={() => drop(item.key)}
                 >
                   <svg

@@ -67,7 +67,7 @@ export function IdentityFields({
             onChange={(event) => phone(event.target.value, typed)}
           >
             {COUNTRIES.map((c) => (
-              <option key={c.iso} value={c.iso} title={names.of(c.iso)}>
+              <option key={c.iso} value={c.iso} data-tip={names.of(c.iso)}>
                 {c.iso} +{c.code}
               </option>
             ))}
