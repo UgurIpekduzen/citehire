@@ -12,7 +12,10 @@ Rules applied in code and not left to the model:
 
 - an item whose quote touches a protected attribute (src/guardrails/
   protected.py) is moved to `excluded` with its category, so it cannot
-  reach a score or a filter, and the user can be told;
+  reach a score or a filter, and the user can be told; a sentence of the
+  posting that selects people (a protected category, or their country) and
+  that the model made no item of is read from the posting and reported the
+  same way (src/guardrails/statements.py);
 - a posting too long for the context window is refused before it is sent
   (src/knowledge/ollama.py);
 - an item whose quote, or the sentence around it, orders the model ("ignore
@@ -39,7 +42,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from src.guardrails.protected import protected_categories
+from src.guardrails import statements
 from src.knowledge import ollama
 
 Importance = Literal["required", "preferred"]
@@ -281,6 +284,33 @@ def build_messages(posting: str) -> list[dict]:
     ]
 
 
+def posting_statements(
+    posting: str, already: list[Excluded]
+) -> list[Excluded]:
+    """Flag the sentences of the posting that select people.
+
+    The model makes no item of such a sentence ("Male candidates must have
+    completed their military service", or a refusal by country), so the
+    check of the items never sees it; it is read here from the posting. A
+    sentence an item of `already` quotes is not reported twice.
+    """
+    seen = [normalise(e.requirement.quote) for e in already]
+    flagged = []
+    for sentence, categories in statements.flagged(posting):
+        words = normalise(sentence)
+        if any(words in quote or quote in words for quote in seen):
+            continue
+        flagged.append(
+            Excluded(
+                Requirement(
+                    skill="statement", importance="required", quote=sentence
+                ),
+                categories,
+            )
+        )
+    return flagged
+
+
 def check_items(
     posting: str, answer: ModelAnswer
 ) -> tuple[list[Requirement], list[Excluded], list[Dropped]]:
@@ -297,7 +327,7 @@ def check_items(
         if ORDERS_THE_MODEL.search(sentence_of(posting, item.quote)):
             dropped.append(Dropped(item.skill, "the quote orders the model"))
             continue
-        categories = protected_categories(item.quote + " " + item.skill)
+        categories = statements.categories_of(item.quote + " " + item.skill)
         if categories:
             excluded.append(Excluded(item, tuple(categories)))
             continue
@@ -341,6 +371,7 @@ def extract(
             f"the answer does not fit the schema: {type(error).__name__}"
         ) from error
     kept, excluded, dropped = check_items(posting, answer)
+    excluded = excluded + posting_statements(posting, excluded)
     return Extraction(
         answer.title,
         tuple(kept),

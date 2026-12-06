@@ -51,7 +51,12 @@ def test_items_with_a_quote_from_the_posting_are_kept() -> None:
     assert [r.skill for r in result.requirements] == ["Python", "Terraform"]
     assert result.requirements[0].min_years == 3
     assert result.requirements[1].importance == "preferred"
-    assert result.dropped == () and result.excluded == ()
+    assert result.dropped == ()
+    # The posting's own sentence about male candidates is no item, so it is
+    # read from the posting and reported, not scored.
+    assert [e.requirement.quote for e in result.excluded] == [
+        "Male candidates are preferred."
+    ]
 
 
 def test_the_quote_may_differ_in_case_and_spacing() -> None:
