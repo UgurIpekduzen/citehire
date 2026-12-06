@@ -30,6 +30,9 @@ Rules applied in code and not left to the model:
   as", or three or more names in a row) is read in code, and the names the
   model left out become items with the importance of that line
   (src/knowledge/skill_lists.py);
+- a name that is a task, a trait or a way of working ("Managing the project
+  lifecycle", "problem-solving mindset", "hybrid working") is dropped by its
+  shape (src/knowledge/not_skills.py);
 - `min_years` stays only when the quote holds that number (a digit or a
   number word up to ten before "year" or "yıl"): a model that writes years the
   posting does not give is corrected to none.
@@ -47,7 +50,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.guardrails import statements
-from src.knowledge import ollama, skill_lists
+from src.knowledge import not_skills, ollama, skill_lists
 
 Importance = Literal["required", "preferred"]
 
@@ -249,6 +252,21 @@ def strip_filler(words: list[str]) -> list[str]:
     return words
 
 
+def split_commas(name: str) -> list[str]:
+    """Split a name on commas when most of its parts are written as names.
+
+    "Pandas, NumPy, SciPy, Scikit-Learn" is four skills the model put in
+    one; "Analytical thinking, effective problem solving, planning" is a
+    phrase and stays whole (for `not_skills` to refuse).
+    """
+    parts = [p.strip() for p in re.split(r",\s*(?:and\s+|or\s+)?", name)]
+    parts = [p for p in parts if p]
+    named = sum(p[0].isupper() or p[0].isdigit() for p in parts)
+    if len(parts) > 1 and named * 2 > len(parts):
+        return parts
+    return [name]
+
+
 def tidy_skill(skill: str) -> list[str]:
     """Return the skill names inside what the model wrote, without filler.
 
@@ -264,6 +282,7 @@ def tidy_skill(skill: str) -> list[str]:
             for name in names
             for part in re.split(re.escape(joiner), name, flags=re.IGNORECASE)
         ]
+    names = [part for name in names for part in split_commas(name)]
     tidy = []
     for name in names:
         name = re.sub(r"['’]\w*.*$", "", name)
@@ -309,23 +328,28 @@ def importance_at(
     return items[0].importance
 
 
-def listed_items(posting: str, kept: list[Requirement]) -> list[Requirement]:
+def listed_items(
+    posting: str, kept: list[Requirement], refused: list[Requirement]
+) -> list[Requirement]:
     """Return the items for names a kept item's line lists and it lacks.
 
     The model often keeps one or two names of a list; the rest are read
     from the line in code (`skill_lists`) and get the importance the list
     stands under (`importance_at`). The quote is the name itself, as the
-    posting writes it, so the mark in the text is exact.
+    posting writes it, so the mark in the text is exact. An item refused by
+    its shape (`refused`) still shows which line holds a list and under
+    which importance.
     """
+    anchors = kept + refused
     have = [item.skill.casefold() for item in kept]
     added: list[Requirement] = []
     done: set[str] = set()
-    for item in kept:
+    for item in anchors:
         line = line_of(posting, item.quote)
         if line in done:
             continue
         done.add(line)
-        on_line = [k for k in kept if line_of(posting, k.quote) == line]
+        on_line = [k for k in anchors if line_of(posting, k.quote) == line]
         for start, written in skill_lists.listed_names(line):
             for name in tidy_skill(written):
                 low = name.casefold()
@@ -407,6 +431,7 @@ def check_items(
     excluded: list[Excluded] = []
     dropped: list[Dropped] = []
     seen: set[tuple[str, str]] = set()
+    refused: list[Requirement] = []
     for item in answer.requirements:
         if normalise(item.quote) not in source:
             dropped.append(Dropped(item.skill, "quote is not in the posting"))
@@ -424,6 +449,11 @@ def check_items(
             continue
         years = years_in_quote(item.min_years, item.quote)
         for name in names:
+            why = not_skills.reason(name)
+            if why:
+                dropped.append(Dropped(name, why))
+                refused.append(item.model_copy(update={"skill": name}))
+                continue
             key = (name.casefold(), item.importance)
             if key in seen:
                 dropped.append(Dropped(name, "repeated"))
@@ -432,7 +462,7 @@ def check_items(
             kept.append(
                 item.model_copy(update={"skill": name, "min_years": years})
             )
-    return kept + listed_items(posting, kept), excluded, dropped
+    return kept + listed_items(posting, kept, refused), excluded, dropped
 
 
 def extract(

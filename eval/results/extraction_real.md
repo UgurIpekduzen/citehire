@@ -72,3 +72,27 @@ first form (one posting, all found); it was not used to choose anything.
 Still missed: names in lower case ("pgvector", "transformers"), a list
 that the model does not touch at all, and the tasks and traits that
 become items.
+
+## After refusing tasks and traits by shape (2026-12-06)
+
+`src/knowledge/not_skills.py` drops a name that is too long (over seven
+words), a clause with commas, one that starts as a clause ("Managing the
+...", "Ability to ...", "Contributing to ...") or holds a trait or a way of
+working ("mindset", "team player", "hybrid working", "domestic or
+international travel"). A name the model joined with commas ("Pandas,
+NumPy, SciPy, Scikit-Learn") is split first when most parts are written as
+names; a refused item still tells where a list stands. Three repeats:
+
+| | after lists | after shape rules |
+|---|---|---|
+| real postings, precision | 0.579 | 0.726 (255/351) |
+| real postings, recall | 0.613 | 0.714 (255/357) |
+| real postings, importance right | 0.986 | 0.988 |
+| dev postings (9), precision and recall | 0.971, 0.868 | 0.971, 0.868 |
+| extraction probes (34) | 33 | 33 |
+
+A first form lost 24 right items: a long name that held a list, "live
+product" (read as "live in"), and a seven-word "English at least at an
+upper-intermediate level". The rules are about the form of the words, but
+they were found on these eight postings, so the real figures are no
+held-out measure.
