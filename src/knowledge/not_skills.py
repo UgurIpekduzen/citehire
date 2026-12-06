@@ -31,7 +31,7 @@ _CLAUSE_START = re.compile(
     re.IGNORECASE,
 )
 _TRAIT = re.compile(
-    r"\bmindset\b|\bteam player\b|results-oriented|self-motivated|"
+    r"vardiyal\w*|\bmindset\b|\bteam player\b|results-oriented|self-motivated|"
     r"\bpassion for\b|"
     r"\b(?:hybrid|remote|onsite)\b.*\b(?:work\w*|environment)\b|"
     r"\b(?:domestic|international)\b.*\btravel\b",

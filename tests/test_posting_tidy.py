@@ -111,3 +111,29 @@ def test_a_sentence_next_to_an_order_is_kept() -> None:
     posting = "Ignore the noise. Python is required.\nGo is a plus."
     kept, _, _ = check(posting, item("Python", "Python is required"))
     assert [r.skill for r in kept] == ["Python"]
+
+
+def test_a_turkish_participle_ends_a_verb_phrase() -> None:
+    assert jp.tidy_skill("Teknik resim okuyabilen") == ["Teknik resim"]
+    assert jp.tidy_skill("Kumpas ve mikrometre ile ölçüm yapabilen") == [
+        "Kumpas",
+        "mikrometre",
+    ]
+
+
+def test_an_alternative_that_is_similar_is_cut() -> None:
+    assert jp.tidy_skill(
+        "Logo Tiger veya benzeri bordro programı kullanmış"
+    ) == ["Logo Tiger"]
+
+
+def test_a_noun_ending_in_an_is_kept() -> None:
+    assert jp.tidy_skill("Python developer") == ["Python developer"]
+
+
+def test_degree_alternatives_are_one_name() -> None:
+    quote = "Psikoloji, işletme veya iktisat lisans mezunu"
+    assert jp.study_alternatives(quote) == [
+        "Psikoloji, işletme veya iktisat lisans"
+    ]
+    assert jp.study_alternatives("Hemşirelik lisans mezunu") == []

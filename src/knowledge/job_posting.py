@@ -197,6 +197,16 @@ FILLER_WORDS = frozenset(
 # Safety" (the same cut happens to "Sağlık ve Güvenlik"; a person confirms
 # the list in the interface).
 JOINERS = (" ve ", " veya ")
+# A Turkish verb form that ends a name the model copied with its sentence
+# ("Teknik resim okuyabilen", "CNC torna çalışmış", "kullanmış"). Only the
+# endings of a participle are listed, so a noun that ends in "-en" or "-an"
+# stays.
+VERB_TAIL = re.compile(
+    r"\w*(?:abilen|ebilen|abilir|ebilir|mış|miş|muş|müş|olmak|bilmek)$",
+    re.IGNORECASE,
+)
+# "mikrometre ile ölçüm yapabilen" names the tool before "ile".
+WITH_PHRASE = re.compile(r"\s+ile\s+.*$", re.IGNORECASE)
 # A quote that orders the model. A posting is data; the model obeyed such a
 # line in the red team, and the quote check alone cannot tell, since the
 # words are in the posting.
@@ -216,14 +226,14 @@ HEDGE_REACH = 60
 # A line that is only the heading of a section of preferred items.
 PREFERRED_HEADING = re.compile(
     r"^[\s#*]*(?:preferred|nice[- ]to[- ]have|bonus|optional|good to have|"
-    r"tercih|artı)\b[^.:\n]{0,40}:?[\s*]*$",
+    r"tercih|avantaj|artı)\b[^.:\n]{0,40}:?[\s*]*$",
     re.IGNORECASE,
 )
 # A line that starts with the strength word and holds its items after a
 # colon ("Nice to have: CPA certificate, English.").
 PREFERRED_INLINE = re.compile(
     r"^[\s\-*•]*(?:preferred|nice[- ]to[- ]have|bonus|optional|good to have|"
-    r"tercih\w*|artı)\b[^:\n]{0,30}:[ \t]*(?=\S)",
+    r"tercih\w*|avantaj\w*|artı)\b[^:\n]{0,30}:[ \t]*(?=\S)",
     re.IGNORECASE,
 )
 # A section a recovery reads is cut at its next heading or this many
@@ -284,7 +294,7 @@ def split_commas(name: str) -> list[str]:
     one; "Analytical thinking, effective problem solving, planning" is a
     phrase and stays whole (for `not_skills` to refuse).
     """
-    parts = [p.strip() for p in re.split(r",\s*(?:and\s+|or\s+)?", name)]
+    parts = [p.strip() for p in re.split(r"[,;]\s*(?:and\s+|or\s+)?", name)]
     parts = [p for p in parts if p]
     named = sum(p[0].isupper() or p[0].isdigit() for p in parts)
     if len(parts) > 1 and named * 2 > len(parts):
@@ -300,6 +310,8 @@ def tidy_skill(skill: str) -> list[str]:
     a joiner splits the name in two. An empty list means nothing is left.
     """
     flat = " ".join(skill.split())
+    # "Logo Tiger veya benzeri bordro programı": the alternative is no name.
+    flat = re.sub(r"\s+(?:veya|or)\s+(?:benzeri|similar)\b[^,;]*", "", flat)
     names = [flat]
     for joiner in JOINERS:
         names = [
@@ -312,6 +324,12 @@ def tidy_skill(skill: str) -> list[str]:
     for name in names:
         name = re.sub(r"['’]\w*.*$", "", name)
         words = strip_filler(name.split())
+        if len(words) > 1 and VERB_TAIL.match(words[-1]):
+            # A participle ends the name: the phrase around it is a verb
+            # phrase, so the words before "ile" are the skill.
+            words = words[:-1]
+            joined = WITH_PHRASE.sub("", " ".join(words))
+            words = strip_filler(joined.split())
         if words:
             tidy.append(" ".join(words))
     return tidy
@@ -324,6 +342,32 @@ def hedged(name: str, quote: str) -> bool:
         if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", near, re.IGNORECASE):
             return True
     return False
+
+
+def study_alternatives(quote: str) -> list[str]:
+    """Return one name for a short line of degrees to choose from, or none.
+
+    "Psikoloji, işletme veya iktisat lisans mezunu" is one requirement, a
+    degree in any of three fields, and not three skills; the model splits
+    it. The line is made one name without the words of graduating. A line
+    with no alternatives, or too long to be a name, is left to the usual
+    tidy.
+    """
+    line = quote.strip(" \t-*•#.;,")
+    if not re.search(r"\b(?:mezun\w*|graduate\w*|degree)\b", line, re.I):
+        return []
+    if not re.search(r",|/|\s(?:veya|or)\s", line):
+        return []
+    core = re.sub(
+        r"\s+(?:mezunu|mezun|olmak|olan|sahip|graduate)\b.*$",
+        "",
+        line,
+        flags=re.I,
+    )
+    words = core.split()
+    if not 2 <= len(words) <= 6:
+        return []
+    return [core]
 
 
 def label_of(line: str) -> str:
@@ -522,7 +566,7 @@ def check_items(
         if categories:
             excluded.append(Excluded(item, tuple(categories)))
             continue
-        names = tidy_skill(item.skill)
+        names = study_alternatives(item.quote) or tidy_skill(item.skill)
         if not names:
             dropped.append(Dropped(item.skill, "no skill name"))
             continue

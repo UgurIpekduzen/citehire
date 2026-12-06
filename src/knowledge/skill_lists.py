@@ -38,6 +38,11 @@ _STUDY = re.compile(
 )
 
 
+def is_study(line: str) -> bool:
+    """Tell whether a line speaks of a degree or a place of study."""
+    return bool(_STUDY.search(line))
+
+
 def listed_names(line: str) -> list[tuple[int, str]]:
     """Return the names a line lists with where each list starts, or none.
 
@@ -49,6 +54,9 @@ def listed_names(line: str) -> list[tuple[int, str]]:
     found: list[tuple[int, str]] = []
     for run in _RUN.finditer(line):
         names = [n.strip() for n in _SPLIT.split(run.group()) if n.strip()]
+        if len(names) < 3 and not re.search(r"[,;]|\s\w+\s", run.group()):
+            # "CAD/CAM": one name written with a slash, not a list.
+            continue
         before = line[: run.start()]
         if _EXAMPLE.search(before):
             continue

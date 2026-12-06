@@ -159,3 +159,31 @@ tezgâhında çalışmış", "mikrometre ile ölçüm yapabilen"), "CAD/CAM" cut
 two, and a name found twice in two forms. The list reader needs a capital
 letter, so a list in lower case ("negotiation, cold calling") is left to
 the model.
+
+## Turkish and degree lines (2026-12-06)
+
+Rules for what the first outside-software run showed (same measure, three
+repeats): a Turkish participle that ends a name ("okuyabilen", "yapabilen",
+"çalışmış", "kullanmış") is cut, and for "X ile Y yapabilen" the words
+before "ile" stay; "veya benzeri ..." and "or similar ..." are cut up to the
+next comma; a short line of degrees to choose from that says "mezunu" or
+"degree" ("Psikoloji, işletme veya iktisat lisans mezunu") is one name; a
+slash between two names ("CAD/CAM") is one name, not a list; "vardiyalı" is
+a way of working; "Avantaj" heads a preferred line.
+
+| | before | after |
+|---|---|---|
+| outside software, precision | 0.786 | 0.855 (195/228) |
+| outside software, recall | 0.985 | 0.970 (195/201) |
+| real postings, precision | 0.683 | 0.701 (282/402) |
+| real postings, recall | 0.815 | 0.790 (282/357) |
+| dev postings (9) | 0.972 / 0.930 | 0.973 / 0.939 |
+| extraction probes (34) | 33 | 33 |
+
+Three first forms cost items and were fixed before these numbers: cutting
+everything after "or similar" lost a list of eleven names; a degree rule
+that read any line with "lisans" turned "yüksek lisans" of a preferred line
+into one wrong name; the same line was not seen as preferred because
+"Avantaj" was not a strength word. The real postings still lose three names
+of the first posting (a hedged "MSSQL, PostgreSQL" and a general years line)
+that the model gave on the earlier run; the cause was not found.
