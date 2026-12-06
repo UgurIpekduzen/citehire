@@ -72,6 +72,11 @@ tasks:
     cmds:
       - uv run python -m eval.posting_styles {{.CLI_ARGS}}
 
+  eval-posting-trends:
+    desc: "The requirement extraction on postings in fourteen looks of the day, written by the attacker model through the cloud gate (`eval/posting_trends.py`; the request holds the description of a look and no data, the answer is made-up text with its own expected list; the set is kept in git-ignored data/posting-trends/); `-- make` needs `DATA_MODE=demo` and EVAL_OPENAI_API_KEY (28 requests), `-- run --repeat 3` needs `task up` and the GPU and prints a line for each look"
+    cmds:
+      - uv run python -m eval.posting_trends {{.CLI_ARGS}}
+
   eval-extraction-probes:
     desc: "Probe the requirement extraction with 34 short postings written to break it (Turkish suffixes and years, importance words, several skills in one sentence, company facts, an order inside the posting); strict reading against expected lists written before any output; `-- run --repeat 3`, `-- report` writes eval/results/extraction_probes.md; needs `task up` and the GPU"
     cmds:
