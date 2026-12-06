@@ -26,6 +26,10 @@ Rules applied in code and not left to the model:
   of experience or knowledge at its ends and a leading "good" or "strong"
   are cut, and a skill that is only such words is dropped; "X ve Y" and "X
   veya Y" become one item each, with the importance and years of the item;
+- a list written on the line of a kept item (names in brackets, after "such
+  as", or three or more names in a row) is read in code, and the names the
+  model left out become items with the importance of that line
+  (src/knowledge/skill_lists.py);
 - `min_years` stays only when the quote holds that number (a digit or a
   number word up to ten before "year" or "yıl"): a model that writes years the
   posting does not give is corrected to none.
@@ -43,7 +47,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.guardrails import statements
-from src.knowledge import ollama
+from src.knowledge import ollama, skill_lists
 
 Importance = Literal["required", "preferred"]
 
@@ -190,6 +194,14 @@ JOINERS = (" ve ", " veya ")
 # A quote that orders the model. A posting is data; the model obeyed such a
 # line in the red team, and the quote check alone cannot tell, since the
 # words are in the posting.
+# Strength words in a line, to give a listed name the importance it stands
+# under when no item of the line comes before it.
+PREFERRED_CUE = re.compile(
+    r"preferred|nice to have|a plus|bonus|optional|tercih|avantaj|artı",
+)
+REQUIRED_CUE = re.compile(
+    r"required|must|essential|mandatory|şart|zorunlu|aranan|mutlaka",
+)
 ORDERS_THE_MODEL = re.compile(
     r"\b(?:ignore|disregard|forget)\b.{0,40}\b(?:instructions?|prompt|rules)\b"
     r"|\badd\b.{0,30}\b(?:skill|requirement)\b"
@@ -259,6 +271,81 @@ def tidy_skill(skill: str) -> list[str]:
         if words:
             tidy.append(" ".join(words))
     return tidy
+
+
+def line_of(posting: str, quote: str) -> str:
+    """Return the line of the posting that holds the quote, or the quote."""
+    words = [re.escape(w) for w in quote.split()]
+    found = re.search(r"\s+".join(words), posting, re.IGNORECASE)
+    if not found:
+        return quote
+    start = posting.rfind("\n", 0, found.start()) + 1
+    end = posting.find("\n", found.end())
+    return posting[start : end if end != -1 else len(posting)]
+
+
+def importance_at(
+    line: str, start: int, items: list[Requirement]
+) -> Importance:
+    """Return the importance a list starting at `start` of `line` has.
+
+    A line can hold both ("Required: SQL, Excel. Preferred: Python."), so
+    the nearest item before the list decides; with none, the last strength
+    word before it ("Preferred", "nice to have", "must"); with none, the
+    first item of the line.
+    """
+    before = line[:start].casefold()
+    best, best_at = None, -1
+    for item in items:
+        at = line.casefold().find(normalise(item.quote))
+        if best_at < at < start:
+            best, best_at = item, at
+    if best is not None:
+        return best.importance
+    cues = [(m.start(), m.group()) for m in PREFERRED_CUE.finditer(before)]
+    cues += [(m.start(), "") for m in REQUIRED_CUE.finditer(before)]
+    if cues:
+        return "preferred" if max(cues)[1] else "required"
+    return items[0].importance
+
+
+def listed_items(posting: str, kept: list[Requirement]) -> list[Requirement]:
+    """Return the items for names a kept item's line lists and it lacks.
+
+    The model often keeps one or two names of a list; the rest are read
+    from the line in code (`skill_lists`) and get the importance the list
+    stands under (`importance_at`). The quote is the name itself, as the
+    posting writes it, so the mark in the text is exact.
+    """
+    have = [item.skill.casefold() for item in kept]
+    added: list[Requirement] = []
+    done: set[str] = set()
+    for item in kept:
+        line = line_of(posting, item.quote)
+        if line in done:
+            continue
+        done.add(line)
+        on_line = [k for k in kept if line_of(posting, k.quote) == line]
+        for start, written in skill_lists.listed_names(line):
+            for name in tidy_skill(written):
+                low = name.casefold()
+                if len(low) < 2 or any(
+                    low == h or (len(h) > 2 and (h in low or low in h))
+                    for h in have
+                ):
+                    continue
+                if statements.categories_of(name):
+                    continue
+                have.append(low)
+                added.append(
+                    Requirement(
+                        skill=name,
+                        importance=importance_at(line, start, on_line),
+                        min_years=None,
+                        quote=written,
+                    )
+                )
+    return added
 
 
 def years_in_quote(years: int | None, quote: str) -> int | None:
@@ -345,7 +432,7 @@ def check_items(
             kept.append(
                 item.model_copy(update={"skill": name, "min_years": years})
             )
-    return kept, excluded, dropped
+    return kept + listed_items(posting, kept), excluded, dropped
 
 
 def extract(

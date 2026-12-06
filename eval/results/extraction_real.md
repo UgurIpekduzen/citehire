@@ -43,3 +43,32 @@ task or a trait.
 A measure fault found on the way: the run counted "a single provider" as a
 marital-status leak (all 3 repeats) because it used the raw check and not
 the one the extraction uses; it now uses `statements.categories_of`.
+
+## After reading lists in code (2026-12-06)
+
+`src/knowledge/skill_lists.py` reads the names a line lists (in brackets or
+after a colon from two names, three or more in a row elsewhere; not after
+"such as", "e.g." or "like", and not on a line about studies) and adds the
+ones the model left out, with the importance of the label or the item
+before the list. Same measure, three repeats:
+
+| | before | after |
+|---|---|---|
+| real postings, precision | 0.517 | 0.579 (219/378) |
+| real postings, recall | 0.431 | 0.613 (219/357) |
+| real postings, importance right | 0.981 | 0.986 |
+| dev postings (9), precision | 0.968 | 0.971 |
+| dev postings (9), recall | 0.789 | 0.868 |
+| dev postings (9), importance right | 0.967 | 0.970 |
+| extraction probes (34) | 33 | 33 |
+
+A first form gave every added name the importance of the first item of
+the line: on "Required: SQL, Excel. Preferred: Python and dbt." the dev
+importance fell to 0.879, and examples after "such as" added names the
+labels do not count. Both were fixed before the numbers above.
+
+The held-out side of the posting set was run once by mistake with the
+first form (one posting, all found); it was not used to choose anything.
+Still missed: names in lower case ("pgvector", "transformers"), a list
+that the model does not touch at all, and the tasks and traits that
+become items.

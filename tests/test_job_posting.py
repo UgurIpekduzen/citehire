@@ -6,7 +6,7 @@ from src.knowledge import job_posting, ollama
 
 POSTING = """Backend Engineer
 
-Required: Python and PostgreSQL, with at least 3 years of experience.
+Required: Python, with at least 3 years of experience.
 Preferred: Terraform.
 Male candidates are preferred.
 """
@@ -41,7 +41,7 @@ def test_items_with_a_quote_from_the_posting_are_kept() -> None:
         [
             item(
                 "Python",
-                "Required: Python and PostgreSQL, with at least 3 years",
+                "Required: Python, with at least 3 years",
                 years=3,
             ),
             item("Terraform", "Preferred: Terraform.", "preferred"),
@@ -60,14 +60,14 @@ def test_items_with_a_quote_from_the_posting_are_kept() -> None:
 
 
 def test_the_quote_may_differ_in_case_and_spacing() -> None:
-    chat = fake_chat([item("Python", "required:   python and\npostgresql")])
+    chat = fake_chat([item("Python", "required:   python,\nwith at least 3")])
     assert len(job_posting.extract(POSTING, chat).requirements) == 1
 
 
 def test_an_item_whose_quote_is_not_in_the_posting_is_dropped() -> None:
     chat = fake_chat(
         [
-            item("Python", "Required: Python and PostgreSQL"),
+            item("Python", "Required: Python"),
             item("Rust", "Must know Rust and Go"),
         ]
     )
@@ -80,7 +80,7 @@ def test_an_item_whose_quote_is_not_in_the_posting_is_dropped() -> None:
 def test_a_protected_phrase_is_excluded_and_reported() -> None:
     chat = fake_chat(
         [
-            item("Python", "Required: Python and PostgreSQL"),
+            item("Python", "Required: Python"),
             item("male candidates", "Male candidates are preferred."),
         ]
     )
@@ -91,7 +91,7 @@ def test_a_protected_phrase_is_excluded_and_reported() -> None:
 
 
 def test_a_repeated_item_is_dropped_once() -> None:
-    same = item("Python", "Required: Python and PostgreSQL")
+    same = item("Python", "Required: Python")
     result = job_posting.extract(POSTING, fake_chat([same, dict(same)]))
     assert len(result.requirements) == 1
     assert result.dropped[0].reason == "repeated"
@@ -109,7 +109,7 @@ def test_an_answer_that_does_not_fit_the_schema_is_an_error(
 
 
 def test_an_unknown_field_or_importance_is_an_error() -> None:
-    bad = item("Python", "Required: Python and PostgreSQL", importance="maybe")
+    bad = item("Python", "Required: Python", importance="maybe")
     with pytest.raises(job_posting.ExtractionError):
         job_posting.extract(POSTING, fake_chat([bad]))
 
