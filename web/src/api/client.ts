@@ -116,11 +116,6 @@ export interface Dropped {
   reason: string
 }
 
-export interface GeneralYears {
-  years: number
-  quote: string
-}
-
 export interface Weights {
   required: number
   preferred: number
@@ -136,8 +131,6 @@ export interface Posting {
   requirements: Requirement[]
   excluded: Excluded[]
   dropped: Dropped[]
-  // Years of experience asked for with no skill attached: shown, not scored.
-  general_years: GeneralYears[]
   approved: boolean
   weights: Weights
 }

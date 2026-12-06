@@ -6,7 +6,7 @@ from src.knowledge import job_posting, ollama
 
 POSTING = """Backend Engineer
 
-Required: Python, with at least 3 years of experience.
+Required: Python, with at least 3 years in production.
 Preferred: Terraform.
 Male candidates are preferred.
 """

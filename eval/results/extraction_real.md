@@ -187,3 +187,27 @@ into one wrong name; the same line was not seen as preferred because
 "Avantaj" was not a strength word. The real postings still lose three names
 of the first posting (a hedged "MSSQL, PostgreSQL" and a general years line)
 that the model gave on the earlier run; the cause was not found.
+
+## Years with no skill (2026-12-06)
+
+A sentence that names years and experience, and whose number no item
+carries ("At least 3 years of experience", "En az 3 yıl deneyim"), now
+becomes a requirement named "professional experience" with those years
+(`general_requirements`; one for each importance, the first such sentence;
+a hedge or a "preferred" word makes it preferred; company ages and
+sentences that order the model are left out). `experience.scope_words`
+reads the name as no thing, so the years are held to the whole CV (the
+count `experience.years_shown` makes), with no change to the judgement
+code. A person sees the item in the list and can remove or change it.
+
+Measure, three repeats: real postings 0.700 / 0.765 (precision / recall;
+0.701 / 0.790 before, the difference is the model's own spread on one
+posting: no extra item came from this rule there), outside software 0.846
+/ 0.985, dev postings 0.972 / 0.930. Of the 25 postings only 2 get such an
+item (one real, one dev). On the real model, a CV with five years of jobs
+meets "3 years" and meets "8 years" in part, a CV with one year meets
+neither fully, a CV with no dates is unknown.
+
+Limits: the name is English in a Turkish interface; a sentence that holds
+years for a skill the model missed becomes a whole-CV requirement (the
+person removes it); a range such as "2-3 years" takes its first number.

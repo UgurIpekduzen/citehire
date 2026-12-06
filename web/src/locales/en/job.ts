@@ -45,9 +45,6 @@ export const job: Record<keyof typeof tr, string> = {
   'job.excluded.title': 'We did not include this statement in the evaluation',
   'job.excluded.text':
     '“{quote}” contains protected attributes ({categories}). It is excluded from scoring and filters. This rule is enforced in the system’s code.',
-  'job.years.title': 'The posting asks for experience that no skill holds',
-  'job.years.text':
-    '“{quote}” asks for {years} years of experience in general. As no skill holds the years, they are not in the list and do not count in the score. Judge the candidates’ experience on their cards.',
   'job.excluded.add':
     'The same rule applies to requirements you add by hand.',
   'job.category.gender': 'gender',

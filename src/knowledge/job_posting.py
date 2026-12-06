@@ -37,8 +37,8 @@ Rules applied in code and not left to the model:
   is dropped, and a section headed "Preferred" or "Nice to have" that the
   model made no item of is read again alone and its items are preferred;
 - years of experience that no item carries ("at least 3 years of
-  experience") are reported in `general_years` for a person to see, and are
-  not scored;
+  experience") become a requirement named "professional experience", which
+  is counted against the years the whole CV shows;
 - `min_years` stays only when the quote holds that number (a digit or a
   number word up to ten before "year" or "yıl"): a model that writes years the
   posting does not give is corrected to none.
@@ -169,14 +169,6 @@ class Excluded:
 
 
 @dataclass(frozen=True)
-class GeneralYears:
-    """Years of experience the posting asks for with no skill to hang on."""
-
-    years: int
-    quote: str
-
-
-@dataclass(frozen=True)
 class Extraction:
     """The checked result for one posting."""
 
@@ -187,9 +179,6 @@ class Extraction:
     prompt_tokens: int
     output_tokens: int
     seconds: float
-    # Years of experience in general ("at least 3 years of experience"); they
-    # are shown to the person and not scored, as no skill holds them.
-    general_years: tuple[GeneralYears, ...] = ()
 
 
 Chat = Callable[..., ollama.ChatResult]
@@ -261,6 +250,9 @@ YEARS_PHRASE = re.compile(
 )
 EXPERIENCE_WORD = re.compile(r"experience|deneyim|tecrübe", re.IGNORECASE)
 MAX_GENERAL_QUOTE = 240
+# The name of a requirement of years in general. `experience.scope_words`
+# reads it as no thing at all, so the years are held to the whole CV.
+GENERAL_EXPERIENCE = "professional experience"
 ORDERS_THE_MODEL = re.compile(
     r"\b(?:ignore|disregard|forget)\b.{0,40}\b(?:instructions?|prompt|rules)\b"
     r"|\badd\b.{0,30}\b(?:skill|requirement)\b"
@@ -711,18 +703,21 @@ def recover_preferred(
     return fresh, result.prompt_tokens, result.seconds
 
 
-def general_years(
+def general_requirements(
     posting: str, kept: list[Requirement]
-) -> tuple[GeneralYears, ...]:
-    """Find years of experience the posting asks for that no item carries.
+) -> list[Requirement]:
+    """Make the requirements of years that no item carries.
 
     A sentence that names years and experience, and whose number no kept
     item holds as its `min_years`, is a general demand ("At least 3 years of
-    experience"). It is reported so a person sees it; it is not an item,
-    because years of nothing in particular cannot be counted against a CV
-    by skill. A sentence that orders the model is left out.
+    experience"). It becomes a requirement named `GENERAL_EXPERIENCE`, which
+    is counted against the years the whole CV shows. One is made for each
+    importance, from the first such sentence of that importance; a
+    sentence with a hedge or a strength word of "preferred" makes a
+    preferred one. A sentence that orders the model is left out. A person
+    sees the item in the list and can remove or change it.
     """
-    found: list[GeneralYears] = []
+    best: dict[str, Requirement] = {}
     for line in posting.splitlines():
         for sentence in re.split(r"(?<=[.!?])\s+", line):
             if not EXPERIENCE_WORD.search(sentence):
@@ -736,10 +731,23 @@ def general_years(
                     and normalise(item.quote) in normalise(line)
                     for item in kept
                 )
-                quote = sentence.strip(" \t-*•#")[:MAX_GENERAL_QUOTE]
-                if not carried and all(g.quote != quote for g in found):
-                    found.append(GeneralYears(years, quote))
-    return tuple(found)
+                if carried:
+                    continue
+                importance: Importance = (
+                    "preferred"
+                    if PREFERRED_CUE.search(sentence.casefold())
+                    or HEDGE.search(sentence)
+                    else "required"
+                )
+                if importance not in best:
+                    quote = sentence.strip(" \t-*•#")[:MAX_GENERAL_QUOTE]
+                    best[importance] = Requirement(
+                        skill=GENERAL_EXPERIENCE,
+                        importance=importance,
+                        min_years=years,
+                        quote=quote,
+                    )
+    return list(best.values())
 
 
 def extract(
@@ -772,13 +780,14 @@ def extract(
     again, again_tokens, again_seconds = reread_labelled(
         posting, labelled_rest(posting, answer), kept + more, chat, seed
     )
+    everything = kept + more + again
+    everything += general_requirements(posting, everything)
     return Extraction(
         answer.title,
-        tuple(kept + more + again),
+        tuple(everything),
         tuple(excluded),
         tuple(dropped),
         result.prompt_tokens + more_tokens + again_tokens,
         result.output_tokens,
         result.seconds + more_seconds + again_seconds,
-        general_years(posting, kept + more + again),
     )

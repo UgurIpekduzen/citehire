@@ -43,9 +43,6 @@ export const job = {
   'job.excluded.title': 'Bu ifadeyi değerlendirmeye almadık',
   'job.excluded.text':
     '“{quote}” cümlesi korunan özellikler ({categories}) içeriyor. Skorlamaya ve filtrelere dahil edilmez. Bu kural sistemin kodunda uygulanır.',
-  'job.years.title': 'İlanda bir beceriye bağlı olmayan deneyim süresi var',
-  'job.years.text':
-    '“{quote}” cümlesi {years} yıl genel deneyim istiyor. Süre bir beceriye bağlı olmadığı için listeye alınmadı ve skora katılmıyor. Adayların deneyimini aday kartlarından siz değerlendirin.',
   'job.excluded.add':
     'Aynı kural elle eklediğiniz gereksinimler için de geçerlidir.',
   'job.category.gender': 'cinsiyet',

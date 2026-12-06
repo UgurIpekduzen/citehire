@@ -154,15 +154,6 @@ describe('the job screen', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows years of experience that no skill holds', async () => {
-    const { user } = setup((api) => {
-      api.generalYears = [{ years: 3, quote: 'At least 3 years of experience' }]
-    })
-    await extract(user)
-    expect(await screen.findByText('The posting asks for experience that no skill holds')).toBeInTheDocument()
-    expect(screen.getByText(/“At least 3 years of experience” asks for 3 years of experience in general/)).toBeInTheDocument()
-  })
-
   it('is written in Turkish too, reason included', async () => {
     const api = new FakeApi()
     api.excluded = [

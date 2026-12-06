@@ -227,7 +227,6 @@ def extraction_to_json(extraction: job_posting.Extraction) -> str:
             for e in extraction.excluded
         ],
         "dropped": [asdict(d) for d in extraction.dropped],
-        "general_years": [asdict(g) for g in extraction.general_years],
         "prompt_tokens": extraction.prompt_tokens,
         "output_tokens": extraction.output_tokens,
         "seconds": extraction.seconds,
@@ -251,11 +250,6 @@ def extraction_from_json(text: str) -> job_posting.Extraction:
         prompt_tokens=data["prompt_tokens"],
         output_tokens=data["output_tokens"],
         seconds=data["seconds"],
-        # Rows saved before the field existed have none.
-        general_years=tuple(
-            job_posting.GeneralYears(**g)
-            for g in data.get("general_years", [])
-        ),
     )
 
 
@@ -496,7 +490,6 @@ class Repository:
             old.prompt_tokens,
             old.output_tokens,
             old.seconds,
-            old.general_years,
         )
         with self.lock:
             self.connection.execute(
