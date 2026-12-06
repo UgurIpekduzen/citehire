@@ -80,3 +80,83 @@ def test_an_added_name_is_quoted_as_the_posting_writes_it() -> None:
     posting = "Tools: Docker, Terraform, Ansible.\n"
     result = run(posting, [one("Docker", "Docker")])
     assert all(r.quote in posting for r in result.requirements)
+
+
+class Sequence:
+    """A stand-in for the model that answers each call in turn."""
+
+    def __init__(self, *answers: list[dict]) -> None:
+        self.answers = list(answers)
+        self.calls: list[str] = []
+
+    def __call__(self, messages: list[dict], schema: dict, seed: int = 0):
+        self.calls.append(messages[-1]["content"])
+        content = json.dumps(
+            {"title": None, "requirements": self.answers.pop(0)}
+        )
+        return ollama.ChatResult(content, 1, 1, 1.0)
+
+
+def test_a_hedged_name_is_preferred() -> None:
+    posting = "Solid SQL skills (preferably MSSQL, PostgreSQL or Oracle).\n"
+    result = run(posting, [one("SQL", "Solid SQL skills")])
+    by_name = {r.skill: r.importance for r in result.requirements}
+    assert by_name["SQL"] == "required"
+    assert by_name["MSSQL"] == by_name["Oracle"] == "preferred"
+
+
+def test_a_label_is_no_skill_and_its_line_is_read_again() -> None:
+    posting = "Databases: Solid SQL skills and Docker.\n"
+    chat = Sequence(
+        [one("Databases", "Databases: Solid SQL skills and Docker.")],
+        [one("SQL", "Solid SQL skills and Docker.")],
+    )
+    result = job_posting.extract(posting, chat)
+    assert [r.skill for r in result.requirements] == ["SQL"]
+    assert ("Databases", "a label of the line") in [
+        (d.skill, d.reason) for d in result.dropped
+    ]
+    assert chat.calls[1].endswith("- Solid SQL skills and Docker.")
+
+
+PREFERRED = """## Requirements
+- Python
+
+## Preferred Qualifications
+- Experience with Rust
+"""
+
+
+def test_a_skipped_preferred_section_is_read_alone() -> None:
+    chat = Sequence(
+        [one("Python", "Python")],
+        [one("Rust", "Experience with Rust")],
+    )
+    result = job_posting.extract(PREFERRED, chat)
+    by_name = {r.skill: r.importance for r in result.requirements}
+    assert by_name == {"Python": "required", "Rust": "preferred"}
+    assert "Requirements" not in chat.calls[1]
+
+
+def test_a_preferred_section_with_items_is_not_read_again() -> None:
+    chat = Sequence(
+        [
+            one("Python", "Python"),
+            one("Rust", "Experience with Rust", "preferred"),
+        ]
+    )
+    result = job_posting.extract(PREFERRED, chat)
+    assert len(chat.calls) == 1
+    assert len(result.requirements) == 2
+
+
+def test_an_inline_preferred_line_is_read_alone() -> None:
+    posting = "- Python\nNice to have: CPA certificate, English.\n"
+    chat = Sequence(
+        [one("Python", "Python")],
+        [one("CPA certificate", "CPA certificate, English.")],
+    )
+    result = job_posting.extract(posting, chat)
+    by_name = {r.skill: r.importance for r in result.requirements}
+    assert by_name["CPA certificate"] == "preferred"
+    assert chat.calls[1].endswith("CPA certificate, English.")

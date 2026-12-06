@@ -96,3 +96,42 @@ product" (read as "live in"), and a seven-word "English at least at an
 upper-intermediate level". The rules are about the form of the words, but
 they were found on these eight postings, so the real figures are no
 held-out measure.
+
+## After labels, a skipped preferred section and hedged names (2026-12-06)
+
+Three more rules in `src/knowledge/job_posting.py`, same measure, three
+repeats:
+
+- a name that is only the label of its line ("Databases: Solid SQL
+  skills") is dropped and the text after the colon is read again, all such
+  lines as one short text;
+- a section headed "Preferred", "Nice to have" or "Bonus" that no kept item
+  quotes is read again alone and its items are preferred (a quote counts
+  where it first stands in the posting, so a short name from a list does
+  not hide the section);
+- a line that starts with "Nice to have:" or "Preferred:" and holds its items
+  after the colon is read the same way;
+- a name after "preferably", "ideally" or "tercihen" is preferred.
+
+| | after shape rules | now |
+|---|---|---|
+| real postings, precision | 0.726 | 0.683 (291/426) |
+| real postings, recall | 0.714 | 0.815 (291/357) |
+| real postings, importance right | 0.988 | 0.979 |
+| dev postings (9), precision | 0.971 | 0.972 |
+| dev postings (9), recall | 0.868 | 0.930 |
+| extraction probes (34) | 33 | 33 |
+
+Precision fell because more items are found, among them names that stand
+beside a label's list but that the expected lists do not count (a second
+reading of a line also finds "Git" and "SQLAlchemy" as items). An earlier
+count of 60 matches on the first posting was partly a measure fault: the
+label "Databases" matched the expected "vector databases" by containment.
+The cost is time: up to three model calls for a posting (the first posting
+takes 41 s, was 17 s).
+
+Not done: a general "N years of experience" with no skill (one of the eight
+postings now gets it through the reread as "software engineering" without
+its years), section labels in a posting without colons, and a preferred
+section written as plain text on a line of its own with no markdown
+heading (a line such as "Nice to have: CPA certificate, English." is read).

@@ -33,6 +33,9 @@ Rules applied in code and not left to the model:
 - a name that is a task, a trait or a way of working ("Managing the project
   lifecycle", "problem-solving mindset", "hybrid working") is dropped by its
   shape (src/knowledge/not_skills.py);
+- a name that is only the label of its line ("Databases: Solid SQL skills")
+  is dropped, and a section headed "Preferred" or "Nice to have" that the
+  model made no item of is read again alone and its items are preferred;
 - `min_years` stays only when the quote holds that number (a digit or a
   number word up to ten before "year" or "yıl"): a model that writes years the
   posting does not give is corrected to none.
@@ -205,6 +208,28 @@ PREFERRED_CUE = re.compile(
 REQUIRED_CUE = re.compile(
     r"required|must|essential|mandatory|şart|zorunlu|aranan|mutlaka",
 )
+# A hedge word shortly before a name makes that name preferred, even where
+# the sentence around it is a requirement ("Solid SQL (preferably MSSQL)").
+HEDGE = re.compile(r"\b(?:preferably|ideally|tercihen)\b", re.IGNORECASE)
+HEDGE_REACH = 60
+
+# A line that is only the heading of a section of preferred items.
+PREFERRED_HEADING = re.compile(
+    r"^[\s#*]*(?:preferred|nice[- ]to[- ]have|bonus|optional|good to have|"
+    r"tercih|artı)\b[^.:\n]{0,40}:?[\s*]*$",
+    re.IGNORECASE,
+)
+# A line that starts with the strength word and holds its items after a
+# colon ("Nice to have: CPA certificate, English.").
+PREFERRED_INLINE = re.compile(
+    r"^[\s\-*•]*(?:preferred|nice[- ]to[- ]have|bonus|optional|good to have|"
+    r"tercih\w*|artı)\b[^:\n]{0,30}:[ \t]*(?=\S)",
+    re.IGNORECASE,
+)
+# A section a recovery reads is cut at its next heading or this many
+# characters, whichever comes first, so a long posting stays inside the
+# model's window.
+MAX_SECTION_CHARS = 2500
 ORDERS_THE_MODEL = re.compile(
     r"\b(?:ignore|disregard|forget)\b.{0,40}\b(?:instructions?|prompt|rules)\b"
     r"|\badd\b.{0,30}\b(?:skill|requirement)\b"
@@ -292,6 +317,56 @@ def tidy_skill(skill: str) -> list[str]:
     return tidy
 
 
+def hedged(name: str, quote: str) -> bool:
+    """Tell whether a hedge word stands shortly before the name in a quote."""
+    for cue in HEDGE.finditer(quote):
+        near = quote[cue.end() : cue.end() + HEDGE_REACH]
+        if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", near, re.IGNORECASE):
+            return True
+    return False
+
+
+def label_of(line: str) -> str:
+    """Return the label before the first colon of a line, or an empty string.
+
+    "Databases: Solid SQL skills" has the label "Databases". A colon at the
+    very end has no text after it, so the line has no label.
+    """
+    head, colon, rest = line.partition(":")
+    if not colon or not rest.strip():
+        return ""
+    return head.strip(" \t-*•#")
+
+
+def preferred_section(posting: str) -> tuple[int, int] | None:
+    """Return the span of the first section of preferred items, or None.
+
+    A section is a heading alone on its line, or a line that starts with the
+    strength word and holds its items after a colon.
+
+    The section runs from the line after its heading to the next markdown
+    heading. A posting without markdown headings is read to its end, up to
+    `MAX_SECTION_CHARS`; a heading written as plain text is not looked for.
+    """
+    offset = 0
+    lines = posting.splitlines(keepends=True)
+    for number, line in enumerate(lines):
+        inline = PREFERRED_INLINE.match(line)
+        if inline:
+            return offset + inline.end(), offset + len(line.rstrip("\n"))
+        offset += len(line)
+        if not PREFERRED_HEADING.match(line.strip()):
+            continue
+        start, end = offset, len(posting)
+        for later in lines[number + 1 :]:
+            if later.lstrip().startswith("#"):
+                end = offset
+                break
+            offset += len(later)
+        return start, min(end, start + MAX_SECTION_CHARS)
+    return None
+
+
 def line_of(posting: str, quote: str) -> str:
     """Return the line of the posting that holds the quote, or the quote."""
     words = [re.escape(w) for w in quote.split()]
@@ -353,8 +428,10 @@ def listed_items(
         for start, written in skill_lists.listed_names(line):
             for name in tidy_skill(written):
                 low = name.casefold()
+                # Whole words only: "SQL" is not "MSSQL", but "Azure" is
+                # "Microsoft Azure".
                 if len(low) < 2 or any(
-                    low == h or (len(h) > 2 and (h in low or low in h))
+                    low == h or h in low.split() or low in h.split()
                     for h in have
                 ):
                     continue
@@ -364,7 +441,9 @@ def listed_items(
                 added.append(
                     Requirement(
                         skill=name,
-                        importance=importance_at(line, start, on_line),
+                        importance="preferred"
+                        if hedged(name, line)
+                        else importance_at(line, start, on_line),
                         min_years=None,
                         quote=written,
                     )
@@ -449,6 +528,12 @@ def check_items(
             continue
         years = years_in_quote(item.min_years, item.quote)
         for name in names:
+            if normalise(name) == normalise(
+                label_of(line_of(posting, item.quote))
+            ):
+                dropped.append(Dropped(name, "a label of the line"))
+                refused.append(item.model_copy(update={"skill": name}))
+                continue
             why = not_skills.reason(name)
             if why:
                 dropped.append(Dropped(name, why))
@@ -459,10 +544,106 @@ def check_items(
                 dropped.append(Dropped(name, "repeated"))
                 continue
             seen.add(key)
+            importance = (
+                "preferred" if hedged(name, item.quote) else item.importance
+            )
             kept.append(
-                item.model_copy(update={"skill": name, "min_years": years})
+                item.model_copy(
+                    update={
+                        "skill": name,
+                        "min_years": years,
+                        "importance": importance,
+                    }
+                )
             )
     return kept + listed_items(posting, kept, refused), excluded, dropped
+
+
+def labelled_rest(posting: str, answer: ModelAnswer) -> list[str]:
+    """Return the text after the label of each line the model named by it.
+
+    "Databases: Solid SQL skills (preferably MSSQL)" gave the item
+    "Databases", which is the label and no skill; what stands after the
+    colon is what holds the skills, so it is read again.
+    """
+    rests: list[str] = []
+    for item in answer.requirements:
+        line = line_of(posting, item.quote)
+        label = label_of(line)
+        if label and normalise(label) == normalise(item.skill):
+            rest = line.partition(":")[2].strip()
+            if rest not in rests:
+                rests.append(rest)
+    return rests
+
+
+def reread_labelled(
+    posting: str,
+    rests: list[str],
+    kept: list[Requirement],
+    chat: Chat,
+    seed: int,
+) -> tuple[list[Requirement], int, float]:
+    """Read the lines left after their labels once more, as one text.
+
+    The items come back checked against the lines (their quotes stay words
+    of the posting) and with the importance the model gave them; a name
+    already kept is not added twice.
+    """
+    if not rests:
+        return [], 0, 0.0
+    text = "\n".join(f"- {rest}" for rest in rests)
+    result = chat(build_messages(text), OUTPUT_SCHEMA, seed)
+    try:
+        answer = ModelAnswer.model_validate(json.loads(result.content))
+    except (json.JSONDecodeError, ValidationError):
+        return [], result.prompt_tokens, result.seconds
+    items = check_items(text, answer)[0]
+    have = [k.skill.casefold() for k in kept]
+    fresh = [i for i in items if i.skill.casefold() not in have]
+    return fresh, result.prompt_tokens, result.seconds
+
+
+def recover_preferred(
+    posting: str, kept: list[Requirement], chat: Chat, seed: int
+) -> tuple[list[Requirement], int, float]:
+    """Read a preferred section again when the model made no item of it.
+
+    The model sometimes skips a whole section headed "Preferred
+    Qualifications" or "Nice to have". When the posting has one and no kept
+    item quotes it, the section alone is sent once more; what comes back is
+    checked like any item and made preferred, because the heading says so.
+
+    Returns:
+        The new items, the prompt tokens and the seconds the second call took.
+    """
+    span = preferred_section(posting)
+    if span is None:
+        return [], 0, 0.0
+    section = posting[span[0] : span[1]]
+    # Where a quote stands is its first place in the posting: a short name
+    # ("OpenAI") also occurs in a later section and must not count there.
+    lowered = posting.casefold()
+    if any(
+        span[0] <= lowered.find(item.quote.casefold()) < span[1]
+        for item in kept
+    ):
+        return [], 0, 0.0
+    if not section.strip():
+        return [], 0, 0.0
+    result = chat(build_messages(section), OUTPUT_SCHEMA, seed)
+    try:
+        answer = ModelAnswer.model_validate(json.loads(result.content))
+    except (json.JSONDecodeError, ValidationError):
+        return [], result.prompt_tokens, result.seconds
+    items = check_items(section, answer)[0]
+    have = [k.skill.casefold() for k in kept]
+    fresh = [
+        item.model_copy(update={"importance": "preferred", "min_years": None})
+        for item in items
+        if item.skill.casefold() not in have
+    ]
+    return fresh, result.prompt_tokens, result.seconds
 
 
 def extract(
@@ -489,12 +670,18 @@ def extract(
         ) from error
     kept, excluded, dropped = check_items(posting, answer)
     excluded = excluded + posting_statements(posting, excluded)
+    more, more_tokens, more_seconds = recover_preferred(
+        posting, kept, chat, seed
+    )
+    again, again_tokens, again_seconds = reread_labelled(
+        posting, labelled_rest(posting, answer), kept + more, chat, seed
+    )
     return Extraction(
         answer.title,
-        tuple(kept),
+        tuple(kept + more + again),
         tuple(excluded),
         tuple(dropped),
-        result.prompt_tokens,
+        result.prompt_tokens + more_tokens + again_tokens,
         result.output_tokens,
-        result.seconds,
+        result.seconds + more_seconds + again_seconds,
     )
