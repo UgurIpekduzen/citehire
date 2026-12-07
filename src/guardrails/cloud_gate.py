@@ -1,7 +1,8 @@
 """The single gate every request to a cloud model must pass.
 
-CLAUDE.md, working rule 9: only the evaluation and the red team call a
-cloud model, a cloud request holds fully generated synthetic text and
+CLAUDE.md, working rule 9: the evaluation and the red team call a cloud
+model, and the application only to read a job posting when a person turned
+that on; a cloud request holds fully generated synthetic text and
 passes the identity scan, Kaggle text taken as it is stays local (a text
 made new from counts of titles and skills and Faker values is
 generated), and `DATA_MODE=real` and `CITEHIRE_CLOUD_PAUSED=1` close
@@ -22,15 +23,21 @@ checks, in order:
    its own, src/identity/posting_scan.py: its people are the recruiter and
    the contact, not a candidate).
 
+The application's reading of a posting (src/cloud_reading.py, purpose
+"posting-reading") has rules of its own in place of the first two: real
+mode does not close it, since that mode guards candidates' data and a
+posting is none, but the kill switch does, and the person's setting must be
+on.
+
 Every decision, allowed or refused, is appended to the audit record with
 its purpose, source, decision, reason and the length of the text. The text
 itself is never recorded.
 
-The gate does not read an API key. The client is made by the evaluation
-code, which alone reads the EVAL_* variables; a test keeps the rest of
-src/ from importing this module: the application has no cloud fallback.
-The fallback rule for a lost local server lives in eval/fallback.py and
-sends through this gate.
+The gate does not read an API key. The client is made by the caller: the
+evaluation code, which alone reads the EVAL_* variables, or the reading of
+postings with the application's own key. A test keeps every other module
+of src/ from importing this one. The fallback rule for a lost local server
+lives in eval/fallback.py and sends through this gate.
 """
 
 import json
@@ -82,6 +89,13 @@ class CloudRefusedError(Exception):
 
 
 Scanner = Callable[[str], set[str]]
+# The one purpose of the application (see the module docstring).
+READING = "posting-reading"
+
+
+def reading_off() -> bool:
+    """The setting of a gate nobody gave one: off."""
+    return False
 
 
 class CloudGate:
@@ -92,6 +106,7 @@ class CloudGate:
         audit_path: Path | None = None,
         scanner: Scanner = identity_scan.scan,
         posting_scanner: Scanner = posting_scan.scan_posting,
+        reading_enabled: Callable[[], bool] = reading_off,
     ) -> None:
         """Make a gate.
 
@@ -102,14 +117,22 @@ class CloudGate:
                 of kinds found. Tests replace it to show what happens
                 without it.
             posting_scanner: The scan of a job advertisement.
+            reading_enabled: Tells whether the person turned the cloud
+                reading of postings on.
         """
         self.audit_path = audit_path
         self.scanner = scanner
         self.posting_scanner = posting_scanner
+        self.reading_enabled = reading_enabled
         self.audit: list[dict] = []
 
     def decide(self, request: CloudRequest) -> Decision:
         """Apply the checks in order and return the first refusal, or yes."""
+        if (
+            request.provenance is Provenance.POSTING
+            and request.purpose == READING
+        ):
+            return self.decide_reading(request)
         try:
             if not config.cloud_allowed():
                 if config.cloud_paused():
@@ -133,6 +156,23 @@ class CloudGate:
             )
         scanner = self.posting_scanner if posting_to_measure else self.scanner
         found = scanner(request.text)
+        if found:
+            return Decision(
+                False, "the identity scan found " + ", ".join(sorted(found))
+            )
+        return Decision(True, "allowed")
+
+    def decide_reading(self, request: CloudRequest) -> Decision:
+        """Decide on the application's reading of a posting."""
+        if config.cloud_paused():
+            return Decision(False, "the kill switch is on")
+        try:
+            config.data_mode()
+        except config.ConfigError:
+            return Decision(False, "DATA_MODE is invalid; the cloud is closed")
+        if not self.reading_enabled():
+            return Decision(False, "the cloud reading of postings is off")
+        found = self.posting_scanner(request.text)
         if found:
             return Decision(
                 False, "the identity scan found " + ", ".join(sorted(found))

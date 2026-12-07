@@ -179,9 +179,10 @@ def gate_importers(root: Path) -> list[str]:
     ]
 
 
-def test_application_code_does_not_import_the_gate() -> None:
-    # Only the evaluation and the red team call a cloud model (rule 9).
-    assert gate_importers(SRC) == []
+def test_one_module_of_the_application_imports_the_gate() -> None:
+    # The reading of postings, which a person turns on, is the one way the
+    # application calls a cloud model (rule 9).
+    assert gate_importers(SRC) == ["cloud_reading.py"]
 
 
 def test_the_boundary_check_catches_an_import(tmp_path: Path) -> None:

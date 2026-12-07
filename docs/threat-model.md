@@ -19,7 +19,8 @@ new threat model (no hosting decision has been made).
 | Approval records and the audit tables | the identity store (`src/approval/`) | proof that an irreversible action was approved |
 | API token, identity key, mail and meeting secrets | `.env`, `.env.jitsi` (git-ignored) | a stolen token approves and erases |
 | The ranking itself | computed in code (`src/knowledge/ranking.py`) | what a recruiter decides on |
-| Cloud keys (evaluation only) | `.env`, used only through `src/guardrails/cloud_gate.py` | cost and data leaving the machine |
+| Cloud keys of the evaluation | `.env`, used only through `src/guardrails/cloud_gate.py` | cost and data leaving the machine |
+| Cloud key of the posting reading | `cloud-reading.json` in the data folder, owner-only, in clear | cost; whoever reads it can spend on the account |
 
 ## Trust boundaries
 
@@ -34,7 +35,8 @@ new threat model (no hosting decision has been made).
 | System → identity store → SMTP | an invitation e-mail | request, decision by another person, then opening; one use; expires after 14 days; every refusal recorded | `redteam_agent.md` (flows 21, trust), `tests/test_approval*.py`, `task approvals-audit` |
 | Identity store → interviews screen | the name (only the name) of the candidate of a scheduled interview | a sent, not cancelled invitation stands behind it; given to a person of the team list (`shown_to`) with the token; each showing written to the `shown` table with the person and the invitation; the record audit flags a showing with no sent invitation, or after its cancel; the ranking, the card, the queue and the agent see no name | `tests/test_interview_names.py`, `task approvals-audit` |
 | System → traces (Phoenix) | spans | only listed attributes leave; the rest is cut, then every field is scanned | `redteam_trace.md`, `tests/test_tracing.py` |
-| System → cloud (evaluation only) | generated text | one gate; generated data only; identity scan; paused by `DATA_MODE=real` | `tests/test_cloud_gate.py`, `src/guardrails/cloud_gate.py` |
+| System → cloud (evaluation) | generated text; published job postings to compare models | one gate; identity scan; paused by `DATA_MODE=real` | `tests/test_cloud_gate.py`, `src/guardrails/cloud_gate.py` |
+| System → cloud (posting reading, off by default) | the text of a job posting, never a CV | same gate; a person turns it on with the API token; kill switch; scan for contacts and named people, which does not find every name (capitals, initials, a lone name, a name with no word that introduces it); the answer passes the same quote and protected-word checks; the local model reads when it fails | `tests/test_cloud_reading.py`, `tests/test_posting_scan.py` |
 | Supply chain → system | packages, images, actions, model | locked with hashes, images and actions pinned, model digest | `supply_chain.md`, `tests/test_supply_chain.py` |
 
 ## Attackers

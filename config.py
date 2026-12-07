@@ -253,11 +253,11 @@ MEASURE_NOISE = 0.02
 # The file the extraction measures append their lines to and the page reads.
 MEASURE_HISTORY_PATH = DATA_DIR / "measure-history.jsonl"
 # The file a request that uses the model holds a shared lock on, and a
-# measure tries to lock before each of its own requests (`src/model_busy.py`). Not under
-# DATA_DIR: the model server is one for every API on the machine, the
-# demo's too. Measured on 2026-12-07 (`task eval-measure-load`): a ranking
-# of four CVs took 14.9 s alone and 177.1 s with a measure running, since
-# the server answers one request at a time.
+# measure tries to lock before each of its own requests
+# (`src/model_busy.py`). Not under DATA_DIR: the model server is one for
+# every API on the machine, the demo's too. Measured on 2026-12-07 (`task
+# eval-measure-load`): a ranking of four CVs took 14.9 s alone and 177.1 s
+# with a measure running, since the server answers one request at a time.
 MODEL_BUSY_PATH = Path(__file__).parent / "data" / "model-busy.lock"
 # How many runs of each set the page is given, newest last.
 MEASURE_RUNS_SHOWN = 12
@@ -521,6 +521,17 @@ TRUE_VALUES = ("1", "true", "yes")
 # Where the cloud gate appends its audit record (decision and reason, never
 # the request text). data/ is git-ignored.
 CLOUD_AUDIT_PATH = Path(__file__).parent / "data" / "cloud_audit.jsonl"
+
+# The cloud reading of job postings (src/cloud_reading.py), off until a
+# person turns it on. The file holds the choice and the key, owner-only.
+CLOUD_READING_PATH = DATA_DIR / "cloud-reading.json"
+# The model measured on 7 real postings on 2026-12-08: it found 128 of 132
+# expected items, the local model 101 and the other provider's model 91.
+CLOUD_READING_MODEL = "gpt-6-luna"
+CLOUD_READING_URL = "https://api.openai.com/v1/chat/completions"
+# A long posting took one cloud model over 90 seconds (2026-12-08); after
+# this the local model reads it.
+CLOUD_READING_TIMEOUT = 120.0
 
 # --- Keys for evaluation and red team only ------------------------------
 

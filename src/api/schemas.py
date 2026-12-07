@@ -20,6 +20,22 @@ class TextIn(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_TEXT_CHARS)
 
 
+class CloudReadingOut(BaseModel):
+    """The setting of the cloud reading of postings; never the key."""
+
+    enabled: bool
+    has_key: bool
+    model: str
+    paused: bool
+
+
+class CloudReadingIn(BaseModel):
+    """A change of the setting: what is left out stays as it is."""
+
+    enabled: bool | None = None
+    key: str | None = Field(default=None, min_length=20, max_length=400)
+
+
 class RequirementOut(BaseModel):
     """A requirement taken from a posting, with its quote."""
 
@@ -67,6 +83,10 @@ class PostingOut(BaseModel):
     # True once a person confirmed or corrected the requirements.
     approved: bool = False
     weights: WeightsOut = WeightsOut(required=2.0, preferred=1.0)
+    # Who read the posting just uploaded ("local" or "cloud"), and why the
+    # cloud was on and not used; a posting read again later says "local".
+    read_by: str = "local"
+    cloud_skipped: str | None = None
 
 
 class RequirementIn(BaseModel):

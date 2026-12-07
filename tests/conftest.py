@@ -39,3 +39,12 @@ def no_meeting_server(monkeypatch: pytest.MonkeyPatch) -> None:
 def text_route_on(monkeypatch: pytest.MonkeyPatch) -> None:
     """Mount `POST /cvs`: the tests add CVs as text, not as images."""
     monkeypatch.setenv(config.TEXT_CVS_VARIABLE, "1")
+
+
+@pytest.fixture(autouse=True)
+def no_cloud_key(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """Keep a test of the real app away from the person's cloud setting."""
+    path = tmp_path_factory.mktemp("cloud") / "cloud-reading.json"
+    monkeypatch.setattr(config, "CLOUD_READING_PATH", path)

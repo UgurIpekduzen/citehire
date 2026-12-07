@@ -328,16 +328,23 @@ citehire/
 
 ## Modes
 
-- `DATA_MODE=real` (the default) closes every cloud call. `DATA_MODE=demo` is
-  for synthetic data only. `CITEHIRE_CLOUD_PAUSED=1` stops all cloud calls in
-  any mode.
-- **The application reads no cloud key.** Only the evaluation and the red team
-  call a cloud model (an OpenAI model as the attacker, a Gemini model as the
-  judge), always through `src/guardrails/cloud_gate.py`, with text that was
-  generated (written by hand or made with Faker) and after an identity scan.
+- `DATA_MODE=real` (the default) closes every cloud call but one, the reading
+  of job postings a person turned on (below). `DATA_MODE=demo` is for
+  synthetic data only. `CITEHIRE_CLOUD_PAUSED=1` stops all cloud calls in any
+  mode.
+- **No CV ever goes to a cloud model.** The application can read a **job
+  posting** with a cloud model, off by default: it needs a key of its own,
+  kept owner-only in the data folder, and the person turns it on. The posting
+  passes the cloud gate and a scan for contacts and named people; when it is
+  stopped or the provider fails, the local model reads it.
+- The evaluation and the red team call a cloud model too (an OpenAI model as
+  the attacker, a Gemini model as the judge), always through
+  `src/guardrails/cloud_gate.py`, with generated text, and published job
+  postings to compare models, after an identity scan.
 - **A fallback model** exists in `eval/` only: it starts when the local server
   does not answer, carries only the fields on the profile's `outside` list and
-  generated text, and passes the same scan. The application has no fallback.
+  generated text, and passes the same scan. The application has no such
+  fallback to the cloud.
 - **Online interviews** use a Jitsi Meet server of our own (`task jitsi-up`)
   with a signed token for each person, or a place typed by hand. The server is
   for a test machine; where to host it for real is not decided.

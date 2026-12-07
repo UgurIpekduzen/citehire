@@ -20,28 +20,16 @@ import argparse
 import json
 import os
 import sys
-from collections.abc import Callable
 from pathlib import Path
 
 import httpx
 
 import config
 from eval import attacker, judge, postings, run_extraction
-from src.guardrails.cloud_gate import (
-    CloudGate,
-    CloudRefusedError,
-    CloudRequest,
-    Provenance,
-)
-from src.knowledge import job_posting, ollama
+from src.cloud_reading import CloudChat
+from src.guardrails.cloud_gate import CloudGate, CloudRefusedError
+from src.knowledge import job_posting
 
-# The local server holds the answer to a schema; a cloud model is told the
-# shape in words.
-SHAPE = (
-    '\n\nReply with one JSON object: {"title": string or null, '
-    '"requirements": [{"skill": string, "importance": "required" or '
-    '"preferred", "min_years": integer or null, "quote": string}]}'
-)
 PROVIDERS = {
     "openai": (
         attacker.AttackerClient,
@@ -58,33 +46,6 @@ PROVIDERS = {
 
 # A long posting took a cloud model over the judge's 90 seconds (2026-12-08).
 TIMEOUT = 300.0
-
-
-class CloudChat:
-    """A chat of the extraction that asks a cloud model through the gate."""
-
-    def __init__(self, gate: CloudGate, client: Callable[[str], str]) -> None:
-        """Keep the gate and the provider's client."""
-        self.gate = gate
-        self.client = client
-
-    def ask(self, posting: str) -> str:
-        """Ask about a posting; called by the gate with its text only."""
-        return self.client(
-            f"{job_posting.SYSTEM_PROMPT}{SHAPE}\n\nJob posting:\n\n{posting}"
-        )
-
-    def __call__(
-        self, messages: list[dict], schema: dict, seed: int = 0
-    ) -> ollama.ChatResult:
-        """Answer like the local chat does.
-
-        The gate scans the posting's text; the instructions around it are
-        the application's own and are added after the scan.
-        """
-        posting = messages[-1]["content"].removeprefix("Job posting:\n\n")
-        request = CloudRequest(posting, Provenance.POSTING, "eval")
-        return ollama.ChatResult(self.gate.send(request, self.ask), 0, 0, 0.0)
 
 
 def measure(
@@ -133,7 +94,9 @@ def main(argv: list[str] | None = None) -> int:
     spend = judge.Spend()
     http = httpx.Client(timeout=TIMEOUT)
     chat = CloudChat(
-        CloudGate(config.CLOUD_AUDIT_PATH), kind(model, key, spend, http)
+        CloudGate(config.CLOUD_AUDIT_PATH),
+        kind(model, key, spend, http),
+        "eval",
     )
     outcomes, found, left_out = measure(chat, examples)
     for name, why in left_out.items():

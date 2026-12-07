@@ -46,7 +46,7 @@ def test_a_stopped_posting_is_left_out(
     monkeypatch.setenv("DATA_MODE", "demo")
     monkeypatch.delenv("CITEHIRE_CLOUD_PAUSED", raising=False)
     client = Client()
-    chat = posting_cloud.CloudChat(CloudGate(), client)
+    chat = posting_cloud.CloudChat(CloudGate(), client, "eval")
     outcomes, found, left_out = posting_cloud.measure(
         chat,
         [
@@ -65,7 +65,7 @@ def test_real_mode_sends_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     """With real data mode every posting is left out."""
     monkeypatch.setenv("DATA_MODE", "real")
     client = Client()
-    chat = posting_cloud.CloudChat(CloudGate(), client)
+    chat = posting_cloud.CloudChat(CloudGate(), client, "eval")
     outcomes, _, left_out = posting_cloud.measure(
         chat, [example("clean", "We need Python.")]
     )

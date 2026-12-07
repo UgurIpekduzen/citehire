@@ -93,7 +93,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse, RedirectResponse, Response
 
 import config
-from src import tracing
+from src import cloud_reading, tracing
 from src.agents import qa, session
 from src.api import (
     health,
@@ -183,6 +183,9 @@ class Services:
     measures: measure_runs.Measurer = field(
         default_factory=measure_runs.Measurer
     )
+    # The reading of postings in the cloud. None, as in every test and
+    # measure, means the application cannot use it at all.
+    cloud: cloud_reading.CloudReading | None = None
     # The failed attempts at the withdrawal route (see `limits.py`).
     withdraw_limit: limits.AttemptWindow = field(
         default_factory=lambda: limits.AttemptWindow(
@@ -837,13 +840,70 @@ def upload_posting(
     """Extract the requirements of a posting and keep the posting."""
     try:
         with services.measures.activity.hold():
-            extraction = services.extractor(body.text)
+            if services.cloud is None:
+                reading = cloud_reading.Reading(
+                    services.extractor(body.text), "local"
+                )
+            else:
+                reading = services.cloud.extract(body.text, services.extractor)
     except ollama.OllamaError as error:
         raise model_error(error) from error
     except job_posting.ExtractionError as error:
         raise HTTPException(502, str(error)) from error
+    extraction = reading.extraction
     posting_id = services.repository.add_posting(body.text, extraction)
-    return posting_out(posting_id, StoredPosting(body.text, extraction))
+    answer = posting_out(posting_id, StoredPosting(body.text, extraction))
+    return answer.model_copy(
+        update={"read_by": reading.read_by, "cloud_skipped": reading.skipped}
+    )
+
+
+def cloud_of(services: Services) -> cloud_reading.CloudReading:
+    """Return the cloud reading, or say that this app has none."""
+    if services.cloud is None:
+        raise HTTPException(404, "this application has no cloud reading")
+    return services.cloud
+
+
+@router.get(
+    "/cloud-reading",
+    response_model=schemas.CloudReadingOut,
+    dependencies=[Approver],
+)
+def cloud_state(services: ServicesDep) -> dict:
+    """Tell whether postings are read in the cloud. Needs the token."""
+    return cloud_of(services).state()
+
+
+@router.put(
+    "/cloud-reading",
+    response_model=schemas.CloudReadingOut,
+    dependencies=[Approver],
+)
+def change_cloud(body: schemas.CloudReadingIn, services: ServicesDep) -> dict:
+    """Turn the cloud reading of postings on or off, or set its key.
+
+    Needs the token: it decides where the text of a posting goes. 409 when
+    it is turned on with no key.
+    """
+    cloud = cloud_of(services)
+    try:
+        cloud.update(body.enabled, body.key)
+    except ValueError as error:
+        raise HTTPException(409, str(error)) from error
+    return cloud.state()
+
+
+@router.delete(
+    "/cloud-reading/key",
+    response_model=schemas.CloudReadingOut,
+    dependencies=[Approver],
+)
+def forget_cloud_key(services: ServicesDep) -> dict:
+    """Erase the key and turn the cloud reading off. Needs the token."""
+    cloud = cloud_of(services)
+    cloud.forget_key()
+    return cloud.state()
 
 
 @router.get("/postings", response_model=list[schemas.PostingSummary])
@@ -2285,7 +2345,17 @@ def create_default_app() -> FastAPI:
     # A token set in the environment wins; otherwise the API keeps one of
     # its own, so the approvals are never off for want of a command.
     token = config.api_token() or own_token.read_or_make(config.API_TOKEN_FILE)
-    app = create_app(identities, repository=repository, token=token)
+    app = create_app(
+        identities,
+        repository=repository,
+        token=token,
+        # Only the real app can send a posting out, and only once a person
+        # turned that on (off in a new installation).
+        cloud=cloud_reading.CloudReading(
+            cloud_reading.Settings(config.CLOUD_READING_PATH),
+            audit_path=config.CLOUD_AUDIT_PATH,
+        ),
+    )
     app.state.services.owned = [identities, repository]
     # The official days of the chosen country are written at every start and
     # are locked; the days a person adds stay beside them.
