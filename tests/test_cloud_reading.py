@@ -194,3 +194,22 @@ def test_an_app_made_for_tests_has_no_cloud(tmp_path: Path) -> None:
         made = api.post("/postings", json={"text": POSTING}).json()
         assert made["read_by"] == "local"
     env.store.close()
+
+
+def test_a_personal_trait_is_not_a_requirement(
+    tmp_path: Path, real_mode: None
+) -> None:
+    """A cloud answer's soft skills are dropped, a skill with them kept."""
+    names = ["teamwork", "production planning", "Planlama"]
+    items = [
+        {"skill": n, "importance": "required", "min_years": None, "quote": n}
+        for n in names
+    ]
+    provider = Provider(json.dumps({"title": None, "requirements": items}))
+    got = reading(tmp_path, provider).extract(
+        ", ".join(names), fake_extraction
+    )
+    kept = [r.skill for r in got.extraction.requirements]
+    assert kept == ["production planning"]
+    dropped = [d.skill for d in got.extraction.dropped]
+    assert dropped == ["teamwork", "Planlama"]

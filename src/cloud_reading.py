@@ -18,7 +18,7 @@ owner can read, in clear, as the keys of `.env` are.
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import httpx
@@ -31,7 +31,7 @@ from src.guardrails.cloud_gate import (
     CloudRequest,
     Provenance,
 )
-from src.knowledge import job_posting, ollama
+from src.knowledge import job_posting, not_skills, ollama
 
 # The purpose the gate lets through while the setting is on.
 PURPOSE = "posting-reading"
@@ -141,6 +141,26 @@ class Settings:
         )
 
 
+def without_traits(
+    extraction: job_posting.Extraction,
+) -> job_posting.Extraction:
+    """Move the personal traits of a cloud answer to the dropped items.
+
+    Only the cloud answer: its long lists made one item of each trait.
+    """
+    kept, traits = [], []
+    for item in extraction.requirements:
+        if not_skills.is_trait(item.skill):
+            traits.append(job_posting.Dropped(item.skill, "a personal trait"))
+        else:
+            kept.append(item)
+    return replace(
+        extraction,
+        requirements=tuple(kept),
+        dropped=(*extraction.dropped, *traits),
+    )
+
+
 @dataclass(frozen=True)
 class Reading:
     """An extraction and who made it."""
@@ -208,7 +228,8 @@ class CloudReading:
             gate, self.make_client(config.CLOUD_READING_MODEL, key), PURPOSE
         )
         try:
-            return Reading(job_posting.extract(posting, chat=chat), "cloud")
+            extraction = job_posting.extract(posting, chat=chat)
+            return Reading(without_traits(extraction), "cloud")
         except CloudRefusedError:
             why = IDENTITY
         except CloudError:

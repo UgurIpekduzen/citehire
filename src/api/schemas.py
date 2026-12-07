@@ -103,7 +103,10 @@ class RequirementIn(BaseModel):
 class RequirementsIn(BaseModel):
     """The list a person confirms; it replaces the extracted requirements."""
 
-    requirements: list[RequirementIn] = Field(min_length=1, max_length=50)
+    # A cloud model read 81 items from one long posting (2026-12-08), and a
+    # list over the limit cannot be approved. Each item is one more question
+    # about each CV, so a ranking takes longer as the list grows.
+    requirements: list[RequirementIn] = Field(min_length=1, max_length=100)
 
 
 class CvOut(BaseModel):

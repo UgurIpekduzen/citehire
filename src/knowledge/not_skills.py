@@ -39,6 +39,40 @@ _TRAIT = re.compile(
 )
 
 
+# Personal traits a cloud model lists one by one from a line of soft skills
+# (7 real postings, 2026-12-08). Only a name that is exactly one of these is
+# one: "planning" is a trait, "production planning" is a skill.
+# Communication is left out, as a posting for a nurse or a teacher asks it.
+PERSONAL_TRAITS = frozenset(
+    {
+        "planning",
+        "organizational",
+        "organisational",
+        "problem-solving",
+        "problem solving",
+        "analytical problem solving",
+        "teamwork",
+        "cross-functional collaboration",
+        "cross-disciplinary work",
+        "time management",
+        "results orientation",
+        "responsibility",
+        "planlama",
+        "takım çalışması",
+        "ekip çalışması",
+        "problem çözme",
+        "zaman yönetimi",
+        "sorumluluk",
+    }
+)
+
+
+def is_trait(name: str) -> bool:
+    """Tell whether a whole name is a personal trait."""
+    # "İ" would otherwise fold to an "i" with a dot of its own.
+    return name.replace("İ", "i").casefold().strip() in PERSONAL_TRAITS
+
+
 def reason(name: str) -> str | None:
     """Return why a name is no skill, or None when it may be one."""
     words = name.split()

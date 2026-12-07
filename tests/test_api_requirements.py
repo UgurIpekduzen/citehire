@@ -175,3 +175,15 @@ def test_a_cv_judged_before_the_change_is_not_reused(tmp_path: Path) -> None:
     assert isinstance(kept, StoredPosting) and kept.approved
     assert repo.get_judgement(posting_id, "cv") is None
     assert repo.replace_requirements("P-NONE", []) is None
+
+
+def test_a_list_holds_at_most_a_hundred(env: Env) -> None:
+    """A long posting's list can be approved, up to 100 items."""
+    posting_id, _ = env.fill()
+    many = [
+        {"skill": f"Skill {n}", "importance": "required"} for n in range(101)
+    ]
+    full = env.client.put(url(posting_id), json={"requirements": many[:100]})
+    assert full.status_code == 200
+    over = env.client.put(url(posting_id), json={"requirements": many})
+    assert over.status_code == 422
