@@ -1,11 +1,11 @@
-# Ranking time while an extraction measure runs
+# Ranking time while a measure runs and gives way
 
 A ranking of four made-up backend CVs, alone, with an extraction measure running on the same model, and alone again (`eval/measure_load.py`).
 
 ```
 phase    seconds for each ranking             mean
-before     15.2   14.5   15.0                   14.9
-loaded    225.1  153.3  152.9                  177.1
-after      14.9   14.9   15.0                   14.9
-loaded over alone: 11.87 times (177.1 s against 14.9 s)
+before     14.9   14.9   14.9                   14.9
+loaded     18.3   15.0   15.0                   16.1
+after      15.0   15.0   15.0                   15.0
+loaded over alone: 1.08 times (16.1 s against 15.0 s)
 ```

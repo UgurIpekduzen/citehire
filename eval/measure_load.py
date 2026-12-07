@@ -8,6 +8,11 @@ process of its own, then alone again. The two alone phases bracket the
 loaded one, so a slow drift of the machine (heat, a cache) is not taken for
 load.
 
+Since 2026-12-07 the ranking holds the lock an API holds
+(`src/model_busy.py`) and the measure gives way to it;
+`measure_load_before.md` is the run of the same day before it did, 11.9
+times as slow.
+
 What it does not do: measure the other direction (how much the ranking
 slows the measure), a ranking of a real pool, or another GPU. One run on one
 machine is a number for that machine. Needs the model server and the GPU:
@@ -21,6 +26,7 @@ import time
 from pathlib import Path
 
 from eval import demo_set, progress
+from src import model_busy
 from src.knowledge import ranking
 from src.knowledge.job_posting import Requirement
 
@@ -59,7 +65,9 @@ def timed_ranking(
 ) -> float:
     """Return the seconds one ranking of the pool takes."""
     started = time.monotonic()
-    ranking.rank_pool(posting, requirements, candidates)
+    # The lock the API holds for a ranking, so a measure gives way to it.
+    with model_busy.Hold(model_busy.Marks()):
+        ranking.rank_pool(posting, requirements, candidates)
     return time.monotonic() - started
 
 
@@ -140,7 +148,7 @@ def main() -> int:
     lines = table(phases["before"], phases["loaded"], phases["after"])
     print("\n".join(lines))
     REPORT.write_text(
-        "# Ranking time while an extraction measure runs\n\n"
+        "# Ranking time while a measure runs and gives way\n\n"
         "A ranking of four made-up backend CVs, alone, with an extraction "
         "measure running on the same model, and alone again "
         "(`eval/measure_load.py`).\n\n```\n" + "\n".join(lines) + "\n```\n",
