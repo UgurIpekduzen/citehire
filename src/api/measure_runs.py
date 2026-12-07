@@ -14,15 +14,19 @@ no cloud client. The set that asks a cloud model for postings (`make` of
 The route names a set, never an argument, so a caller cannot start
 anything else.
 
-One measure at a time, and none while the model is busy with a person's
-request (a ranking, a CV read): both would slow each other down on the one
-model server. What it does not do: stop a run, schedule one, or keep the
-text of a posting (the history holds numbers only).
+One measure at a time (a lock file with the process number, so a measure
+started by `task measure-all`, or one that outlived an API restart, is seen
+too) and none while the model is busy with a person's request. A person's
+request leaves a mark (`src/model_busy.py`) and a running measure waits
+while one is there: with no such rule a ranking took 177 s instead of 15 s.
+A person may stop a run from the page. What it does not do: schedule a
+run, or keep the text of a posting (the history holds numbers only).
 """
 
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -32,6 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import config
+from src import model_busy
 
 ROOT = Path(config.__file__).resolve().parent
 
@@ -106,28 +111,71 @@ class NotStartedError(Exception):
 
 
 class Activity:
-    """Count the requests that use the model, to keep a measure from them."""
+    """The requests that use the model, as marks a measure can see."""
 
-    def __init__(self) -> None:
-        """Start with none."""
-        self.lock = threading.Lock()
-        self.count = 0
+    def __init__(self, marks: model_busy.Marks | None = None) -> None:
+        """Keep the marks; tests give a folder of their own."""
+        self.marks = marks or model_busy.Marks()
 
-    def __enter__(self) -> "Activity":
-        """Note a request that uses the model."""
-        with self.lock:
-            self.count += 1
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        """Note that it ended, however it ended."""
-        with self.lock:
-            self.count -= 1
+    def hold(self) -> model_busy.Hold:
+        """Return a `with` block that marks a request as using the model."""
+        return model_busy.Hold(self.marks)
 
     def busy(self) -> bool:
         """Say whether a request is using the model now."""
-        with self.lock:
-            return self.count > 0
+        return self.marks.busy()
+
+
+class Lock:
+    """A file with the number of the process that measures now.
+
+    The API starts a measure as a process of its own, so a restart of the
+    API leaves it running and a second API (or `task measure-all`) does not
+    know. The file is what they all look at; a number of a process that is
+    gone is a stale lock and is removed.
+    """
+
+    def __init__(self, path: Path, is_alive=model_busy.alive) -> None:
+        """Keep the file; tests give a stand-in `is_alive`."""
+        self.path = path
+        self.is_alive = is_alive
+
+    def holder(self) -> dict | None:
+        """Return `{"pid", "set"}` of the live holder, or None when free."""
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            pid = int(data["pid"])
+        except (OSError, ValueError, KeyError, TypeError):
+            self.path.unlink(missing_ok=True)
+            return None
+        if not self.is_alive(pid):
+            self.path.unlink(missing_ok=True)
+            return None
+        return {"pid": pid, "set": str(data.get("set", ""))}
+
+    def take(self, pid: int, name: str) -> bool:
+        """Write the lock for a process; False when a live one holds it."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        for _ in range(2):
+            if self.holder() is not None:
+                return False
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except FileExistsError:
+                continue
+            with os.fdopen(fd, "w", encoding="utf-8") as out:
+                json.dump({"pid": pid, "set": name}, out)
+            return True
+        return False
+
+    def release(self, pid: int) -> None:
+        """Remove the lock when it is this process's."""
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if data.get("pid") == pid:
+            self.path.unlink(missing_ok=True)
 
 
 def start_process(
@@ -215,6 +263,7 @@ class Measurer:
         ] = start_process,
         environ: dict[str, str] | None = None,
         activity: Activity | None = None,
+        lock: Lock | None = None,
     ) -> None:
         """Give the files and the launcher; tests give stand-ins."""
         self.history = history or config.MEASURE_HISTORY_PATH
@@ -222,10 +271,12 @@ class Measurer:
         self.launch = launch
         self.environ = environ
         self.activity = activity or Activity()
-        self.lock = threading.Lock()
+        self.claim = lock or Lock(self.history.with_name("measure-run.lock"))
+        self.guard = threading.Lock()
         self.process: subprocess.Popen | None = None
         self.running = ""
         self.started = 0.0
+        self.stopped = False
 
     def finished(self) -> int | None:
         """Return the exit code of the run, or None while it goes on."""
@@ -243,8 +294,14 @@ class Measurer:
                 file is not there.
         """
         spec = SPECS[name]
-        with self.lock:
+        with self.guard:
             if self.process is not None and self.finished() is None:
+                raise NotStartedError("running")
+            if self.process is not None:
+                self.claim.release(self.process.pid)
+            # A measure of another start (before an API restart, or a task
+            # run by hand) holds the lock though this object never saw it.
+            if self.claim.holder() is not None:
                 raise NotStartedError("running")
             if self.activity.busy():
                 raise NotStartedError("busy")
@@ -260,8 +317,26 @@ class Measurer:
                 self.environ if self.environ is not None else dict(os.environ)
             )
             self.process = self.launch(argv, self.log, clean_env(source))
+            self.claim.take(self.process.pid, name)
             self.running = name
             self.started = time.time()
+            self.stopped = False
+
+    def stop(self) -> None:
+        """Ask the running measure to end; nothing happens when none runs.
+
+        A measure of this object is ended through its process; one started
+        elsewhere is told through its number in the lock (`task
+        measure-all` ends the process it started when told).
+        """
+        with self.guard:
+            if self.process is not None and self.finished() is None:
+                self.stopped = True
+                self.process.terminate()
+                return
+            held = self.claim.holder()
+            if held is not None:
+                os.kill(held["pid"], signal.SIGTERM)
 
     def progress(self) -> dict | None:
         """Read how far the run is from the last line of its log."""
@@ -273,26 +348,46 @@ class Measurer:
         if not found:
             return None
         done, total, left = found[-1]
-        return {"done": int(done), "total": int(total), "left": left}
+        # The measure says so when it waits for a person's request.
+        last = [ln for ln in text[-4000:].splitlines() if ln.strip()][-1:]
+        return {
+            "done": int(done),
+            "total": int(total),
+            "left": left,
+            "waiting": bool(last) and last[0].startswith("waiting:"),
+        }
 
     def state(self) -> dict:
         """Return the run, the sets and the last runs of each, for the page."""
-        with self.lock:
+        with self.guard:
             code = self.finished()
-            if self.process is None:
-                run = {"state": "idle", "set": "", "progress": None}
-            elif code is None:
+            if self.process is not None and code is not None:
+                self.claim.release(self.process.pid)
+            held = self.claim.holder()
+            if self.process is not None and code is None:
                 run = {
                     "state": "running",
                     "set": self.running,
                     "progress": self.progress(),
                 }
-            else:
+            elif held is not None:
+                # Started by a task, or before this API started again.
                 run = {
-                    "state": "done" if code == 0 else "failed",
-                    "set": self.running,
+                    "state": "running",
+                    "set": held["set"],
                     "progress": None,
                 }
+            elif self.process is None:
+                run = {"state": "idle", "set": "", "progress": None}
+            else:
+                end = (
+                    "stopped"
+                    if self.stopped
+                    else "done"
+                    if code == 0
+                    else "failed"
+                )
+                run = {"state": end, "set": self.running, "progress": None}
         runs = read_history(self.history)
         names = list(dict.fromkeys([*SPECS, *(r["set"] for r in runs)]))
         sets = []

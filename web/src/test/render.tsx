@@ -732,6 +732,15 @@ export class FakeApi implements Api {
     return { ...this.measures.run }
   }
 
+  measureStops = 0
+
+  async stopMeasure(): Promise<MeasureRunState> {
+    this.guard()
+    this.measureStops += 1
+    this.measures.run = { state: 'stopped', set: this.measures.run.set, progress: null }
+    return { ...this.measures.run }
+  }
+
   // What the "separation" says of a CV sent with no typed identity, what
   // was typed with each file, and the confirmations asked for.
   nextIdentity: IdentityStatus = 'guessed'

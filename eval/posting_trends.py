@@ -38,6 +38,7 @@ from eval import (
     redteam_attacks,
     run_extraction,
 )
+from src import model_busy
 from src.guardrails.cloud_gate import CloudGate, CloudRequest, Provenance
 from src.knowledge import job_posting
 
@@ -229,6 +230,7 @@ def run(
     outcomes = []
     for example in examples:
         for _ in range(repeat):
+            model_busy.wait_while_busy()
             result = job_posting.extract(example.text)
             outcomes.append(
                 (trend_of(example), run_extraction.match(result, example))

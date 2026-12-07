@@ -226,3 +226,16 @@ def test_a_path_reads_a_file_without_the_split(tmp_path, monkeypatch) -> None:
         == 0
     )
     assert len(seen) == 1
+
+
+def test_the_extraction_gives_way_before_each_posting(monkeypatch) -> None:
+    """A measure looks for a person's request before every extraction."""
+    from src import model_busy
+
+    looked: list[int] = []
+    monkeypatch.setattr(
+        model_busy, "wait_while_busy", lambda: looked.append(1) or 0.0
+    )
+    example = next(e for e in postings.load() if e.status == "labeled")
+    run_extraction.evaluate(lambda text: result([]), [example], repeat=3)
+    assert len(looked) == 3

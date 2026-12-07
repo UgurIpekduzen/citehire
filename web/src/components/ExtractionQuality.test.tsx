@@ -53,14 +53,15 @@ describe('the extraction quality block', () => {
     await waitFor(() => expect(api.measuresStarted).toEqual(['real']))
   })
 
-  it('shows the progress of a running measure and locks the buttons', async () => {
+  it('shows the progress of a running measure and locks the others', async () => {
     const api = new FakeApi()
     api.health = HEALTHY
-    api.measures.sets = [REAL]
-    api.measures.run = { state: 'running', set: 'real', progress: { done: 3, total: 24, left: '0:05:10' } }
+    api.measures.sets = [REAL, LAYOUTS]
+    api.measures.run = { state: 'running', set: 'real', progress: { done: 3, total: 24, left: '0:05:10', waiting: false } }
     renderWithProviders(<Status api={api} />, { lang: 'en', token: 'key' })
     expect(await screen.findByText('Measuring: 3 / 24, about 0:05:10 left')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Measure again' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Start the measure' })).toBeDisabled()
   })
 
   it('says why a start was refused', async () => {
@@ -85,5 +86,36 @@ describe('the extraction quality block', () => {
     const block = await screen.findByRole('region', { name: 'Çıkarım kalitesi' })
     expect(within(block).getByText('Gerçek ilanlar')).toBeInTheDocument()
     expect(within(block).getByRole('button', { name: 'Yeniden ölçün' })).toBeInTheDocument()
+  })
+
+  it('stops the running measure', async () => {
+    const api = new FakeApi()
+    api.health = HEALTHY
+    api.measures.sets = [REAL]
+    api.measures.run = { state: 'running', set: 'real', progress: { done: 3, total: 24, left: '0:05:10', waiting: false } }
+    renderWithProviders(<Status api={api} />, { lang: 'en', token: 'key' })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Stop' }))
+    await waitFor(() => expect(api.measureStops).toBe(1))
+    expect(await screen.findByText(/measure was stopped/)).toBeInTheDocument()
+  })
+
+  it('says when the measure waits for a person', async () => {
+    const api = new FakeApi()
+    api.health = HEALTHY
+    api.measures.sets = [REAL]
+    api.measures.run = { state: 'running', set: 'real', progress: { done: 3, total: 24, left: '0:05:10', waiting: true } }
+    renderWithProviders(<Status api={api} />, { lang: 'en', token: 'key' })
+    expect(await screen.findByText(/waiting because a person’s request is using the model/)).toBeInTheDocument()
+  })
+
+  it('offers a stop for a run of every set', async () => {
+    const api = new FakeApi()
+    api.health = HEALTHY
+    api.measures.sets = [REAL]
+    api.measures.run = { state: 'running', set: 'all', progress: null }
+    renderWithProviders(<Status api={api} />, { lang: 'en', token: 'key' })
+    expect(await screen.findByText(/every set one after the other/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
   })
 })

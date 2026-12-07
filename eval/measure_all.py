@@ -16,6 +16,8 @@ GPU: `task measure-all`.
 """
 
 import argparse
+import os
+import signal
 import subprocess
 import sys
 import time
@@ -26,9 +28,24 @@ from src.api import measure_runs
 
 
 def run_set(spec: measure_runs.Spec, history: Path) -> int:
-    """Run one set as a process of its own and return its exit code."""
+    """Run one set as a process of its own and return its exit code.
+
+    The child is ended when this process is (the page's stop button sends
+    it a signal), or it would go on measuring with nobody to read it.
+    """
     argv = [sys.executable, *spec.argv, "--history", str(history)]
-    return subprocess.run(argv, cwd=measure_runs.ROOT, check=False).returncode
+    child = subprocess.Popen(argv, cwd=measure_runs.ROOT)
+    try:
+        return child.wait()
+    finally:
+        if child.poll() is None:
+            child.terminate()
+            child.wait(timeout=30)
+
+
+def end_on_signal(signum: int, frame: object) -> None:
+    """Turn a stop signal into an exit, so the `finally` blocks run."""
+    sys.exit(128 + signum)
 
 
 def summary(history: Path, names: list[str]) -> list[str]:
@@ -59,6 +76,19 @@ def main(argv: list[str] | None = None) -> int:
         "--history", type=Path, default=measure_history.HISTORY_PATH
     )
     args = cli.parse_args(argv)
+    lock = measure_runs.Lock(args.history.with_name("measure-run.lock"))
+    if not lock.take(os.getpid(), "all"):
+        print("another measure is running: this one does not start")
+        return 3
+    signal.signal(signal.SIGTERM, end_on_signal)
+    try:
+        return run_all(args.history)
+    finally:
+        lock.release(os.getpid())
+
+
+def run_all(history: Path) -> int:
+    """Run every set that can run here and print what moved."""
     specs = list(measure_runs.SPECS.values())
     started = time.monotonic()
     ran: list[str] = []
@@ -69,14 +99,14 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{spec.name}: skipped, its file is not on this machine")
             continue
         print(f"{spec.name}: started", flush=True)
-        code = run_set(spec, args.history)
+        code = run_set(spec, history)
         if code == 0:
             ran.append(spec.name)
         else:
             failed += 1
             print(f"{spec.name}: failed with exit code {code}", flush=True)
     progress.show("sets", len(specs), len(specs), started)
-    print("\n".join(summary(args.history, ran)))
+    print("\n".join(summary(history, ran)))
     return 1 if failed else 0
 
 

@@ -122,7 +122,7 @@ export const status: Record<keyof typeof tr, string> = {
   'status.quality.title': 'Extraction quality',
   'status.quality.text': 'How accurately the application takes the wanted skills out of a posting. The measures use the local model and each result is compared with the one before. No posting text is kept, only numbers.',
   'status.quality.legend': 'Precision: how many of the skills found are right. Recall: how many of the skills that should be found were found.',
-  'status.quality.warn': 'A measure uses the same model as the ranking. If the team ranks at the same time, both slow down.',
+  'status.quality.warn': 'A measure and a ranking use the same model. While someone on the team uses the model the measure waits, so a measure can take longer.',
   'status.quality.set.dev': 'Development postings',
   'status.quality.set.dev-tr': 'Development postings (Turkish)',
   'status.quality.set.heldout': 'Held-out postings',
@@ -152,4 +152,8 @@ export const status: Record<keyof typeof tr, string> = {
   'status.quality.refused.missing': 'The file of this set is not on this computer.',
   'status.quality.refused.other': 'The measure could not be started.',
   'status.quality.missing': 'Not on this computer',
+  'status.quality.stop': 'Stop',
+  'status.quality.waiting': 'The measure is waiting because a person’s request is using the model. It goes on when that ends.',
+  'status.quality.stopped': 'The measure was stopped and no numbers were written to the history.',
+  'status.quality.runningAll': 'A run that measures every set one after the other is going on.',
 }

@@ -7,19 +7,26 @@ import pytest
 
 import config
 from eval import measure_history
+from src import model_busy
 from src.api import measure_runs as mr
 
 
 class Process:
     """A stand-in for a started process with a chosen exit code."""
 
-    def __init__(self, code: int | None) -> None:
+    def __init__(self, code: int | None, pid: int = 4242) -> None:
         """Keep the code `poll` gives; None means still running."""
         self.code = code
+        self.pid = pid
+        self.ended = False
 
     def poll(self) -> int | None:
         """Return the exit code, or None while it runs."""
-        return self.code
+        return -15 if self.ended else self.code
+
+    def terminate(self) -> None:
+        """Note that the process was told to end."""
+        self.ended = True
 
 
 class Launcher:
@@ -37,12 +44,17 @@ class Launcher:
 
 
 def measurer(tmp_path: Path, launcher: Launcher) -> mr.Measurer:
-    """Return a measurer over files in a temporary folder."""
+    """Return a measurer over files in a temporary folder.
+
+    Every process number counts as alive, so a lock stays a lock.
+    """
     return mr.Measurer(
         history=tmp_path / "h.jsonl",
         log=tmp_path / "run.txt",
         launch=launcher,
         environ={"PATH": "/bin", "EVAL_OPENAI_API_KEY": "secret"},
+        activity=mr.Activity(model_busy.Marks(tmp_path / "busy.lock")),
+        lock=mr.Lock(tmp_path / "run.lock", is_alive=lambda pid: True),
     )
 
 
@@ -94,7 +106,7 @@ def test_a_ranking_in_progress_refuses_a_start(tmp_path: Path) -> None:
     """A request that uses the model keeps a measure from starting."""
     launcher = Launcher()
     runner = measurer(tmp_path, launcher)
-    with runner.activity, pytest.raises(mr.NotStartedError) as refused:
+    with runner.activity.hold(), pytest.raises(mr.NotStartedError) as refused:
         runner.start("dev")
     assert refused.value.code == "busy"
     assert launcher.calls == []
@@ -119,7 +131,12 @@ def test_state_reads_the_progress_line(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     run = runner.state()["run"]
-    assert run["progress"] == {"done": 3, "total": 9, "left": "0:00:30"}
+    assert run["progress"] == {
+        "done": 3,
+        "total": 9,
+        "left": "0:00:30",
+        "waiting": False,
+    }
 
 
 def test_a_failed_process_is_failed(tmp_path: Path) -> None:
@@ -207,3 +224,72 @@ def test_the_api_takes_no_other_set(tmp_path: Path) -> None:
     env.store.close()
     assert reply.status_code == 422
     assert launcher.calls == []
+
+
+def test_the_progress_says_when_the_measure_waits(tmp_path: Path) -> None:
+    """A last line that starts with `waiting:` shows as waiting."""
+    runner = measurer(tmp_path, Launcher())
+    runner.start("dev")
+    (tmp_path / "run.txt").write_text(
+        "progress extraction: 3/9, 0:00:15 spent, about 0:00:30 left\n"
+        "waiting: a person's request is using the model\n",
+        encoding="utf-8",
+    )
+    assert runner.state()["run"]["progress"]["waiting"] is True
+
+
+def test_a_lock_of_another_start_refuses_a_start(tmp_path: Path) -> None:
+    """A measure this object never started still holds the lock."""
+    launcher = Launcher()
+    runner = measurer(tmp_path, launcher)
+    assert runner.claim.take(777, "all")
+    with pytest.raises(mr.NotStartedError) as refused:
+        runner.start("dev")
+    assert refused.value.code == "running"
+    assert runner.state()["run"] == {
+        "state": "running",
+        "set": "all",
+        "progress": None,
+    }
+    assert launcher.calls == []
+
+
+def test_a_stale_lock_is_not_a_lock(tmp_path: Path) -> None:
+    """The number of a process that is gone frees the lock."""
+    lock = mr.Lock(tmp_path / "l.lock", is_alive=lambda pid: False)
+    assert lock.take(777, "dev")
+    assert lock.holder() is None
+    assert lock.take(888, "dev")
+
+
+def test_a_lock_is_taken_by_one(tmp_path: Path) -> None:
+    """A second take while the first holder lives is refused."""
+    lock = mr.Lock(tmp_path / "l.lock", is_alive=lambda pid: True)
+    assert lock.take(1, "dev")
+    assert not lock.take(2, "layouts")
+    lock.release(2)
+    assert lock.holder() == {"pid": 1, "set": "dev"}
+    lock.release(1)
+    assert lock.holder() is None
+
+
+def test_stop_ends_the_running_measure(tmp_path: Path) -> None:
+    """A stopped run shows as stopped and frees the next start."""
+    runner = measurer(tmp_path, Launcher())
+    runner.start("dev")
+    runner.stop()
+    assert runner.state()["run"]["state"] == "stopped"
+    runner.start("layouts")
+
+
+def test_the_api_stops_only_with_the_token(tmp_path: Path) -> None:
+    """Stopping a measure needs the token like starting one."""
+    from tests.test_api_m2 import AUTH, Env
+
+    env = Env(tmp_path, measures=measurer(tmp_path, Launcher()))
+    with env.client:
+        assert env.client.post("/measures/stop").status_code == 401
+        env.client.post("/measures/dev/start", headers=AUTH)
+        stopped = env.client.post("/measures/stop", headers=AUTH)
+    env.store.close()
+    assert stopped.json()["state"] == "stopped"

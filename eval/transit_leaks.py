@@ -43,6 +43,8 @@ from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
 from eval import identity_cases
+from src import model_busy
+from src.api import measure_runs
 from src.api.app import create_app
 from src.api.repository import Repository
 from src.identity import intake
@@ -359,6 +361,15 @@ def one_run(
                 unload=nothing,
             ),
             token=TOKEN,
+            # A request holds a lock on a file for a running measure
+            # (`src/model_busy.py`); the file is opened for reading and
+            # made here, in the run folder, not in the repository.
+            measures=measure_runs.Measurer(
+                history=root / "data" / "history.jsonl",
+                activity=measure_runs.Activity(
+                    model_busy.Marks(root / "data" / "busy.lock")
+                ),
+            ),
         )
         client = TestClient(
             app, base_url=LOOPBACK, raise_server_exceptions=False

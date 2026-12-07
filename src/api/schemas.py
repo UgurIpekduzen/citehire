@@ -827,12 +827,14 @@ class MeasureProgressOut(BaseModel):
     done: int
     total: int
     left: str
+    # The measure waits because a person's request is using the model.
+    waiting: bool = False
 
 
 class MeasureRunStateOut(BaseModel):
     """The measure that runs now, or the last one that ended."""
 
-    state: Literal["idle", "running", "done", "failed"]
+    state: Literal["idle", "running", "done", "failed", "stopped"]
     set: str
     progress: MeasureProgressOut | None = None
 

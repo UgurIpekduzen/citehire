@@ -121,7 +121,7 @@ export const status = {
   'status.quality.title': 'Çıkarım kalitesi',
   'status.quality.text': 'Uygulamanın bir ilandan istenen becerileri ne kadar doğru çıkardığı. Ölçümler yerel modelle yapılır ve her sonuç bir öncekiyle karşılaştırılır. İlan metni saklanmaz, yalnızca sayılar saklanır.',
   'status.quality.legend': 'Kesinlik: çıkarılanların kaçı doğru. Geri çağırma: çıkarılması gerekenlerin kaçı bulundu.',
-  'status.quality.warn': 'Ölçüm, sıralamayla aynı modeli kullanır. Ekip aynı anda sıralama yaparsa ikisi de yavaşlar.',
+  'status.quality.warn': 'Ölçüm ve sıralama aynı modeli kullanır. Ekipten biri model kullanırken ölçüm bekler, bu yüzden ölçüm uzayabilir.',
   'status.quality.set.dev': 'Geliştirme ilanları',
   'status.quality.set.dev-tr': 'Geliştirme ilanları (Türkçe)',
   'status.quality.set.heldout': 'Ayrılmış ilanlar',
@@ -151,4 +151,8 @@ export const status = {
   'status.quality.refused.missing': 'Bu kümenin dosyası bu bilgisayarda yok.',
   'status.quality.refused.other': 'Ölçüm başlatılamadı.',
   'status.quality.missing': 'Bu bilgisayarda yok',
+  'status.quality.stop': 'Durdurun',
+  'status.quality.waiting': 'Bir kişinin isteği modeli kullandığı için ölçüm bekliyor. İstek bitince devam eder.',
+  'status.quality.stopped': 'Ölçüm durduruldu, sayılar geçmişe yazılmadı.',
+  'status.quality.runningAll': 'Tüm kümeleri sırayla ölçen bir çalıştırma sürüyor.',
 } as const

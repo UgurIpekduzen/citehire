@@ -26,6 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from eval import measure_history, postings, progress, run_extraction
+from src import model_busy
 from src.knowledge import job_posting
 
 
@@ -290,6 +291,7 @@ def main(argv: list[str] | None = None) -> int:
     started = time.monotonic()
     for name, example in made:
         for _ in range(args.repeat):
+            model_busy.wait_while_busy()
             result = job_posting.extract(example.text)
             outcomes.append((name, run_extraction.match(result, example)))
             progress.show("layouts", len(outcomes), total, started)

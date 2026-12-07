@@ -79,6 +79,15 @@ export function ExtractionQuality({ api }: { api: Api }) {
   // The team panel above shows the key gate; this block waits for the key.
   if (!hasToken || measures === null) return null
 
+  function stop() {
+    api
+      .stopMeasure()
+      .then(read)
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 401) forget()
+      })
+  }
+
   function start(name: MeasureName) {
     setRefusal(null)
     api
@@ -139,7 +148,11 @@ export function ExtractionQuality({ api }: { api: Api }) {
       <li key={set.name} className="quality-set">
         <div className="quality-head">
           <h3 className="h3">{setName(set.name)}</h3>
-          {set.startable ? (
+          {state?.state === 'running' ? (
+            <button type="button" className="btn ghost compact" onClick={stop}>
+              {t('status.quality.stop')}
+            </button>
+          ) : set.startable ? (
             <button type="button" className="btn ghost compact" disabled={running} onClick={() => start(set.name as MeasureName)}>
               {t(last ? 'status.quality.again' : 'status.quality.start')}
             </button>
@@ -164,6 +177,16 @@ export function ExtractionQuality({ api }: { api: Api }) {
                 : t('status.quality.starting')}
             </span>
           </div>
+        )}
+        {state?.state === 'running' && state.progress?.waiting && (
+          <p className="small muted" role="status">
+            {t('status.quality.waiting')}
+          </p>
+        )}
+        {state?.state === 'stopped' && (
+          <p className="small muted" role="status">
+            {t('status.quality.stopped')}
+          </p>
         )}
         {state?.state === 'failed' && (
           <p className="small bad-text" role="alert">
@@ -214,6 +237,14 @@ export function ExtractionQuality({ api }: { api: Api }) {
         <p className="notice bad" role="alert">
           {t(`status.quality.refused.${refusal}` as TextKey)}
         </p>
+      )}
+      {running && !measures.sets.some((set) => set.name === measures.run.set) && (
+        <div className="model-pull" role="status">
+          <span className="small">{t('status.quality.runningAll')}</span>
+          <button type="button" className="btn ghost compact" onClick={stop}>
+            {t('status.quality.stop')}
+          </button>
+        </div>
       )}
       <ul className="quality-sets">{measures.sets.map(block)}</ul>
     </section>

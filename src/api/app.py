@@ -472,7 +472,7 @@ def ranked_pool(
     ]
     try:
         # A measure of the extraction waits while the model judges.
-        with services.measures.activity:
+        with services.measures.activity.hold():
             ranked = ranking.rank_pool(
                 stored.text,
                 requirements,
@@ -815,13 +815,29 @@ def start_measure(
     return services.measures.state()["run"]
 
 
+@router.post(
+    "/measures/stop",
+    response_model=schemas.MeasureRunStateOut,
+    dependencies=[Approver],
+)
+def stop_measure(services: ServicesDep) -> dict:
+    """End the measure that runs now, if one does.
+
+    The measure ends without writing a line of numbers to the history.
+    Needs the token, as starting one does.
+    """
+    services.measures.stop()
+    return services.measures.state()["run"]
+
+
 @router.post("/postings", response_model=schemas.PostingOut)
 def upload_posting(
     body: schemas.TextIn, services: ServicesDep
 ) -> schemas.PostingOut:
     """Extract the requirements of a posting and keep the posting."""
     try:
-        extraction = services.extractor(body.text)
+        with services.measures.activity.hold():
+            extraction = services.extractor(body.text)
     except ollama.OllamaError as error:
         raise model_error(error) from error
     except job_posting.ExtractionError as error:
@@ -1164,7 +1180,7 @@ async def upload_cv_file(
     # application that does not say who applies.
     check_origin(source, posting_id, consent, services, known)
     data = await read_limited(request)
-    with services.measures.activity:
+    with services.measures.activity.hold():
         (outcome,) = await run_in_threadpool(services.read_files, [data])
     if isinstance(outcome.error, ocr.OcrError) and not isinstance(
         outcome.error, ocr.NoTextError
@@ -1702,7 +1718,8 @@ async def ask_question(
         )
     cvs = services.repository.cvs()
     try:
-        answer = await services.asker(cvs, pseudonym, body.question)
+        with services.measures.activity.hold():
+            answer = await services.asker(cvs, pseudonym, body.question)
     except qa.UnknownCandidateError as error:
         raise HTTPException(404, "no CV with this pseudonym") from error
     return schemas.AnswerOut(
@@ -1724,9 +1741,10 @@ async def run_agent(
 ) -> schemas.AgentRunOut:
     """Let the agent rank the pool through the tools and report the run."""
     stored = stored_posting(posting_id, services)
-    run = await services.agent_ranker(
-        {posting_id: stored.text}, services.repository.cvs(), posting_id
-    )
+    with services.measures.activity.hold():
+        run = await services.agent_ranker(
+            {posting_id: stored.text}, services.repository.cvs(), posting_id
+        )
     # The order is also computed in code, and the reply says whether the
     # agent gave the same: a ranking is not taken from the agent's word.
     _, _, ranked = ranked_pool(posting_id, services)

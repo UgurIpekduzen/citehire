@@ -400,9 +400,10 @@ export interface MeasureSet {
 }
 
 export interface MeasureRunState {
-  state: 'idle' | 'running' | 'done' | 'failed'
+  state: 'idle' | 'running' | 'done' | 'failed' | 'stopped'
   set: string
-  progress: { done: number; total: number; left: string } | null
+  // `waiting`: the measure waits because a person's request uses the model.
+  progress: { done: number; total: number; left: string; waiting: boolean } | null
 }
 
 export interface Measures {
@@ -695,6 +696,8 @@ export const api = {
   // argument. The answer is the run that now goes on.
   startMeasure: (name: MeasureName) =>
     request<MeasureRunState>(`/measures/${name}/start`, { method: 'POST' }),
+  // End the measure that runs now; the answer is the run's state.
+  stopMeasure: () => request<MeasureRunState>('/measures/stop', { method: 'POST' }),
   listApprovals: () => request<Approval[]>('/approvals'),
   pageApprovals: (query: ApprovalPageQuery) => {
     const params = new URLSearchParams()

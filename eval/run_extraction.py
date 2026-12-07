@@ -38,6 +38,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from eval import measure_history, metrics, postings, progress
+from src import model_busy
 from src.guardrails import statements
 from src.knowledge import job_posting
 
@@ -121,6 +122,9 @@ def evaluate(
     outcomes = []
     for example in examples:
         for _ in range(repeat):
+            # A person's request goes first: the server answers one at a
+            # time and a ranking waited 12 times as long behind a measure.
+            model_busy.wait_while_busy()
             outcomes.append(match(extractor(example.text), example))
             if show_progress:
                 progress.show("extraction", len(outcomes), total, started)

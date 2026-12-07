@@ -252,6 +252,13 @@ MODEL_PULL_IDLE_SECONDS = 120
 MEASURE_NOISE = 0.02
 # The file the extraction measures append their lines to and the page reads.
 MEASURE_HISTORY_PATH = DATA_DIR / "measure-history.jsonl"
+# The file a request that uses the model holds a shared lock on, and a
+# measure tries to lock before each of its own requests (`src/model_busy.py`). Not under
+# DATA_DIR: the model server is one for every API on the machine, the
+# demo's too. Measured on 2026-12-07 (`task eval-measure-load`): a ranking
+# of four CVs took 14.9 s alone and 177.1 s with a measure running, since
+# the server answers one request at a time.
+MODEL_BUSY_PATH = Path(__file__).parent / "data" / "model-busy.lock"
 # How many runs of each set the page is given, newest last.
 MEASURE_RUNS_SHOWN = 12
 
