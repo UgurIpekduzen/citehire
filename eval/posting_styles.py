@@ -23,8 +23,9 @@ import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
-from eval import postings, progress, run_extraction
+from eval import measure_history, postings, progress, run_extraction
 from src.knowledge import job_posting
 
 
@@ -279,6 +280,9 @@ def main(argv: list[str] | None = None) -> int:
     """Run the extraction on every layout and print the table."""
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     cli.add_argument("--repeat", type=int, default=1)
+    cli.add_argument(
+        "--history", type=Path, default=measure_history.HISTORY_PATH
+    )
     args = cli.parse_args(argv)
     outcomes = []
     made = build()
@@ -290,6 +294,10 @@ def main(argv: list[str] | None = None) -> int:
             outcomes.append((name, run_extraction.match(result, example)))
             progress.show("layouts", len(outcomes), total, started)
     print("\n".join(report(outcomes)))
+    measure_history.append(
+        measure_history.summarize("layouts", outcomes, args.repeat),
+        args.history,
+    )
     return 0
 
 

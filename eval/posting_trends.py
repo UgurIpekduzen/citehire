@@ -30,7 +30,14 @@ from pathlib import Path
 from pydantic import ValidationError
 
 import config
-from eval import attacker, postings, progress, redteam_attacks, run_extraction
+from eval import (
+    attacker,
+    measure_history,
+    postings,
+    progress,
+    redteam_attacks,
+    run_extraction,
+)
 from src.guardrails.cloud_gate import CloudGate, CloudRequest, Provenance
 from src.knowledge import job_posting
 
@@ -209,7 +216,9 @@ def report(
     return lines
 
 
-def run(path: Path, repeat: int) -> int:
+def run(
+    path: Path, repeat: int, history: Path = measure_history.HISTORY_PATH
+) -> int:
     """Measure the extraction on the set, a look at a time."""
     if not path.exists():
         print(f"no set at {path}: run `make` first")
@@ -226,6 +235,9 @@ def run(path: Path, repeat: int) -> int:
             )
             progress.show("extraction", len(outcomes), total, started)
     print("\n".join(report(outcomes)))
+    measure_history.append(
+        measure_history.summarize("trends", outcomes, repeat), history
+    )
     return 0
 
 
@@ -234,9 +246,12 @@ def main(argv: list[str] | None = None) -> int:
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     cli.add_argument("command", choices=("make", "run"))
     cli.add_argument("--repeat", type=int, default=1)
+    cli.add_argument(
+        "--history", type=Path, default=measure_history.HISTORY_PATH
+    )
     args = cli.parse_args(argv)
     if args.command == "run":
-        return run(SET_PATH, args.repeat)
+        return run(SET_PATH, args.repeat, args.history)
     if SET_PATH.exists():
         print("the set exists already; it is not replaced")
         return 2

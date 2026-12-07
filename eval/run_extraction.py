@@ -37,7 +37,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from eval import metrics, postings, progress
+from eval import measure_history, metrics, postings, progress
 from src.guardrails import statements
 from src.knowledge import job_posting
 
@@ -219,6 +219,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--language", choices=["en", "tr"], default="en")
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--path", type=Path, default=None)
+    parser.add_argument(
+        "--label",
+        default=None,
+        help="name of the set in the history (default: dev, heldout or "
+        "the file's name)",
+    )
+    parser.add_argument(
+        "--history", type=Path, default=measure_history.HISTORY_PATH
+    )
     args = parser.parse_args(argv)
     if args.split == "heldout" and not args.final:
         print("The held-out side is for the final report: add --final.")
@@ -244,6 +253,17 @@ def main(argv: list[str] | None = None) -> int:
         job_posting.extract, examples, args.repeat, show_progress=True
     )
     print("\n".join(report(outcomes, args.repeat)))
+    label = args.label or (
+        args.path.stem
+        if args.path
+        else args.split + ("" if args.language == "en" else "-tr")
+    )
+    measure_history.append(
+        measure_history.summarize(
+            label, [(o.posting_id, o) for o in outcomes], args.repeat
+        ),
+        args.history,
+    )
     return 0
 
 

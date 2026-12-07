@@ -219,5 +219,10 @@ def test_a_path_reads_a_file_without_the_split(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(
         job_posting, "extract", lambda t: (seen.append(t), result([]))[1]
     )
-    assert run_extraction.main(["--path", str(private)]) == 0
+    assert (
+        run_extraction.main(
+            ["--path", str(private), "--history", str(tmp_path / "h.jsonl")]
+        )
+        == 0
+    )
     assert len(seen) == 1
