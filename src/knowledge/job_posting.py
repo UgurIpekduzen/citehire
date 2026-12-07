@@ -39,6 +39,9 @@ Rules applied in code and not left to the model:
 - years of experience that no item carries ("at least 3 years of
   experience") become a requirement named "professional experience", which
   is counted against the years the whole CV shows;
+- a row of a table of skills has the importance its cell or the legend of
+  its levels states, not the one the model gave it
+  (src/knowledge/level_tables.py);
 - an item whose quote is not in the posting is not dropped at once: the
   model copies a line with a letter wrong now and then ("zoruna" for
   "zorunlu"), so when one line of the posting is almost the quote and holds
@@ -63,7 +66,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.guardrails import statements
-from src.knowledge import not_skills, ollama, skill_lists
+from src.knowledge import level_tables, not_skills, ollama, skill_lists
 
 Importance = Literal["required", "preferred"]
 
@@ -591,6 +594,20 @@ def listed_items(
     return added
 
 
+def as_the_table_says(
+    posting: str, items: list[Requirement]
+) -> list[Requirement]:
+    """Give each item from a table row the importance the posting states."""
+    rows = level_tables.row_importance(posting)
+    if not rows:
+        return items
+    stated = [rows.get(line_of(posting, item.quote)) for item in items]
+    return [
+        item.model_copy(update={"importance": says}) if says else item
+        for item, says in zip(items, stated, strict=True)
+    ]
+
+
 def years_in_quote(years: int | None, quote: str) -> int | None:
     """Keep the years only when the quote holds that number."""
     if years is None:
@@ -874,7 +891,7 @@ def extract(
     again, again_tokens, again_seconds = reread_labelled(
         posting, labelled_rest(posting, answer), kept + more, chat, seed
     )
-    everything = kept + more + again
+    everything = as_the_table_says(posting, kept + more + again)
     everything += general_requirements(posting, everything)
     return Extraction(
         answer.title,

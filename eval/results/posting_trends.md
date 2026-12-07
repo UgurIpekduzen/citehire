@@ -50,10 +50,31 @@ ten).
 
 ## Left
 
-- A look where the importance is a level ("basic, good, expert") has
-  importance accuracy 0.6: the model's own list decided which level is
-  required, and the extraction decides otherwise; not a measure of a fault.
+- The table of levels read at importance 0.6 on several runs; see the next
+  section.
 - A frontline posting loses "handling cash" and "English" (recall 0.750),
   and the FAQ and stack-line looks lose one or two names each.
 - The model that wrote the lists wrote the postings too; an item it saw
   differently from the extraction is counted as a miss.
+
+## A table of levels read in code (2026-12-07)
+
+The two postings of the "table-levels" look say next to the table which
+levels are required and which are preferred. The model's reading of that
+legend changed from run to run (importance 0.600 to 0.867 for the look), and
+in one recorded answer four of the five rows of the Turkish posting were the
+wrong way round. `src/knowledge/level_tables.py` now reads it in code: a
+cell that is only a strength word, or a legend that names every level of a
+column as required or preferred, decides the row.
+
+On the same recorded model answers, importance right with the rule off and
+on: the looks of the day 135/140 and 139/140, the "table" layout 18/18
+both, dev 34/35 both, outside software 65/65 both, real postings 99/100
+both. The rule applies to the two table postings and the three table
+layouts and to no other posting.
+
+Limits: the rule was written from these two postings, so it is no held-out
+result. A table with no "|" marks, a legend that names no level ("Basic and
+above") and one that joins both importances with a comma only are not read,
+and the model's answer stays.
+
