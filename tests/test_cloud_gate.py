@@ -216,3 +216,14 @@ def test_a_posting_with_an_address_stays(demo: None) -> None:
     text = "Send your CV to jane.roe@example.com"
     request_ = CloudRequest(text, Provenance.POSTING, "eval")
     assert not CloudGate().decide(request_).allowed
+
+
+def test_a_posting_has_its_own_scan(demo: None) -> None:
+    """A heading passes for a posting; a named contact does not."""
+    gate = CloudGate()
+    heading = "## Preferred Qualifications"
+    assert gate.decide(
+        CloudRequest(heading, Provenance.POSTING, "eval")
+    ).allowed
+    contact = CloudRequest("Contact: Mira Quill", Provenance.POSTING, "eval")
+    assert not gate.decide(contact).allowed

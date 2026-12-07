@@ -18,7 +18,9 @@ checks, in order:
    job advertisement sent to measure the extraction (decided 2026-12-08:
    an advertisement is no candidate's data); nothing else leaves
    (Kaggle-derived or unlabeled text is refused);
-3. the identity scan finds nothing in the text.
+3. the identity scan finds nothing in the text (a posting has a scan of
+   its own, src/identity/posting_scan.py: its people are the recruiter and
+   the contact, not a candidate).
 
 Every decision, allowed or refused, is appended to the audit record with
 its purpose, source, decision, reason and the length of the text. The text
@@ -39,6 +41,7 @@ from enum import Enum
 from pathlib import Path
 
 import config
+from src.identity import posting_scan
 from src.identity import scan as identity_scan
 
 
@@ -88,6 +91,7 @@ class CloudGate:
         self,
         audit_path: Path | None = None,
         scanner: Scanner = identity_scan.scan,
+        posting_scanner: Scanner = posting_scan.scan_posting,
     ) -> None:
         """Make a gate.
 
@@ -97,9 +101,11 @@ class CloudGate:
             scanner: The identity scan; a function from text to the set
                 of kinds found. Tests replace it to show what happens
                 without it.
+            posting_scanner: The scan of a job advertisement.
         """
         self.audit_path = audit_path
         self.scanner = scanner
+        self.posting_scanner = posting_scanner
         self.audit: list[dict] = []
 
     def decide(self, request: CloudRequest) -> Decision:
@@ -125,7 +131,8 @@ class CloudGate:
                 f"the text is labeled {label}, not generated; only "
                 "generated text may leave",
             )
-        found = self.scanner(request.text)
+        scanner = self.posting_scanner if posting_to_measure else self.scanner
+        found = scanner(request.text)
         if found:
             return Decision(
                 False, "the identity scan found " + ", ".join(sorted(found))
