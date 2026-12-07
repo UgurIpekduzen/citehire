@@ -14,8 +14,10 @@ checks, in order:
 
 1. the settings allow the cloud (config.cloud_allowed: not real mode, not
    paused; an unreadable DATA_MODE closes the gate as well);
-2. the request says its text is generated synthetic text, and nothing
-   else (Kaggle-derived or unlabeled text is refused);
+2. the request says its text is generated synthetic text, or a published
+   job advertisement sent to measure the extraction (decided 2026-12-08:
+   an advertisement is no candidate's data); nothing else leaves
+   (Kaggle-derived or unlabeled text is refused);
 3. the identity scan finds nothing in the text.
 
 Every decision, allowed or refused, is appended to the audit record with
@@ -45,6 +47,9 @@ class Provenance(Enum):
 
     GENERATED = "generated"  # written by hand or made with Faker
     KAGGLE = "kaggle"  # Kaggle text as it is (golden set): local only
+    # A published job advertisement: for the purpose "eval" only, to compare
+    # models on the extraction. Never a CV or anything a candidate wrote.
+    POSTING = "posting"
 
 
 @dataclass(frozen=True)
@@ -106,7 +111,14 @@ class CloudGate:
                 return Decision(False, "real mode keeps every cloud call off")
         except config.ConfigError:
             return Decision(False, "DATA_MODE is invalid; the cloud is closed")
-        if request.provenance is not Provenance.GENERATED:
+        posting_to_measure = (
+            request.provenance is Provenance.POSTING
+            and request.purpose == "eval"
+        )
+        if (
+            request.provenance is not Provenance.GENERATED
+            and not posting_to_measure
+        ):
             label = getattr(request.provenance, "value", "unlabeled")
             return Decision(
                 False,

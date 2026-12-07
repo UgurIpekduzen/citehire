@@ -112,6 +112,11 @@ tasks:
     cmds:
       - uv run python -m eval.judge {{.CLI_ARGS}}
 
+  eval-posting-cloud:
+    desc: "Compare cloud models on the extraction of published postings, through the cloud gate (needs DATA_MODE=demo and the provider's EVAL_* key): pass -- --path FILE --provider openai|gemini (--save FILE keeps the names found)"
+    cmds:
+      - uv run python -m eval.posting_cloud {{.CLI_ARGS}}
+
   eval-embedding:
     desc: "The embedding ablation (dev side only): `-- run` judges the dev pools once, embeds with bge-m3 (Ollama, on the CPU) and multilingual-e5-small (ONNX) and scores every ranker; `-- report` writes eval/results/ablation_embedding.md. Needs `task up`, the model bge-m3 in Ollama and the `embedding` dependency group"
     cmds:

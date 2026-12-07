@@ -199,3 +199,20 @@ def test_the_boundary_check_catches_an_import(tmp_path: Path) -> None:
 def test_the_gate_names_no_paid_key() -> None:
     text = Path(cloud_gate.__file__).read_text(encoding="utf-8")
     assert all(name not in text for name in config.EVAL_KEY_VARIABLES)
+
+
+def test_a_posting_leaves_for_a_measure_only(demo: None) -> None:
+    """A published advertisement may be sent for "eval" and nothing else."""
+    gate = CloudGate()
+    posting = CloudRequest("We need Python.", Provenance.POSTING, "eval")
+    assert gate.decide(posting).allowed
+    for purpose in ("judge", "redteam", "application"):
+        other = CloudRequest("We need Python.", Provenance.POSTING, purpose)
+        assert not gate.decide(other).allowed
+
+
+def test_a_posting_with_an_address_stays(demo: None) -> None:
+    """The identity scan reads a posting too."""
+    text = "Send your CV to jane.roe@example.com"
+    request_ = CloudRequest(text, Provenance.POSTING, "eval")
+    assert not CloudGate().decide(request_).allowed
