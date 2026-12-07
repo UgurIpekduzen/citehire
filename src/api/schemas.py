@@ -777,3 +777,69 @@ class PullsOut(BaseModel):
 
     model: PullOut
     ocr: PullOut
+
+
+class MeasureGroupOut(BaseModel):
+    """The numbers of a look, a layout or a posting in one measured run."""
+
+    name: str
+    extractions: int
+    precision: float
+    recall: float
+
+
+class MeasureRunOut(BaseModel):
+    """One finished run of an extraction measure: numbers only."""
+
+    when: str
+    commit: str
+    postings: int
+    repeat: int
+    precision: float
+    recall: float
+    importance: float
+    years: float
+    seconds: float
+    groups: list[MeasureGroupOut] = []
+
+
+class MeasureMoveOut(BaseModel):
+    """A number that moved past the spread between the last two runs."""
+
+    group: str
+    metric: Literal["precision", "recall"]
+    before: float
+    after: float
+
+
+class MeasureSetOut(BaseModel):
+    """A measured set with its last runs and what moved in the last one."""
+
+    name: str
+    startable: bool
+    runs: list[MeasureRunOut]
+    moved: list[MeasureMoveOut]
+
+
+class MeasureProgressOut(BaseModel):
+    """How far a running measure is, read from its progress line."""
+
+    done: int
+    total: int
+    left: str
+
+
+class MeasureRunStateOut(BaseModel):
+    """The measure that runs now, or the last one that ended."""
+
+    state: Literal["idle", "running", "done", "failed"]
+    set: str
+    progress: MeasureProgressOut | None = None
+
+
+class MeasuresOut(BaseModel):
+    """The quality section of the System page."""
+
+    run: MeasureRunStateOut
+    sets: list[MeasureSetOut]
+    noise: float

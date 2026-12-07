@@ -243,6 +243,19 @@ def api_token() -> str | None:
 MODEL_PULL_IDLE_SECONDS = 120
 
 
+# A change of precision or recall between two runs of an extraction measure
+# under this is shown as the spread of the model, not as a finding
+# (`src/api/measure_runs.py`, the quality section of the System page). The
+# same code in two processes differs by up to about three names in a
+# posting, which on a set of a few hundred expected items is one or two
+# points; `eval/measure_history.py` holds the same number for its reports.
+MEASURE_NOISE = 0.02
+# The file the extraction measures append their lines to and the page reads.
+MEASURE_HISTORY_PATH = DATA_DIR / "measure-history.jsonl"
+# How many runs of each set the page is given, newest last.
+MEASURE_RUNS_SHOWN = 12
+
+
 # --- Invitation e-mail --------------------------------------------------
 
 # Development sends to MailDev (docker-compose.yaml), which catches every

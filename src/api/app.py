@@ -95,7 +95,14 @@ from starlette.responses import JSONResponse, RedirectResponse, Response
 import config
 from src import tracing
 from src.agents import qa, session
-from src.api import health, limits, model_pull, own_token, schemas
+from src.api import (
+    health,
+    limits,
+    measure_runs,
+    model_pull,
+    own_token,
+    schemas,
+)
 from src.api.repository import (
     SOURCE_APPLICATION,
     SOURCE_RECRUITER,
@@ -172,6 +179,10 @@ class Services:
     owned: list = field(default_factory=list)
     # The downloads of the two models started on the System page.
     pulls: model_pull.Puller = field(default_factory=model_pull.Puller)
+    # The extraction measures started on the System page.
+    measures: measure_runs.Measurer = field(
+        default_factory=measure_runs.Measurer
+    )
     # The failed attempts at the withdrawal route (see `limits.py`).
     withdraw_limit: limits.AttemptWindow = field(
         default_factory=lambda: limits.AttemptWindow(
@@ -460,13 +471,15 @@ def ranked_pool(
         ).items()
     ]
     try:
-        ranked = ranking.rank_pool(
-            stored.text,
-            requirements,
-            candidates,
-            PostingJudge(posting_id, services),
-            adjust=partial(person_checks, posting_id, services.repository),
-        )
+        # A measure of the extraction waits while the model judges.
+        with services.measures.activity:
+            ranked = ranking.rank_pool(
+                stored.text,
+                requirements,
+                candidates,
+                PostingJudge(posting_id, services),
+                adjust=partial(person_checks, posting_id, services.repository),
+            )
     except ollama.OllamaError as error:
         raise model_error(error) from error
     return stored, requirements, ranked
@@ -765,6 +778,41 @@ def start_pull(role: Literal["model", "ocr"], services: ServicesDep) -> dict:
     started by any page that can reach the API.
     """
     return services.pulls.start(role)
+
+
+@router.get(
+    "/measures", response_model=schemas.MeasuresOut, dependencies=[Approver]
+)
+def read_measures(services: ServicesDep) -> dict:
+    """Give the history of the extraction measures and the run that goes on.
+
+    Numbers only: the history holds no posting text, skill name or quote.
+    Needs the token, as it says how well the extraction reads real postings.
+    """
+    return services.measures.state()
+
+
+@router.post(
+    "/measures/{name}/start",
+    response_model=schemas.MeasureRunStateOut,
+    dependencies=[Approver],
+)
+def start_measure(
+    name: Literal["dev", "general", "real", "layouts", "trends"],
+    services: ServicesDep,
+) -> dict:
+    """Start the measure of one set on the local model.
+
+    The name picks one of the sets of `measure_runs.SPECS`, never an
+    argument. 409 with `running` while a measure goes on, `busy` while a
+    ranking or a CV read uses the model, `missing` when the set's file is
+    not there. The measure never carries a cloud key.
+    """
+    try:
+        services.measures.start(name)
+    except measure_runs.NotStartedError as refused:
+        raise HTTPException(409, refused.code) from refused
+    return services.measures.state()["run"]
 
 
 @router.post("/postings", response_model=schemas.PostingOut)
@@ -1116,7 +1164,8 @@ async def upload_cv_file(
     # application that does not say who applies.
     check_origin(source, posting_id, consent, services, known)
     data = await read_limited(request)
-    (outcome,) = await run_in_threadpool(services.read_files, [data])
+    with services.measures.activity:
+        (outcome,) = await run_in_threadpool(services.read_files, [data])
     if isinstance(outcome.error, ocr.OcrError) and not isinstance(
         outcome.error, ocr.NoTextError
     ):

@@ -1,0 +1,209 @@
+"""Tests for starting the extraction measures from the System page."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+import config
+from eval import measure_history
+from src.api import measure_runs as mr
+
+
+class Process:
+    """A stand-in for a started process with a chosen exit code."""
+
+    def __init__(self, code: int | None) -> None:
+        """Keep the code `poll` gives; None means still running."""
+        self.code = code
+
+    def poll(self) -> int | None:
+        """Return the exit code, or None while it runs."""
+        return self.code
+
+
+class Launcher:
+    """Record what was started and give a process back."""
+
+    def __init__(self, code: int | None = None) -> None:
+        """Start with nothing launched."""
+        self.code = code
+        self.calls: list[tuple[list[str], dict[str, str]]] = []
+
+    def __call__(self, argv: list[str], log: Path, env: dict[str, str]):
+        """Note the call and return a stand-in process."""
+        self.calls.append((argv, env))
+        return Process(self.code)
+
+
+def measurer(tmp_path: Path, launcher: Launcher) -> mr.Measurer:
+    """Return a measurer over files in a temporary folder."""
+    return mr.Measurer(
+        history=tmp_path / "h.jsonl",
+        log=tmp_path / "run.txt",
+        launch=launcher,
+        environ={"PATH": "/bin", "EVAL_OPENAI_API_KEY": "secret"},
+    )
+
+
+def run_line(name: str, precision: float, recall: float, groups=()) -> dict:
+    """Return one history line the way the measures write it."""
+    return {
+        "when": "2026-12-07T10:00:00+00:00",
+        "set": name,
+        "commit": "abc",
+        "postings": 1,
+        "repeat": 1,
+        "precision": precision,
+        "recall": recall,
+        "importance": 1.0,
+        "years": 1.0,
+        "seconds": 1.0,
+        "groups": list(groups),
+    }
+
+
+def test_start_runs_a_set_without_cloud_keys(tmp_path: Path) -> None:
+    """The child gets no cloud key and the history file to write."""
+    launcher = Launcher()
+    measurer(tmp_path, launcher).start("dev")
+    argv, env = launcher.calls[0]
+    assert "eval.run_extraction" in argv
+    assert argv[-2:] == ["--history", str(tmp_path / "h.jsonl")]
+    assert "EVAL_OPENAI_API_KEY" not in env
+
+
+def test_a_second_start_waits_for_the_first(tmp_path: Path) -> None:
+    """One measure at a time."""
+    runner = measurer(tmp_path, Launcher())
+    runner.start("dev")
+    with pytest.raises(mr.NotStartedError) as refused:
+        runner.start("layouts")
+    assert refused.value.code == "running"
+
+
+def test_a_finished_run_lets_the_next_start(tmp_path: Path) -> None:
+    """After the process ended another set may start."""
+    runner = measurer(tmp_path, Launcher(code=0))
+    runner.start("dev")
+    runner.start("layouts")
+    assert runner.state()["run"]["set"] == "layouts"
+
+
+def test_a_ranking_in_progress_refuses_a_start(tmp_path: Path) -> None:
+    """A request that uses the model keeps a measure from starting."""
+    launcher = Launcher()
+    runner = measurer(tmp_path, launcher)
+    with runner.activity, pytest.raises(mr.NotStartedError) as refused:
+        runner.start("dev")
+    assert refused.value.code == "busy"
+    assert launcher.calls == []
+
+
+def test_a_set_with_no_file_is_missing(tmp_path: Path, monkeypatch) -> None:
+    """The real postings are not there on a machine that lacks them."""
+    spec = mr.Spec("real", ("-m", "x"), tmp_path / "none.jsonl")
+    monkeypatch.setitem(mr.SPECS, "real", spec)
+    with pytest.raises(mr.NotStartedError) as refused:
+        measurer(tmp_path, Launcher()).start("real")
+    assert refused.value.code == "missing"
+
+
+def test_state_reads_the_progress_line(tmp_path: Path) -> None:
+    """The last progress line of the log gives done, total and time left."""
+    runner = measurer(tmp_path, Launcher())
+    runner.start("dev")
+    (tmp_path / "run.txt").write_text(
+        "progress extraction: 2/9, 0:00:10 spent, about 0:00:35 left\n"
+        "progress extraction: 3/9, 0:00:15 spent, about 0:00:30 left\n",
+        encoding="utf-8",
+    )
+    run = runner.state()["run"]
+    assert run["progress"] == {"done": 3, "total": 9, "left": "0:00:30"}
+
+
+def test_a_failed_process_is_failed(tmp_path: Path) -> None:
+    """A non-zero exit code shows as failed."""
+    runner = measurer(tmp_path, Launcher(code=1))
+    runner.start("dev")
+    assert runner.state()["run"]["state"] == "failed"
+
+
+def test_state_names_what_moved(tmp_path: Path) -> None:
+    """A group that moved past the spread is listed, a small move is not."""
+    first = run_line(
+        "trends",
+        0.9,
+        0.9,
+        [
+            {"name": "faq", "extractions": 3, "precision": 0.9, "recall": 0.9},
+            {
+                "name": "story",
+                "extractions": 3,
+                "precision": 0.9,
+                "recall": 0.9,
+            },
+        ],
+    )
+    last = run_line(
+        "trends",
+        0.9,
+        0.89,
+        [
+            {"name": "faq", "extractions": 3, "precision": 0.9, "recall": 0.6},
+            {
+                "name": "story",
+                "extractions": 3,
+                "precision": 0.91,
+                "recall": 0.9,
+            },
+        ],
+    )
+    (tmp_path / "h.jsonl").write_text(
+        "\n".join(json.dumps(x) for x in (first, last)) + '\n{"cut',
+        encoding="utf-8",
+    )
+    sets = {
+        s["name"]: s for s in measurer(tmp_path, Launcher()).state()["sets"]
+    }
+    moves = {(m["group"], m["metric"]) for m in sets["trends"]["moved"]}
+    assert moves == {("faq", "recall")}
+    assert sets["dev"]["runs"] == []
+
+
+def test_the_noise_matches_the_measures() -> None:
+    """The page and the reports call the same size of change a spread."""
+    assert config.MEASURE_NOISE == measure_history.NOISE
+
+
+def test_the_api_needs_the_token(tmp_path: Path) -> None:
+    """Reading the history and starting a measure both need the token."""
+    from tests.test_api_m2 import AUTH, Env
+
+    launcher = Launcher()
+    env = Env(tmp_path, measures=measurer(tmp_path, launcher))
+    with env.client:
+        assert env.client.get("/measures").status_code == 401
+        assert env.client.post("/measures/dev/start").status_code == 401
+        started = env.client.post("/measures/dev/start", headers=AUTH)
+        again = env.client.post("/measures/layouts/start", headers=AUTH)
+        read = env.client.get("/measures", headers=AUTH)
+    env.store.close()
+    assert started.status_code == 200
+    assert again.status_code == 409
+    assert again.json()["detail"] == "running"
+    assert read.json()["run"]["state"] == "running"
+    assert len(launcher.calls) == 1
+
+
+def test_the_api_takes_no_other_set(tmp_path: Path) -> None:
+    """A name that is not one of the sets is refused, not run."""
+    from tests.test_api_m2 import AUTH, Env
+
+    launcher = Launcher()
+    env = Env(tmp_path, measures=measurer(tmp_path, launcher))
+    with env.client:
+        reply = env.client.post("/measures/rm-rf/start", headers=AUTH)
+    env.store.close()
+    assert reply.status_code == 422
+    assert launcher.calls == []
