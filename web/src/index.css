@@ -3653,6 +3653,77 @@ progress:indeterminate::-moz-progress-bar {
   outline-offset: 1px;
 }
 
+/* The extraction quality block of the System page: a set a row with its
+   numbers, a small line of the last runs and the button to measure again. */
+.quality-sets {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quality-set {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.quality-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.quality-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+.quality-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+}
+.quality-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.quality-trend {
+  width: 120px;
+  height: 32px;
+  overflow: visible;
+}
+.quality-line {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.quality-line.precision {
+  stroke: var(--muted);
+  /* Dashed, so the two lines are told apart without colour. */
+  stroke-dasharray: 3 3;
+}
+.quality-line.recall {
+  stroke: var(--accent);
+}
+.quality-dot {
+  fill: var(--accent);
+}
+.quality-set .bad-text {
+  color: var(--bad-text);
+}
+.quality-moves {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: 18px;
+}
+
 /* Motion for what a person does to a component: pointing at it, pressing it,
    focusing it, opening it. Short, on transform, shadow and colour only, so
    nothing moves the layout. The animations that belong to one screen (the

@@ -34,6 +34,9 @@ import {
   type Preview,
   type Progress,
   type Pull,
+  type MeasureName,
+  type MeasureRunState,
+  type Measures,
   type PullRole,
   type Pulls,
   type Ranking,
@@ -704,6 +707,29 @@ export class FakeApi implements Api {
     this.pullsStarted.push(role)
     this.pulls[role] = { ...this.pulls[role], state: 'pulling', completed: 0, total: 0 }
     return { ...this.pulls[role] }
+  }
+
+  // The extraction measures: a test sets what the next read gives; a start
+  // moves the run to running unless `measureRefusal` names a reason.
+  measures: Measures = {
+    run: { state: 'idle', set: '', progress: null },
+    sets: [],
+    noise: 0.02,
+  }
+  measuresStarted: MeasureName[] = []
+  measureRefusal: string | null = null
+
+  async readMeasures(): Promise<Measures> {
+    this.check()
+    return structuredClone(this.measures)
+  }
+
+  async startMeasure(name: MeasureName): Promise<MeasureRunState> {
+    this.guard()
+    if (this.measureRefusal !== null) throw new ApiError(409, this.measureRefusal)
+    this.measuresStarted.push(name)
+    this.measures.run = { state: 'running', set: name, progress: null }
+    return { ...this.measures.run }
   }
 
   // What the "separation" says of a CV sent with no typed identity, what

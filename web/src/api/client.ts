@@ -363,6 +363,56 @@ export interface Pull {
 
 export type PullRole = 'model' | 'ocr'
 
+// The extraction measures (`GET /measures`): numbers only, never a
+// posting's text. A group is a look, a layout or a posting.
+export interface MeasureGroup {
+  name: string
+  extractions: number
+  precision: number
+  recall: number
+}
+
+export interface MeasureRun {
+  when: string
+  commit: string
+  postings: number
+  repeat: number
+  precision: number
+  recall: number
+  importance: number
+  years: number
+  seconds: number
+  groups: MeasureGroup[]
+}
+
+export interface MeasureMove {
+  group: string
+  metric: 'precision' | 'recall'
+  before: number
+  after: number
+}
+
+export interface MeasureSet {
+  name: string
+  startable: boolean
+  runs: MeasureRun[]
+  moved: MeasureMove[]
+}
+
+export interface MeasureRunState {
+  state: 'idle' | 'running' | 'done' | 'failed'
+  set: string
+  progress: { done: number; total: number; left: string } | null
+}
+
+export interface Measures {
+  run: MeasureRunState
+  sets: MeasureSet[]
+  noise: number
+}
+
+export type MeasureName = 'dev' | 'general' | 'real' | 'layouts' | 'trends'
+
 export type Pulls = Record<PullRole, Pull>
 
 export interface AuditSummary {
@@ -549,6 +599,7 @@ export function setAuthToken(token: string | null): void {
 function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/approvals')) return true
   if (path.startsWith('/team')) return true
+  if (path.startsWith('/measures')) return true
   if (path.startsWith('/postings/') && path.endsWith('/checks')) return true
   if (path.startsWith('/postings/') && path.endsWith('/reserve')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/identity')) return true
@@ -639,6 +690,11 @@ export const api = {
   readPulls: () => request<Pulls>('/models/pulls'),
   // Start downloading a model of the configuration; the role, never a name.
   startPull: (role: PullRole) => request<Pull>(`/models/${role}/pull`, { method: 'POST' }),
+  readMeasures: () => request<Measures>('/measures'),
+  // Start the measure of one set on the local model; the name, never an
+  // argument. The answer is the run that now goes on.
+  startMeasure: (name: MeasureName) =>
+    request<MeasureRunState>(`/measures/${name}/start`, { method: 'POST' }),
   listApprovals: () => request<Approval[]>('/approvals'),
   pageApprovals: (query: ApprovalPageQuery) => {
     const params = new URLSearchParams()

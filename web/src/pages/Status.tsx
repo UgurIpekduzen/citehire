@@ -5,6 +5,7 @@ import { useApi } from '../api/context'
 import { useAuth } from '../auth/context'
 import { AuditFindings } from '../components/AuditFindings'
 import { Coded } from '../components/Coded'
+import { ExtractionQuality } from '../components/ExtractionQuality'
 import { ModelPull } from '../components/ModelPull'
 import { TeamPanel } from '../components/TeamPanel'
 import { useI18n } from '../i18n/context'
@@ -534,6 +535,8 @@ export function Status({ api: given }: { api?: Api }) {
           check comes first of the parts: it is read once, when the server
           starts, and says whether the model is the one pinned. */}
       <TeamPanel api={api} />
+
+      <ExtractionQuality api={api} />
 
       {health && (
         <div className="stack">
