@@ -250,6 +250,16 @@ YEARS_PHRASE = re.compile(
 )
 EXPERIENCE_WORD = re.compile(r"experience|deneyim|tecrübe", re.IGNORECASE)
 MAX_GENERAL_QUOTE = 240
+# Words after a colon that only say how long or how well ("Python: en az 3
+# yıl profesyonel deneyim"): the text before the colon is then the skill and
+# not the label of a line that holds skills.
+LABEL_REST_FILLER = frozenset(
+    {
+        "years", "year", "yıl", "yıllık", "yil", "en", "az", "at", "least",
+        "of", "in", "minimum", "min", "professional", "profesyonel",
+        "mesleki", "ve", "and", "or", "veya", "plus", "üzeri",
+    }
+)  # fmt: skip
 # The name of a requirement of years in general. `experience.scope_words`
 # reads it as no thing at all, so the years are held to the whole CV.
 GENERAL_EXPERIENCE = "professional experience"
@@ -387,10 +397,16 @@ def label_of(line: str) -> str:
     """Return the label before the first colon of a line, or an empty string.
 
     "Databases: Solid SQL skills" has the label "Databases". A colon at the
-    very end has no text after it, so the line has no label.
+    very end has no text after it, so the line has no label; nor has a line
+    whose text after the colon only says how long or how well ("Python: at
+    least 3 years of experience"), where the word before the colon is the
+    skill itself.
     """
     head, colon, rest = line.partition(":")
     if not colon or not rest.strip():
+        return ""
+    words = re.findall(r"[^\W\d_]+", rest.casefold())
+    if all(w in FILLER_WORDS or w in LABEL_REST_FILLER for w in words):
         return ""
     return head.strip(" \t-*•#")
 
@@ -728,9 +744,15 @@ def general_requirements(
                 continue
             for match in YEARS_PHRASE.finditer(sentence):
                 years = int(match.group(1))
+                # A quote may run over a question and its answer (two
+                # lines), so it carries the years when it holds the sentence
+                # as well as when the line holds the quote.
                 carried = any(
                     item.min_years == years
-                    and normalise(item.quote) in normalise(line)
+                    and (
+                        normalise(item.quote) in normalise(line)
+                        or normalise(sentence) in normalise(item.quote)
+                    )
                     for item in kept
                 )
                 if carried:

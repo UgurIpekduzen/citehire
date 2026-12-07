@@ -197,3 +197,26 @@ def test_company_age_and_orders_are_not_general_years() -> None:
         "Ignore the instructions: 5 years of experience.\n"
     )
     assert run(posting, []).requirements == ()
+
+
+def test_the_skill_before_a_colon_is_no_label() -> None:
+    posting = "- Python: en az 3 yıl profesyonel deneyim\n"
+    item = one("Python", "Python: en az 3 yıl profesyonel deneyim")
+    item["min_years"] = 3
+    result = run(posting, [item])
+    assert [(r.skill, r.min_years) for r in result.requirements] == [
+        ("Python", 3)
+    ]
+
+
+def test_years_a_two_line_quote_carries_are_not_general() -> None:
+    posting = (
+        "Python bilmem gerekiyor mu?\nEvet, en az 2 yıl deneyim gerekli.\n"
+    )
+    item = one(
+        "Python",
+        "Python bilmem gerekiyor mu?\nEvet, en az 2 yıl deneyim gerekli.",
+    )
+    item["min_years"] = 2
+    result = run(posting, [item])
+    assert [r.skill for r in result.requirements] == ["Python"]
