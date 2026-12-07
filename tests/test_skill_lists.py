@@ -220,3 +220,49 @@ def test_years_a_two_line_quote_carries_are_not_general() -> None:
     item["min_years"] = 2
     result = run(posting, [item])
     assert [r.skill for r in result.requirements] == ["Python"]
+
+
+def test_a_quote_with_a_letter_wrong_is_repaired() -> None:
+    """A near-copy quote becomes the line it copies, list mark off."""
+    posting = "Skills\n- Python — mid level, required; 1 year in use.\n"
+    result = run(
+        posting,
+        [one("Python", "Python — mid level, requirde; 1 year in use.")],
+    )
+    assert [r.skill for r in result.requirements] == ["Python"]
+    assert result.requirements[0].quote == (
+        "Python — mid level, required; 1 year in use."
+    )
+    assert result.dropped == ()
+
+
+def test_a_quote_of_another_line_is_still_dropped() -> None:
+    """A paraphrase is not close enough to stand for a line."""
+    posting = "We build web shops. Python — required for the data team.\n"
+    result = run(
+        posting,
+        [one("Python", "Must know Python well to write analysis code")],
+    )
+    assert result.requirements == ()
+    assert [d.reason for d in result.dropped] == [
+        "quote is not in the posting"
+    ]
+
+
+def test_a_near_quote_without_the_skill_is_dropped() -> None:
+    """A line that lacks the skill's name is no home for the item."""
+    posting = "- Excel — mid level, required; 1 year in use.\n"
+    result = run(
+        posting,
+        [one("Python", "Excel — mid level, requirde; 1 year in use.")],
+    )
+    assert result.requirements == ()
+
+
+def test_a_language_after_a_speech_verb_is_the_skill() -> None:
+    """ "communicate in English" is the skill English."""
+    assert job_posting.tidy_skill("communicate in English") == ["English"]
+    assert job_posting.tidy_skill("speak German") == ["German"]
+    assert job_posting.tidy_skill("communication in teams") == [
+        "communication in teams"
+    ]

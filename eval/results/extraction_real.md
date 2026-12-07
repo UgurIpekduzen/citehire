@@ -215,3 +215,33 @@ neither fully, a CV with no dates is unknown.
 Limits: the name is English in a Turkish interface; a sentence that holds
 years for a skill the model missed becomes a whole-CV requirement (the
 person removes it); a range such as "2-3 years" takes its first number.
+
+## A quote with a letter wrong (2026-12-07)
+
+The measure of the looks of the day showed the model copying a line with a
+letter wrong ("zoruna" for "zorunlu") now and then, and the check then
+dropped the item: "quote is not in the posting". A quote that is not in the
+posting is still dropped, unless one line of the posting is at least 0.9
+like it (`REPAIR_SIMILARITY`, difflib) and holds the skill's name as the
+model wrote it; that line, the list mark taken off, becomes the quote, so
+every kept quote is still in the posting. A name made up with a quote that
+copies a line of other words finds no such line. A verb of speaking before a
+language ("communicate in English", "speak German") leaves the language as
+the name; the clause starter rule had dropped it.
+
+Measure, three repeats, before and after (precision / recall): dev
+0.972 / 0.921 and 0.972 / 0.921, outside software 0.845 / 0.980 and 0.862 /
+0.965, real postings 0.681 / 0.801 and 0.683 / 0.815, layouts 1.000 / 0.998
+both, looks of the day 0.958 / 0.939 and 0.966 / 0.959 (frontline-modern
+recall 0.750 to 0.875, table-levels importance 0.600 to 0.800). The probes
+stay at 33 of 34. Every change is inside the model's own spread (about 0.02)
+except the looks of the day, which is the set the rule was found on; the
+real postings hold few near-copy quotes (most of their 92 dropped quotes are
+not close to any line). The dev set ran on a form of the speech-verb rule
+that also took "communication in teams"; the rule was narrowed to verb forms
+before the other sets and a test holds it.
+
+Limits: a line that holds the skill's name but says another thing still
+stands in for a quote that is 0.9 like it (a wrong letter that changes the
+sense, "not" dropped); the Job page marks each quote in the posting text, so
+the person sees where an item comes from.

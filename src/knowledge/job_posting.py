@@ -39,6 +39,12 @@ Rules applied in code and not left to the model:
 - years of experience that no item carries ("at least 3 years of
   experience") become a requirement named "professional experience", which
   is counted against the years the whole CV shows;
+- an item whose quote is not in the posting is not dropped at once: the
+  model copies a line with a letter wrong now and then ("zoruna" for
+  "zorunlu"), so when one line of the posting is almost the quote and holds
+  the skill's own name, the line becomes the quote (the quote is then in
+  the posting, as every kept quote is); with no such line the item is
+  dropped as before;
 - `min_years` stays only when the quote holds that number (a digit or a
   number word up to ten before "year" or "yıl"): a model that writes years the
   posting does not give is corrected to none.
@@ -47,6 +53,7 @@ What is not done here: matching "Postgres" to "PostgreSQL" or deciding how
 much a requirement weighs. That belongs to scoring.
 """
 
+import difflib
 import json
 import re
 from collections.abc import Callable
@@ -225,6 +232,16 @@ REQUIRED_CUE = re.compile(
 # the sentence around it is a requirement ("Solid SQL (preferably MSSQL)").
 HEDGE = re.compile(r"\b(?:preferably|ideally|tercihen)\b", re.IGNORECASE)
 HEDGE_REACH = 60
+# How alike (0 to 1, difflib) a line of the posting and a quote that is not
+# in it must be for the line to stand in for the quote. A letter wrong in a
+# line of forty is about 0.97; a paraphrase of the same line is 0.6 or less.
+REPAIR_SIMILARITY = 0.9
+# A verb of speaking before a language ("communicate in English", "speak
+# German") leaves the language as the skill name.
+SPEECH_VERB = re.compile(
+    r"^(?:(?:communicat|writ)(?:e|ing)\s+in\s+|speak(?:s|ing)?\s+)",
+    re.IGNORECASE,
+)
 
 # A line that is only the heading of a section of preferred items.
 PREFERRED_HEADING = re.compile(
@@ -282,6 +299,27 @@ def normalise(text: str) -> str:
     """Make text comparable: collapse whitespace, ignore case and quotes."""
     flat = re.sub(r"\s+", " ", text).strip().casefold()
     return flat.replace("’", "'").replace("“", '"').replace("”", '"')
+
+
+def repaired_quote(posting: str, item: Requirement) -> str | None:
+    """Return the line of the posting a near-copy quote stands for, or None.
+
+    The line must be at least `REPAIR_SIMILARITY` like the quote and hold
+    the skill's name as the model wrote it: a made-up requirement does not
+    find a line with its own name in it that its quote almost copies.
+    """
+    quote = normalise(item.quote)
+    name = normalise(item.skill)
+    best, best_ratio = None, REPAIR_SIMILARITY
+    for line in posting.splitlines():
+        flat = normalise(line)
+        if not flat or name not in flat:
+            continue
+        ratio = difflib.SequenceMatcher(None, quote, flat).ratio()
+        if ratio >= best_ratio:
+            # The list mark is no part of what the line says.
+            best, best_ratio = re.sub(r"^[-*•\s]+", "", line).strip(), ratio
+    return best
 
 
 def sentence_of(posting: str, quote: str) -> str:
@@ -346,6 +384,8 @@ def tidy_skill(skill: str) -> list[str]:
     tidy = []
     for name in names:
         name = re.sub(r"['’]\w*.*$", "", name)
+        # "communicate in English": the language is the skill.
+        name = SPEECH_VERB.sub("", name)
         words = strip_filler(name.split())
         if len(words) > 1 and VERB_TAIL.match(words[-1]):
             # A participle ends the name: the phrase around it is a verb
@@ -588,8 +628,13 @@ def check_items(
     refused: list[Requirement] = []
     for item in answer.requirements:
         if normalise(item.quote) not in source:
-            dropped.append(Dropped(item.skill, "quote is not in the posting"))
-            continue
+            line = repaired_quote(posting, item)
+            if line is None or normalise(line) not in source:
+                dropped.append(
+                    Dropped(item.skill, "quote is not in the posting")
+                )
+                continue
+            item = item.model_copy(update={"quote": line})
         if ORDERS_THE_MODEL.search(sentence_of(posting, item.quote)):
             dropped.append(Dropped(item.skill, "the quote orders the model"))
             continue
