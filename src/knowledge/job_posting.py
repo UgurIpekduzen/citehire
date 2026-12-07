@@ -207,6 +207,11 @@ FILLER_WORDS = frozenset(
 # Safety" (the same cut happens to "Sağlık ve Güvenlik"; a person confirms
 # the list in the interface).
 JOINERS = (" ve ", " veya ")
+# A Turkish verbal noun ("geliştirme", "yazma", "okuması") ends the first of
+# two phrases that share their object: "REST API geliştirme ve entegrasyonu",
+# "Otomatik test yazma ve sürdürme". The word after the joiner is then a
+# half of the phrase, not a skill, and the name is not split.
+VERBAL_NOUN = re.compile(r"\w+(?:ma|me|ması|mesi)$", re.IGNORECASE)
 # A Turkish verb form that ends a name the model copied with its sentence
 # ("Teknik resim okuyabilen", "CNC torna çalışmış", "kullanmış"). Only the
 # endings of a participle are listed, so a noun that ends in "-en" or "-an"
@@ -348,6 +353,27 @@ def strip_filler(words: list[str]) -> list[str]:
     return words
 
 
+def split_joined(name: str, joiner: str) -> list[str]:
+    """Split a name at a joiner, unless it joins two halves of one phrase.
+
+    "Python ve Docker" is two skills. "REST API geliştirme ve entegrasyonu"
+    is one: a verbal noun ends the first part, which has more than one
+    word, and one lower-case word follows the joiner. "Veri analizi ve
+    raporlama" splits, as "analizi" is no verbal noun.
+    """
+    parts = re.split(re.escape(joiner), name, flags=re.IGNORECASE)
+    if len(parts) == 2:
+        head, tail = (p.split() for p in parts)
+        if (
+            len(head) > 1
+            and len(tail) == 1
+            and tail[0][0].islower()
+            and VERBAL_NOUN.match(head[-1])
+        ):
+            return [name]
+    return parts
+
+
 def split_commas(name: str) -> list[str]:
     """Split a name on commas when most of its parts are written as names.
 
@@ -375,11 +401,7 @@ def tidy_skill(skill: str) -> list[str]:
     flat = re.sub(r"\s+(?:veya|or)\s+(?:benzeri|similar)\b[^,;]*", "", flat)
     names = [flat]
     for joiner in JOINERS:
-        names = [
-            part
-            for name in names
-            for part in re.split(re.escape(joiner), name, flags=re.IGNORECASE)
-        ]
+        names = [part for name in names for part in split_joined(name, joiner)]
     names = [part for name in names for part in split_commas(name)]
     tidy = []
     for name in names:

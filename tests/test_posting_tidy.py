@@ -137,3 +137,23 @@ def test_degree_alternatives_are_one_name() -> None:
         "Psikoloji, işletme veya iktisat lisans"
     ]
     assert jp.study_alternatives("Hemşirelik lisans mezunu") == []
+
+
+def test_two_halves_of_a_verbal_phrase_stay_one_name() -> None:
+    """ "X geliştirme ve entegrasyonu" is one phrase, not two skills."""
+    for name in (
+        "REST API geliştirme ve entegrasyonu",
+        "Otomatik test yazma ve sürdürme",
+        "Test yazma veya sürdürme",
+    ):
+        assert jp.tidy_skill(name) == [name]
+
+
+def test_two_skills_with_a_joiner_still_split() -> None:
+    """The guard needs a verbal noun before the joiner."""
+    assert jp.tidy_skill("Veri analizi ve raporlama") == [
+        "Veri analizi",
+        "raporlama",
+    ]
+    assert jp.tidy_skill("Python ve Docker") == ["Python", "Docker"]
+    assert jp.tidy_skill("Sağlık ve güvenlik") == ["Sağlık", "güvenlik"]

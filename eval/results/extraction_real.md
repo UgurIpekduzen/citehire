@@ -245,3 +245,27 @@ Limits: a line that holds the skill's name but says another thing still
 stands in for a quote that is 0.9 like it (a wrong letter that changes the
 sense, "not" dropped); the Job page marks each quote in the posting text, so
 the person sees where an item comes from.
+
+## Two halves of one Turkish phrase (2026-12-07)
+
+The looks of the day gave "REST API geliştirme ve entegrasyonu" and "Otomatik
+test yazma ve sürdürme" as two items each, the second a lone word
+("entegrasyonu", "sürdürme") that is no skill. The Turkish joiners "ve" and
+"veya" split a name in two; now a name is not split when a verbal noun
+(ends in -ma, -me, -ması, -mesi) ends a first part of more than one word
+and one lower-case word follows the joiner (`split_joined`). "Python ve
+Docker", "Veri analizi ve raporlama" (the first part ends in "analizi") and
+"Sağlık ve güvenlik" still split.
+
+Measure, three repeats, before and after (precision / recall): dev
+0.972 / 0.921 and 0.973 / 0.939, outside software 0.862 / 0.965 and 0.853 /
+0.985, real postings 0.683 / 0.815 and 0.680 / 0.810, layouts 1.000 / 0.998
+and 1.000 / 1.000, looks of the day 0.966 / 0.959 and 0.979 / 0.952 (the
+precision of tool-fluency 0.810 before the repair, 0.895 now). The probes
+stay at 33 of 34. All moves but the looks of the day are inside the model's
+own spread; that set is where the fault was found.
+
+Limits: "kod yazma ve test" (a verbal noun, then a lone noun that is a skill
+of its own) stays one name, and one item stands for two skills; a person
+splits it in the list. A phrase with a verbal noun of its own before the
+joiner and a lower-case second skill of another kind is read the same way.
