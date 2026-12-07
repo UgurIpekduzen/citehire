@@ -4,6 +4,7 @@ import type { Api, AuditSummary, Health, HealthComponent, PullRole, Pulls, Start
 import { useApi } from '../api/context'
 import { useAuth } from '../auth/context'
 import { AuditFindings } from '../components/AuditFindings'
+import { CloudReading } from '../components/CloudReading'
 import { Coded } from '../components/Coded'
 import { ExtractionQuality } from '../components/ExtractionQuality'
 import { ModelPull } from '../components/ModelPull'
@@ -535,6 +536,8 @@ export function Status({ api: given }: { api?: Api }) {
           check comes first of the parts: it is read once, when the server
           starts, and says whether the model is the one pinned. */}
       <TeamPanel api={api} />
+
+      <CloudReading api={api} />
 
       <ExtractionQuality api={api} />
 

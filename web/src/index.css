@@ -3724,6 +3724,23 @@ progress:indeterminate::-moz-progress-bar {
   padding-left: 18px;
 }
 
+/* The cloud reading of postings on the System page: the title beside its
+   state, and the key's field beside its button. */
+.cloud-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cloud-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.cloud-key .field {
+  flex: 1 1 260px;
+}
+
 /* Motion for what a person does to a component: pointing at it, pressing it,
    focusing it, opening it. Short, on transform, shadow and colour only, so
    nothing moves the layout. The animations that belong to one screen (the

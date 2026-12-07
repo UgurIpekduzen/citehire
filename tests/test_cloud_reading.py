@@ -164,11 +164,13 @@ class Refusing:
 def test_the_api_sets_it_and_never_returns_the_key(
     tmp_path: Path, real_mode: None
 ) -> None:
-    """The routes need the token, and an upload says who read it."""
+    """A change needs the token, and an upload says who read it."""
     provider = Provider()
     env = Env(tmp_path, cloud=reading(tmp_path, provider, on=False))
     with env.client as api:
-        assert api.get("/cloud-reading").status_code == 401
+        assert api.get("/cloud-reading").json()["enabled"] is False
+        assert api.put("/cloud-reading", json={}).status_code == 401
+        assert api.delete("/cloud-reading/key").status_code == 401
         off = api.put("/cloud-reading", json={"enabled": True}, headers=AUTH)
         assert off.status_code == 409
         on = api.put(

@@ -127,7 +127,7 @@ describe('the shortlist screen', () => {
 
   it('says the data stayed on the computer', async () => {
     await setup([candidate(1, 0.86, GOOD)])
-    expect(await screen.findByText(/Your data did not leave your computer\./)).toHaveClass('lead')
+    expect(await screen.findByText(/Candidate data did not leave your computer\./)).toHaveClass('lead')
     expect(screen.queryByText('Method')).not.toBeInTheDocument()
   })
 
@@ -261,7 +261,7 @@ describe('the shortlist screen', () => {
     expect(screen.getByRole('img', { name: 'Skor 86' })).toBeInTheDocument()
     expect(screen.getByText('Karşılanan: Python, SQL')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'C-1001 kartını açın' })).toBeInTheDocument()
-    expect(screen.getByText(/Verileriniz bilgisayarınızdan çıkmadı\./)).toBeInTheDocument()
+    expect(screen.getByText(/Aday verileri bilgisayarınızdan çıkmadı\./)).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Açıklama: Skor nasıl hesaplanır?' }),
     ).toBeInTheDocument()

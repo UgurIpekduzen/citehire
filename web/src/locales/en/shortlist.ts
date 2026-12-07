@@ -41,7 +41,7 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.card.label': 'Open the card of {pseudonym}',
   'shortlist.refreshing': 'Showing the results of the earlier scan, updating…',
   'shortlist.refreshFailed': 'The results could not be refreshed. Those below are from the earlier scan.',
-  'shortlist.privacy': 'Your data did not leave your computer.',
+  'shortlist.privacy': 'Candidate data did not leave your computer.',
   'shortlist.score.title': 'How is the score calculated?',
   'shortlist.score.credit': 'A requirement met counts whole, one partly met counts half.',
   'shortlist.score.none': 'A requirement not met or unknown counts nothing.',

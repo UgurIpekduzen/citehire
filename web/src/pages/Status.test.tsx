@@ -314,7 +314,7 @@ describe('the status screen', () => {
       mode: { data: 'real', cloud_paused: true },
     })
     expect(
-      await screen.findByText('Real mode · data never leaves your computer', { selector: '.chip' }),
+      await screen.findByText('Real mode · candidate data never leaves your computer', { selector: '.chip' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Cloud calls paused', { selector: '.chip.warn' })).toBeInTheDocument()
     expect(screen.queryByText(/Real mode: cloud calls are closed/)).not.toBeInTheDocument()

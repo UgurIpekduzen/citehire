@@ -34,6 +34,7 @@ import {
   type Preview,
   type Progress,
   type Pull,
+  type CloudState,
   type MeasureName,
   type MeasureRunState,
   type Measures,
@@ -205,9 +206,36 @@ export class FakeApi implements Api {
       dropped: this.dropped,
       approved: false,
       weights: { required: 2, preferred: 1, similarity: 0 },
+      read_by: this.cloud.enabled && this.cloudSkipped === null ? 'cloud' : 'local',
+      cloud_skipped: this.cloud.enabled ? this.cloudSkipped : null,
     }
     this.postings.set(posting.posting_id, posting)
     return posting
+  }
+
+  // The cloud reading of postings: off and with no key until a test or the
+  // page changes it.
+  cloud: CloudState = { enabled: false, has_key: false, model: 'gpt-test', paused: false }
+  cloudSkipped: NonNullable<Posting['cloud_skipped']> | null = null
+  cloudChanges: { enabled?: boolean; key?: string }[] = []
+
+  async readCloud(): Promise<CloudState> {
+    this.check()
+    return { ...this.cloud }
+  }
+
+  async saveCloud(change: { enabled?: boolean; key?: string }): Promise<CloudState> {
+    this.guard()
+    this.cloudChanges.push(change)
+    if (change.key !== undefined) this.cloud.has_key = true
+    if (change.enabled !== undefined) this.cloud.enabled = change.enabled
+    return { ...this.cloud }
+  }
+
+  async forgetCloudKey(): Promise<CloudState> {
+    this.guard()
+    this.cloud = { ...this.cloud, enabled: false, has_key: false }
+    return { ...this.cloud }
   }
 
   async confirmRequirements(id: string, items: RequirementInput[]): Promise<Posting> {

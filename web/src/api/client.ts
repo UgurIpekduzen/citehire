@@ -133,6 +133,18 @@ export interface Posting {
   dropped: Dropped[]
   approved: boolean
   weights: Weights
+  // Who read the posting just uploaded, and why the cloud was on and not
+  // used.
+  read_by?: 'local' | 'cloud'
+  cloud_skipped?: 'paused' | 'identity' | 'unreachable' | 'answer' | null
+}
+
+// The choice to read postings with a cloud model; the key is never read.
+export interface CloudState {
+  enabled: boolean
+  has_key: boolean
+  model: string
+  paused: boolean
 }
 
 export interface PostingSummary {
@@ -601,6 +613,8 @@ function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/approvals')) return true
   if (path.startsWith('/team')) return true
   if (path.startsWith('/measures')) return true
+  // Whether the choice is on can be read by anyone; changing it cannot.
+  if (path.startsWith('/cloud-reading') && (init?.method ?? 'GET') !== 'GET') return true
   if (path.startsWith('/postings/') && path.endsWith('/checks')) return true
   if (path.startsWith('/postings/') && path.endsWith('/reserve')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/identity')) return true
@@ -698,6 +712,11 @@ export const api = {
     request<MeasureRunState>(`/measures/${name}/start`, { method: 'POST' }),
   // End the measure that runs now; the answer is the run's state.
   stopMeasure: () => request<MeasureRunState>('/measures/stop', { method: 'POST' }),
+  readCloud: () => request<CloudState>('/cloud-reading'),
+  saveCloud: (change: { enabled?: boolean; key?: string }) =>
+    request<CloudState>('/cloud-reading', json('PUT', change)),
+  // Erase the key, which turns the choice off.
+  forgetCloudKey: () => request<CloudState>('/cloud-reading/key', { method: 'DELETE' }),
   listApprovals: () => request<Approval[]>('/approvals'),
   pageApprovals: (query: ApprovalPageQuery) => {
     const params = new URLSearchParams()

@@ -53,6 +53,8 @@ export function Job({ api: given }: { api?: Api }) {
   const [postings, setPostings] = useState<PostingSummary[]>([])
   const [poolCount, setPoolCount] = useState<number | null>(null)
   const [posting, setPosting] = useState<Posting | null>(null)
+  // Whether an upload sends the text to a cloud model, said by the button.
+  const [cloud, setCloud] = useState(false)
   const [text, setText] = useState('')
   const [items, setItems] = useState<RequirementInput[]>([])
   const [dirty, setDirty] = useState(false)
@@ -96,6 +98,10 @@ export function Job({ api: given }: { api?: Api }) {
         if (current) setNotice({ kind: 'error', text: describe(error) })
       })
     api
+      .readCloud()
+      .then((state) => current && setCloud(state.enabled && !state.paused))
+      .catch(() => current && setCloud(false))
+    api
       .listCvs()
       .then((list) => current && setPoolCount(list.length))
       .catch(() => current && setPoolCount(null))
@@ -130,6 +136,10 @@ export function Job({ api: given }: { api?: Api }) {
     try {
       const made = await api.uploadPosting(body)
       show(made)
+      if (made.read_by === 'cloud') setNotice({ kind: 'ok', text: t('job.cloud.read') })
+      else if (made.cloud_skipped) {
+        setNotice({ kind: 'ok', text: t(`job.cloud.skipped.${made.cloud_skipped}`) })
+      }
       setPostingId(made.posting_id)
       setPostings(await api.listPostings())
     } catch (error) {
@@ -433,7 +443,7 @@ export function Job({ api: given }: { api?: Api }) {
                   {t('job.text.cancel')}
                 </button>
               )}
-              <span className="muted small">{t('job.extract.note')}</span>
+              <span className="muted small">{t(cloud ? 'job.extract.cloudNote' : 'job.extract.note')}</span>
             </div>
           )}
         </div>

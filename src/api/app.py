@@ -865,13 +865,13 @@ def cloud_of(services: Services) -> cloud_reading.CloudReading:
     return services.cloud
 
 
-@router.get(
-    "/cloud-reading",
-    response_model=schemas.CloudReadingOut,
-    dependencies=[Approver],
-)
+@router.get("/cloud-reading", response_model=schemas.CloudReadingOut)
 def cloud_state(services: ServicesDep) -> dict:
-    """Tell whether postings are read in the cloud. Needs the token."""
+    """Tell whether postings are read in the cloud.
+
+    No token: the posting screen, which needs none, must say where the text
+    goes. The answer holds no key; changing the setting needs the token.
+    """
     return cloud_of(services).state()
 
 
