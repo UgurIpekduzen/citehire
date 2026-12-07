@@ -269,3 +269,35 @@ Limits: "kod yazma ve test" (a verbal noun, then a lone noun that is a skill
 of its own) stays one name, and one item stands for two skills; a person
 splits it in the list. A phrase with a verbal noun of its own before the
 joiner and a lower-case second skill of another kind is read the same way.
+
+## Lower-case members of a named set (2026-12-07)
+
+A line such as "Command of data science fundamentals: statistics and
+probability, time series forecasting, ..." gave one item, the heading, and
+none of what follows it: the list reader needs capital letters. Now, when
+the model takes a heading that ends with a word for a set ("fundamentals",
+"skills", "tools", "areas", ...) and the whole text after its colon is at
+least three parts of at most four words, the parts are items
+(`skill_lists.set_members`). A heading of traits ("soft", "personal",
+"kişisel") is left alone.
+
+The model's answers were recorded once and each rule was run on the same
+ones, so the difference holds no spread of the model:
+
+| rule | real, precision | real, recall | names added |
+|---|---|---|---|
+| before | 0.686 (96/140) | 0.807 (96/119) | |
+| lists that hold two kept names | 0.686 | 0.807 | none |
+| lists that hold one kept name | 0.681 (98/144) | 0.824 | 2 expected, 2 not |
+| members of a named set (taken) | 0.690 (100/145) | 0.840 | 4 expected, 1 not |
+
+The dev set, the postings outside software and the looks of the day did not
+change under any of the rules. The one name not expected is
+"classification/regression/clustering".
+
+Limits: the gain is one line of one posting, and the rule was made from it,
+so it is no held-out result. Other lower-case names stay missed: in a list
+with no such heading ("inter-annotator agreement, and statistical analysis
+of ..."), and in prose. A last pair joined by "and" with no comma before it
+stays one name.
+

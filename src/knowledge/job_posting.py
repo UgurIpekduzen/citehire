@@ -562,7 +562,10 @@ def listed_items(
             continue
         done.add(line)
         on_line = [k for k in anchors if line_of(posting, k.quote) == line]
-        for start, written in skill_lists.listed_names(line):
+        listed = skill_lists.listed_names(line)
+        for heading in on_line:
+            listed += skill_lists.set_members(line, heading.skill)
+        for start, written in listed:
             for name in tidy_skill(written):
                 low = name.casefold()
                 # Whole words only: "SQL" is not "MSSQL", but "Azure" is

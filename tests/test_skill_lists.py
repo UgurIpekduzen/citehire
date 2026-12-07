@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from src.knowledge import job_posting, ollama, skill_lists
 
 
@@ -266,3 +268,51 @@ def test_a_language_after_a_speech_verb_is_the_skill() -> None:
     assert job_posting.tidy_skill("communication in teams") == [
         "communication in teams"
     ]
+
+
+def test_members_after_a_set_heading_are_read():
+    """Lower-case members follow a heading the model took for a skill."""
+    line = (
+        "- Command of data science fundamentals: statistics, time series "
+        "forecasting, model evaluation (offline), and A/B testing."
+    )
+    names = skill_lists.set_members(line, "data science fundamentals")
+    assert [n for _, n in names] == [
+        "statistics",
+        "time series forecasting",
+        "model evaluation",
+        "A/B testing",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("line", "heading"),
+    [
+        ("English: reading, writing, speaking", "English"),
+        ("Soft skills: curiosity, patience, ownership", "Soft skills"),
+        ("Sales skills: negotiation", "Sales skills"),
+        (
+            "Our tools: you will keep them running every day, review, ship",
+            "Our tools",
+        ),
+        ("Tools: git, make. We ship weekly, test, rest", "Tools"),
+        ("Python for data tools: pandas, plots, reports", "Python"),
+        ("Department skills: economics, finance, law", "Department skills"),
+    ],
+)
+def test_other_colon_lines_are_not_read_as_sets(line, heading):
+    """Uses of one skill, traits, prose and studies are left alone."""
+    assert skill_lists.set_members(line, heading) == []
+
+
+def test_members_get_the_importance_of_their_heading() -> None:
+    """A preferred heading makes its members preferred, label or not.
+
+    A heading that is the whole label is still no skill of its own.
+    """
+    posting = "- Cloud tools: containers, service meshes, queues\n"
+    result = run(posting, [one("Cloud tools", "Cloud tools", "preferred")])
+    by_name = {r.skill: r.importance for r in result.requirements}
+    assert by_name == dict.fromkeys(
+        ["containers", "service meshes", "queues"], "preferred"
+    )
