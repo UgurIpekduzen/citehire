@@ -77,6 +77,11 @@ tasks:
     cmds:
       - uv run python -m eval.posting_trends {{.CLI_ARGS}}
 
+  measure-all:
+    desc: "Every extraction measure that can run here, one after the other, each appending a line to the history file (data/measure-history.jsonl), then one line for each set on what moved since the run before (`eval/measure_all.py`; dev, general, real, layouts and the looks of the day when their files are here; about half an hour on the GPU; needs `task up`; the same sets the System page starts); a monthly run is a crontab line that calls this task"
+    cmds:
+      - uv run python -m eval.measure_all {{.CLI_ARGS}}
+
   eval-extraction-probes:
     desc: "Probe the requirement extraction with 34 short postings written to break it (Turkish suffixes and years, importance words, several skills in one sentence, company facts, an order inside the posting); strict reading against expected lists written before any output; `-- run --repeat 3`, `-- report` writes eval/results/extraction_probes.md; needs `task up` and the GPU"
     cmds:
