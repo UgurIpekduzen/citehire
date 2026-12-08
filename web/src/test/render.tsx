@@ -254,6 +254,7 @@ export class FakeApi implements Api {
         importance: i.importance,
         min_years: i.min_years,
         quote: i.quote ?? i.skill,
+        ...(i.group ? { group: i.group } : {}),
       })),
     }
     this.postings.set(id, next)

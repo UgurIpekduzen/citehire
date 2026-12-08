@@ -495,6 +495,7 @@ def judgement_out(
     return schemas.JudgementOut(
         skill=judgement.skill,
         importance=requirement.importance,
+        group=requirement.group,
         status=judgement.status,
         quote=judgement.quote,
         note=judgement.note,
@@ -1542,19 +1543,21 @@ def read_progress(
         KeptJudge(kept),
         adjust=partial(person_checks, posting_id, services.repository),
     )
-    return schemas.ProgressOut(
-        posting_id=posting_id,
-        done=len(judged),
-        total=len(cvs),
-        best=[
+    best = []
+    for item in ranked[:BEST_SHOWN]:
+        statuses = ranking.counted_statuses(
+            requirements, [j.status for j in item.judgements]
+        )
+        best.append(
             schemas.BestSoFar(
                 pseudonym=item.pseudonym,
                 score=item.score,
-                met=sum(j.status == "met" for j in item.judgements),
-                total=len(requirements),
+                met=statuses.count("met"),
+                total=len(statuses),
             )
-            for item in ranked[:BEST_SHOWN]
-        ],
+        )
+    return schemas.ProgressOut(
+        posting_id=posting_id, done=len(judged), total=len(cvs), best=best
     )
 
 

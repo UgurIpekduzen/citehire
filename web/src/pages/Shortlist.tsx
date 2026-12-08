@@ -7,6 +7,7 @@ import { ScoreRing } from '../components/ScoreRing'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { usePosting, type ShortlistSnapshot } from '../posting/context'
+import { bestStatus, units } from '../lib/alternatives'
 import { shownDetail } from '../lib/detail'
 import { waitsForPerson, warnedYears } from '../lib/note'
 import type { TextKey } from '../locales'
@@ -291,9 +292,14 @@ export function Shortlist({ api: given }: { api?: Api }) {
         <div className="stack">
           <ol className="list">
             {shown.map((candidate) => {
-              const required = candidate.judgements.filter((j) => j.importance === 'required')
-              const metRequired = required.filter((j) => j.status === 'met').length
-              const unknown = candidate.judgements.filter((j) => j.status === 'unknown').length
+              // A group of alternatives counts once, as in the score.
+              const counted = units(candidate.judgements).map((unit) => ({
+                importance: unit[0].importance,
+                status: bestStatus(unit.map((j) => j.status)),
+              }))
+              const required = counted.filter((u) => u.importance === 'required')
+              const metRequired = required.filter((u) => u.status === 'met').length
+              const unknown = counted.filter((u) => u.status === 'unknown').length
               const met = candidate.judgements.filter((j) => j.status === 'met')
               const partial = candidate.judgements.filter((j) => j.status === 'partial')
               const quote = bestQuote(candidate)

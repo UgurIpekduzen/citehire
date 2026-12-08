@@ -37,17 +37,21 @@ def build_card(
         {
             "skill": j.skill,
             "importance": r.importance,
+            "group": r.group,
             "status": j.status,
             "quote": j.quote,
             "note": j.note,
         }
         for r, j in zip(requirements, entry.judgements, strict=True)
     ]
+    statuses = ranking.counted_statuses(
+        requirements, [item["status"] for item in items]
+    )
     counts: CardCounts = {
-        "met": count(items, "met"),
-        "partial": count(items, "partial"),
-        "not_met": count(items, "not_met"),
-        "unknown": count(items, "unknown"),
+        "met": statuses.count("met"),
+        "partial": statuses.count("partial"),
+        "not_met": statuses.count("not_met"),
+        "unknown": statuses.count("unknown"),
     }
     return {
         "posting_id": posting_id,
@@ -61,8 +65,3 @@ def build_card(
         "counts": counts,
         "items": items,
     }
-
-
-def count(items: list[JudgementItem], status: str) -> int:
-    """Count the items of a card with one status."""
-    return sum(item["status"] == status for item in items)

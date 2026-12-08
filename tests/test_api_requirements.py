@@ -187,3 +187,13 @@ def test_a_list_holds_at_most_a_hundred(env: Env) -> None:
     assert full.status_code == 200
     over = env.client.put(url(posting_id), json={"requirements": many})
     assert over.status_code == 422
+
+
+def test_a_confirmed_list_keeps_its_groups(env: Env) -> None:
+    """The screen sends the group back, and it is kept with the posting."""
+    posting_id, _ = env.fill()
+    items = [item | {"group": "alt-1"} for item in NEW]
+    reply = env.client.put(url(posting_id), json={"requirements": items})
+    assert [r["group"] for r in reply.json()["requirements"]] == ["alt-1"] * 2
+    again = env.client.get(f"/postings/{posting_id}").json()
+    assert [r["group"] for r in again["requirements"]] == ["alt-1"] * 2

@@ -15,6 +15,7 @@ import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
 import { shownDetail } from '../lib/detail'
+import { units } from '../lib/alternatives'
 import { segments } from '../lib/highlight'
 import { visible } from '../lib/visible'
 import { Coded } from '../components/Coded'
@@ -40,6 +41,7 @@ function toInputs(requirements: readonly Requirement[]): RequirementInput[] {
     importance: r.importance,
     min_years: r.min_years,
     quote: r.quote,
+    group: r.group,
   }))
 }
 
@@ -233,8 +235,23 @@ export function Job({ api: given }: { api?: Api }) {
         )
   const reading = posting !== null && !editing
 
+  // Alternatives move together: one cannot be demanded and another wished
+  // for, or the group would mean nothing.
+  const together = (a: RequirementInput, b: RequirementInput) => a === b || (!!a.group && a.group === b.group)
+
   function setImportance(item: RequirementInput, importance: Importance) {
-    change(items.map((i) => (i === item ? { ...i, importance } : i)))
+    change(items.map((i) => (together(i, item) ? { ...i, importance } : i)))
+  }
+
+  function remove(item: RequirementInput) {
+    const rest = items.filter((i) => i !== item)
+    // One alternative left by itself is a plain requirement.
+    const alone = rest.filter((i) => together(i, item)).length === 1
+    change(alone ? rest.map((i) => (together(i, item) ? { ...i, group: null } : i)) : rest)
+  }
+
+  function split(item: RequirementInput) {
+    change(items.map((i) => (together(i, item) ? { ...i, group: null } : i)))
   }
 
   // One requirement as a row: its name, the switch between required and
@@ -280,7 +297,7 @@ export function Job({ api: given }: { api?: Api }) {
           type="button"
           className="icon-btn small"
           aria-label={t('job.req.remove', { skill: item.skill })}
-          onClick={() => change(items.filter((i) => i !== item))}
+          onClick={() => remove(item)}
         >
           ×
         </button>
@@ -298,7 +315,7 @@ export function Job({ api: given }: { api?: Api }) {
       <div className="stack">
         <span id={heading} className="label">
           {t(importance === 'required' ? 'job.req.required' : 'job.req.preferred', {
-            count: number(rows.length),
+            count: number(units(rows).length),
             weight: number(weights[importance]),
           })}
         </span>
@@ -308,7 +325,31 @@ export function Job({ api: given }: { api?: Api }) {
           // A long group scrolls inside its own column, so one long column does
           // not stretch the page; the focus stop lets a keyboard reach it.
           <div className="req-list" role="group" aria-labelledby={heading} tabIndex={0}>
-            {rows.map(row)}
+            {units(rows).map((unit) =>
+              unit.length === 1 ? (
+                row(unit[0])
+              ) : (
+                <div
+                  key={unit[0].group}
+                  className="req-alt"
+                  role="group"
+                  aria-label={t('job.alt.of', { skills: unit.map((i) => i.skill).join(', ') })}
+                >
+                  <div className="req-alt-head">
+                    <span className="small strong">{t('job.alt.title')}</span>
+                    <button
+                      type="button"
+                      className="btn ghost compact"
+                      aria-label={t('job.alt.splitOf', { skills: unit.map((i) => i.skill).join(', ') })}
+                      onClick={() => split(unit[0])}
+                    >
+                      {t('job.alt.split')}
+                    </button>
+                  </div>
+                  {unit.map(row)}
+                </div>
+              ),
+            )}
           </div>
         )}
       </div>

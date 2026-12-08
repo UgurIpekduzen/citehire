@@ -14,6 +14,8 @@ class RequirementItem(TypedDict):
 
     skill: str
     importance: str
+    # Requirements of one group are alternatives: one of them is enough.
+    group: str | None
     min_years: int | None
     quote: str
 
@@ -40,6 +42,8 @@ class JudgementItem(TypedDict):
 
     skill: str
     importance: str
+    # Judgements of one group are of alternatives: one of them is enough.
+    group: str | None
     status: str
     quote: str
     note: str
@@ -73,7 +77,10 @@ class RankingAnswer(TypedDict):
 
 
 class CardCounts(TypedDict):
-    """How many requirements of a card have each status."""
+    """How many requirements of a card have each status.
+
+    A group of alternatives counts once, with its best status.
+    """
 
     met: int
     partial: int

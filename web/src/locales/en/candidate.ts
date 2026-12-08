@@ -37,6 +37,8 @@ export const candidate: Record<keyof typeof tr, string> = {
   'candidate.evidence.required': 'required',
   'candidate.evidence.preferred': 'preferred',
   'candidate.evidence.noInfo': 'No information found in the CV',
+  'candidate.alt.with': 'One is enough. The others: {skills}',
+  'candidate.alt.covered': 'Not needed, {skill} is met',
   'candidate.evidence.noQuote':
     'No quote was found, so no claim is shown for this requirement.',
   'candidate.note.apart': 'Check this: the years are not stated in a sentence about the thing. Shown with it: {have} years, asked: {asked}. Verify it yourself.',

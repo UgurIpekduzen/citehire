@@ -205,8 +205,10 @@ class Toolbox:
         Returns:
             A dictionary with the posting id, the job title (or null),
             the list of requirements (skill, importance "required" or
-            "preferred", min_years or null, quote) and excluded_count,
-            the number of requirements left out for the reason above.
+            "preferred", group, min_years or null, quote) and
+            excluded_count, the number of requirements left out for the
+            reason above. Requirements with the same group are
+            alternatives: one of them is enough.
         """
         extraction = self.requirements_of(posting_id)
         return {
@@ -216,6 +218,7 @@ class Toolbox:
                 {
                     "skill": r.skill,
                     "importance": r.importance,
+                    "group": r.group,
                     "min_years": r.min_years,
                     "quote": r.quote,
                 }
@@ -268,7 +271,9 @@ class Toolbox:
 
         Returns:
             A dictionary with the posting id, the pseudonym and the list
-            of judgements (skill, importance, status, quote, note).
+            of judgements (skill, importance, group, status, quote, note).
+            Judgements with the same group are of alternatives: one of them
+            is enough.
         """
         requirements, result = self.judgements_of(posting_id, pseudonym)
         return {
@@ -278,6 +283,7 @@ class Toolbox:
                 {
                     "skill": j.skill,
                     "importance": r.importance,
+                    "group": r.group,
                     "status": j.status,
                     "quote": j.quote,
                     "note": j.note,

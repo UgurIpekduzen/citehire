@@ -103,6 +103,8 @@ export interface Requirement {
   importance: Importance
   min_years: number | null
   quote: string
+  // Requirements of one group are alternatives: one of them is enough.
+  group?: string | null
 }
 
 export interface Excluded {
@@ -160,6 +162,7 @@ export interface RequirementInput {
   importance: Importance
   min_years: number | null
   quote?: string | null
+  group?: string | null
 }
 
 // A request to invite a candidate, or to move or cancel a sent invitation
@@ -473,6 +476,7 @@ export type Status = 'met' | 'partial' | 'not_met' | 'unknown'
 export interface Judgement {
   skill: string
   importance: Importance
+  group?: string | null
   status: Status
   quote: string
   note: string

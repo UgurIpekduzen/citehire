@@ -89,6 +89,7 @@ def test_requirements_come_with_quotes_and_are_asked_once() -> None:
     assert first["requirements"][0] == {
         "skill": "Python",
         "importance": "required",
+        "group": None,
         "min_years": 3,
         "quote": "Python, 3 years",
     }
@@ -137,6 +138,7 @@ def test_a_candidate_is_judged_with_quotes_and_asked_once() -> None:
         {
             "skill": "Python",
             "importance": "required",
+            "group": None,
             "status": "met",
             "quote": "Python",
             "note": "",
@@ -144,6 +146,7 @@ def test_a_candidate_is_judged_with_quotes_and_asked_once() -> None:
         {
             "skill": "Rust",
             "importance": "preferred",
+            "group": None,
             "status": "met",
             "quote": "Rust",
             "note": "",

@@ -3741,6 +3741,30 @@ progress:indeterminate::-moz-progress-bar {
   flex: 1 1 260px;
 }
 
+/* Alternatives of a posting, held together in one frame. */
+.req-alt {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 8px;
+  border: 1px dashed var(--accent);
+  border-radius: 18px;
+}
+.req-alt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-left: 4px;
+}
+
+/* Under a row's name and quote, not centred in the row. */
+.alt-note {
+  align-self: flex-start;
+  text-align: left;
+}
+
 /* Motion for what a person does to a component: pointing at it, pressing it,
    focusing it, opening it. Short, on transform, shadow and colour only, so
    nothing moves the layout. The animations that belong to one screen (the

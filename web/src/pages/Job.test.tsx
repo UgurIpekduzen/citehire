@@ -308,3 +308,32 @@ describe('the shortlist kept for a posting', () => {
     expect(await screen.findByText('no shortlist is kept')).toBeInTheDocument()
   })
 })
+
+describe('alternatives on the job screen', () => {
+  const grouped = (api: FakeApi) => {
+    const upload = api.uploadPosting.bind(api)
+    api.uploadPosting = async (text: string) => {
+      const made = await upload(text)
+      return {
+        ...made,
+        requirements: made.requirements.map((r, at) => (at < 2 ? { ...r, group: 'alt-1' } : r)),
+      }
+    }
+  }
+
+  it('frames them as one and sends the group back', async () => {
+    const { api, user } = setup(grouped)
+    await extract(user)
+    expect(await list().findByText('One is enough')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Approve/ }))
+    await waitFor(() => expect(api.confirmed).toHaveLength(1))
+    expect(api.confirmed[0].map((i) => i.group)).toEqual(['alt-1', 'alt-1', undefined])
+  })
+
+  it('separates them on request', async () => {
+    const { user } = setup(grouped)
+    await extract(user)
+    await user.click(await list().findByRole('button', { name: /separate requirements/ }))
+    expect(list().queryByText('One is enough')).not.toBeInTheDocument()
+  })
+})

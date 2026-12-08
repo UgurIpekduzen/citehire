@@ -162,6 +162,8 @@ class JudgementOut(BaseModel):
 
     skill: str
     importance: str
+    # Judgements of one group are of alternatives: one of them is enough.
+    group: str | None = None
     status: str
     quote: str
     note: str
@@ -370,7 +372,10 @@ class CvContentOut(BaseModel):
 
 
 class CardCountsOut(BaseModel):
-    """How many requirements of a card have each status."""
+    """How many requirements of a card have each status.
+
+    A group of alternatives counts once, with its best status.
+    """
 
     met: int
     partial: int

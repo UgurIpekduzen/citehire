@@ -35,6 +35,8 @@ export const candidate = {
   'candidate.evidence.required': 'zorunlu',
   'candidate.evidence.preferred': 'tercih',
   'candidate.evidence.noInfo': 'CV’de bilgi bulunamadı',
+  'candidate.alt.with': 'Biri yeterli. Diğer seçenekler: {skills}',
+  'candidate.alt.covered': 'Gerek yok, {skill} karşılanıyor',
   'candidate.evidence.noQuote':
     'Alıntı bulunamadığı için bu gereksinim için bir iddia gösterilmiyor.',
   'candidate.note.apart': 'Dikkat: bu yıl, konunun geçtiği cümlede söylenmemiş. Konuyla birlikte görünen: {have} yıl, istenen: {asked}. Kendiniz doğrulayın.',

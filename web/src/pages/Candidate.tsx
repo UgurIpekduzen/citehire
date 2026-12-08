@@ -19,6 +19,7 @@ import { Waiting } from '../components/Waiting'
 import { YearsCheck } from '../components/YearsCheck'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
+import { units } from '../lib/alternatives'
 import { shownDetail } from '../lib/detail'
 import { useAuth } from '../auth/context'
 import { segments } from '../lib/highlight'
@@ -187,7 +188,9 @@ export function Candidate({ api: given }: { api?: Api }) {
   // A requirement the filter hides is not marked in the CV either.
   const shownPick = pick !== null && shownRow(pick) ? pick : null
   const required = card.items.filter((i) => i.importance === 'required')
-  const requiredMet = required.filter((i) => shownStatus(i) === 'met').length
+  // A group of alternatives counts once, as in the score.
+  const requiredUnits = units(required)
+  const requiredMet = requiredUnits.filter((unit) => unit.some((i) => shownStatus(i) === 'met')).length
   const warned = card.items.flatMap((item, index) => (warnedYears(item.note) ? [index] : []))
 
   // The quotes to mark in the CV, one place for each requirement (an empty
@@ -318,7 +321,7 @@ export function Candidate({ api: given }: { api?: Api }) {
             {card.title ? `${card.title} · ` : ''}
             {noneRequired
               ? t('candidate.head.noneRequired')
-              : t('candidate.head.required', { met: number(requiredMet), total: number(required.length) })}
+              : t('candidate.head.required', { met: number(requiredMet), total: number(requiredUnits.length) })}
           </span>
         </div>
         <div className="cand-actions">
@@ -503,6 +506,10 @@ export function Candidate({ api: given }: { api?: Api }) {
                   // A met that only a list of skills shows: the status stays,
                   // the row says where to look (a person changed nothing).
                   const listOnly = item.list_only === true && status === 'met'
+                  const others = item.group
+                    ? card.items.filter((i) => i !== item && i.group === item.group)
+                    : []
+                  const covered = others.find((i) => shownStatus(i) === 'met')
                   return (
                     <li
                       key={`${item.skill}-${index}`}
@@ -550,6 +557,13 @@ export function Candidate({ api: given }: { api?: Api }) {
                           </span>
                         </span>
                       </div>
+                      {others.length > 0 && (
+                        <span className="muted small alt-note">
+                          {covered && status !== 'met'
+                            ? t('candidate.alt.covered', { skill: covered.skill })
+                            : t('candidate.alt.with', { skills: others.map((i) => i.skill).join(', ') })}
+                        </span>
+                      )}
                       {shownNotes(item.note).map((note, at) => (
                         <span key={at} className={note.warning ? 'judge-warn small' : 'muted small'}>
                           {'key' in note ? t(note.key, note.values) : visible(note.raw)}

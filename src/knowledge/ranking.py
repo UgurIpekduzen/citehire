@@ -119,6 +119,26 @@ def coverage(
     return sum(weight * credit for weight, credit in counted.values()) / total
 
 
+# The best status of a group of alternatives: "unknown" comes before
+# "not_met", as one of them may still be met.
+STATUS_ORDER = ("met", "partial", "unknown", "not_met")
+
+
+def counted_statuses(
+    requirements: list[Requirement], statuses: list[str]
+) -> list[str]:
+    """Return one status for each requirement or group of alternatives."""
+    counted: dict[str | int, str] = {}
+    for place, (r, status) in enumerate(
+        zip(requirements, statuses, strict=True)
+    ):
+        key = r.group or place
+        counted[key] = min(
+            counted.get(key, status), status, key=STATUS_ORDER.index
+        )
+    return list(counted.values())
+
+
 def similarities(posting: str, contents: list[str]) -> list[float]:
     """Scale the BM25 scores of a pool so that the best one is 1."""
     scores = bm25.score(posting, contents)

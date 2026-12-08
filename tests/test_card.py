@@ -6,6 +6,9 @@ from fastmcp.exceptions import ToolError
 
 from src.agents import qa
 from src.agents.react import AgentRun
+from src.knowledge import ranking, requirement_match
+from src.knowledge.job_posting import Requirement
+from src.tools import card
 from src.tools.toolbox import Toolbox
 from src.tools.workspace import Workspace
 from tests.test_tools import CVS, POSTING, FakeExtractor, FakeJudge
@@ -135,3 +138,30 @@ def test_the_card_evaluation_keeps_the_held_out_side_closed() -> None:
     from eval import run_card
 
     assert run_card.main(["--split", "heldout"]) == 2
+
+
+def test_a_card_counts_a_group_once() -> None:
+    """Alternatives show as rows and count as one, with the best status."""
+    requirements = [
+        Requirement(skill=name, importance="required", quote="q", group=group)
+        for name, group in (
+            ("Python", "alt-1"),
+            ("Go", "alt-1"),
+            ("SQL", None),
+        )
+    ]
+    judgements = tuple(
+        requirement_match.Judgement(r.skill, status, "")
+        for r, status in zip(
+            requirements, ("not_met", "met", "unknown"), strict=True
+        )
+    )
+    entry = ranking.Ranked("C-1", 0.5, 0.5, 0.0, judgements)
+    got = card.build_card("P-1", None, requirements, entry, 1, 1)
+    assert [i["group"] for i in got["items"]] == ["alt-1", "alt-1", None]
+    assert got["counts"] == {
+        "met": 1,
+        "partial": 0,
+        "not_met": 0,
+        "unknown": 1,
+    }
