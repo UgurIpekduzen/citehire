@@ -78,6 +78,7 @@ export const interviews = {
   'interviews.waiting.open': 'Onay kuyruğunu açın',
   'interviews.reschedule': 'Yeniden planlayın',
   'interviews.cancel': 'İptal önerin',
+  'interviews.cancel.title': 'Görüşme iptali',
   'interviews.cancel.question':
     '{pseudonym} ile görüşme iptal edilsin mi? Aday, siz onayladıktan sonra haberdar edilir.',
   'interviews.cancel.confirm': 'Evet, iptal önerin',

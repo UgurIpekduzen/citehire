@@ -13,6 +13,7 @@ import { useApi } from '../api/context'
 import { useSchedule } from '../api/useSchedule'
 import { useAuth } from '../auth/context'
 import { useTeam } from '../team/context'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { OnlineChoice } from '../components/OnlineChoice'
 import { PlaceLine } from '../components/PlaceLine'
 import { Popover } from '../components/Popover'
@@ -238,25 +239,19 @@ function InterviewCard({
       )}
 
       {panel === 'cancel' && (
-        <div className="stack rule-top" role="group" aria-label={t('interviews.cancel')}>
-          <p>{t('interviews.cancel.question', { pseudonym: whoOf(interview) })}</p>
-          <div className="row">
-            <button
-              type="button"
-              className="btn danger"
-              disabled={busy}
-              onClick={() => void onCancel().then((done) => done && setPanel('none'))}
-            >
-              {busy ? t('approvals.new.busy') : t('interviews.cancel.confirm')}
-            </button>
-            <button type="button" className="btn ghost" disabled={busy} onClick={() => setPanel('none')}>
-              {t('interviews.cancel.back')}
-            </button>
-          </div>
-        </div>
+        <ConfirmDialog
+          title={t('interviews.cancel.title')}
+          text={t('interviews.cancel.question', { pseudonym: whoOf(interview) })}
+          confirm={busy ? t('approvals.new.busy') : t('interviews.cancel.confirm')}
+          cancel={t('interviews.cancel.back')}
+          busy={busy}
+          // The window closes either way: what went wrong is said on the page.
+          onConfirm={() => void onCancel().then(() => setPanel('none'))}
+          onClose={() => setPanel('none')}
+        />
       )}
 
-      {!waiting && panel === 'none' && (
+      {!waiting && panel !== 'time' && (
         <div className="row">
           <button type="button" className="btn primary compact" onClick={() => setPanel('time')}>
             {t('interviews.reschedule')}

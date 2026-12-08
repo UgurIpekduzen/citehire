@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ApiError, type Api, type Member } from '../api/client'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
 import { useTeam } from '../team/context'
 import { Coded } from './Coded'
+import { ConfirmDialog } from './ConfirmDialog'
 import { TokenGate } from './TokenGate'
 
 // The hiring team, kept on the System page: the people who ask, decide and
 // erase, a short label and a role each. The records carry the label, so a
 // first name or a short label is asked for, not a full name (the server
 // refuses one, as it refuses an address in any text of an approval).
-// Taking a person off the list changes nothing they did; it is asked once
-// more in the row, as one click was enough before (2026-12-04).
+// Taking a person off the list changes nothing they did; a window asks once
+// more, as one click was enough before (2026-12-04).
 export function TeamPanel({ api }: { api: Api }) {
   const { t } = useI18n()
   const { hasToken, forget } = useAuth()
@@ -24,12 +25,6 @@ export function TeamPanel({ api }: { api: Api }) {
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   // The person whose removal waits for a yes.
   const [removing, setRemoving] = useState<Member | null>(null)
-  const keep = useRef<HTMLButtonElement>(null)
-
-  // The question takes the focus on its safe answer.
-  useEffect(() => {
-    if (removing !== null) keep.current?.focus()
-  }, [removing])
 
   if (!hasToken) return <TokenGate message={null} />
 
@@ -118,25 +113,6 @@ export function TeamPanel({ api }: { api: Api }) {
                   {me?.id === member.id && <span className="muted"> {t('status.team.you')}</span>}
                 </span>
                 <span className="muted">{member.role}</span>
-                {removing?.id === member.id ? (
-                  <div
-                    className="team-confirm"
-                    role="group"
-                    aria-label={t('status.team.confirm', { name: member.name })}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') setRemoving(null)
-                    }}
-                  >
-                    <span>{t('status.team.confirm', { name: member.name })}</span>
-                    <button type="button" className="btn danger compact" disabled={busy} onClick={() => void remove(member)}>
-                      {t('status.team.removeYes')}
-                    </button>
-                    <button ref={keep} type="button" className="btn ghost compact" onClick={() => setRemoving(null)}>
-                      {t('status.team.cancel')}
-                    </button>
-                  </div>
-                ) : (
-                  <>
                 <button
                   type="button"
                   className="btn ghost compact"
@@ -155,8 +131,6 @@ export function TeamPanel({ api }: { api: Api }) {
                 >
                   {t('status.team.remove')}
                 </button>
-                  </>
-                )}
               </li>
             ),
           )}
@@ -183,6 +157,16 @@ export function TeamPanel({ api }: { api: Api }) {
           {t('status.team.add')}
         </button>
       </form>
+      {removing !== null && (
+        <ConfirmDialog
+          title={t('status.team.confirm', { name: removing.name })}
+          text={t('status.team.confirm.text')}
+          confirm={t('status.team.removeYes')}
+          cancel={t('status.team.cancel')}
+          onConfirm={() => void remove(removing)}
+          onClose={() => setRemoving(null)}
+        />
+      )}
       <div role="status" aria-live="polite">
         {notice && (
           <p className={notice.kind === 'ok' ? 'notice ok' : 'notice bad'}>

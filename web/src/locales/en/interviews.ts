@@ -78,6 +78,7 @@ export const interviews = {
   'interviews.waiting.open': 'Open the approval queue',
   'interviews.reschedule': 'Reschedule',
   'interviews.cancel': 'Propose cancellation',
+  'interviews.cancel.title': 'Cancel the Interview',
   'interviews.cancel.question':
     'Cancel the interview with {pseudonym}? The candidate is told only after you approve it.',
   'interviews.cancel.confirm': 'Yes, propose cancellation',

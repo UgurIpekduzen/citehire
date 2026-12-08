@@ -28,7 +28,7 @@ describe('the name tagger block', () => {
   it('installs only after the size is confirmed', async () => {
     const { api, user, view } = await block()
     await user.click(view.getByRole('button', { name: 'Install' }))
-    expect(view.getByText(/about 9 GB/)).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Install the Name Tagger?' })).toHaveTextContent('about 9 GB')
     expect(api.taggerCalls).toEqual([])
     await user.click(view.getByRole('button', { name: 'Download and install' }))
     expect(await view.findByText(/Step 1 of 3/)).toBeInTheDocument()
@@ -39,21 +39,23 @@ describe('the name tagger block', () => {
     const { api, user, view } = await block()
     await user.click(view.getByRole('button', { name: 'Install' }))
     await user.click(view.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(view.getByRole('button', { name: 'Install' })).toBeInTheDocument()
     expect(api.taggerCalls).toEqual([])
   })
 
   it('names the step that failed', async () => {
     const { view } = await block({ install: 'failed', failure: 'packages' })
+    expect(view.queryByRole('switch')).not.toBeInTheDocument()
     expect(view.getByRole('alert')).toHaveTextContent('packages could not be installed')
     expect(view.getByRole('button', { name: 'Install again' })).toBeInTheDocument()
   })
 
   it('turns on and off once installed', async () => {
     const { api, user, view } = await block({ install: 'installed' })
-    await user.click(view.getByRole('button', { name: 'Turn on' }))
+    await user.click(view.getByRole('switch', { name: 'Name tagger' }))
     expect(await view.findByText('Starting')).toBeInTheDocument()
-    await user.click(view.getByRole('button', { name: 'Turn off' }))
+    await user.click(view.getByRole('switch', { name: 'Name tagger' }))
     expect(await view.findByText('Off')).toBeInTheDocument()
     expect(api.taggerCalls).toEqual(['on', 'off'])
   })
@@ -67,7 +69,7 @@ describe('the name tagger block', () => {
 
   it('offers no way off when the installation keeps it on', async () => {
     const { view } = await block({ install: 'installed', enabled: true, fixed: true, server: 'running' })
-    expect(view.queryByRole('button', { name: 'Turn off' })).not.toBeInTheDocument()
+    expect(view.getByRole('switch', { name: 'Name tagger' })).toBeDisabled()
     expect(view.getByText(/cannot be turned off here/)).toBeInTheDocument()
   })
 })

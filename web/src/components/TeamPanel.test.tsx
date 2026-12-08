@@ -57,7 +57,7 @@ describe('the team on the System page', () => {
   it('takes a person off the list and says the records stay', async () => {
     const { api, user } = show()
     await user.click(await screen.findByRole('button', { name: 'Remove Mert from the list' }))
-    const asked = screen.getByRole('group', { name: /Take Mert off the list/ })
+    const asked = screen.getByRole('dialog', { name: /Take Mert off the list/ })
     expect(api.team).toHaveLength(2)
     expect(within(asked).getByRole('button', { name: 'Cancel' })).toHaveFocus()
     await user.click(within(asked).getByRole('button', { name: 'Remove' }))
@@ -71,10 +71,10 @@ describe('the team on the System page', () => {
     const { api, user } = show()
     await user.click(await screen.findByRole('button', { name: 'Remove Mert from the list' }))
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('group')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Remove Mert from the list' }))
     await user.keyboard('{Escape}')
-    expect(screen.queryByRole('group')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(api.team).toHaveLength(2)
   })
 

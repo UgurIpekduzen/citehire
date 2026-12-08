@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, type Api, type CloudState } from '../api/client'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
+import { ConfirmDialog } from './ConfirmDialog'
+import { Switch } from './Switch'
 
 export function CloudReading({ api }: { api: Api }) {
   const { t } = useI18n()
@@ -13,6 +15,10 @@ export function CloudReading({ api }: { api: Api }) {
   const [state, setState] = useState<CloudState | null>(null)
   const [key, setKey] = useState('')
   const [failed, setFailed] = useState(false)
+  // A kept key is a line with two actions; the box shows when there is no
+  // key or a person asked to change it.
+  const [changing, setChanging] = useState(false)
+  const [erasing, setErasing] = useState(false)
 
   const take = useCallback((next: CloudState) => {
     setState(next)
@@ -42,6 +48,7 @@ export function CloudReading({ api }: { api: Api }) {
       .then((next) => {
         take(next)
         setKey('')
+        setChanging(false)
       })
       .catch(refuse)
   }
@@ -55,6 +62,12 @@ export function CloudReading({ api }: { api: Api }) {
         <span className={state.enabled ? 'chip warn' : 'chip neutral'}>
           {t(state.enabled ? 'status.cloud.on' : 'status.cloud.off')}
         </span>
+        <Switch
+          label={t('status.cloud.title')}
+          checked={state.enabled}
+          disabled={!state.has_key}
+          onChange={(enabled) => void api.saveCloud({ enabled }).then(take).catch(refuse)}
+        />
       </div>
       <p className="muted small">{t('status.cloud.text', { model: state.model })}</p>
       <p className="muted small">{t('status.cloud.warn')}</p>
@@ -68,41 +81,58 @@ export function CloudReading({ api }: { api: Api }) {
           {t('status.cloud.failed')}
         </p>
       )}
-      <form className="cloud-key" onSubmit={saveKey}>
-        <label className="field">
-          <span className="field-label">{t('status.cloud.key')}</span>
-          <input
-            className="text-input"
-            type="password"
-            autoComplete="off"
-            value={key}
-            placeholder={state.has_key ? t('status.cloud.key.kept') : ''}
-            onChange={(event) => setKey(event.target.value)}
-          />
-        </label>
-        <button type="submit" className="btn ghost compact" disabled={key.trim().length < 20}>
-          {t('status.cloud.key.save')}
-        </button>
-      </form>
-      <div className="row">
-        <button
-          type="button"
-          className="btn ghost compact"
-          disabled={!state.has_key}
-          onClick={() => void api.saveCloud({ enabled: !state.enabled }).then(take).catch(refuse)}
-        >
-          {t(state.enabled ? 'status.cloud.turnOff' : 'status.cloud.turnOn')}
-        </button>
-        {state.has_key && (
-          <button
-            type="button"
-            className="btn ghost compact"
-            onClick={() => void api.forgetCloudKey().then(take).catch(refuse)}
-          >
+      {state.has_key && !changing ? (
+        <div className="row cloud-kept">
+          <span className="small">{t('status.cloud.key.kept')}</span>
+          <button type="button" className="btn ghost small" onClick={() => setChanging(true)}>
+            {t('status.cloud.key.change')}
+          </button>
+          <button type="button" className="btn ghost small" onClick={() => setErasing(true)}>
             {t('status.cloud.key.forget')}
           </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <form className="cloud-key" onSubmit={saveKey}>
+          <label className="field">
+            <span className="field-label">{t('status.cloud.key')}</span>
+            <input
+              className="text-input"
+              type="password"
+              autoComplete="off"
+              value={key}
+              onChange={(event) => setKey(event.target.value)}
+            />
+          </label>
+          <button type="submit" className="btn ghost compact" disabled={key.trim().length < 20}>
+            {t('status.cloud.key.save')}
+          </button>
+          {changing && (
+            <button
+              type="button"
+              className="btn ghost compact"
+              onClick={() => {
+                setChanging(false)
+                setKey('')
+              }}
+            >
+              {t('status.cloud.key.keep')}
+            </button>
+          )}
+        </form>
+      )}
+      {erasing && (
+        <ConfirmDialog
+          title={t('status.cloud.erase.title')}
+          text={t('status.cloud.erase.text')}
+          confirm={t('status.cloud.erase.confirm')}
+          cancel={t('status.cloud.key.keep')}
+          onConfirm={() => {
+            setErasing(false)
+            void api.forgetCloudKey().then(take).catch(refuse)
+          }}
+          onClose={() => setErasing(false)}
+        />
+      )}
     </section>
   )
 }

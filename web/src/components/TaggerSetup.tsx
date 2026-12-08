@@ -7,6 +7,8 @@ import { ApiError, type Api, type TaggerState } from '../api/client'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
+import { ConfirmDialog } from './ConfirmDialog'
+import { Switch } from './Switch'
 
 const POLL_MS = 3000
 
@@ -73,6 +75,14 @@ export function TaggerSetup({ api }: { api: Api }) {
           {t('status.tagger.title')}
         </h2>
         <span className={`chip ${mark.tone}`}>{t(mark.text)}</span>
+        {(state.install === 'installed' || state.enabled) && (
+          <Switch
+            label={t('status.tagger.title')}
+            checked={state.enabled}
+            disabled={state.fixed}
+            onChange={turn}
+          />
+        )}
       </div>
       <p className="muted small">{t('status.tagger.text')}</p>
       {state.install === 'installing' && state.step !== null && (
@@ -108,34 +118,29 @@ export function TaggerSetup({ api }: { api: Api }) {
           {t('status.tagger.failed')}
         </p>
       )}
-      {asking && <p className="small">{t('status.tagger.size')}</p>}
       <div className="row">
-        {canInstall && !asking && (
+        {canInstall && (
           <button type="button" className="btn ghost compact" onClick={() => setAsking(true)}>
             {t(state.install === 'failed' ? 'status.tagger.again' : 'status.tagger.install')}
           </button>
-        )}
-        {canInstall && asking && (
-          <>
-            <button type="button" className="btn primary compact" onClick={install}>
-              {t('status.tagger.confirm')}
-            </button>
-            <button type="button" className="btn ghost compact" onClick={() => setAsking(false)}>
-              {t('status.tagger.cancel')}
-            </button>
-          </>
         )}
         {state.install === 'installed' && state.server === 'stopped' && (
           <button type="button" className="btn primary compact" onClick={() => turn(true)}>
             {t('status.tagger.restart')}
           </button>
         )}
-        {((state.install === 'installed' && !state.enabled) || (state.enabled && !state.fixed)) && (
-          <button type="button" className="btn ghost compact" onClick={() => turn(!state.enabled)}>
-            {t(state.enabled ? 'status.tagger.turnOff' : 'status.tagger.turnOn')}
-          </button>
-        )}
       </div>
+      {asking && (
+        <ConfirmDialog
+          title={t('status.tagger.question')}
+          text={t('status.tagger.size')}
+          confirm={t('status.tagger.confirm')}
+          cancel={t('status.tagger.cancel')}
+          tone="primary"
+          onConfirm={install}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </section>
   )
 }
