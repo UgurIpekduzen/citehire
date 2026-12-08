@@ -3676,10 +3676,9 @@ progress:indeterminate::-moz-progress-bar {
   gap: 8px 12px;
 }
 .quality-numbers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
 }
 .quality-facts {
   display: flex;
@@ -3692,14 +3691,48 @@ progress:indeterminate::-moz-progress-bar {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+/* A row of its own under the numbers, so every set's graph starts at the
+   same place. */
 .quality-trend {
-  width: 120px;
-  height: 32px;
-  overflow: visible;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+}
+.quality-grid {
+  stroke: var(--border);
+  vector-effect: non-scaling-stroke;
+}
+/* In the drawing's own units, so it grows with the graph: smaller where the
+   graph is drawn large. */
+.quality-mark {
+  fill: var(--muted);
+  font-size: 8px;
+  text-anchor: end;
+  dominant-baseline: middle;
+}
+@media (max-width: 600px) {
+  .quality-mark {
+    font-size: 11px;
+  }
+}
+.quality-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.quality-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.quality-key svg {
+  width: 24px;
+  height: 4px;
 }
 .quality-line {
   fill: none;
-  stroke-width: 1.6;
+  stroke-width: 2.2;
+  vector-effect: non-scaling-stroke;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -3800,6 +3833,24 @@ progress:indeterminate::-moz-progress-bar {
 .alt-note {
   align-self: flex-start;
   text-align: left;
+}
+
+/* The developer's measures of the System page, closed at first: the heading
+   and its one line stand in the summary. */
+.developer > summary {
+  cursor: pointer;
+}
+.developer > summary > .small {
+  display: block;
+  margin-top: 4px;
+}
+.developer > section {
+  margin-top: 20px;
+}
+.quality-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* Motion for what a person does to a component: pointing at it, pressing it,

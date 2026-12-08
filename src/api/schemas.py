@@ -861,6 +861,11 @@ class MeasureProgressOut(BaseModel):
     left: str
     # The measure waits because a person's request is using the model.
     waiting: bool = False
+    # In a run of every set: the set measured now, its place and how many
+    # there are. Empty and zero otherwise.
+    current: str = ""
+    index: int = 0
+    sets: int = 0
 
 
 class MeasureRunStateOut(BaseModel):

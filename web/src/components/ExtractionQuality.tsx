@@ -1,4 +1,7 @@
-// How well the application reads a posting, kept on the System page: one
+// How well the application reads a posting, kept on the System page under a
+// developer's heading that is closed at first, as daily work does not need
+// it (decided 2026-12-08). A button measures every set one after the other
+// and another downloads the numbers as a report. Inside, one
 // block for each measured set with its last numbers, what moved since the
 // run before, a small line of the last runs and the button that measures
 // again on the local model. The numbers come from `GET /measures` (no
@@ -17,6 +20,7 @@ import {
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
+import { extractionReport, saveFile, setName as nameOfSet } from '../lib/report'
 
 // How often a running measure is read, in seconds: it moves slowly, and
 // every read opens a file on the server.
@@ -27,22 +31,38 @@ export const MEASURE_SECONDS = 3
 const LOW = 0.4
 const HIGH = 1
 
-function Trend({ runs, label }: { runs: MeasureRun[]; label: string }) {
-  const width = 120
-  const height = 32
-  const x = (i: number) => (runs.length < 2 ? width / 2 : (i / (runs.length - 1)) * (width - 8) + 4)
+// The drawing's own size: close to the width it gets on a narrow screen, so
+// the labels of the scale stay readable there.
+const WIDTH = 360
+const HEIGHT = 120
+// Room for the labels at the left and a margin around the points.
+const LEFT = 42
+const PAD = 8
+const MARKS = [LOW, (LOW + HIGH) / 2, HIGH]
+
+function Trend({ runs, label, mark }: { runs: MeasureRun[]; label: string; mark: (value: number) => string }) {
+  const span = WIDTH - LEFT - PAD
+  const x = (i: number) => LEFT + (runs.length < 2 ? span / 2 : (i / (runs.length - 1)) * span)
   const y = (value: number) => {
     const clipped = Math.min(HIGH, Math.max(LOW, value))
-    return height - 4 - ((clipped - LOW) / (HIGH - LOW)) * (height - 8)
+    return HEIGHT - PAD - ((clipped - LOW) / (HIGH - LOW)) * (HEIGHT - 2 * PAD)
   }
   const line = (pick: (run: MeasureRun) => number) =>
     runs.map((run, i) => `${x(i).toFixed(1)},${y(pick(run)).toFixed(1)}`).join(' ')
   return (
-    <svg className="quality-trend" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
+    <svg className="quality-trend" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
+      {MARKS.map((value) => (
+        <g key={value} aria-hidden="true">
+          <line className="quality-grid" x1={LEFT} x2={WIDTH - PAD} y1={y(value)} y2={y(value)} />
+          <text className="quality-mark" x={LEFT - 6} y={y(value)}>
+            {mark(value)}
+          </text>
+        </g>
+      ))}
       <polyline className="quality-line precision" points={line((r) => r.precision)} />
       <polyline className="quality-line recall" points={line((r) => r.recall)} />
       {runs.map((run, i) => (
-        <circle key={run.when} className="quality-dot" cx={x(i)} cy={y(run.recall)} r="2" />
+        <circle key={run.when} className="quality-dot" cx={x(i)} cy={y(run.recall)} r="3" />
       ))}
     </svg>
   )
@@ -53,6 +73,7 @@ export function ExtractionQuality({ api }: { api: Api }) {
   const { hasToken, forget } = useAuth()
   const [measures, setMeasures] = useState<Measures | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
+  const [noReport, setNoReport] = useState(false)
   const running = measures?.run.state === 'running'
 
   const read = useCallback(() => {
@@ -110,11 +131,24 @@ export function ExtractionQuality({ api }: { api: Api }) {
     minute: '2-digit',
   })
 
-  function setName(name: string): string {
-    const key = `status.quality.set.${name}` as TextKey
-    const text = t(key)
-    // A set the page has no name for (a new one) shows the name it has.
-    return text === key ? name : text
+  const setName = (name: string) => nameOfSet(t, name)
+
+  // Both are read again, so the file holds the numbers of this moment.
+  function download() {
+    setNoReport(false)
+    Promise.all([api.readMeasures(), api.readSignals()])
+      .then(([now, signals]) => {
+        const today = new Date()
+        const stamp = today.toLocaleDateString('sv-SE')
+        saveFile(
+          `${t('status.report.file')}-${stamp}.md`,
+          extractionReport(now, signals, { t, number, lang }, today),
+        )
+      })
+      .catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 401) forget()
+        setNoReport(true)
+      })
   }
 
   function moveText(move: MeasureMove): string {
@@ -209,6 +243,7 @@ export function ExtractionQuality({ api }: { api: Api }) {
               <Trend
                 runs={set.runs}
                 label={t('status.quality.trend', { set: setName(set.name), count: number(set.runs.length) })}
+                mark={(value) => t('status.quality.pct', { value: number(value * 100, 0) })}
               />
             </div>
             <p className="small muted">
@@ -225,28 +260,93 @@ export function ExtractionQuality({ api }: { api: Api }) {
     )
   }
 
+  const all = measures.run.set === 'all' ? measures.run : undefined
+  const outside = running && !measures.sets.some((set) => set.name === measures.run.set)
+
   return (
-    <section className="card stack" aria-labelledby="quality-title">
-      <h2 id="quality-title" className="h2">
-        {t('status.quality.title')}
-      </h2>
-      <p className="muted small">{t('status.quality.text')}</p>
-      <p className="muted small">{t('status.quality.legend')}</p>
-      <p className="muted small">{t('status.quality.warn')}</p>
-      {refusal !== null && (
-        <p className="notice bad" role="alert">
-          {t(`status.quality.refused.${refusal}` as TextKey)}
-        </p>
-      )}
-      {running && !measures.sets.some((set) => set.name === measures.run.set) && (
-        <div className="model-pull" role="status">
-          <span className="small">{t('status.quality.runningAll')}</span>
-          <button type="button" className="btn ghost compact" onClick={stop}>
-            {t('status.quality.stop')}
-          </button>
+    <details className="card developer">
+      <summary>
+        <span className="h2">{t('status.developer.title')}</span>
+        <span className="small muted">{t(running ? 'status.developer.running' : 'status.developer.text')}</span>
+      </summary>
+      <section className="stack" aria-labelledby="quality-title">
+        <div className="quality-head">
+          <h2 id="quality-title" className="h2">
+            {t('status.quality.title')}
+          </h2>
+          <div className="quality-actions">
+            <button type="button" className="btn ghost compact" disabled={running} onClick={() => start('all')}>
+              {t('status.quality.measureAll')}
+            </button>
+            <button type="button" className="btn ghost compact" onClick={download}>
+              {t('status.report.download')}
+            </button>
+          </div>
         </div>
-      )}
-      <ul className="quality-sets">{measures.sets.map(block)}</ul>
-    </section>
+        <p className="muted small">{t('status.quality.text')}</p>
+        <p className="muted small">{t('status.quality.legend')}</p>
+        <p className="muted small">{t('status.quality.warn')}</p>
+        <p className="muted small">{t('status.quality.allTime')}</p>
+        {noReport && (
+          <p className="notice bad" role="alert">
+            {t('status.report.failed')}
+          </p>
+        )}
+        {refusal !== null && (
+          <p className="notice bad" role="alert">
+            {t(`status.quality.refused.${refusal}` as TextKey)}
+          </p>
+        )}
+        {outside && (
+          <div className="model-pull" role="status">
+            {all?.progress?.current ? (
+              <>
+                <progress max={all.progress.total} value={all.progress.done} aria-label={setName(all.progress.current)} />
+                <span className="small">
+                  {t('status.quality.runningSet', {
+                    set: setName(all.progress.current),
+                    index: number(all.progress.index ?? 0),
+                    sets: number(all.progress.sets ?? 0),
+                    done: number(all.progress.done),
+                    total: number(all.progress.total),
+                  })}
+                </span>
+              </>
+            ) : (
+              <span className="small">{t('status.quality.runningAll')}</span>
+            )}
+            <button type="button" className="btn ghost compact" onClick={stop}>
+              {t('status.quality.stop')}
+            </button>
+          </div>
+        )}
+        {all?.progress?.waiting && (
+          <p className="small muted" role="status">
+            {t('status.quality.waiting')}
+          </p>
+        )}
+        {all?.state === 'stopped' && (
+          <p className="small muted" role="status">
+            {t('status.quality.stoppedAll')}
+          </p>
+        )}
+        {all?.state === 'failed' && (
+          <p className="small bad-text" role="alert">
+            {t('status.quality.failed')}
+          </p>
+        )}
+        <p className="quality-key small muted">
+          {(['precision', 'recall'] as const).map((metric) => (
+            <span key={metric}>
+              <svg viewBox="0 0 24 4" aria-hidden="true">
+                <line className={`quality-line ${metric}`} x1="1" x2="23" y1="2" y2="2" />
+              </svg>
+              {t(`status.quality.${metric}` as TextKey)}
+            </span>
+          ))}
+        </p>
+        <ul className="quality-sets">{measures.sets.map(block)}</ul>
+      </section>
+    </details>
   )
 }

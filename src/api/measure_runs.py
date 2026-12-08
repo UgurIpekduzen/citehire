@@ -4,7 +4,10 @@ The measures of `eval/` (`run_extraction`, `posting_styles`,
 `posting_trends`) append one line of numbers to a history file when they
 end. This module lets the page read that file and start a measure on the
 sets that need nothing but the local model, so a person never types a
-command to see whether the extraction got better or worse.
+command to see whether the extraction got better or worse. One start may
+also run every set, one after the other (`eval.measure_all`): the model
+server answers one request at a time, so there is nothing to gain by
+starting them together.
 
 The measure is a process of its own, never an import: the application
 holds no code of `eval/`, no cloud key (the keys of
@@ -42,8 +45,10 @@ ROOT = Path(config.__file__).resolve().parent
 
 # The progress line of `eval/progress.py`, read from the end of the log.
 PROGRESS = re.compile(
-    r"progress [\w ]+: (\d+)/(\d+), [\d:]+ spent, about ([\d:]+) left"
+    r"progress ([\w ]+): (\d+)/(\d+), [\d:]+ spent, about ([\d:]+) left"
 )
+# The line the run of every set prints before each of them.
+SET_STARTED = re.compile(r"^(\w+): started$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -101,6 +106,10 @@ SPECS = {
 }
 
 
+# Every set in one run. Not in `SPECS`: that list is what this run walks.
+EVERY = Spec("all", ("-m", "eval.measure_all"))
+
+
 class NotStartedError(Exception):
     """A measure was refused; `code` says why (`running` or `busy`)."""
 
@@ -154,11 +163,17 @@ class Lock:
         return {"pid": pid, "set": str(data.get("set", ""))}
 
     def take(self, pid: int, name: str) -> bool:
-        """Write the lock for a process; False when a live one holds it."""
+        """Write the lock for a process; False when another one holds it.
+
+        A lock already written for this process and this name counts as
+        taken: the API writes it for the run of every set, which then asks
+        for it itself.
+        """
         self.path.parent.mkdir(parents=True, exist_ok=True)
         for _ in range(2):
-            if self.holder() is not None:
-                return False
+            held = self.holder()
+            if held is not None:
+                return held == {"pid": pid, "set": name}
             try:
                 fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             except FileExistsError:
@@ -285,7 +300,7 @@ class Measurer:
         return self.process.poll()
 
     def start(self, name: str) -> None:
-        """Start a measure of `SPECS`.
+        """Start a measure of `SPECS`, or every one of them (`all`).
 
         Raises:
             KeyError: For a name that is not a set.
@@ -293,7 +308,7 @@ class Measurer:
                 while a request uses the model, `missing` when the set's
                 file is not there.
         """
-        spec = SPECS[name]
+        spec = EVERY if name == EVERY.name else SPECS[name]
         with self.guard:
             if self.process is not None and self.finished() is None:
                 raise NotStartedError("running")
@@ -344,18 +359,36 @@ class Measurer:
             text = self.log.read_text(encoding="utf-8", errors="replace")
         except OSError:
             return None
-        found = PROGRESS.findall(text[-4000:])
+        current = ""
+        if self.running == EVERY.name:
+            # Only the lines of the set measured now count: the lines before
+            # belong to the sets already done.
+            starts = list(SET_STARTED.finditer(text))
+            if not starts:
+                return None
+            current = starts[-1][1]
+            text = text[starts[-1].end() :]
+        # The run of every set counts its sets too; that line is not the
+        # progress of a set.
+        found = [f for f in PROGRESS.findall(text[-4000:]) if f[0] != "sets"]
         if not found:
             return None
-        done, total, left = found[-1]
+        _, done, total, left = found[-1]
         # The measure says so when it waits for a person's request.
         last = [ln for ln in text[-4000:].splitlines() if ln.strip()][-1:]
-        return {
+        result = {
             "done": int(done),
             "total": int(total),
             "left": left,
             "waiting": bool(last) and last[0].startswith("waiting:"),
         }
+        if current:
+            result |= {
+                "current": current,
+                "index": list(SPECS).index(current) + 1,
+                "sets": len(SPECS),
+            }
+        return result
 
     def state(self) -> dict:
         """Return the run, the sets and the last runs of each, for the page."""

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { MeasureRun, MeasureSet } from '../api/client'
 import { FakeApi, HEALTHY, renderWithProviders } from '../test/render'
 import { Status } from '../pages/Status'
@@ -107,6 +107,53 @@ describe('the extraction quality block', () => {
     api.measures.run = { state: 'running', set: 'real', progress: { done: 3, total: 24, left: '0:05:10', waiting: true } }
     renderWithProviders(<Status api={api} />, { lang: 'en', token: 'key' })
     expect(await screen.findByText(/waiting because a person’s request is using the model/)).toBeInTheDocument()
+  })
+
+  it('is closed until a person opens it', async () => {
+    await show([REAL])
+    const heading = await screen.findByText('Developer measures')
+    expect(heading.closest('details')).not.toHaveAttribute('open')
+  })
+
+  it('measures every set with one button', async () => {
+    const { api, user } = await show([REAL, LAYOUTS])
+    await user.click(await screen.findByRole('button', { name: 'Measure all again' }))
+    await waitFor(() => expect(api.measuresStarted).toEqual(['all']))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Measure all again' })).toBeDisabled())
+  })
+
+  it('names the set a run of all is on', async () => {
+    const api = new FakeApi()
+    api.health = HEALTHY
+    api.measures.sets = [REAL, LAYOUTS]
+    api.measures.run = {
+      state: 'running',
+      set: 'all',
+      progress: { done: 2, total: 8, left: '0:00:30', waiting: false, current: 'real', index: 3, sets: 5 },
+    }
+    renderWithProviders(<Status api={api} />, { lang: 'en', token: 'key' })
+    expect(await screen.findByText('Measuring Real postings, set 3 of 5: 2 / 8')).toBeInTheDocument()
+  })
+
+  it('downloads the report with the numbers', async () => {
+    const saved: Blob[] = []
+    URL.createObjectURL = (blob) => {
+      saved.push(blob as Blob)
+      return 'blob:report'
+    }
+    URL.revokeObjectURL = () => {}
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const { user } = await show([REAL, LAYOUTS])
+    await user.click(await screen.findByRole('button', { name: 'Download the report' }))
+    await waitFor(() => expect(click).toHaveBeenCalled())
+    const text = await saved[0].text()
+    expect(text).toContain('# Requirement extraction report')
+    expect(text).toContain('| Real postings | 8 | 3 |')
+    expect(text).toContain('not measured')
+    // A group of the real set may carry a company's name.
+    expect(text).toContain('change in 1 groups')
+    expect(text).not.toContain('faq')
+    click.mockRestore()
   })
 
   it('offers a stop for a run of every set', async () => {

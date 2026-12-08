@@ -7,7 +7,9 @@ not on this machine (the real postings, the postings of the looks of the
 day) is skipped with a line saying so. At the end one line for each set
 says what moved past the spread since the run before, which is what a
 monthly run is for: a change of the model, of a rule or of the look of
-postings shows here before anyone reads a posting wrong.
+postings shows here before anyone reads a posting wrong. The button that
+measures every set on the System page starts this run too, and reads the
+line printed before each set to say which one is measured.
 
 What it does not do: write the postings of the looks of the day (that asks
 a cloud model and spends money: `task eval-posting-trends -- make`), judge

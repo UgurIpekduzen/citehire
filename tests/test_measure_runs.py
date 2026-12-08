@@ -226,6 +226,52 @@ def test_the_api_takes_no_other_set(tmp_path: Path) -> None:
     assert launcher.calls == []
 
 
+def test_one_start_measures_every_set(tmp_path: Path) -> None:
+    """`all` starts the run of every set, with no cloud key."""
+    launcher = Launcher()
+    runner = measurer(tmp_path, launcher)
+    runner.start("all")
+    argv, env = launcher.calls[0]
+    assert argv[1:3] == ["-m", "eval.measure_all"]
+    assert "EVAL_OPENAI_API_KEY" not in env
+    assert runner.state()["run"]["set"] == "all"
+
+
+def test_a_run_may_take_the_lock_made_for_it(tmp_path: Path) -> None:
+    """The run of every set is not refused by the lock the API wrote."""
+    lock = mr.Lock(tmp_path / "l.lock", is_alive=lambda pid: True)
+    assert lock.take(5, "all")
+    assert lock.take(5, "all")
+    assert not lock.take(6, "all")
+
+
+def test_a_run_of_all_names_the_set_it_is_on(tmp_path: Path) -> None:
+    """The numbers are of the set measured now, not of the ones done."""
+    runner = measurer(tmp_path, Launcher())
+    runner.start("all")
+    log = tmp_path / "run.txt"
+    log.write_text(
+        "progress sets: 0/5, 0:00:00 spent, about 0:00:00 left\n"
+        "dev: started\n"
+        "progress extraction: 9/9, 0:00:30 spent, about 0:00:00 left\n"
+        "progress sets: 1/5, 0:00:30 spent, about 0:02:00 left\n"
+        "general: started\n",
+        encoding="utf-8",
+    )
+    assert runner.state()["run"]["progress"] is None
+    with log.open("a", encoding="utf-8") as out:
+        out.write(
+            "progress extraction: 2/8, 0:00:10 spent, about 0:00:30 left\n"
+        )
+    progress = runner.state()["run"]["progress"]
+    assert (progress["current"], progress["index"], progress["sets"]) == (
+        "general",
+        2,
+        5,
+    )
+    assert (progress["done"], progress["total"]) == (2, 8)
+
+
 def test_the_progress_says_when_the_measure_waits(tmp_path: Path) -> None:
     """A last line that starts with `waiting:` shows as waiting."""
     runner = measurer(tmp_path, Launcher())

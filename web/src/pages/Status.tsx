@@ -540,8 +540,8 @@ export function Status({ api: given }: { api?: Api }) {
 
       <CloudReading api={api} />
 
-      <ExtractionQuality api={api} />
       <ReadingSignals api={api} />
+      <ExtractionQuality api={api} />
 
       {health && (
         <div className="stack">

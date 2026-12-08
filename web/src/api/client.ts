@@ -418,7 +418,17 @@ export interface MeasureRunState {
   state: 'idle' | 'running' | 'done' | 'failed' | 'stopped'
   set: string
   // `waiting`: the measure waits because a person's request uses the model.
-  progress: { done: number; total: number; left: string; waiting: boolean } | null
+  // In a run of every set, `current` is the set measured now and `index`
+  // its place among `sets`.
+  progress: {
+    done: number
+    total: number
+    left: string
+    waiting: boolean
+    current?: string
+    index?: number
+    sets?: number
+  } | null
 }
 
 export interface Measures {
@@ -456,7 +466,7 @@ export interface ReadingSignals {
   skipped: Record<string, number>
 }
 
-export type MeasureName = 'dev' | 'general' | 'real' | 'layouts' | 'trends'
+export type MeasureName = 'dev' | 'general' | 'real' | 'layouts' | 'trends' | 'all'
 
 export type Pulls = Record<PullRole, Pull>
 
@@ -742,7 +752,7 @@ export const api = {
   readMeasures: () => request<Measures>('/measures'),
 
   readSignals: () => request<ReadingSignals>('/reading-signals'),
-  // Start the measure of one set on the local model; the name, never an
+  // Start the measure of one set (or `all`) on the local model; the name, never an
   // argument. The answer is the run that now goes on.
   startMeasure: (name: MeasureName) =>
     request<MeasureRunState>(`/measures/${name}/start`, { method: 'POST' }),

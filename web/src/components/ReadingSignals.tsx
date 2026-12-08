@@ -1,13 +1,14 @@
-// How the postings people upload are read, on the System page under the
-// measures: for each reader what the latest postings gave and what a person
+// How the postings people upload are read, on the System page above the
+// developer's measures: for each reader what the latest postings gave and what a person
 // had to correct before confirming. The measures compare with a list written
 // in advance, these numbers need none, so a new kind of posting that is read
 // badly shows here first. Numbers only (`GET /reading-signals`).
 import { useEffect, useState } from 'react'
-import { ApiError, type Api, type ReaderSignals, type ReadingSignals as Signals } from '../api/client'
+import { ApiError, type Api, type ReadingSignals as Signals } from '../api/client'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
+import { signalGroups } from '../lib/signalRows'
 
 export function ReadingSignals({ api }: { api: Api }) {
   const { t, number } = useI18n()
@@ -27,43 +28,7 @@ export function ReadingSignals({ api }: { api: Api }) {
 
   if (!hasToken || signals === null) return null
 
-  const average = (sum: number, count: number) => (count === 0 ? '–' : number(sum / count, 1))
-  const share = (part: number, whole: number) =>
-    whole === 0 ? '–' : t('status.quality.pct', { value: number((part / whole) * 100, 0) })
-  const of = (part: number, whole: number) => t('status.signals.of', { part: number(part), whole: number(whole) })
-  // The counts of corrections mean nothing before a list was confirmed.
-  const corrected = (key: 'removed' | 'added' | 'importance_changed' | 'years_changed' | 'ungrouped') => ({
-    key,
-    value: (r: ReaderSignals) => average(r[key], r.reviewed),
-  })
-
-  const groups = [
-    {
-      title: 'reading',
-      rows: [
-        { key: 'postings', value: (r: ReaderSignals) => number(r.postings) },
-        { key: 'items', value: (r: ReaderSignals) => average(r.items, r.postings) },
-        { key: 'empty', value: (r: ReaderSignals) => of(r.empty, r.postings) },
-        { key: 'no_preferred', value: (r: ReaderSignals) => of(r.no_preferred, r.postings) },
-        { key: 'long_names', value: (r: ReaderSignals) => share(r.long_names, r.items) },
-        { key: 'groups', value: (r: ReaderSignals) => average(r.groups, r.postings) },
-        { key: 'dropped', value: (r: ReaderSignals) => average(r.dropped, r.postings) },
-        { key: 'excluded', value: (r: ReaderSignals) => average(r.excluded, r.postings) },
-      ],
-    },
-    {
-      title: 'review',
-      rows: [
-        { key: 'reviewed', value: (r: ReaderSignals) => of(r.reviewed, r.postings) },
-        { key: 'untouched', value: (r: ReaderSignals) => of(r.untouched, r.reviewed) },
-        corrected('removed'),
-        corrected('added'),
-        corrected('importance_changed'),
-        corrected('years_changed'),
-        corrected('ungrouped'),
-      ],
-    },
-  ]
+  const groups = signalGroups({ t, number })
   const skipped = Object.entries(signals.skipped)
 
   return (
