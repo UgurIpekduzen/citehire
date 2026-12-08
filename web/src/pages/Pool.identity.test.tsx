@@ -115,7 +115,7 @@ describe('the identity of a CV on the pool screen', () => {
       await screen.findByRole('button', { name: 'Confirm the identity of candidate C-1000' }),
     )
     expect(screen.queryByRole('form', { name: 'Confirm identity C-1000' })).not.toBeInTheDocument()
-    expect(screen.getByLabelText('API key')).toBeInTheDocument()
+    expect(screen.getByText('Not signed in on this browser')).toBeInTheDocument()
   })
 })
 

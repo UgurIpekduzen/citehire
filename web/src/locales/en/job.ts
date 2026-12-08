@@ -11,7 +11,7 @@ export const job: Record<keyof typeof tr, string> = {
   'job.extract.note': 'Local model · text never leaves your computer',
   'job.extract.cloudNote': 'Cloud reading is on · the posting is sent to OpenAI',
   'job.cloud.key':
-    'Cloud reading costs money, so uploading a posting needs a key. Ask the person who installed the application for it. This browser keeps it until you remove it.',
+    'Cloud reading costs money, so uploading a posting needs you to be signed in.',
   'job.cloud.read': 'The posting was read by the cloud model.',
   'job.cloud.skipped.identity': 'The posting seems to name a person or a contact, so the local model read it. The text was not sent out.',
   'job.cloud.skipped.paused': 'Cloud calls are paused, so the local model read the posting.',

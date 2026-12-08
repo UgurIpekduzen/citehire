@@ -59,17 +59,17 @@ async function setup(
 }
 
 describe('the interviews without a key', () => {
-  it('asks for the API key and calls nothing', async () => {
+  it('asks to sign in and calls nothing', async () => {
     const { api } = await setup(undefined, { token: null })
-    expect(screen.getByText('API Key Required')).toBeInTheDocument()
+    expect(screen.getByText('Not signed in on this browser')).toBeInTheDocument()
     expect(api.approvals).toHaveLength(0)
   })
 
-  it('goes back to the key field when the API does not accept the key', async () => {
+  it('asks to sign in again when the key is refused', async () => {
     await setup(async (a) => {
       a.unauthorized = true
     })
-    expect(await screen.findByText('The API key was not accepted. Enter the right value.')).toBeInTheDocument()
+    expect(await screen.findByText('The sign-in of this browser was not accepted.')).toBeInTheDocument()
   })
 })
 

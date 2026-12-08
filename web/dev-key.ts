@@ -47,7 +47,8 @@ export function answer(
 
 export function devKey(
   key: string | undefined = process.env.DEV_API_TOKEN,
-  code: string = randomBytes(24).toString('base64url'),
+  // `task start` makes the code itself, to open the browser with it.
+  code: string = process.env.DEV_SIGNIN_CODE || randomBytes(24).toString('base64url'),
 ): Plugin {
   return {
     name: 'citehire-dev-key',

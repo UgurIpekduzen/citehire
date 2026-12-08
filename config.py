@@ -218,6 +218,16 @@ API_TOKEN_MIN_LENGTH = 32
 # It lies beside the databases, so the demo's folder has its own.
 API_TOKEN_FILE = DATA_DIR / "api-token"
 
+# Opening the interface after `task start` (`src/open_app.py`). A first
+# start installs the interface's packages and may pull its image, so the
+# wait is long; the page that carries the sign-in code is removed a little
+# after the browser was asked, time enough for a browser that was closed.
+OPEN_APP_URL = "http://127.0.0.1:5173"
+OPEN_APP_API_URL = "http://127.0.0.1:8000/health"
+OPEN_APP_FILE = DATA_DIR / "open-app.html"
+OPEN_APP_WAIT_SECONDS = 900
+OPEN_APP_KEEP_SECONDS = 30
+
 
 def api_token() -> str | None:
     """Return the token of the approval endpoints, or None if not set.

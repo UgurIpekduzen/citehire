@@ -185,7 +185,7 @@ describe('the status screen', () => {
     renderWithProviders(<Status api={api} />, { token: null })
     const model = await screen.findByRole('article', { name: 'Local model' })
     expect(within(model).queryByRole('button', { name: 'Download the model' })).not.toBeInTheDocument()
-    expect(within(model).getByText(/enter the API key on the Approvals page/)).toBeInTheDocument()
+    expect(within(model).getByText(/this browser has to be signed in/)).toBeInTheDocument()
   })
 
   it('tells a model that is not loaded from one that is gone', async () => {

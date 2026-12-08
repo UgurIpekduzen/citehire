@@ -10,7 +10,7 @@ tasks:
       - uv sync
 
   start:
-    desc: "Set up and start the whole application with one command, for the person who installs it: makes .env from .env.example when there is none, the identity key and the API token when they are missing (never replaces or prints one), starts the services (Docker), then the API on 127.0.0.1:8000 and the interface on http://127.0.0.1:5173 together (Ctrl+C stops both); the interface prints a sign-in link to open once in each browser; the models are downloaded from the System page of the interface"
+    desc: "Set up and start the whole application with one command, for the person who installs it: makes .env from .env.example when there is none, the identity key and the API token when they are missing (never replaces or prints one), starts the services (Docker), then the API on 127.0.0.1:8000 and the interface on http://127.0.0.1:5173 together (Ctrl+C stops both); the browser opens signed in (a sign-in link is printed too); the models are downloaded from the System page of the interface"
     cmds:
       - |
         if [ ! -f .env ]; then
@@ -24,8 +24,11 @@ tasks:
       - task serve
 
   serve:
-    desc: Run the API and the interface together (Ctrl+C stops both); `task start` sets them up first
-    deps: [api, web]
+    desc: Run the API and the interface together (Ctrl+C stops both) and open the interface in the browser, signed in, when both answer; `task start` sets them up first
+    deps:
+      - api
+      - task: web
+        vars: { OPEN: "1" }
 
   identity-key:
     desc: Make the identity store passphrase (IDENTITY_DB_KEY) in .env if there is none; never replaces or prints an existing one
@@ -527,9 +530,14 @@ tasks:
         sh: id -g
     cmds:
       - |
+        # Before .env is read: the browser must not be given its secrets.
+        if [ "{{.OPEN}}" = "1" ]; then
+          export DEV_SIGNIN_CODE="$(uv run python -m src.open_app --new-code)"
+          uv run python -m src.open_app &
+        fi
         set -a; [ -f ./.env ] && . ./.env; set +a
-        DEV_API_TOKEN="${API_TOKEN:-$(cat data/api-token 2>/dev/null)}" docker compose --profile web run --rm --no-deps -e DEV_API_TOKEN web \
-          sh -c "[ -d node_modules ] || env -u DEV_API_TOKEN npm install; npm run dev"
+        DEV_API_TOKEN="${API_TOKEN:-$(cat data/api-token 2>/dev/null)}" docker compose --profile web run --rm --no-deps -e DEV_API_TOKEN -e DEV_SIGNIN_CODE web \
+          sh -c "[ -d node_modules ] || env -u DEV_API_TOKEN -u DEV_SIGNIN_CODE npm install; npm run dev"
 
   web-demo:
     desc: Run the React interface (the dev server on 127.0.0.1:5173) against the DEMO API on 127.0.0.1:8001 instead of the working API on 8000 (`VITE_API_URL`), so a posting added or approved in the interface goes into the demo, where the job site of `task apply-sim` lists it; needs `task demo-api` (the API token from .env, or else the one the demo API made in data/demo/api-token); it uses the same port as `task web`, so run one of them at a time

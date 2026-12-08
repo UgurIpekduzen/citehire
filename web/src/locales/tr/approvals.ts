@@ -2,17 +2,13 @@ export const approvals = {
   'approvals.title': 'Onay Kuyruğu',
   'approvals.intro':
     'Agent görüşme önerir, davet ise yalnızca siz onayladığınızda gönderilir. Adayın kimlik bilgileri de yalnızca bu adımda açılır.',
-  'approvals.token.title': 'API Anahtarı Gerekli',
-  'approvals.token.text':
-    'Davet göndermek geri alınamaz bir işlem olduğu için onay uçları bir anahtarla korunur. Anahtarı uygulamayı kuran kişiden alın. Anahtar bu tarayıcıda siz silene kadar tutulur, sayfayı yenileseniz ya da sekmeyi kapatsanız da kalır.',
+  'approvals.token.title': 'Bu tarayıcıda giriş yapılmadı',
+  'approvals.token.text': 'Onay, silme ve ayar gibi işlemler giriş ister.',
   'approvals.token.link':
-    'Uygulama açılırken gösterilen giriş bağlantısını açarsanız anahtarı yazmanız gerekmez.',
-  'approvals.token.label': 'API anahtarı',
-  'approvals.token.save': 'Kaydedin',
-  'approvals.token.rejected': 'API anahtarı kabul edilmedi. Doğru değeri girin.',
-  'approvals.token.off':
-    'Onay uçları kapalı: API anahtarsız başlatılmış. Uygulamayı kuran kişiye haber verin.',
-  'approvals.token.forget': 'Anahtarı bu tarayıcıdan silin',
+    'Uygulamayı yeniden başlatın ya da başlattığınız penceredeki giriş bağlantısını açın.',
+  'approvals.token.rejected': 'Bu tarayıcıdaki giriş kabul edilmedi.',
+  'approvals.token.off': 'Onay işlemleri kapalı. Uygulamayı kuran kişiye haber verin.',
+  'approvals.token.forget': 'Bu tarayıcıdan çıkış yapın',
   'approvals.who.as': '{name} ({role}) olarak karar veriyorsunuz.',
   'approvals.own': 'Bu isteği siz açtınız. Kararı ekipten başka biri verir.',
   'approvals.new.open': 'Yeni görüşme önerisi',

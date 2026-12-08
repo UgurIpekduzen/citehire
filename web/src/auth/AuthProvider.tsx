@@ -26,8 +26,9 @@ function write(token: string | null): void {
   }
 }
 
-// Kept for the browser (localStorage), as decided on 2026-11-12: the key is
-// typed once and stays until it is forgotten, also when the tab is closed. The cost: anyone who uses this browser profile can read it, and so
+// Kept for the browser (localStorage), as decided on 2026-11-12: the key
+// comes once, by the sign-in link, and stays until it is forgotten, also
+// when the tab is closed. The cost: anyone who uses this browser profile can read it, and so
 // can any script of the page, which is why the page loads no script from
 // elsewhere and the key is not put in the address or in a message. The
 // "forget" button removes it.
@@ -61,20 +62,6 @@ export function AuthProvider({
     return () => setAuthToken(null)
   }, [token])
 
-  useEffect(() => {
-    if (!devKey) return
-    let current = true
-    void devKey().then((given) => {
-      if (!current || given === null) return
-      write(given)
-      setAuthToken(given)
-      setToken(given)
-    })
-    return () => {
-      current = false
-    }
-  }, [devKey])
-
   const save = useCallback((value: string) => {
     const trimmed = value.trim()
     if (trimmed === '') return
@@ -87,6 +74,17 @@ export function AuthProvider({
     setAuthToken(null)
     setToken(null)
   }, [])
+
+  useEffect(() => {
+    if (!devKey) return
+    let current = true
+    void devKey().then((given) => {
+      if (current && given !== null) save(given)
+    })
+    return () => {
+      current = false
+    }
+  }, [devKey, save])
 
   const value = useMemo<AuthState>(
     () => ({ hasToken: token !== null, save, forget }),

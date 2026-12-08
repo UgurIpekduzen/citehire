@@ -261,7 +261,10 @@ an image loses its digest or an action is pinned by tag.
   run (`web/dev-key.ts`; until 2026-12-09 any program of the machine got
   it by sending one header). A program that runs as the person can still
   read the token from `.env`, or the link from the command's output; the
-  browser keeps the token until it is forgotten.
+  browser keeps the token until it is forgotten. `task start` opens the
+  browser by a page with the code that only its owner can read, removed
+  after half a minute, so the code is on no command line
+  (`src/open_app.py`).
 - `POST /applications/withdraw` needs no token: the code made when an
   application is taken in (72 bits, given once, kept in the encrypted
   repository) is its only credential. The code of the application that

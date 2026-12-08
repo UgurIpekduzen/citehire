@@ -49,7 +49,7 @@ export const status: Record<keyof typeof tr, string> = {
   'status.pull.progress': '{done} of {total} GB downloaded ({percent}%)',
   'status.pull.starting': 'The download is starting…',
   'status.pull.done': 'Downloaded. The status is read again.',
-  'status.pull.needsKey': 'To download it, enter the API key on the Approvals page first.',
+  'status.pull.needsKey': 'To download it, this browser has to be signed in.',
   'status.pull.failed': 'The download did not finish: the model server did not answer or the connection dropped.',
   'status.d.ocr.down': 'The model server cannot be reached',
   'status.d.profiles.ok': '{postings} postings · {cvs} CVs',

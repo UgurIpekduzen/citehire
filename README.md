@@ -32,7 +32,7 @@ RTX 3060), [uv](https://docs.astral.sh/uv/), [Task](https://taskfile.dev) and
 Python 3.12.
 
 ```bash
-task start   # set up and start everything, then open the link it prints
+task start   # set up and start everything; the browser opens signed in
 ```
 
 `task start` is the one command of an installation. It makes `.env` from
@@ -41,9 +41,11 @@ they are missing (it never replaces or prints one; keep a copy of `.env`, a
 lost identity key cannot be recovered), starts Ollama, Phoenix and MailDev on
 127.0.0.1 and runs the API (127.0.0.1:8000) and the interface
 (127.0.0.1:5173, Turkish and English) together; Ctrl+C stops both, and
-`task serve` starts them again. The interface prints a sign-in link
-(`http://127.0.0.1:5173/#signin=…`): open it once in each browser, which
-then keeps the API key and the plain address is enough. The first run installs the packages and the
+`task serve` starts them again. When both answer, the interface opens in
+your browser, signed in (from WSL, in the Windows browser). The browser
+keeps the API key, so the plain address is enough afterwards, and no key
+is ever typed. If no window comes up, or for another browser, open the
+sign-in link that is printed (`http://127.0.0.1:5173/#signin=…`). The first run installs the packages and the
 images and takes a few minutes. The two models (about 12 GB) are downloaded
 from their lines on the System page of the interface; the interface names no
 command. Task is installed once, from its

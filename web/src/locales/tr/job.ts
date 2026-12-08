@@ -8,8 +8,7 @@ export const job = {
   'job.extract.busy': 'Çıkarılıyor…',
   'job.extract.note': 'Yerel model · metin bilgisayarınızdan çıkmaz',
   'job.extract.cloudNote': 'Bulut okuma açık · ilan metni OpenAI’ye gönderilir',
-  'job.cloud.key':
-    'Bulut okuma ücretli olduğu için ilan yüklerken bir anahtar gerekir. Anahtarı uygulamayı kuran kişiden alın. Anahtar bu tarayıcıda siz silene kadar tutulur.',
+  'job.cloud.key': 'Bulut okuma ücretli olduğu için ilan yüklemek giriş ister.',
   'job.cloud.read': 'İlan bulut modeliyle okundu.',
   'job.cloud.skipped.identity': 'İlanda bir kişi ya da iletişim bilgisi göründüğü için yerel modelle okundu. Metin dışarı gönderilmedi.',
   'job.cloud.skipped.paused': 'Bulut çağrıları duraklatıldığı için ilan yerel modelle okundu.',

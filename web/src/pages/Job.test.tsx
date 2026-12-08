@@ -360,16 +360,11 @@ describe('a posting read in the cloud', () => {
     return api
   }
 
-  it('asks for the key before it can be uploaded', async () => {
-    const user = userEvent.setup()
+  it('asks to sign in before it can be uploaded', async () => {
     renderWithProviders(<Job api={on()} />, { token: null })
     expect(await screen.findByText(/Cloud reading costs money/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Extract requirements' })).toBeDisabled()
-
-    await user.type(screen.getByLabelText('API key'), 'a-token')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(screen.queryByText(/Cloud reading costs money/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Extract requirements' })).toBeEnabled()
+    expect(screen.getByText(/open the sign-in link/)).toBeInTheDocument()
   })
 
   it('asks again when the key is refused', async () => {
@@ -387,6 +382,6 @@ describe('a posting read in the cloud', () => {
   it('asks for none while the local model reads', async () => {
     renderWithProviders(<Job api={new FakeApi()} />, { token: null })
     expect(await screen.findByRole('button', { name: 'Extract requirements' })).toBeEnabled()
-    expect(screen.queryByLabelText('API key')).not.toBeInTheDocument()
+    expect(screen.queryByText('Not signed in on this browser')).not.toBeInTheDocument()
   })
 })

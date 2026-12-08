@@ -54,30 +54,23 @@ describe('the time of a request', () => {
 })
 
 describe('the approval queue without a key', () => {
-  it('asks for the API key and calls nothing', async () => {
+  it('says how to sign in and calls nothing', async () => {
     const { api } = await setup(undefined, { token: null })
-    expect(screen.getByText('API Key Required')).toBeInTheDocument()
-    expect(screen.getByLabelText('API key')).toHaveAttribute('type', 'password')
+    expect(screen.getByText('Not signed in on this browser')).toBeInTheDocument()
+    expect(screen.getByText(/open the sign-in link/)).toBeInTheDocument()
+    // No key is ever typed.
+    expect(document.querySelector('input')).toBeNull()
     expect(api.approvals).toHaveLength(0)
     expect(screen.queryByRole('button', { name: 'New interview proposal' })).not.toBeInTheDocument()
-  })
-
-  it('takes the key and then shows the queue', async () => {
-    const { user } = await setup(propose, { token: null })
-    await user.type(screen.getByLabelText('API key'), 'a-secret-key')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('button', { name: 'New interview proposal' })).toBeInTheDocument()
-    // The key is not on the page.
-    expect(document.body.textContent).not.toContain('a-secret-key')
   })
 
   it('forgets a key the API does not accept and says so', async () => {
     const { api } = await setup(async (a) => {
       a.unauthorized = true
     })
-    expect(await screen.findByText('The API key was not accepted. Enter the right value.')).toBeInTheDocument()
+    expect(await screen.findByText('The sign-in of this browser was not accepted.')).toBeInTheDocument()
     expect(api.approvals).toHaveLength(0)
-    expect(screen.getByLabelText('API key')).toBeInTheDocument()
+    expect(screen.getByText('Not signed in on this browser')).toBeInTheDocument()
   })
 })
 

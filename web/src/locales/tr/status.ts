@@ -48,7 +48,7 @@ export const status = {
   'status.pull.progress': '{done} / {total} GB indirildi (%{percent})',
   'status.pull.starting': 'İndirme başlıyor…',
   'status.pull.done': 'İndirildi, durum yeniden okunuyor.',
-  'status.pull.needsKey': 'İndirmek için önce Onay sayfasında API anahtarını girin.',
+  'status.pull.needsKey': 'İndirmek için bu tarayıcıda giriş yapılmış olmalı.',
   'status.pull.failed': 'İndirme tamamlanamadı: model sunucusu yanıt vermedi ya da bağlantı kesildi.',
   'status.d.ocr.down': 'Model sunucusuna ulaşılamıyor',
   'status.d.profiles.ok': '{postings} ilan · {cvs} CV',

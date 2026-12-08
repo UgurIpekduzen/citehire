@@ -89,9 +89,9 @@ describe('the team on the System page', () => {
     ).toBeInTheDocument()
   })
 
-  it('asks for the API key and lists nothing without it', async () => {
+  it('asks to sign in and lists nothing without it', async () => {
     show(undefined, { token: null })
-    expect(screen.getByText('API Key Required')).toBeInTheDocument()
+    expect(screen.getByText('Not signed in on this browser')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('list')).not.toBeInTheDocument())
   })
 })

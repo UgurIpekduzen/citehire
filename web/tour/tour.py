@@ -80,7 +80,6 @@ EN = {
     "Sorun": "Ask",
     "Soru sorun": "Ask a question",
     "Görüşme önerin": "Propose an interview",
-    "Kaydedin": "Save",
     "Çalışan": "Working as",
     "Başlangıç": "Start",
     "Tarih": "Date",
@@ -495,14 +494,6 @@ def approvals(page: Page) -> None:
     """Key, new proposal, approval and sending."""
     page.wait_for_url("**/approvals?candidate=*")
     pause(page)
-    # The key is in the browser from the start; the gate shows only when it
-    # was refused or forgotten, so it is filled when it is there after a
-    # moment.
-    page.wait_for_timeout(1500)
-    key = page.locator("#token-input")
-    if key.is_visible():
-        key.fill(os.environ["API_TOKEN"])
-        page.get_by_role("button", name=t("Kaydedin")).click()
     work_as(page, ASKER)
     # A quarter-hour slot of the afternoon, chosen at random and then moved
     # to the nearest free time: earlier tours left meetings on the same day
