@@ -16,6 +16,7 @@ import { IdentityFields } from './IdentityFields'
 import { Modal } from './Modal'
 import { UploadQueue, type QueueItem, type QueueState } from './UploadQueue'
 import { Coded } from './Coded'
+import { InfoTip } from './InfoTip'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -222,7 +223,10 @@ export function AddPanel({
           <h3 id="staged-title" className="h3">
             {t('pool.stage.title', { count: number(staged.length) })}
           </h3>
-          <p className="muted small">{t('pool.stage.hint')}</p>
+          <div className="title-row tip-anchor">
+            <p className="muted small">{t('pool.stage.short')}</p>
+            <InfoTip label={t('pool.stage.short')}>{t('pool.stage.hint')}</InfoTip>
+          </div>
           <ol className="staged-list scroll-y" aria-label={t('pool.stage.list')}>
             {staged.map((item) => (
               <li key={item.key} className="staged-item">

@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Switch } from './Switch'
+import { InfoTip } from './InfoTip'
 
 const POLL_MS = 3000
 
@@ -70,10 +71,11 @@ export function TaggerSetup({ api }: { api: Api }) {
 
   return (
     <section className="card stack" aria-labelledby="tagger-title">
-      <div className="cloud-head">
+      <div className="cloud-head tip-anchor">
         <h2 id="tagger-title" className="h2">
           {t('status.tagger.title')}
         </h2>
+        <InfoTip label={t('status.tagger.title')}>{t('status.tagger.text')}</InfoTip>
         <span className={`chip ${mark.tone}`}>{t(mark.text)}</span>
         {(state.install === 'installed' || state.enabled) && (
           <Switch
@@ -84,7 +86,7 @@ export function TaggerSetup({ api }: { api: Api }) {
           />
         )}
       </div>
-      <p className="muted small">{t('status.tagger.text')}</p>
+      <p className="muted small">{t('status.tagger.applies')}</p>
       {state.install === 'installing' && state.step !== null && (
         <div className="model-pull" role="status">
           <progress aria-label={t('status.tagger.installing')} />

@@ -2412,7 +2412,8 @@ article[tabindex='-1']:focus {
 }
 .lead .info-tip {
   position: relative;
-  vertical-align: -2px;
+  /* Puts the circle's middle on the middle of the line of text. */
+  vertical-align: 2px;
 }
 .lead .info-note {
   left: 0;
@@ -3878,6 +3879,45 @@ progress:indeterminate::-moz-progress-bar {
   background: var(--bad-text);
   color: var(--surface);
   box-shadow: none;
+}
+
+/* A heading or a line with its (i): the note opens under the whole row, so
+   it starts at the left edge and does not run off the card. */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tip-anchor {
+  position: relative;
+}
+.tip-anchor .info-note {
+  left: 0;
+  top: calc(100% + 6px);
+  width: min(440px, 100%);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+}
+/* These two rows hold buttons that wrap under the title on a narrow screen:
+   the note stays under the title, not under the buttons. */
+.quality-head.tip-anchor .info-note,
+.job-card .tip-anchor .info-note {
+  top: 36px;
+}
+/* In the drop area the row is centred and narrow: the note takes the width
+   of the area instead. */
+.drop-zone {
+  position: relative;
+}
+.drop-zone .info-note {
+  left: 12px;
+  right: 12px;
+  width: auto;
+  top: 56px;
+  font-size: 14px;
+  text-align: left;
 }
 
 /* Motion for what a person does to a component: pointing at it, pressing it,

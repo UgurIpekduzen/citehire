@@ -3,6 +3,7 @@ import type { SpecialDay } from '../api/client'
 import { useI18n } from '../i18n/context'
 import { DateField, TimeField } from './DateField'
 import { specialName } from '../lib/week'
+import { InfoTip } from './InfoTip'
 
 // What the form holds: a day of the person's own (never official).
 type NewDay = Omit<SpecialDay, 'official'>
@@ -36,10 +37,12 @@ export function SpecialDayForm({
 
   return (
     <section className="stack rule-top" aria-labelledby="days-title">
-      <h3 id="days-title" className="h3">
-        {t('interviews.days.title')}
-      </h3>
-      <p className="muted small">{t('interviews.days.note')}</p>
+      <div className="title-row tip-anchor">
+        <h3 id="days-title" className="h3">
+          {t('interviews.days.title')}
+        </h3>
+        <InfoTip label={t('interviews.days.title')}>{t('interviews.days.note')}</InfoTip>
+      </div>
       <form className="stack" onSubmit={(event) => void submit(event)} aria-label={t('interviews.days.add')}>
         <div className="grid-form">
           {/* Labels beside the day and time boxes, not around them: each

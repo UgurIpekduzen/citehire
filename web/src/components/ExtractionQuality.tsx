@@ -23,6 +23,7 @@ import { RankingChecks } from './RankingChecks'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { extractionReport, saveFile, setName as nameOfSet } from '../lib/report'
+import { InfoTip } from './InfoTip'
 
 // How often a running measure is read, in seconds: it moves slowly, and
 // every read opens a file on the server.
@@ -283,10 +284,19 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
   return (
     <>
       <section className="card stack" aria-labelledby="quality-title">
-        <div className="quality-head">
-          <h2 id="quality-title" className="h2">
-            {t('status.quality.title')}
-          </h2>
+        <div className="quality-head tip-anchor">
+          <div className="title-row">
+            <h2 id="quality-title" className="h2">
+              {t('status.quality.title')}
+            </h2>
+            <InfoTip label={t('status.quality.title')}>
+              <ul className="info-points">
+                <li>{t('status.quality.text')}</li>
+                <li>{t('status.quality.legend')}</li>
+                <li>{t('status.quality.warn')}</li>
+              </ul>
+            </InfoTip>
+          </div>
           <div className="quality-actions">
             <button type="button" className="btn ghost compact" disabled={running} onClick={() => start('all')}>
               {t('status.quality.measureAll')}
@@ -296,9 +306,6 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
             </button>
           </div>
         </div>
-        <p className="muted small">{t('status.quality.text')}</p>
-        <p className="muted small">{t('status.quality.legend')}</p>
-        <p className="muted small">{t('status.quality.warn')}</p>
         <p className="muted small">{t('status.quality.allTime')}</p>
         {noReport && (
           <p className="notice bad" role="alert">

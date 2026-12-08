@@ -32,6 +32,9 @@ export function InfoTip({
     }
     function escape(event: KeyboardEvent) {
       if (event.key === 'Escape') {
+        // A window around the note listens further out: this press is the
+        // note's, so a panel with work in it does not close with it.
+        event.stopPropagation()
         setOpen(false)
         setHover(false)
       }

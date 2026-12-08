@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useI18n } from '../i18n/context'
 import { CvText } from './CvText'
+import { InfoTip } from './InfoTip'
 
 // The window that shows what the agent reads of one CV: the text with the
 // identity taken out, a line that says what that means, and a zoom for the
@@ -118,12 +119,15 @@ export function CvDialog({
             : 'card stack ask-panel expanded cv-dialog'
         }
       >
-        <div className="row between">
-          <h2 id={titleId} className="h2">
-            <span className="mono">{pseudonym}</span>
-            {' · '}
-            {t('pool.agent.title')}
-          </h2>
+        <div className="row between tip-anchor">
+          <div className="title-row">
+            <h2 id={titleId} className="h2">
+              <span className="mono">{pseudonym}</span>
+              {' · '}
+              {t('pool.agent.title')}
+            </h2>
+            <InfoTip label={t('pool.agent.title')}>{t('pool.agent.hint')}</InfoTip>
+          </div>
           <button
             type="button"
             ref={closeButton}
@@ -147,7 +151,6 @@ export function CvDialog({
             </svg>
           </button>
         </div>
-        <p className="muted small">{t('pool.agent.hint')}</p>
         <div className="row zoom-bar">
           <button
             type="button"

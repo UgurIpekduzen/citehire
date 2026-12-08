@@ -7,6 +7,7 @@ import { useTeam } from '../team/context'
 import { Coded } from './Coded'
 import { ConfirmDialog } from './ConfirmDialog'
 import { TokenGate } from './TokenGate'
+import { InfoTip } from './InfoTip'
 
 // The hiring team, kept on the System page: the people who ask, decide and
 // erase, a short label and a role each. The records carry the label, so a
@@ -71,10 +72,12 @@ export function TeamPanel({ api }: { api: Api }) {
 
   return (
     <section id="team" className="card stack" aria-labelledby="team-title">
-      <h2 id="team-title" className="h2">
-        {t('status.team.title')}
-      </h2>
-      <p className="muted small">{t('status.team.text')}</p>
+      <div className="title-row tip-anchor">
+        <h2 id="team-title" className="h2">
+          {t('status.team.title')}
+        </h2>
+        <InfoTip label={t('status.team.title')}>{t('status.team.text')}</InfoTip>
+      </div>
       {members !== null && members.length === 0 && (
         <p className="notice bad">{t('status.team.empty')}</p>
       )}
@@ -140,7 +143,7 @@ export function TeamPanel({ api }: { api: Api }) {
         <input
           className="text-input"
           aria-label={t('status.team.name')}
-          placeholder={t('status.team.name')}
+          placeholder={t('status.team.namePlaceholder')}
           maxLength={60}
           value={name}
           onChange={(event) => setName(event.target.value)}

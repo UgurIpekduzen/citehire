@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { useI18n } from '../i18n/context'
 import { pick, type Picked } from '../lib/picked'
+import { InfoTip } from './InfoTip'
 
 // The area to put CV files in: a drop target, a choice of files (many at
 // once) and a choice of a whole folder. The real inputs stay in the page for
@@ -65,8 +66,10 @@ export function FileDrop({
         onChange={onChange}
         {...({ webkitdirectory: '' } as object)}
       />
-      <p className="drop-title">{t('pool.add.drop')}</p>
-      <p className="muted small">{t('pool.add.many')}</p>
+      <div className="title-row">
+        <p className="drop-title">{t('pool.add.drop')}</p>
+        <InfoTip label={t('pool.add.drop')}>{t('pool.add.many')}</InfoTip>
+      </div>
       <div className="row drop-actions">
         <button
           type="button"

@@ -32,6 +32,7 @@ import type { TextKey } from '../locales'
 import { DateTimeField } from '../components/DateField'
 import { placeOf } from '../lib/zones'
 import { Coded } from '../components/Coded'
+import { InfoTip } from '../components/InfoTip'
 
 const REASONS = [
   ['first interview', 'first_interview'],
@@ -634,7 +635,10 @@ export function Interviews({ api: given }: { api?: Api }) {
     <div className="stack-lg">
       <div className="stack">
         <h1 className="h1">{t('interviews.title')}</h1>
-        <p className="lead">{t('interviews.intro')}</p>
+        <p className="lead">
+          {t('interviews.intro')}{' '}
+          <InfoTip label={t('interviews.title')}>{t('interviews.intro.more')}</InfoTip>
+        </p>
       </div>
 
       {!hasToken ? (

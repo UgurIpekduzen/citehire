@@ -8,6 +8,7 @@ import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Switch } from './Switch'
+import { InfoTip } from './InfoTip'
 
 export function CloudReading({ api }: { api: Api }) {
   const { t } = useI18n()
@@ -55,10 +56,13 @@ export function CloudReading({ api }: { api: Api }) {
 
   return (
     <section className="card stack" aria-labelledby="cloud-title">
-      <div className="cloud-head">
+      <div className="cloud-head tip-anchor">
         <h2 id="cloud-title" className="h2">
           {t('status.cloud.title')}
         </h2>
+        <InfoTip label={t('status.cloud.title')}>
+          {t('status.cloud.text', { model: state.model })} {t('status.cloud.warn')}
+        </InfoTip>
         <span className={state.enabled ? 'chip warn' : 'chip neutral'}>
           {t(state.enabled ? 'status.cloud.on' : 'status.cloud.off')}
         </span>
@@ -69,8 +73,7 @@ export function CloudReading({ api }: { api: Api }) {
           onChange={(enabled) => void api.saveCloud({ enabled }).then(take).catch(refuse)}
         />
       </div>
-      <p className="muted small">{t('status.cloud.text', { model: state.model })}</p>
-      <p className="muted small">{t('status.cloud.warn')}</p>
+      <p className="muted small">{t('status.cloud.short')}</p>
       {state.paused && (
         <p className="small muted" role="status">
           {t('status.cloud.paused')}

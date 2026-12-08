@@ -16,11 +16,15 @@ function status(api = new FakeApi(), token = true) {
 
 describe('the cloud reading block', () => {
   it('is off and cannot be turned on without a key', async () => {
-    status()
+    const { user } = status()
     const block = await screen.findByRole('region', { name: TITLE })
     expect(within(block).getByText('Off')).toBeInTheDocument()
     expect(within(block).getByRole('switch', { name: TITLE })).toBeDisabled()
-    expect(within(block).getByText(/A CV is never sent/)).toBeInTheDocument()
+    // What may not be assumed stays on the page, the rest is behind the (i).
+    expect(within(block).getByText(/a CV never does/)).toBeInTheDocument()
+    expect(within(block).getByText(/Not every name in a posting/)).toBeInTheDocument()
+    await user.click(within(block).getByRole('button', { name: `Explanation: ${TITLE}` }))
+    expect(within(block).getByRole('note')).toHaveTextContent('is read by the local model')
   })
 
   it('takes a key, turns on and never shows the key', async () => {

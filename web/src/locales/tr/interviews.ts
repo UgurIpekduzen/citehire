@@ -2,8 +2,8 @@
 // cancelling them.
 export const interviews = {
   'interviews.title': 'Görüşmeler',
-  'interviews.intro':
-    'Gönderilmiş davetler. Bir değişiklik ilk davet gibi bir öneridir: aday, yeni e-postayı ve takvim dosyasını siz onay kuyruğunda onayladıktan sonra alır.',
+  'interviews.intro': 'Gönderilmiş davetler burada listelenir.',
+  'interviews.intro.more': 'Bir değişiklik ilk davet gibi bir öneridir: aday, yeni e-postayı ve takvim dosyasını siz onay kuyruğunda onayladıktan sonra alır.',
   'interviews.loading': 'Görüşmeler yükleniyor…',
   'interviews.empty':
     'Henüz gönderilmiş bir davet yok. Görüşmeler, ilk davet gönderildikten sonra burada görünür.',
@@ -30,7 +30,7 @@ export const interviews = {
   'interviews.hours.timezone': 'Saat dilimi',
   'interviews.hours.country': 'Ülke',
   'interviews.hours.countryCheck': 'İki harf yazın, örneğin TR.',
-  'interviews.hours.countryNote': 'İki harfli ülke kodu (TR, DE gibi): resmî tatiller buna göre gelir. Kendi günlerinizi eklemeye devam edebilirsiniz.',
+  'interviews.hours.countryNote': 'İki harfli ülke kodunu yazın (TR, DE gibi). Resmî tatiller bu koda göre gelir. Kendi günlerinizi eklemeye devam edebilirsiniz.',
   'interviews.hours.timezoneNote': 'Bir şehir ya da bölge yazıp listeden seçin, örneğin İstanbul. Boş bırakılırsa sunucunun çalıştığı makinenin saati kullanılır.',
   'interviews.hours.start': 'Mesai başlangıcı',
   'interviews.hours.end': 'Mesai bitişi',

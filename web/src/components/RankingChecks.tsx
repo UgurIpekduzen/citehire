@@ -7,6 +7,7 @@ import type { Check, CheckName, MeasureRunState } from '../api/client'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { checkChange, checkLines, fairnessHolds } from '../lib/checks'
+import { InfoTip } from './InfoTip'
 
 interface Props {
   checks: Check[]
@@ -109,10 +110,12 @@ export function RankingChecks({ checks, run, noise, onStart, onStop }: Props) {
 
   return (
     <section className="card stack" aria-labelledby="checks-title">
-      <h2 id="checks-title" className="h2">
-        {t('status.checks.title')}
-      </h2>
-      <p className="muted small">{t('status.checks.text')}</p>
+      <div className="title-row tip-anchor">
+        <h2 id="checks-title" className="h2">
+          {t('status.checks.title')}
+        </h2>
+        <InfoTip label={t('status.checks.title')}>{t('status.checks.text')}</InfoTip>
+      </div>
       <ul className="quality-sets">{checks.map(block)}</ul>
     </section>
   )

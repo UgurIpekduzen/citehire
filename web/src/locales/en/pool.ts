@@ -80,6 +80,7 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.add.busyClose': 'The panel stays open while files are read.',
   'pool.stage.title': '{count} files chosen',
   'pool.stage.hint': 'If you like, type the candidate’s details for each CV. They go with their own file only. For the others the name is guessed from the CV, and those it is not sure of wait in the pool for you to confirm.',
+  'pool.stage.short': 'If you like, type the candidate’s details.',
   'pool.stage.list': 'Files to add',
   'pool.stage.typed': 'Candidate\'s details typed',
   'pool.stage.removeOne': 'Take {name} off the list',

@@ -2,8 +2,8 @@
 // cancelling them.
 export const interviews = {
   'interviews.title': 'Interviews',
-  'interviews.intro':
-    'The invitations that were sent. A change is a proposal like the first invitation: the candidate gets a new e-mail and calendar file only after you approve it in the approval queue.',
+  'interviews.intro': 'The invitations that were sent.',
+  'interviews.intro.more': 'A change is a proposal like the first invitation: the candidate gets a new e-mail and calendar file only after you approve it in the approval queue.',
   'interviews.loading': 'Loading the interviews…',
   'interviews.empty':
     'No invitation has been sent yet. The interviews appear here after the first invitation is sent.',

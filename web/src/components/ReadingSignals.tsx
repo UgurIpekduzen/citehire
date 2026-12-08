@@ -9,6 +9,7 @@ import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { signalGroups } from '../lib/signalRows'
+import { InfoTip } from './InfoTip'
 
 export function ReadingSignals({ api }: { api: Api }) {
   const { t, number } = useI18n()
@@ -33,10 +34,12 @@ export function ReadingSignals({ api }: { api: Api }) {
 
   return (
     <section className="card stack" aria-labelledby="signals-title">
-      <h2 id="signals-title" className="h2">
-        {t('status.signals.title')}
-      </h2>
-      <p className="muted small">{t('status.signals.text')}</p>
+      <div className="title-row tip-anchor">
+        <h2 id="signals-title" className="h2">
+          {t('status.signals.title')}
+        </h2>
+        <InfoTip label={t('status.signals.title')}>{t('status.signals.text')}</InfoTip>
+      </div>
       {signals.postings === 0 ? (
         <p className="small muted">{t('status.signals.none')}</p>
       ) : (

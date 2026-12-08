@@ -19,6 +19,7 @@ import { units } from '../lib/alternatives'
 import { segments } from '../lib/highlight'
 import { visible } from '../lib/visible'
 import { Coded } from '../components/Coded'
+import { InfoTip } from '../components/InfoTip'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -366,10 +367,11 @@ export function Job({ api: given }: { api?: Api }) {
       {/* One plan: text, requirements and approval in one card. */}
       <section className="card plan">
         <div className="plan-part stack job-card">
-          <div className="row">
+          <div className="row tip-anchor">
             <label id="job-text-label" htmlFor="job-text" className="h2">
               {t('job.text.label')}
             </label>
+            {reading && <InfoTip label={t('job.text.label')}>{t('job.doc.hint')}</InfoTip>}
             {reading && (
               <span className="row doc-legend" aria-hidden="true">
                 <mark>{t('job.req.optionRequired')}</mark>
@@ -449,11 +451,11 @@ export function Job({ api: given }: { api?: Api }) {
             )}
           </div>
           {reading ? (
-            <div className="row">
-              {/* With no requirement left there is nothing to light up, so the
-                  way to read the text again is offered here, not only behind
-                  "edit the text". */}
-              {items.length === 0 && (
+            // With no requirement left there is nothing to light up, so the way
+            // to read the text again is offered here, not only behind "edit the
+            // text".
+            items.length === 0 && (
+              <div className="row">
                 <button
                   type="button"
                   className="btn ghost"
@@ -462,9 +464,8 @@ export function Job({ api: given }: { api?: Api }) {
                 >
                   {busy === 'extract' ? t('job.extract.busy') : t('job.extract.again')}
                 </button>
-              )}
-              <span className="muted small">{t('job.doc.hint')}</span>
-            </div>
+              </div>
+            )
           ) : (
             <div className="row">
               <button

@@ -165,7 +165,8 @@ describe('the CV pool screen', () => {
     await inspect(user, 'C-1000')
     const dialog = await screen.findByRole('dialog', { name: /C-1000 · Agent View/ })
     expect(dialog).toHaveAttribute('aria-modal', 'true')
-    expect(within(dialog).getByText(/The agent and the scoring see only this text/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Explanation: Agent View' }))
+    expect(within(dialog).getByRole('note')).toHaveTextContent('The agent and the scoring see only this text')
     expect(await within(dialog).findByText(/Backend developer, 5 years/)).toBeInTheDocument()
   })
 
@@ -369,7 +370,8 @@ describe('adding many CVs at once', () => {
     const { user } = setup()
     await openPanel(user)
     expect(screen.getByText('Drop CV files here')).toBeInTheDocument()
-    expect(screen.getByText(/You can add many CVs at once/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Explanation: Drop CV files here' }))
+    expect(screen.getByRole('note')).toHaveTextContent('You can add many CVs at once')
     expect(screen.getByRole('button', { name: 'Choose files' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Choose a folder' })).toBeInTheDocument()
     const input = screen.getByLabelText(FILES) as HTMLInputElement
