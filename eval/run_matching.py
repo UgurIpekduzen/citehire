@@ -16,7 +16,10 @@ reports:
 - how often the same input gives the same statuses on a repeat.
 
 The CVs of the golden set are written by hand and hold no identity. Dev
-side only unless `--final` is given. Needs the model server.
+side only unless `--final` is given. Needs the model server. A run of the
+plain judge on the dev side adds a line to the history the System page
+reads (`eval/check_history.py`), and each CV waits while a person's request
+uses the model.
 Run `uv run python -m eval.run_matching`.
 """
 
@@ -26,8 +29,10 @@ import sys
 import time
 from collections import Counter
 from functools import partial
+from pathlib import Path
 
-from eval import golden, metrics, progress, run_eval
+from eval import check_history, golden, metrics, progress, run_eval
+from src import model_busy
 from src.knowledge import job_posting, requirement_match
 from src.knowledge.job_posting import Requirement
 
@@ -79,6 +84,7 @@ class MatchRanker:
     def extract(self, posting: str) -> list[Requirement]:
         """Extract the requirements of a posting once and keep them."""
         if posting not in self.requirements:
+            model_busy.wait_while_busy()
             found = job_posting.extract(posting)
             self.requirements[posting] = list(found.requirements)
         return self.requirements[posting]
@@ -88,6 +94,7 @@ class MatchRanker:
         requirements = self.extract(posting)
         scores = []
         for cv in cvs:
+            model_busy.wait_while_busy()
             result = JUDGES[self.method](requirements, cv)
             self.seconds.append(result.seconds)
             self.calls.append(result.calls)
@@ -152,6 +159,9 @@ def main(argv: list[str] | None = None) -> int:
         help="each: the plain judge; review: with the critic's second "
         "question; both: one after the other",
     )
+    parser.add_argument(
+        "--history", type=Path, default=check_history.HISTORY_PATH
+    )
     args = parser.parse_args(argv)
     if args.split == "heldout" and not args.final:
         print("The held-out side is for the final report: add --final.")
@@ -159,6 +169,8 @@ def main(argv: list[str] | None = None) -> int:
     examples = run_eval.ranking_examples(golden.load(), args.split)
     print(f"side {args.split}, {len(examples)} postings, repeat {args.repeat}")
     runs: dict[str, MatchRanker] = {}
+    started = time.monotonic()
+    numbers: dict[str, float] = {}
     methods = list(JUDGES) if args.method == "both" else [args.method]
     for method in methods:
         ranker = MatchRanker(method)
@@ -188,6 +200,14 @@ def main(argv: list[str] | None = None) -> int:
                 f"({after / total:.1%})"
             )
         same, total = repeat_stability(ranker.cells)
+        if method == "each":
+            numbers = {
+                "ndcg": summary.mean,
+                "precision": statistics.mean(prec),
+                "postings": summary.n,
+                "repeat": args.repeat,
+                "cvs": len(ranker.seconds) // args.repeat,
+            }
         print(f"  same status on every repeat: {same} of {total} cells")
     for name in ("bm25", "random"):
         ndcg, prec = run_method(
@@ -198,6 +218,14 @@ def main(argv: list[str] | None = None) -> int:
             f"\n{name} (reference): nDCG@5 {summary.mean:.3f} "
             f"(range {summary.low:.3f}-{summary.high:.3f}), "
             f"P@5 {statistics.mean(prec):.3f}"
+        )
+        if name == "bm25":
+            # The plain word match, to read the model's number against.
+            numbers["bm25"] = summary.mean
+    # The held-out side is never part of a history a person tunes against.
+    if args.split == "dev" and "ndcg" in numbers:
+        check_history.append(
+            "match", numbers, time.monotonic() - started, args.history
         )
     return 0
 

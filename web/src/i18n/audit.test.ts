@@ -148,7 +148,7 @@ describe('the code of the screens', () => {
     // The reason, detail and note tables, the lines of the approval events,
     // the downloaded report and the rows it shares with the page are plain
     // .ts files that name texts by key.
-    const named = [...sources, ...files(SRC, /(?:reason|detail|note|events|report|signalRows)\.ts$/)]
+    const named = [...sources, ...files(SRC, /(?:reason|detail|note|events|report|signalRows|checks)\.ts$/)]
     const code = named.map((path) => readFileSync(path, 'utf8')).join('\n')
     const used = new Set([...code.matchAll(/['"`]([a-z]+\.[A-Za-z_.]+)['"`]/g)].map((m) => m[1]))
     const prefixes = [...code.matchAll(/`([a-z]+\.[A-Za-z_.]*)\$\{/g)].map((m) => m[1])

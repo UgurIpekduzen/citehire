@@ -876,11 +876,28 @@ class MeasureRunStateOut(BaseModel):
     progress: MeasureProgressOut | None = None
 
 
+class CheckRunOut(BaseModel):
+    """One finished run of the ranking or fairness measure: numbers only."""
+
+    when: str
+    commit: str
+    seconds: float
+    numbers: dict[str, float]
+
+
+class CheckOut(BaseModel):
+    """The ranking or the fairness measure with its last runs."""
+
+    name: str
+    runs: list[CheckRunOut]
+
+
 class MeasuresOut(BaseModel):
     """The quality section of the System page."""
 
     run: MeasureRunStateOut
     sets: list[MeasureSetOut]
+    checks: list[CheckOut] = []
     noise: float
 
 

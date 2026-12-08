@@ -7,6 +7,7 @@
 import type { MeasureSet, Measures, ReadingSignals } from '../api/client'
 import type { Lang } from '../i18n/lang'
 import type { TextKey } from '../locales'
+import { checkChange, checkLines, fairnessHolds } from './checks'
 import { signalGroups, type Words } from './signalRows'
 
 export function setName(t: Words['t'], name: string): string {
@@ -89,6 +90,24 @@ export function extractionReport(
     '',
     t('status.quality.legend'),
     '',
+    `## ${t('status.checks.title')}`,
+    '',
+    ...measures.checks.flatMap((check) => {
+      const last = check.runs[check.runs.length - 1]
+      const head = [`### ${t(`status.checks.name.${check.name}` as TextKey)}`, '']
+      if (last === undefined) return [...head, t('status.checks.none'), '']
+      return [
+        ...head,
+        t('status.checks.last', { when: day.format(new Date(last.when)) }),
+        '',
+        ...(check.name === 'fairness'
+          ? [t(fairnessHolds(last) ? 'status.checks.holds' : 'status.checks.broken'), '']
+          : []),
+        ...checkLines(check, last, words).map((line) => `- ${line.label}: ${line.value}`),
+        `- ${checkChange(check, measures.noise, words)}`,
+        '',
+      ]
+    }),
     `## ${t('status.signals.title')}`,
     '',
   ]
@@ -127,6 +146,7 @@ export function extractionReport(
     `- ${t('status.report.limit.lists')}`,
     `- ${t('status.report.limit.local')}`,
     `- ${t('status.report.limit.counts')}`,
+    `- ${t('status.report.limit.checks')}`,
     '',
   )
   return lines.join('\n')

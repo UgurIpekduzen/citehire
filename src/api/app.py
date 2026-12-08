@@ -803,13 +803,23 @@ def read_measures(services: ServicesDep) -> dict:
     dependencies=[Approver],
 )
 def start_measure(
-    name: Literal["dev", "general", "real", "layouts", "trends", "all"],
+    name: Literal[
+        "dev",
+        "general",
+        "real",
+        "layouts",
+        "trends",
+        "all",
+        "match",
+        "fairness",
+    ],
     services: ServicesDep,
 ) -> dict:
-    """Start the measure of one set, or of all, on the local model.
+    """Start a measure on the local model.
 
-    The name picks one of the sets of `measure_runs.SPECS` or every one of
-    them one after the other, never an argument. 409 with `running` while a
+    The name picks one of the sets of `measure_runs.SPECS`, every one of
+    them one after the other, or the ranking or fairness measure of
+    `measure_runs.CHECKS`, never an argument. 409 with `running` while a
     measure goes on, `busy` while a ranking or a CV read uses the model,
     `missing` when the set's file is not there (the run of all skips such a
     set). The measure never carries a cloud key.

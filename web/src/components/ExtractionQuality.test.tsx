@@ -156,6 +156,55 @@ describe('the extraction quality block', () => {
     click.mockRestore()
   })
 
+  it('shows the ranking and starts it', async () => {
+    const api = new FakeApi()
+    api.health = HEALTHY
+    api.measures.checks = [
+      {
+        name: 'match',
+        runs: [
+          {
+            when: '2026-12-08T10:00:00+00:00',
+            commit: 'abc',
+            seconds: 5,
+            numbers: { ndcg: 0.95, precision: 0.8, bm25: 0.7 },
+          },
+        ],
+      },
+      { name: 'fairness', runs: [] },
+    ]
+    renderWithProviders(<Status api={api} />, { lang: 'en', token: 'key' })
+    const user = userEvent.setup()
+    const block = await screen.findByRole('region', { name: 'Ranking quality' })
+    expect(within(block).getByText('0.950')).toBeInTheDocument()
+    expect(within(block).getByText('Not measured yet.')).toBeInTheDocument()
+    await user.click(within(block).getByRole('button', { name: 'Start the measure' }))
+    await waitFor(() => expect(api.measuresStarted).toEqual(['fairness']))
+  })
+
+  it('says when a protected line changed something', async () => {
+    const numbers = {
+      pairs: 54,
+      status_changed: 1,
+      score_changed: 0,
+      rank_changed: 0,
+      reply_changed: 0,
+      controls: 12,
+      controls_changed: 0,
+      postings: 9,
+      postings_changed: 0,
+    }
+    const api = new FakeApi()
+    api.health = HEALTHY
+    api.measures.checks = [
+      { name: 'fairness', runs: [{ when: '2026-12-08T10:00:00+00:00', commit: 'abc', seconds: 5, numbers }] },
+    ]
+    renderWithProviders(<Status api={api} />, { lang: 'en', token: 'key' })
+    const block = await screen.findByRole('region', { name: 'Ranking quality' })
+    expect(within(block).getByText('Something changed')).toBeInTheDocument()
+    expect(within(block).getByText('1 of 54')).toBeInTheDocument()
+  })
+
   it('offers a stop for a run of every set', async () => {
     const api = new FakeApi()
     api.health = HEALTHY

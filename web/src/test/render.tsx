@@ -744,6 +744,7 @@ export class FakeApi implements Api {
   measures: Measures = {
     run: { state: 'idle', set: '', progress: null },
     sets: [],
+    checks: [],
     noise: 0.02,
   }
   measuresStarted: MeasureName[] = []

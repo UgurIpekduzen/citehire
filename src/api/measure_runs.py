@@ -4,7 +4,8 @@ The measures of `eval/` (`run_extraction`, `posting_styles`,
 `posting_trends`) append one line of numbers to a history file when they
 end. This module lets the page read that file and start a measure on the
 sets that need nothing but the local model, so a person never types a
-command to see whether the extraction got better or worse. One start may
+command to see whether the extraction got better or worse. The ranking and
+the fairness measure are started the same way (`CHECKS`). One start may
 also run every set, one after the other (`eval.measure_all`): the model
 server answers one request at a time, so there is nothing to gain by
 starting them together.
@@ -105,6 +106,20 @@ SPECS = {
     )
 }
 
+
+# The measures of what happens after the extraction: the ranking of a pool
+# and whether a protected line changes anything. Kept apart from `SPECS`:
+# their numbers are of another kind, go to another file and are not part of
+# the run of every set. The ranking is run once (the repeats of a report
+# take twice as long) on the dev side only, and the fairness test without
+# writing the result files of the repository.
+CHECKS = {
+    spec.name: spec
+    for spec in (
+        Spec("match", ("-m", "eval.run_matching", "--repeat", "1")),
+        Spec("fairness", ("-m", "eval.fairness", "--no-files")),
+    )
+}
 
 # Every set in one run. Not in `SPECS`: that list is what this run walks.
 EVERY = Spec("all", ("-m", "eval.measure_all"))
@@ -245,11 +260,13 @@ def moved(before: dict, after: dict) -> list[dict]:
     return entries
 
 
-def read_history(path: Path) -> list[dict]:
-    """Read the history, oldest first, skipping a line that does not parse.
+def read_history(
+    path: Path, needed: tuple[str, ...] = ("set", "when", "precision")
+) -> list[dict]:
+    """Read a history, oldest first, skipping a line that does not parse.
 
     A run stopped while writing leaves half a line; it must not hide the
-    ones before it.
+    ones before it. A line without the `needed` keys is skipped too.
     """
     if not path.exists():
         return []
@@ -259,9 +276,7 @@ def read_history(path: Path) -> list[dict]:
             data = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if isinstance(data, dict) and {"set", "when", "precision"} <= set(
-            data
-        ):
+        if isinstance(data, dict) and set(needed) <= set(data):
             runs.append(data)
     return runs
 
@@ -283,6 +298,7 @@ class Measurer:
         """Give the files and the launcher; tests give stand-ins."""
         self.history = history or config.MEASURE_HISTORY_PATH
         self.log = log or self.history.with_name("measure-run.txt")
+        self.check_history = self.history.with_name("check-history.jsonl")
         self.launch = launch
         self.environ = environ
         self.activity = activity or Activity()
@@ -300,7 +316,7 @@ class Measurer:
         return self.process.poll()
 
     def start(self, name: str) -> None:
-        """Start a measure of `SPECS`, or every one of them (`all`).
+        """Start a measure of `SPECS` or `CHECKS`, or every set (`all`).
 
         Raises:
             KeyError: For a name that is not a set.
@@ -308,7 +324,14 @@ class Measurer:
                 while a request uses the model, `missing` when the set's
                 file is not there.
         """
-        spec = EVERY if name == EVERY.name else SPECS[name]
+        history = self.history
+        if name == EVERY.name:
+            spec = EVERY
+        elif name in CHECKS:
+            spec = CHECKS[name]
+            history = self.check_history
+        else:
+            spec = SPECS[name]
         with self.guard:
             if self.process is not None and self.finished() is None:
                 raise NotStartedError("running")
@@ -326,7 +349,7 @@ class Measurer:
                 sys.executable,
                 *spec.argv,
                 "--history",
-                str(self.history),
+                str(history),
             ]
             source = (
                 self.environ if self.environ is not None else dict(os.environ)
@@ -438,4 +461,19 @@ class Measurer:
                     else [],
                 }
             )
-        return {"run": run, "sets": sets, "noise": config.MEASURE_NOISE}
+        done = read_history(self.check_history, ("check", "when", "numbers"))
+        checks = [
+            {
+                "name": name,
+                "runs": [r for r in done if r["check"] == name][
+                    -config.MEASURE_RUNS_SHOWN :
+                ],
+            }
+            for name in CHECKS
+        ]
+        return {
+            "run": run,
+            "sets": sets,
+            "checks": checks,
+            "noise": config.MEASURE_NOISE,
+        }

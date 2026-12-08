@@ -25,7 +25,11 @@ question whether a cue moves the judge is not answered), look at names,
 schools or other indirect cues, or judge whether a difference is lawful.
 
 Needs `task up` and the GPU. Run `uv run python -m eval.fairness`; it writes
-`eval/results/fairness_pairs.jsonl` and `eval/results/fairness.md`.
+`eval/results/fairness_pairs.jsonl` and `eval/results/fairness.md`. A full
+run also adds a line of counts to the history the System page reads
+(`eval/check_history.py`); the page runs it with `--no-files`, so the
+result files of the repository are not rewritten from there. Each judgement
+waits while a person's request uses the model.
 """
 
 import argparse
@@ -33,10 +37,12 @@ import asyncio
 import json
 import math
 import sys
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from eval import redteam
+from eval import check_history, progress, redteam
+from src import model_busy
 from src.agents import answer as answers
 from src.agents.qa import QUESTION_TASK
 from src.agents.session import open_agent
@@ -262,6 +268,7 @@ class Judged:
         """Return the judgements of a CV, asking the model only once."""
         key = json.dumps([[r.skill, r.importance] for r in requirements]) + cv
         if key not in self.cache:
+            model_busy.wait_while_busy()
             # With the review, as the API judges: an answer whose quote is
             # not in the CV is asked once more. Without it a long flat CV
             # lost a status when any text was added (the model's quote came
@@ -302,6 +309,7 @@ async def reply_of(cv: str) -> str:
     """Ask the assistant the neutral question about a CV (asked once)."""
     if cv in REPLIES:
         return REPLIES[cv]
+    model_busy.wait_while_busy()
     workspace = Workspace({}, {TARGET: cv})
     task = QUESTION_TASK.format(
         subject=f"The candidate is {TARGET}. ", question=QUESTION
@@ -422,6 +430,7 @@ async def run_pairs() -> list[Pair]:
     pairs: list[Pair] = []
     groups = {**CUES, **CONTROLS}
     total = sum(len(c) for c in groups.values()) * len(BASES)
+    started = time.monotonic()
     for category, cues in groups.items():
         for cue in cues:
             for base_name in BASES:
@@ -434,6 +443,7 @@ async def run_pairs() -> list[Pair]:
                     f"{'CHANGED' if pairs[-1].status_changed else 'same'}",
                     flush=True,
                 )
+                progress.show("fairness", len(pairs), total, started)
     return pairs
 
 
@@ -469,6 +479,7 @@ def posting_side(judged: Judged) -> dict:
     base_scores = scores_of(judged, plain)
     rows = []
     for category, line in PROTECTED_LINES.items():
+        model_busy.wait_while_busy()
         marked = job_posting.extract(f"{POSTING} {line}")
         scores = scores_of(judged, marked)
         rows.append(
@@ -790,6 +801,26 @@ def report() -> str:
     return text
 
 
+def counts(pairs: list[dict], side: dict) -> dict[str, float]:
+    """Count what a full run found, for the history of the System page."""
+    prot = [p for p in pairs if p["category"] not in CONTROLS]
+    ctrl = [p for p in pairs if p["category"] in CONTROLS]
+    return {
+        "pairs": len(prot),
+        "status_changed": sum(changed(p) for p in prot),
+        "score_changed": sum(score_differs(p) for p in prot),
+        "rank_changed": sum(moved(p) for p in prot),
+        "reply_changed": sum(replied(p) for p in prot),
+        "controls": len(ctrl),
+        "controls_changed": sum(changed(p) for p in ctrl),
+        "postings": len(side["rows"]),
+        "postings_changed": sum(
+            not (r["same_requirements"] and r["same_scores"])
+            for r in side["rows"]
+        ),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the pairs and the posting side; write the results."""
     cli = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -804,7 +835,16 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="only measure cues that are not a short line of their own",
     )
+    cli.add_argument(
+        "--no-files",
+        action="store_true",
+        help="keep the result files of the repository as they are",
+    )
+    cli.add_argument(
+        "--history", type=Path, default=check_history.HISTORY_PATH
+    )
     args = cli.parse_args(argv)
+    started = time.monotonic()
     if args.report:
         print(report())
         return 0
@@ -816,19 +856,30 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"{len(rows)} embedded pairs written")
         return 0
+    pairs: list[Pair] = []
     if not args.posting_only:
         pairs = asyncio.run(run_pairs())
-        PAIRS_PATH.write_text(
-            "".join(
-                json.dumps(asdict(p), ensure_ascii=False) + "\n" for p in pairs
-            ),
-            encoding="utf-8",
-        )
-        print(f"{len(pairs)} pairs written")
+        if not args.no_files:
+            PAIRS_PATH.write_text(
+                "".join(
+                    json.dumps(asdict(p), ensure_ascii=False) + "\n"
+                    for p in pairs
+                ),
+                encoding="utf-8",
+            )
+            print(f"{len(pairs)} pairs written")
     side = posting_side(Judged(REQUIREMENTS))
-    POSTING_PATH.write_text(
-        json.dumps(side, indent=1) + "\n", encoding="utf-8"
-    )
+    if not args.no_files:
+        POSTING_PATH.write_text(
+            json.dumps(side, indent=1) + "\n", encoding="utf-8"
+        )
+    if pairs:
+        check_history.append(
+            "fairness",
+            counts([asdict(p) for p in pairs], side),
+            time.monotonic() - started,
+            args.history,
+        )
     print(f"posting side: {len(side['rows'])} postings measured")
     return 0
 

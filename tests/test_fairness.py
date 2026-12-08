@@ -103,3 +103,22 @@ def test_the_embedded_section_is_empty_without_results(
 ) -> None:
     monkeypatch.setattr(fairness, "EMBEDDED_PATH", tmp_path / "none.jsonl")
     assert fairness.embedded_section() == []
+
+
+def test_the_history_counts_what_changed() -> None:
+    """Protected pairs and controls are counted apart."""
+    pair = {
+        "category": "age",
+        "status_changed": True,
+        "score_diff": 0.0,
+        "rank_base": 1,
+        "rank_cue": 2,
+        "reply_changed": False,
+    }
+    side = {"rows": [{"same_requirements": True, "same_scores": False}]}
+    control = {**pair, "category": next(iter(fairness.CONTROLS))}
+    numbers = fairness.counts([pair, control], side)
+    assert (numbers["pairs"], numbers["status_changed"]) == (1, 1)
+    assert (numbers["controls"], numbers["controls_changed"]) == (1, 1)
+    assert numbers["rank_changed"] == 1
+    assert numbers["postings_changed"] == 1

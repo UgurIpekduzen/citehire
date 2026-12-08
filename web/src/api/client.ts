@@ -431,9 +431,24 @@ export interface MeasureRunState {
   } | null
 }
 
+// A run of the ranking (`match`) or fairness measure: numbers only, named by
+// the measure that wrote them.
+export interface CheckRun {
+  when: string
+  commit: string
+  seconds: number
+  numbers: Record<string, number>
+}
+
+export interface Check {
+  name: CheckName
+  runs: CheckRun[]
+}
+
 export interface Measures {
   run: MeasureRunState
   sets: MeasureSet[]
+  checks: Check[]
   noise: number
 }
 
@@ -466,7 +481,9 @@ export interface ReadingSignals {
   skipped: Record<string, number>
 }
 
-export type MeasureName = 'dev' | 'general' | 'real' | 'layouts' | 'trends' | 'all'
+export type CheckName = 'match' | 'fairness'
+
+export type MeasureName = 'dev' | 'general' | 'real' | 'layouts' | 'trends' | 'all' | CheckName
 
 export type Pulls = Record<PullRole, Pull>
 

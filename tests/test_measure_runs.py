@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import config
-from eval import measure_history
+from eval import check_history, measure_history
 from src import model_busy
 from src.api import measure_runs as mr
 
@@ -339,3 +339,35 @@ def test_the_api_stops_only_with_the_token(tmp_path: Path) -> None:
         stopped = env.client.post("/measures/stop", headers=AUTH)
     env.store.close()
     assert stopped.json()["state"] == "stopped"
+
+
+@pytest.mark.parametrize("name", ["match", "fairness"])
+def test_a_check_writes_to_its_own_history(tmp_path: Path, name: str) -> None:
+    """The ranking and fairness runs get their own file and no cloud key."""
+    launcher = Launcher()
+    measurer(tmp_path, launcher).start(name)
+    argv, env = launcher.calls[0]
+    assert argv[-2:] == ["--history", str(tmp_path / "check-history.jsonl")]
+    assert "--split" not in argv
+    assert "EVAL_OPENAI_API_KEY" not in env
+
+
+def test_the_fairness_run_keeps_the_result_files() -> None:
+    """A run from the page does not rewrite files of the repository."""
+    assert "--no-files" in mr.CHECKS["fairness"].argv
+
+
+def test_state_lists_the_check_runs(tmp_path: Path) -> None:
+    """The history of a check is read apart from the extraction sets."""
+    check_history.append(
+        "match",
+        {"ndcg": 0.9},
+        5.0,
+        tmp_path / "check-history.jsonl",
+        commit="abc",
+    )
+    state = measurer(tmp_path, Launcher()).state()
+    checks = {c["name"]: c["runs"] for c in state["checks"]}
+    assert checks["match"][0]["numbers"] == {"ndcg": 0.9}
+    assert checks["fairness"] == []
+    assert "match" not in [s["name"] for s in state["sets"]]
