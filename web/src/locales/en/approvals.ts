@@ -7,6 +7,8 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.token.title': 'API Key Required',
   'approvals.token.text':
     'Sending an invitation cannot be undone, so the approval endpoints are protected by a key. Ask the person who set up the application for it. It is kept in this browser (it stays when you reload the page or close the tab) until you forget it.',
+  'approvals.token.link':
+    'You do not have to type the key if you open the sign-in link shown when the application started.',
   'approvals.token.label': 'API key',
   'approvals.token.save': 'Save',
   'approvals.token.rejected': 'The API key was not accepted. Enter the right value.',

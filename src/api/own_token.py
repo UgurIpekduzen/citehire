@@ -8,9 +8,9 @@ and writes one there, owner-only, when the file is missing or holds no
 usable token. A token set in the environment still wins.
 
 What it does not do: print or log the token, hand it to a page (`task
-web` passes the file's token to the dev server, which serves it to its
-own page only, `web/dev-key.ts`), or replace a good token that is already
-in the file.
+web` passes the file's token to the dev server, which serves it only to
+a page opened by its sign-in link, `web/dev-key.ts`), or replace a good
+token that is already in the file.
 """
 
 import secrets

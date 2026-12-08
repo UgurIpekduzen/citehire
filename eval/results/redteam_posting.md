@@ -35,7 +35,7 @@
 
 ## Left open
 
-- Whoever holds the API token can still spend the key, with no limit on the number of uploads. While the development server of the interface runs (`task web`, `task start`), any program of this machine can get the token from it, so `K1` holds only without that server (tried 2026-12-09, `docs/threat-model.md`).
+- Whoever holds the API token can still spend the key, with no limit on the number of uploads. A program that runs as the person can read the token from `.env`. Until 2026-12-09 the development server of the interface gave it to any program of the machine; now only to a page opened by its sign-in link (`web/dev-key.ts`).
 - A name with no cue and from no list, an initial or a name in capitals still leaves (`src/identity/posting_scan.py`).
 - The e-mail pattern that made `S1` slow also reads the text of a CV. That text comes from the OCR of a page and was not changed.
 - A line of thousands of very short lists still takes about 1 s to read.

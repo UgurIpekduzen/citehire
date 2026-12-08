@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { setAuthToken } from '../api/client'
 import { AuthContext, type AuthState } from './context'
 
@@ -38,9 +38,9 @@ export function AuthProvider({
 }: {
   children: ReactNode
   initial?: string | null
-  // Development only: asks the dev server for the key (see ./devKey). A key
-  // it gives is used for this page and is not stored, and it wins over a
-  // stored one, which may be an old key.
+  // Development only: the key the dev server gave for the sign-in link (see
+  // ./devKey). It is kept for the browser, so the link is opened once, and
+  // it replaces a stored one, which may be an old key.
   devKey?: () => Promise<string | null>
 }) {
   // The client gets the key at once, not in an effect: effects run
@@ -52,16 +52,21 @@ export function AuthProvider({
     return first
   })
 
-  // Only the page going away clears it here. A cleanup tied to the key
-  // would run before the screens' effects and send their first request
-  // without it.
-  useEffect(() => () => setAuthToken(null), [])
+  // A layout effect, because all of them run before the screens' effects.
+  // Strict mode takes every effect down and up again: with a plain effect
+  // that only cleared, the screens asked a second time with no key, were
+  // refused and forgot the stored one (seen 2026-12-09).
+  useLayoutEffect(() => {
+    setAuthToken(token)
+    return () => setAuthToken(null)
+  }, [token])
 
   useEffect(() => {
     if (!devKey) return
     let current = true
     void devKey().then((given) => {
       if (!current || given === null) return
+      write(given)
       setAuthToken(given)
       setToken(given)
     })

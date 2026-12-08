@@ -495,9 +495,9 @@ def approvals(page: Page) -> None:
     """Key, new proposal, approval and sending."""
     page.wait_for_url("**/approvals?candidate=*")
     pause(page)
-    # The dev server fills the key by itself; the gate shows only when it
-    # does not (a server started another way), so it is filled when it is
-    # there after a moment.
+    # The key is in the browser from the start; the gate shows only when it
+    # was refused or forgotten, so it is filled when it is there after a
+    # moment.
     page.wait_for_timeout(1500)
     key = page.locator("#token-input")
     if key.is_visible():
@@ -668,6 +668,14 @@ def main() -> int:
             timezone_id=os.environ.get("TOUR_TZ") or None,
             record_video_dir=str(OUT_DIR),
             record_video_size={"width": 1280, "height": 720},
+        )
+        # The tour opens plain addresses and not the sign-in link of the
+        # dev server, so the key is put where the interface keeps it, on
+        # the application's pages only.
+        context.add_init_script(
+            f"if (location.origin === {json.dumps(BASE_URL)}) "
+            "localStorage.setItem('citehire.token', "
+            f"{json.dumps(os.environ['API_TOKEN'])})"
         )
         page = context.new_page()
         page.set_default_timeout(30_000)

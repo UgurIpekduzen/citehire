@@ -9,7 +9,7 @@ Run these from the repository root:
 
 | Command | What it does |
 |---|---|
-| `task web` | the dev server on http://127.0.0.1:5173 (needs `task api` running) |
+| `task web` | the dev server on http://127.0.0.1:5173 (needs `task api` running); prints a sign-in link to open once in each browser |
 | `task web:npm -- install` | any npm command in the container |
 | `task web:check` | lint, types and tests |
 

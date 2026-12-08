@@ -10,7 +10,7 @@ tasks:
       - uv sync
 
   start:
-    desc: "Set up and start the whole application with one command, for the person who installs it: makes .env from .env.example when there is none, the identity key and the API token when they are missing (never replaces or prints one), starts the services (Docker), then the API on 127.0.0.1:8000 and the interface on http://127.0.0.1:5173 together (Ctrl+C stops both); the models are downloaded from the System page of the interface"
+    desc: "Set up and start the whole application with one command, for the person who installs it: makes .env from .env.example when there is none, the identity key and the API token when they are missing (never replaces or prints one), starts the services (Docker), then the API on 127.0.0.1:8000 and the interface on http://127.0.0.1:5173 together (Ctrl+C stops both); the interface prints a sign-in link to open once in each browser; the models are downloaded from the System page of the interface"
     cmds:
       - |
         if [ ! -f .env ]; then
@@ -519,7 +519,7 @@ tasks:
       - uv run python -m eval.follow {{.CLI_ARGS}}
 
   web:
-    desc: Run the React dev server (Vite) in Docker on 127.0.0.1:5173; installs the packages first when they are missing; gives the page the API key from .env, or else the one the API made in data/api-token (development only, the key is not typed in; web/dev-key.ts; start `task api` once first); open http://127.0.0.1:5173 in the browser
+    desc: Run the React dev server (Vite) in Docker on 127.0.0.1:5173; installs the packages first when they are missing; prints a sign-in link of this run; the page opened by it gets the API key from .env, or else the one the API made in data/api-token, and the browser keeps it (development only, the key is not typed in; web/dev-key.ts; start `task api` once first); open the printed link once for each browser, then http://127.0.0.1:5173 is enough
     env:
       WEB_UID:
         sh: id -u

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as client from '../api/client'
 import { AuthProvider, TOKEN_STORAGE_KEY } from './AuthProvider'
-import { useEffect } from 'react'
+import { StrictMode, useEffect } from 'react'
 import { useAuth } from './context'
 
 function Probe() {
@@ -21,7 +21,7 @@ function Probe() {
 afterEach(() => vi.restoreAllMocks())
 
 describe('the key from the development server', () => {
-  it('is used at once, is not stored and wins over a stored one', async () => {
+  it('is used at once and replaces a stored one', async () => {
     window.localStorage.setItem(TOKEN_STORAGE_KEY, 'old')
     const spy = vi.spyOn(client, 'setAuthToken')
     const devKey = vi.fn().mockResolvedValue('from-dev')
@@ -32,7 +32,7 @@ describe('the key from the development server', () => {
     )
     await screen.findByText('has a key')
     await vi.waitFor(() => expect(spy).toHaveBeenCalledWith('from-dev'))
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('old')
+    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('from-dev')
   })
 
   it('fills a page that has no key, and leaves the gate when it has none to give', async () => {
@@ -43,6 +43,7 @@ describe('the key from the development server', () => {
     )
     expect(await screen.findByText('has a key')).toBeInTheDocument()
     unmount()
+    window.localStorage.removeItem(TOKEN_STORAGE_KEY)
     render(
       <AuthProvider devKey={() => Promise.resolve(null)}>
         <Probe />
@@ -158,5 +159,30 @@ describe('the first request of a screen', () => {
     )
     await user.click(screen.getByText('save'))
     expect(fetched).toEqual(['Bearer the-key'])
+  })
+})
+
+describe('a page opened with a stored key', () => {
+  it('sends it with every request, also in strict mode', async () => {
+    // Strict mode, as the dev server runs the page, mounts everything twice.
+    // The second first request went out with no key, was refused and the
+    // screen then forgot the stored one.
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'kept')
+    const fetched: Array<string | null> = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
+      const headers = (init?.headers ?? {}) as Record<string, string>
+      fetched.push(headers.Authorization ?? null)
+      return Promise.resolve(new Response('[]', { status: 200 }))
+    })
+    render(
+      <StrictMode>
+        <AuthProvider>
+          <Asker />
+        </AuthProvider>
+      </StrictMode>,
+    )
+    await act(async () => {})
+    expect(fetched.length).toBeGreaterThan(0)
+    expect(fetched.every((sent) => sent === 'Bearer kept')).toBe(true)
   })
 })

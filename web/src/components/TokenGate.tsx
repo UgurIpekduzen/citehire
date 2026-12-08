@@ -25,6 +25,7 @@ export function TokenGate({
       <p className="muted small">
         <Coded text={t(text)} />
       </p>
+      <p className="muted small">{t('approvals.token.link')}</p>
       {message && (
         <p className="notice bad" role="alert">
           <Coded text={t(message)} />

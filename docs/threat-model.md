@@ -257,11 +257,11 @@ an image loses its digest or an action is pinned by tag.
 - The API token is long-lived; the candidate routes need no token (loopback
   and CORS only). A stolen token approves and erases.
 - The development server of the interface (`task web`, and so `task
-  start`) gives the token to any program of this machine that sends one
-  header: its check of the browser's own header stops a page of another
-  site, not a program (tried 2026-12-09, `web/dev-key.ts`). While it
-  runs, the token keeps other sites out and not other programs or users
-  of the machine, the paid cloud reading included.
+  start`) gives the token to a page opened by the sign-in link of that
+  run (`web/dev-key.ts`; until 2026-12-09 any program of the machine got
+  it by sending one header). A program that runs as the person can still
+  read the token from `.env`, or the link from the command's output; the
+  browser keeps the token until it is forgotten.
 - `POST /applications/withdraw` needs no token: the code made when an
   application is taken in (72 bits, given once, kept in the encrypted
   repository) is its only credential. The code of the application that

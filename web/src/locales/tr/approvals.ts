@@ -5,6 +5,8 @@ export const approvals = {
   'approvals.token.title': 'API Anahtarı Gerekli',
   'approvals.token.text':
     'Davet göndermek geri alınamaz bir işlem olduğu için onay uçları bir anahtarla korunur. Anahtarı uygulamayı kuran kişiden alın. Anahtar bu tarayıcıda siz silene kadar tutulur, sayfayı yenileseniz ya da sekmeyi kapatsanız da kalır.',
+  'approvals.token.link':
+    'Uygulama açılırken gösterilen giriş bağlantısını açarsanız anahtarı yazmanız gerekmez.',
   'approvals.token.label': 'API anahtarı',
   'approvals.token.save': 'Kaydedin',
   'approvals.token.rejected': 'API anahtarı kabul edilmedi. Doğru değeri girin.',
