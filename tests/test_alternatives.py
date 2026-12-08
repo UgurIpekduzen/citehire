@@ -99,3 +99,53 @@ def test_a_group_counts_once_with_its_best_credit() -> None:
     )
     cover = ranking.coverage(requirements, judgements, ranking.DEFAULT_WEIGHTS)
     assert cover == 0.5
+
+
+def test_a_list_closed_by_a_related_field_is_a_choice() -> None:
+    """Degrees "A, B, or a related field" are one requirement."""
+    line = "Degree in Mathematics, Statistics, Engineering, or a related field"
+    got = groups(line, "Mathematics", "Statistics", "Engineering")
+    assert got == ["alt-1"] * 3
+
+
+def test_a_name_stated_elsewhere_keeps_the_list_whole() -> None:
+    """It joins no group of this line and does not cut the others apart."""
+    degrees = (
+        "Degree in Mathematics, Data Science, Statistics or a related role"
+    )
+    posting = f"{degrees}\n2 years of Data Science"
+    items = [
+        item("Mathematics", degrees),
+        item("Data Science", "2 years of Data Science"),
+        item("Statistics", degrees),
+    ]
+    got = alternatives.grouped(posting, items)
+    assert [r.group for r in got] == ["alt-1", None, "alt-1"]
+
+
+def test_or_other_joins_the_two_names() -> None:
+    """ "Git or other version control systems" asks for one."""
+    line = "Familiarity with Git or other version control systems"
+    got = groups(line, "Git", "version control systems")
+    assert got == ["alt-1", "alt-1"]
+
+
+def test_or_similar_needs_its_comma() -> None:
+    """Without it, "or similar" may belong to the last name alone."""
+    assert groups("MLflow, Kubeflow, or similar", "MLflow", "Kubeflow") == [
+        "alt-1",
+        "alt-1",
+    ]
+    assert groups("Python, Git or similar", "Python", "Git") == [None, None]
+
+
+def test_a_name_read_twice_does_not_cut_the_choice() -> None:
+    """The item this line states takes the place."""
+    posting = "We want search and ranking.\nRecommenders or ranking."
+    items = [
+        item("ranking", "We want search and ranking.", "preferred"),
+        item("Recommenders", "Recommenders or ranking."),
+        item("ranking", "Recommenders or ranking."),
+    ]
+    got = alternatives.grouped(posting, items)
+    assert [r.group for r in got] == [None, "alt-1", "alt-1"]

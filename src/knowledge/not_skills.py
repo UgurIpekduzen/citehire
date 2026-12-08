@@ -46,6 +46,8 @@ _TRAIT = re.compile(
 PERSONAL_TRAITS = frozenset(
     {
         "planning",
+        "analytical",
+        "independent work",
         "organizational",
         "organisational",
         "problem-solving",
