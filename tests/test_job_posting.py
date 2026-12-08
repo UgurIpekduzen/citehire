@@ -142,3 +142,19 @@ def test_a_sentence_said_twice_is_counted_once() -> None:
         quote="At least 3 years in data science.",
     )
     assert job_posting.general_requirements(posting, [item]) == []
+
+
+def test_a_personal_trait_is_dropped_by_both_readers() -> None:
+    """The filter is in the extraction itself, not in one reader."""
+    names = ["teamwork", "SQL"]
+    items = [
+        {"skill": n, "importance": "required", "min_years": None, "quote": n}
+        for n in names
+    ]
+    answer = json.dumps({"title": None, "requirements": items})
+    got = job_posting.extract(
+        "We value teamwork. We need SQL.",
+        chat=lambda *_: ollama.ChatResult(answer, 0, 0, 0.0),
+    )
+    assert [r.skill for r in got.requirements] == ["SQL"]
+    assert [d.skill for d in got.dropped] == ["teamwork"]

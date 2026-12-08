@@ -39,9 +39,10 @@ _TRAIT = re.compile(
 )
 
 
-# Personal traits a cloud model lists one by one from a line of soft skills
-# (7 real postings, 2026-12-08). Only a name that is exactly one of these is
-# one: "planning" is a trait, "production planning" is a skill.
+# Personal traits a model lists one by one from a line of soft skills, the
+# cloud one above all (7 real postings, 2026-12-08). Only a name that is
+# exactly one of these is one: "planning" is a trait, "production planning"
+# is a skill.
 # Communication is left out, as a posting for a nurse or a teacher asks it.
 PERSONAL_TRAITS = frozenset(
     {

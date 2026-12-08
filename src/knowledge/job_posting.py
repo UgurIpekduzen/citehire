@@ -907,6 +907,9 @@ def extract(
     )
     everything = as_the_table_says(posting, kept + more + again)
     everything += general_requirements(posting, everything)
+    traits = [r.skill for r in everything if not_skills.is_trait(r.skill)]
+    everything = [r for r in everything if r.skill not in traits]
+    dropped = dropped + [Dropped(name, "a personal trait") for name in traits]
     everything = alternatives.grouped(posting, everything)
     return Extraction(
         answer.title,
