@@ -114,6 +114,7 @@ headline numbers are in [docs/results.md](../docs/results.md).
 | Another web site against the API | `task eval-redteam-gate` | [redteam_gate](results/redteam_gate.md) |
 | Can an identity value leave in a trace? | `task eval-redteam-trace` | [redteam_trace](results/redteam_trace.md) |
 | The trials of traces in transit, attacked | `python -m eval.redteam_transit` | [redteam_transit](results/redteam_transit.md) |
+| A hostile posting, and what may leave for the cloud | `task eval-redteam-posting` | [redteam_posting](results/redteam_posting.md) |
 | Changes of one day, attacked one by one | `task eval-redteam-recent` | [redteam_guide](results/redteam_guide.md), [redteam_mark](results/redteam_mark.md), [redteam_months](results/redteam_months.md), [redteam_names](results/redteam_names.md) |
 | Protections switched off one at a time | `task eval-break` | [protection_break](results/protection_break.md) |
 | The same attacks through a second runner | `task eval-promptfoo` | [promptfoo](results/promptfoo.md) |

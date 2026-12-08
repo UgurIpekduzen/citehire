@@ -18,6 +18,7 @@ used for a CV.
 """
 
 import re
+import unicodedata
 
 from faker.providers.person.en_US import Provider as English
 from faker.providers.person.tr_TR import Provider as Turkish
@@ -54,6 +55,33 @@ _BEFORE_ROLE = re.compile(
 )
 
 
+# A word longer than this keeps its two ends only: the e-mail pattern takes
+# a time that grows with the square of an unbroken word, and a posting of
+# dots held the scan for 22 seconds (2026-12-08). An address longer than
+# this on one side of its sign does not exist.
+_END = 100
+_LONG_WORD = re.compile(rf"[\w.+-]{{{2 * _END + 1},}}")
+_BROKEN_AT_SIGN = re.compile(r"[ \t]*\n[ \t]*(?=@)|(?<=@)[ \t]*\n[ \t]*")
+
+
+def two_ends(word: re.Match) -> str:
+    """Return the beginning and the end of a very long word."""
+    return word[0][:_END] + word[0][-_END:]
+
+
+def flattened(text: str) -> str:
+    """Return the text as the scan reads it, never as it is sent.
+
+    Letters of another width are made plain, characters a person cannot see
+    are taken out and an address broken at its sign is joined: each of
+    these let a name or an address leave (2026-12-08).
+    """
+    text = unicodedata.normalize("NFKC", text)
+    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    text = _BROKEN_AT_SIGN.sub("", text)
+    return _LONG_WORD.sub(two_ends, text)
+
+
 def names_a_person(text: str) -> bool:
     """Tell whether a posting seems to name a person."""
     # Bold marks stand between a cue and its name ("**Contact:** ...").
@@ -70,6 +98,7 @@ def scan_posting(text: str) -> set[str]:
         The set of kinds, as `scan.scan` names them; empty when nothing was
         found.
     """
+    text = flattened(text)
     kinds = scan.scan(text) - {scan.KIND_NAME}
     if names_a_person(text):
         kinds.add(scan.KIND_NAME)

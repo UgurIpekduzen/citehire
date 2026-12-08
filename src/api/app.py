@@ -896,9 +896,18 @@ def read_signals(services: ServicesDep) -> dict:
 
 @router.post("/postings", response_model=schemas.PostingOut)
 def upload_posting(
-    body: schemas.TextIn, services: ServicesDep
+    body: schemas.TextIn,
+    services: ServicesDep,
+    authorization: Annotated[str | None, Header()] = None,
 ) -> schemas.PostingOut:
-    """Extract the requirements of a posting and keep the posting."""
+    """Extract the requirements of a posting and keep the posting.
+
+    While an upload would be read in the cloud it needs the API token: it
+    spends the person's key, and any program on the machine could ask for
+    it (2026-12-08). Read by the local model it needs none.
+    """
+    if reads_in_cloud(services):
+        require_token(services, authorization)
     try:
         with services.measures.activity.hold():
             if services.cloud is None:
@@ -925,6 +934,12 @@ def upload_posting(
     )
 
 
+def reads_in_cloud(services: Services) -> bool:
+    """Tell whether an upload now would be sent to the cloud model."""
+    cloud = services.cloud
+    return cloud is not None and cloud.enabled() and not config.cloud_paused()
+
+
 def cloud_of(services: Services) -> cloud_reading.CloudReading:
     """Return the cloud reading, or say that this app has none."""
     if services.cloud is None:
@@ -936,8 +951,9 @@ def cloud_of(services: Services) -> cloud_reading.CloudReading:
 def cloud_state(services: ServicesDep) -> dict:
     """Tell whether postings are read in the cloud.
 
-    No token: the posting screen, which needs none, must say where the text
-    goes. The answer holds no key; changing the setting needs the token.
+    No token: the posting screen must say where the text goes, and whether
+    it has to ask for the token, before a person gave one. The answer holds
+    no key; changing the setting needs the token.
     """
     return cloud_of(services).state()
 

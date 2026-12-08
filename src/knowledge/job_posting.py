@@ -552,10 +552,26 @@ def extra_section(posting: str) -> tuple[int, int] | None:
     return start, min(offset, start + MAX_SECTION_CHARS)
 
 
+def find_quote(posting: str, quote: str) -> re.Match | None:
+    """Find a quote in the posting, any case and any spacing.
+
+    The place is one of the posting itself. A search in a lower-cased copy
+    gives another place once a letter grows there ("İ" becomes two), and an
+    item of one list was counted in the next (seen 2026-12-08).
+    """
+    words = [re.escape(w) for w in quote.split()]
+    return re.search(r"\s+".join(words), posting, re.IGNORECASE)
+
+
+def place_of(posting: str, quote: str) -> int:
+    """Return where the quote first stands in the posting, or -1."""
+    found = find_quote(posting, quote)
+    return found.start() if found else -1
+
+
 def line_of(posting: str, quote: str) -> str:
     """Return the line of the posting that holds the quote, or the quote."""
-    words = [re.escape(w) for w in quote.split()]
-    found = re.search(r"\s+".join(words), posting, re.IGNORECASE)
+    found = find_quote(posting, quote)
     if not found:
         return quote
     start = posting.rfind("\n", 0, found.start()) + 1
@@ -576,7 +592,7 @@ def importance_at(
     before = line[:start].casefold()
     best, best_at = None, -1
     for item in items:
-        at = line.casefold().find(normalise(item.quote))
+        at = place_of(line, item.quote)
         if best_at < at < start:
             best, best_at = item, at
     if best is not None:
@@ -769,6 +785,27 @@ def check_items(
     return kept + listed_items(posting, kept, refused), excluded, dropped
 
 
+def checked_again(
+    text: str, answer: ModelAnswer, excluded: list[Excluded]
+) -> list[Requirement]:
+    """Check what a second look gave and keep note of what it excluded.
+
+    Args:
+        text: The part of the posting that was read again.
+        answer: The model's answer to it.
+        excluded: The protected requirements found so far; added to.
+
+    Returns:
+        The items that may be kept.
+    """
+    items, found, _ = check_items(text, answer)
+    for new in found:
+        quote = new.requirement.quote.casefold()
+        if all(e.requirement.quote.casefold() != quote for e in excluded):
+            excluded.append(new)
+    return items
+
+
 def labelled_rest(posting: str, answer: ModelAnswer) -> list[str]:
     """Return the text after the label of each line the model named by it.
 
@@ -793,6 +830,7 @@ def reread_labelled(
     kept: list[Requirement],
     chat: Chat,
     seed: int,
+    excluded: list[Excluded],
 ) -> tuple[list[Requirement], int, float]:
     """Read the lines left after their labels once more, as one text.
 
@@ -808,14 +846,18 @@ def reread_labelled(
         answer = ModelAnswer.model_validate(json.loads(result.content))
     except (json.JSONDecodeError, ValidationError):
         return [], result.prompt_tokens, result.seconds
-    items = check_items(text, answer)[0]
+    items = checked_again(text, answer, excluded)
     have = [k.skill.casefold() for k in kept]
     fresh = [i for i in items if i.skill.casefold() not in have]
     return fresh, result.prompt_tokens, result.seconds
 
 
 def recover_preferred(
-    posting: str, kept: list[Requirement], chat: Chat, seed: int
+    posting: str,
+    kept: list[Requirement],
+    chat: Chat,
+    seed: int,
+    excluded: list[Excluded],
 ) -> tuple[list[Requirement], int, float]:
     """Read a preferred section again when the model made no item of it.
 
@@ -833,10 +875,8 @@ def recover_preferred(
     section = posting[span[0] : span[1]]
     # Where a quote stands is its first place in the posting: a short name
     # ("OpenAI") also occurs in a later section and must not count there.
-    lowered = posting.casefold()
     if any(
-        span[0] <= lowered.find(item.quote.casefold()) < span[1]
-        for item in kept
+        span[0] <= place_of(posting, item.quote) < span[1] for item in kept
     ):
         return [], 0, 0.0
     if not section.strip():
@@ -846,7 +886,7 @@ def recover_preferred(
         answer = ModelAnswer.model_validate(json.loads(result.content))
     except (json.JSONDecodeError, ValidationError):
         return [], result.prompt_tokens, result.seconds
-    items = check_items(section, answer)[0]
+    items = checked_again(section, answer, excluded)
     have = [k.skill.casefold() for k in kept]
     fresh = [
         item.model_copy(update={"importance": "preferred", "min_years": None})
@@ -857,7 +897,11 @@ def recover_preferred(
 
 
 def read_extra(
-    posting: str, kept: list[Requirement], chat: Chat, seed: int
+    posting: str,
+    kept: list[Requirement],
+    chat: Chat,
+    seed: int,
+    excluded: list[Excluded],
 ) -> tuple[list[Requirement], list[Requirement], int, float]:
     """Read a further list that is marked neither way, as preferred.
 
@@ -875,12 +919,11 @@ def read_extra(
     span = extra_section(posting)
     if span is None:
         return kept, [], 0, 0.0
-    lowered = posting.casefold()
     marked = []
     for item in kept:
         # The first place of the quote: a name the first list holds too is
         # required there.
-        at = lowered.find(item.quote.casefold())
+        at = place_of(posting, item.quote)
         if span[0] <= at < span[1] and not REQUIRED_CUE.search(
             line_of(posting, item.quote).casefold()
         ):
@@ -899,7 +942,7 @@ def read_extra(
         else item.model_copy(
             update={"importance": "preferred", "min_years": None}
         )
-        for item in check_items(section, answer)[0]
+        for item in checked_again(section, answer, excluded)
         if item.skill.casefold() not in have
     ]
     return marked, fresh, result.prompt_tokens, result.seconds
@@ -1006,16 +1049,22 @@ def extract(
             f"the answer does not fit the schema: {type(error).__name__}"
         ) from error
     kept, excluded, dropped = check_items(posting, answer)
-    excluded = excluded + posting_statements(posting, excluded)
     more, more_tokens, more_seconds = recover_preferred(
-        posting, kept, chat, seed
+        posting, kept, chat, seed, excluded
     )
     kept, extra, extra_tokens, extra_seconds = read_extra(
-        posting, kept + more, chat, seed
+        posting, kept + more, chat, seed, excluded
     )
     again, again_tokens, again_seconds = reread_labelled(
-        posting, labelled_rest(posting, answer), kept + extra, chat, seed
+        posting,
+        labelled_rest(posting, answer),
+        kept + extra,
+        chat,
+        seed,
+        excluded,
     )
+    # After the second looks, so a sentence they named is not told twice.
+    excluded = excluded + posting_statements(posting, excluded)
     everything = as_the_table_says(posting, kept + extra + again)
     everything += general_requirements(posting, everything)
     traits = [r.skill for r in everything if not_skills.is_trait(r.skill)]

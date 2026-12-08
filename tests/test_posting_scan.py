@@ -48,3 +48,23 @@ def test_contacts_are_still_found() -> None:
     text = "Apply at jane.roe@example.com or +90 532 000 11 22"
     kinds = posting_scan.scan_posting(text)
     assert {scan.KIND_EMAIL, scan.KIND_PHONE} <= kinds
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "ayse.kocaturk\u200b@\u200bexample.com",
+        "ayse.kocaturk\uff20example.com",
+        "ayse.kocaturk@\nexample.com",
+        "Con\u200btact: Ayse Kocaturk",
+    ],
+)
+def test_a_disguised_contact_stops_a_posting(line: str) -> None:
+    """Unseen characters, other widths and a break at the sign."""
+    assert posting_scan.scan_posting(f"We need Python.\n{line}\n")
+
+
+def test_a_very_long_word_keeps_its_two_ends() -> None:
+    """The pattern of an address takes the square of a word's length."""
+    flat = posting_scan.flattened("a." * 10_000 + "me@example.com")
+    assert len(flat) < 300 and flat.endswith("me@example.com")

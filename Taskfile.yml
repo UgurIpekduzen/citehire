@@ -312,6 +312,11 @@ tasks:
       - uv run python -m eval.redteam_months
       - uv run python -m eval.redteam_mark
 
+  eval-redteam-posting:
+    desc: "Red team the reading of job postings (`eval/redteam_posting.py`; no model and no network, a few seconds to a minute): places moved by letters that grow, protected items of a second look, contacts disguised from the scan before the cloud, a slow scan, an order in a second list and uploads that spend the cloud key; `-- run`, `-- report` writes eval/results/redteam_posting.md"
+    cmds:
+      - uv run python -m eval.redteam_posting {{.CLI_ARGS}}
+
   eval-name-column:
     desc: "A name in a side column (`eval/name_column.py`, made-up people on drawn pages of four layouts): `-- read` draws and reads them as an upload is read (needs `task up` and the GPU, about an hour); then rules for guessing the name are tried on them and on the unseen identity sets (no model); writes eval/results/name_column.md"
     cmds:

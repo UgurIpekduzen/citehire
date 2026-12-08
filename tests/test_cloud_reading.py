@@ -179,7 +179,12 @@ def test_the_api_sets_it_and_never_returns_the_key(
             headers=AUTH,
         )
         assert on.json()["enabled"] and KEY not in on.text
-        made = api.post("/postings", json={"text": POSTING}).json()
+        # It spends the person's key: no token, no reading.
+        refused = api.post("/postings", json={"text": POSTING})
+        assert refused.status_code == 401 and not provider.sent
+        made = api.post(
+            "/postings", json={"text": POSTING}, headers=AUTH
+        ).json()
         assert made["read_by"] == "cloud" and provider.sent
         gone = api.delete("/cloud-reading/key", headers=AUTH).json()
         assert gone["has_key"] is False

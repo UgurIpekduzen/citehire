@@ -18,8 +18,10 @@ import { shownDetail } from '../lib/detail'
 import { units } from '../lib/alternatives'
 import { segments } from '../lib/highlight'
 import { visible } from '../lib/visible'
+import { useAuth } from '../auth/context'
 import { Coded } from '../components/Coded'
 import { InfoTip } from '../components/InfoTip'
+import { TokenGate } from '../components/TokenGate'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -63,6 +65,10 @@ export function Job({ api: given }: { api?: Api }) {
   const [posting, setPosting] = useState<Posting | null>(null)
   // Whether an upload sends the text to a cloud model, said by the button.
   const [cloud, setCloud] = useState(false)
+  // Such an upload spends the person's key, so it needs the API token.
+  const { hasToken, forget } = useAuth()
+  const [refused, setRefused] = useState(false)
+  const needsKey = cloud && !hasToken
   const [text, setText] = useState('')
   const [items, setItems] = useState<RequirementInput[]>([])
   const [dirty, setDirty] = useState(false)
@@ -151,7 +157,15 @@ export function Job({ api: given }: { api?: Api }) {
       setPostingId(made.posting_id)
       setPostings(await api.listPostings())
     } catch (error) {
-      setNotice({ kind: 'error', text: describe(error) })
+      if (error instanceof ApiError && error.status === 401) {
+        // No key, or one the API does not take; cloud reading may have been
+        // turned on after this screen was opened.
+        forget()
+        setCloud(true)
+        setRefused(hasToken)
+      } else {
+        setNotice({ kind: 'error', text: describe(error) })
+      }
     } finally {
       setBusy(null)
     }
@@ -464,7 +478,7 @@ export function Job({ api: given }: { api?: Api }) {
                 <button
                   type="button"
                   className="btn ghost"
-                  disabled={busy !== null}
+                  disabled={busy !== null || needsKey}
                   onClick={() => void extract()}
                 >
                   {busy === 'extract' ? t('job.extract.busy') : t('job.extract.again')}
@@ -476,7 +490,7 @@ export function Job({ api: given }: { api?: Api }) {
               <button
                 type="button"
                 className="btn ghost"
-                disabled={busy !== null}
+                disabled={busy !== null || needsKey}
                 onClick={() => void extract()}
               >
                 {busy === 'extract'
@@ -492,6 +506,9 @@ export function Job({ api: given }: { api?: Api }) {
               )}
               <span className="muted small">{t(cloud ? 'job.extract.cloudNote' : 'job.extract.note')}</span>
             </div>
+          )}
+          {needsKey && (
+            <TokenGate message={refused ? 'approvals.token.rejected' : null} text="job.cloud.key" />
           )}
         </div>
 

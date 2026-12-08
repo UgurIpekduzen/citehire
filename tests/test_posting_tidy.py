@@ -262,3 +262,24 @@ def test_facts_about_the_company_are_no_list() -> None:
     assert (
         jp.extra_section("## Additional information\n- 300 people\n") is None
     )
+
+
+def test_letters_that_grow_do_not_move_an_item() -> None:
+    """ "İ" is two letters lower-cased, so places are the posting's own."""
+    head = "İ" * 40
+    posting = f"## Aranan {head}\n- Python\n\n## Diğer beceriler\n- Git\n"
+    assert jp.place_of(posting, "python") == posting.index("Python")
+    # The first call of `read_extra` is the second list's own.
+    marked, *_ = jp.read_extra(
+        posting, [item("Python", "Python")], Answers([], []), 0, []
+    )
+    assert [r.importance for r in marked] == ["required"]
+
+
+def test_a_second_look_tells_what_it_excluded() -> None:
+    """A protected line of a second list is reported like any other."""
+    posting = "- Python\n\n## Also mentioned\n- Under 30 years old\n"
+    line = "Under 30 years old"
+    excluded: list = []
+    jp.read_extra(posting, [], Answers([item(line, line)], []), 0, excluded)
+    assert [e.categories for e in excluded] == [("age",)]

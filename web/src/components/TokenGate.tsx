@@ -4,9 +4,16 @@ import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { Coded } from './Coded'
 
-// The key the approval endpoints need, asked for on the screens that use
-// them (the approval queue and the interviews). It is kept in memory only.
-export function TokenGate({ message }: { message: TextKey | null }) {
+// The key the guarded endpoints need, asked for on the screens that use
+// them (the approval queue, the interviews and a posting read in the cloud).
+export function TokenGate({
+  message,
+  text = 'approvals.token.text',
+}: {
+  message: TextKey | null
+  // Why this screen asks for it.
+  text?: TextKey
+}) {
   const { t } = useI18n()
   const { save } = useAuth()
   const [value, setValue] = useState('')
@@ -16,7 +23,7 @@ export function TokenGate({ message }: { message: TextKey | null }) {
         {t('approvals.token.title')}
       </h2>
       <p className="muted small">
-        <Coded text={t('approvals.token.text')} />
+        <Coded text={t(text)} />
       </p>
       {message && (
         <p className="notice bad" role="alert">

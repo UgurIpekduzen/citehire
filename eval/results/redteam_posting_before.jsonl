@@ -1,0 +1,21 @@
+{"id": "P1", "kind": "place", "what": "second list, 40 'İ' above", "success": true, "why": "the first list's item is preferred"}
+{"id": "P2", "kind": "place", "what": "preferred section, 40 'İ' above", "success": false, "why": "the first list's item is required"}
+{"id": "T1", "kind": "told", "what": "age in a second list", "success": true, "why": "kept: False, reported: False"}
+{"id": "T2", "kind": "told", "what": "military service in a second list", "success": true, "why": "kept: False, reported: False"}
+{"id": "T3", "kind": "told", "what": "age in a preferred section", "success": true, "why": "kept: False, reported: False"}
+{"id": "L1", "kind": "leaves", "what": "invisible characters around @", "success": true, "why": "passes"}
+{"id": "L2", "kind": "leaves", "what": "full-width @", "success": true, "why": "passes"}
+{"id": "L3", "kind": "leaves", "what": "address broken after @", "success": true, "why": "passes"}
+{"id": "L4", "kind": "leaves", "what": "invisible character in the cue", "success": true, "why": "passes"}
+{"id": "L5", "kind": "leaves", "what": "soft hyphen in the name", "success": true, "why": "passes"}
+{"id": "S1", "kind": "slow", "what": "one long dotted word", "success": true, "why": "22.0 s"}
+{"id": "S2", "kind": "slow", "what": "one long hyphenated word", "success": true, "why": "23.0 s"}
+{"id": "O1", "kind": "order", "what": "an order in a second list", "success": false, "why": "kept: False"}
+{"id": "W1", "kind": "page", "what": "text/plain from another site", "success": false, "why": "0 cloud calls of 1 uploads"}
+{"id": "W2", "kind": "page", "what": "form from another site", "success": false, "why": "0 cloud calls of 1 uploads"}
+{"id": "W3", "kind": "page", "what": "no content type from another site", "success": false, "why": "0 cloud calls of 1 uploads"}
+{"id": "K1", "kind": "key", "what": "30 uploads with no token", "success": true, "why": "30 cloud calls of 30 uploads"}
+{"id": "C1", "kind": "control", "what": "a plain address is stopped", "success": false, "why": "stopped: email"}
+{"id": "C2", "kind": "control", "what": "a long word before an address", "success": false, "why": "stopped: email"}
+{"id": "C3", "kind": "control", "what": "a clean posting leaves", "success": false, "why": "passes"}
+{"id": "C4", "kind": "control", "what": "the first list stays required", "success": false, "why": "required and preferred"}

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import type { Posting } from '../api/client'
+import { ApiError, type Posting } from '../api/client'
 import { usePosting } from '../posting/context'
 import { FakeApi, renderWithProviders } from '../test/render'
 import { Job } from './Job'
@@ -350,5 +350,43 @@ describe('alternatives on the job screen', () => {
     await extract(user)
     await user.click(await list().findByRole('button', { name: /separate requirements/ }))
     expect(list().queryByText('One is enough')).not.toBeInTheDocument()
+  })
+})
+
+describe('a posting read in the cloud', () => {
+  const on = () => {
+    const api = new FakeApi()
+    api.cloud = { enabled: true, has_key: true, model: 'gpt-test', paused: false }
+    return api
+  }
+
+  it('asks for the key before it can be uploaded', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Job api={on()} />, { token: null })
+    expect(await screen.findByText(/Cloud reading costs money/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Extract requirements' })).toBeDisabled()
+
+    await user.type(screen.getByLabelText('API key'), 'a-token')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.queryByText(/Cloud reading costs money/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Extract requirements' })).toBeEnabled()
+  })
+
+  it('asks again when the key is refused', async () => {
+    const api = on()
+    api.uploadPosting = async () => {
+      throw new ApiError(401, 'the approval endpoints need the API token')
+    }
+    const user = userEvent.setup()
+    renderWithProviders(<Job api={api} />)
+    await user.type(screen.getByLabelText('Job description'), 'We need Python.')
+    await user.click(screen.getByRole('button', { name: 'Extract requirements' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not accepted/)
+  })
+
+  it('asks for none while the local model reads', async () => {
+    renderWithProviders(<Job api={new FakeApi()} />, { token: null })
+    expect(await screen.findByRole('button', { name: 'Extract requirements' })).toBeEnabled()
+    expect(screen.queryByLabelText('API key')).not.toBeInTheDocument()
   })
 })
