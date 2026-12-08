@@ -577,7 +577,7 @@ tasks:
       - docker compose --profile jitsi stop jitsi-web jitsi-prosody jitsi-jicofo jitsi-jvb
 
   web:tour:
-    desc: "Walk through the seven screens in a real browser (Playwright in Docker) and record a video to data/tour/; needs `task serve` running, the model up and API_TOKEN in .env; takes about ten minutes; at the end it erases the CVs of its six files through the API (`DELETE /cvs/{pseudonym}`, recorded under a person of the team), so the next tour adds them afresh and the pool does not grow; each screen prints its number of seven, the time and what the tour waits for to data/run-tour.txt, so `task follow` shows where it is (the log is removed when every step ran); `TOUR_LANG=en task web:tour` records the English interface (Turkish by default)"
+    desc: "Walk through the screens in a real browser (Playwright in Docker) and record a video to data/tour/; needs `task serve` running, the model up and API_TOKEN in .env; takes about ten minutes; with `TOUR_SITE=http://127.0.0.1:8004` it also applies as a made-up candidate on the job site simulation, which must then send to the same API (`APPLY_SIM_API=http://127.0.0.1:8000`); at the end it erases the CVs it added through the API (`DELETE /cvs/{pseudonym}`, recorded under a person of the team), so the next tour adds them afresh and the pool does not grow; each screen prints its number of seven, the time and what the tour waits for to data/run-tour.txt, so `task follow` shows where it is (the log is removed when every step ran); `TOUR_LANG=en task web:tour` records the English interface (Turkish by default)"
     cmds:
       - mkdir -p data/tour
       - echo "== tour $(date -Is) ==" > data/run-tour.txt
@@ -585,7 +585,7 @@ tasks:
       - |
         set -a; . ./.env; set +a
         docker run --rm --network host --ipc=host -u "$(id -u):$(id -g)" \
-          -e API_TOKEN -e TOUR_OUT=/out -e TOUR_CVS=/cvs -e HOME=/tmp -e TOUR_LANG="${TOUR_LANG:-tr}" \
+          -e API_TOKEN -e TOUR_OUT=/out -e TOUR_CVS=/cvs -e HOME=/tmp -e TOUR_LANG="${TOUR_LANG:-tr}" -e TOUR_SITE="${TOUR_SITE:-}" \
           -e TOUR_TZ="$(readlink -f /etc/localtime | sed 's|.*/zoneinfo/||')" \
           -v /etc/localtime:/etc/localtime:ro -v "$PWD/web/tour:/tour:ro" -v "$PWD/data/tour:/out" -v "$PWD/data/tour/cvs:/cvs:ro" \
           mcr.microsoft.com/playwright/python:v1.49.1-noble \

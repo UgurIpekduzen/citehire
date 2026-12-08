@@ -1,8 +1,11 @@
-"""Walk through the seven screens of the interface and record a video.
+"""Walk through the screens of the interface and record a video.
 
-The bot drives a real browser like a person would: it adds six CV files
-(PDFs the OCR model reads), extracts and approves the requirements of a
-synthetic posting, opens a candidate card and asks a question, proposes
+The bot drives a real browser like a person would: it extracts and approves
+the requirements of a synthetic posting, applies to it as a made-up
+candidate on the job site simulation (`apply_sim/`, not a part of the
+product; only when TOUR_SITE names one over the same API), adds six CV
+files (PDFs the OCR model reads), opens a candidate card and asks a
+question, proposes
 and approves one invitation (it goes to MailDev only), moves that
 interview and cancels it, each change approved as well, and looks at the
 system screen. At the end it erases the CVs it added, through the API's own
@@ -28,10 +31,19 @@ from datetime import time as clock
 from pathlib import Path
 from urllib.parse import urlparse
 
-from playwright.sync_api import Locator, Page, Route, sync_playwright
+from playwright.sync_api import (
+    Locator,
+    Page,
+    Route,
+    expect,
+    sync_playwright,
+)
 
 BASE_URL = os.environ.get("TOUR_URL", "http://127.0.0.1:5173")
 API_URL = os.environ.get("TOUR_API", "http://127.0.0.1:8000")
+# The job site simulation, which must send to the same API; empty leaves
+# its step out.
+SITE_URL = os.environ.get("TOUR_SITE", "")
 OUT_DIR = Path(os.environ.get("TOUR_OUT", "/out"))
 # The CV files the bot adds (`task web:tour` writes them first).
 CV_DIR = Path(os.environ.get("TOUR_CVS", "/cvs"))
@@ -60,9 +72,11 @@ EN = {
     "İş tanımı": "Job description",
     "Gereksinimleri çıkarın": "Extract requirements",
     "Onaylayın ve kısa listeyi oluşturun": "Approve and create the shortlist",
-    "Çıkarılan Gereksinimler": "Extracted Requirements",
     "Soru": "Question",
-    "Adayın AWS deneyimi var mı?": "Does the candidate have AWS experience?",
+    "Adayın Docker deneyimi var mı?": (
+        "Does the candidate have Docker experience?"
+    ),
+    "Kısa Liste": "Shortlist",
     "Sorun": "Ask",
     "Soru sorun": "Ask a question",
     "Görüşme önerin": "Propose an interview",
@@ -230,13 +244,12 @@ def expect_animation(page: Page, selector: str, name: str) -> None:
 
 
 def pool(page: Page) -> None:
-    """Screen 1: add six CV files; the OCR model reads each page.
+    """Add six CV files; the OCR model reads each page.
 
     The files are chosen in the side panel, listed, and sent with the
     panel's add button; a batch where every file went in closes the panel.
     """
-    # The job screen is the first one of the menu and the page the app opens
-    # on; the CV pool is its own address.
+    # A load of its own: the tour may come from the job site.
     page.goto(f"{BASE_URL}/pool?lang={LANG}")
     pause(page)
     files = sorted(str(p) for p in CV_DIR.glob("*.pdf"))
@@ -271,8 +284,8 @@ def pool(page: Page) -> None:
 
 
 def job(page: Page) -> None:
-    """Screen 2: extract, look at and approve the requirements."""
-    go_to(page, t("İlan"))
+    """Extract, look at and approve the requirements."""
+    page.goto(f"{BASE_URL}/?lang={LANG}")
     page.get_by_label(t("İş tanımı"), exact=True).fill(POSTING)
     pause(page)
     page.get_by_role("button", name=t("Gereksinimleri çıkarın")).click()
@@ -280,15 +293,48 @@ def job(page: Page) -> None:
         "button", name=t("Onaylayın ve kısa listeyi oluşturun")
     )
     note("the model extracts the requirements")
-    page.get_by_text(t("Çıkarılan Gereksinimler")).wait_for(timeout=SLOW_MS)
+    # The button stays disabled until there are requirements. The heading of
+    # the list is on the page before that, so waiting for it showed them for
+    # half a second.
+    expect(approve).to_be_enabled(timeout=SLOW_MS)
+    # Scroll once more, so the list that just came is seen.
+    LAST_PAGE.clear()
     pause(page)
-    # The extraction runs on the local model and can take more than the
-    # 30 seconds a click waits by default when the model has to load first.
-    approve.click(timeout=SLOW_MS)
+    approve.click()
+    page.wait_for_url("**/shortlist*")
+
+
+def job_site(page: Page) -> None:
+    """Apply to the posting on the job site simulation, as a candidate."""
+    before = {cv["pseudonym"] for cv in api_call("/cvs")}
+    who = json.loads((CV_DIR / "applicant" / "who.json").read_text("utf-8"))
+    page.goto(f"{SITE_URL}/?lang={LANG}")
+    card = page.locator("article.job", has_text=POSTING.splitlines()[0])
+    card.first.wait_for()
+    pause(page)
+    card.first.locator("h2 a").click()
+    page.locator("#cand-name").fill(who["name"])
+    page.locator("#cand-email").fill(who["email"])
+    page.locator("#cv-file").set_input_files(
+        str(CV_DIR / "applicant" / "cv.pdf")
+    )
+    page.locator("#consent").check()
+    page.locator("#apply-form").scroll_into_view_if_needed()
+    page.wait_for_timeout(PAUSE_SECONDS * 1000)
+    page.locator("#apply-button").click()
+    note("the OCR model reads the application")
+    receipt = page.locator("#receipt")
+    receipt.wait_for(timeout=SLOW_MS)
+    receipt.scroll_into_view_if_needed()
+    page.wait_for_timeout(PAUSE_SECONDS * 1000)
+    # The site sends the file itself, so the pool says what came in.
+    after = {cv["pseudonym"] for cv in api_call("/cvs")}
+    PSEUDONYMS.extend(sorted(after - before))
 
 
 def shortlist(page: Page) -> None:
-    """Screen 3: wait for the ranking, then look at the list."""
+    """Wait for the ranking, then look at the list."""
+    go_to(page, t("Kısa Liste"))
     # The wait: a counter of judged CVs, and a bar that starts to fill
     # once the first CV is done (a new posting is judged from the start).
     count = page.locator(".waiting-count")
@@ -307,7 +353,7 @@ def shortlist(page: Page) -> None:
 
 
 def candidate(page: Page) -> None:
-    """Screen 4: open the first card and ask one question in its panel."""
+    """Open the first card and ask one question in its panel."""
     page.locator('a[href^="/candidate/"]').first.click()
     ask = page.get_by_role("button", name=t("Soru sorun"), exact=True)
     ask.wait_for(timeout=SLOW_MS)
@@ -316,7 +362,7 @@ def candidate(page: Page) -> None:
     expect_animation(page, ".backdrop", "ask-fade")
     expect_animation(page, ".side-panel", "panel-in")
     page.get_by_label(t("Soru"), exact=True).fill(
-        t("Adayın AWS deneyimi var mı?")
+        t("Adayın Docker deneyimi var mı?")
     )
     page.get_by_role("button", name=t("Sorun"), exact=True).click()
     page.locator(".bubble.agent").wait_for(timeout=SLOW_MS)
@@ -446,7 +492,7 @@ def free_start(wanted: datetime, minutes: int) -> datetime:
 
 
 def approvals(page: Page) -> None:
-    """Screen 5: key, new proposal, approval and sending."""
+    """Key, new proposal, approval and sending."""
     page.wait_for_url("**/approvals?candidate=*")
     pause(page)
     # The dev server fills the key by itself; the gate shows only when it
@@ -501,18 +547,6 @@ def approve_waiting(page: Page, code: str) -> None:
     page.wait_for_timeout(3000)
 
 
-def clock_text(moment: datetime) -> str:
-    """Write a regular expression for how the calendar shows a time.
-
-    Turkish shows 14:00; English shows 2:00 PM, with a plain or a narrow
-    no-break space before AM or PM, so the space is matched loosely.
-    """
-    if LANG != "en":
-        return f"{moment:%H:%M}"
-    hour = moment.hour % 12 or 12
-    return rf"{hour}:{moment:%M}[\s ]?(?:AM|PM)"
-
-
 def week_block(page: Page, minutes: int) -> Locator:
     """Find the invited candidate's interview in the calendar on screen.
 
@@ -533,7 +567,8 @@ def week_block(page: Page, minutes: int) -> Locator:
     end = start + timedelta(minutes=minutes)
     return page.get_by_role(
         "button",
-        name=re.compile(rf"^.+, {clock_text(start)}.{clock_text(end)}, "),
+        # Both languages show the 24 hour clock.
+        name=re.compile(rf"^.+, {start:%H:%M}.{end:%H:%M}, "),
     ).first
 
 
@@ -566,7 +601,7 @@ def expect_gone(page: Page, invited: str, minutes: int) -> None:
 
 
 def interviews(page: Page) -> None:
-    """Screen 6: move the sent invitation, then cancel it, each approved."""
+    """Move the sent invitation, then cancel it, each approved."""
     invited = INVITED[0]
     go_to(page, t("Görüşmeler"))
     pause(page)
@@ -599,7 +634,7 @@ def interviews(page: Page) -> None:
 
 
 def status(page: Page) -> None:
-    """Screen 7: the system status."""
+    """Show the system page."""
     go_to(page, t("Sistem"))
     pause(page)
 
@@ -636,15 +671,19 @@ def main() -> int:
         )
         page = context.new_page()
         page.set_default_timeout(30_000)
-        steps = (
-            ("CV Havuzu", pool),
+        steps = [
             (t("İlan"), job),
-            ("Kısa Liste", shortlist),
+            ("CV Havuzu", pool),
+            (t("Kısa Liste"), shortlist),
             ("Aday Kartı", candidate),
             (t("Onay"), approvals),
             (t("Görüşmeler"), interviews),
             (t("Sistem"), status),
-        )
+        ]
+        if SITE_URL:
+            steps.insert(1, ("Job site (simulation)", job_site))
+        else:
+            print("TOUR_SITE is not set: no job site step", flush=True)
         for number, (name, action) in enumerate(steps, start=1):
             step(page, f"{number}/{len(steps)}", name, action)
         print("> erase the tour's CVs", flush=True)
