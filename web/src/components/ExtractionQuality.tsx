@@ -18,6 +18,7 @@ import {
   type Measures,
 } from '../api/client'
 import { useAuth } from '../auth/context'
+import { ConfirmDialog } from './ConfirmDialog'
 import { RankingChecks } from './RankingChecks'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
@@ -75,6 +76,8 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
   const [measures, setMeasures] = useState<Measures | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [noReport, setNoReport] = useState(false)
+  // A stop was pressed and waits for a yes: a run takes up to half an hour.
+  const [stopping, setStopping] = useState(false)
   const running = measures?.run.state === 'running'
 
   useEffect(() => {
@@ -105,7 +108,13 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
   // The team panel above shows the key gate; this block waits for the key.
   if (!hasToken || measures === null) return null
 
+  // Every stop button opens the window; only its yes ends the run.
+  function askStop() {
+    setStopping(true)
+  }
+
   function stop() {
+    setStopping(false)
     api
       .stopMeasure()
       .then(read)
@@ -116,6 +125,7 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
 
   function start(name: MeasureName) {
     setRefusal(null)
+    setStopping(false)
     api
       .startMeasure(name)
       .then(read)
@@ -188,7 +198,7 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
         <div className="quality-head">
           <h3 className="h3">{setName(set.name)}</h3>
           {state?.state === 'running' ? (
-            <button type="button" className="btn ghost compact" onClick={stop}>
+            <button type="button" className="btn ghost compact" onClick={askStop}>
               {t('status.quality.stop')}
             </button>
           ) : set.startable ? (
@@ -318,7 +328,7 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
             ) : (
               <span className="small">{t('status.quality.runningAll')}</span>
             )}
-            <button type="button" className="btn ghost compact" onClick={stop}>
+            <button type="button" className="btn ghost compact" onClick={askStop}>
               {t('status.quality.stop')}
             </button>
           </div>
@@ -350,7 +360,18 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
         </p>
         <ul className="quality-sets">{measures.sets.map(block)}</ul>
       </section>
-      <RankingChecks checks={measures.checks} run={measures.run} noise={measures.noise} onStart={start} onStop={stop} />
+      <RankingChecks checks={measures.checks} run={measures.run} noise={measures.noise} onStart={start} onStop={askStop} />
+      {/* The window leaves by itself when the run ends while it is open. */}
+      {stopping && running && (
+        <ConfirmDialog
+          title={t('status.quality.stop.title')}
+          text={t(measures.run.set === 'all' ? 'status.quality.stop.all' : 'status.quality.stop.one')}
+          confirm={t('status.quality.stop')}
+          cancel={t('status.quality.stop.keep')}
+          onConfirm={stop}
+          onClose={() => setStopping(false)}
+        />
+      )}
     </>
   )
 }
