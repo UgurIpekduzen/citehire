@@ -64,7 +64,7 @@ model, the local one included. The first numbers are in brackets.
   the application now reads as preferred. Without it both are about 0.97.
 - The local model's gain on the six postings is that second list. See
   [reading_findings](reading_findings.md), which also tells of a loss on one
-  of the seven.
+  of the seven, closed after this run.
 
 ## The local model on the current rules
 

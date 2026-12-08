@@ -99,7 +99,11 @@ def listed_names(line: str) -> list[tuple[int, str]]:
         if _EXAMPLE.search(before):
             continue
         cued = bool(_CUE.search(before))
-        if len(names) >= (2 if cued else 3):
+        # A pair stays one name, but it counts for two when the line is
+        # tried as a list: "Docker and CI/CD" was left to the model, which
+        # skipped it (seen 2026-12-08).
+        count = len(names) + sum(bool(pair_halves(n)) for n in names)
+        if count >= (2 if cued else 3):
             found.extend((run.start(), name) for name in names)
     return found
 

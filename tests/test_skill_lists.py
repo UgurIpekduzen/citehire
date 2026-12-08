@@ -328,3 +328,13 @@ def test_a_short_pair_with_a_slash_is_one_name() -> None:
         "CI/CD",
     ]
     assert names("(Django/Flask, Pydantic)") == ["Django", "Flask", "Pydantic"]
+
+
+def test_a_name_beside_a_pair_is_a_list() -> None:
+    """The pair counts for two, so the line is read as it was before."""
+    assert names("Deploying models with Docker and CI/CD") == [
+        "Docker",
+        "CI/CD",
+    ]
+    assert names("Deploying models with Docker and Git") == []
+    assert names("Knows CI/CD well") == []

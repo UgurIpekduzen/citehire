@@ -97,10 +97,16 @@ See [extraction_cloud](extraction_cloud.md).
   separately, so the time grows with the list. The application now warns
   above 25 requirements. It does not shorten the list.
 
-## Known loss, not fixed
+## A loss made by a fix, and closed
 
-A short pair such as "CI/CD" is kept as one name since 2026-12-08. A line
-that holds one other name and such a pair ("Docker and CI/CD") therefore
-has two names, one short of what is read as a list in code. When the model
-skips the line too, both are lost. On one real posting this cost recall
-26 of 46 to 23 of 46.
+A short pair such as "CI/CD" has been one name since 2026-12-08. A line
+with one other name and such a pair ("Docker and CI/CD") then had two names,
+one short of what is read as a list in code, and the model skipped the line
+too. A pair now stays one name and counts for two when a line is tried as a
+list.
+
+- Among the lines of the posting sets, one is read differently.
+- The real posting that holds it: 23 to 25 of 46 items found. Before the
+  pair was kept whole it was 26, with "CI" and "CD" counted apart.
+- The seven postings of the cloud comparison, three repeats: recall 0.758,
+  precision 0.694.
