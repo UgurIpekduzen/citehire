@@ -176,7 +176,7 @@ tasks:
       - uv run uvicorn apply_sim.app:create_default_app --factory --host 127.0.0.1 --port 8004
 
   demo-seed:
-    desc: "Fill the demo through the API (needs `task up` and `task demo-api` running): two postings with confirmed requirements and 17 made-up candidates (Faker identities from a fixed seed); a second run adds nobody"
+    desc: "Fill the demo through the API (needs `task up` and `task demo-api` running): two postings with confirmed requirements and 17 made-up candidates (Faker identities from a fixed seed), then seven postings with no candidates for the job site of `task apply-sim`; a second run adds nobody"
     env:
       DATA_MODE: demo
       DEMO_API: http://127.0.0.1:8001

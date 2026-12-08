@@ -9,7 +9,8 @@ the same on every run.
 import pytest
 
 from eval import demo, demo_set
-from src.identity import detect, scan
+from src.guardrails import protected
+from src.identity import detect, posting_scan, scan
 
 KEYS = [c.key for c in demo_set.CANDIDATES]
 REQUIREMENTS = {p.key: p.requirements for p in demo_set.POSTINGS}
@@ -34,9 +35,26 @@ def test_a_repeat_and_an_order_name_real_candidates() -> None:
 
 
 def test_the_quotes_are_in_the_posting() -> None:
-    for p in demo_set.POSTINGS:
+    for p in (*demo_set.POSTINGS, *demo_set.SITE_POSTINGS):
         for _, _, _, quote in p.requirements:
             assert quote in p.text
+
+
+def test_site_postings_have_keys_of_their_own() -> None:
+    """A shared key would make the seed skip one of the two postings."""
+    postings = (*demo_set.POSTINGS, *demo_set.SITE_POSTINGS)
+    assert len({p.key for p in postings}) == len(postings)
+    assert len({p.text for p in postings}) == len(postings)
+
+
+@pytest.mark.parametrize(
+    "posting", demo_set.SITE_POSTINGS, ids=lambda p: p.key
+)
+def test_a_site_posting_asks_nothing_protected(posting) -> None:
+    """No requirement of a sample posting is one the application refuses."""
+    for skill, _, _, quote in posting.requirements:
+        assert not protected.protected_categories(f"{skill}. {quote}")
+    assert not posting_scan.scan_posting(posting.text)
 
 
 def test_identity_is_the_same_on_every_run() -> None:

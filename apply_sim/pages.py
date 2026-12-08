@@ -58,9 +58,9 @@ PHONE_CODES = (
     ("AU", "61"),
     ("CA", "1"),
 )
-# Postings on a page of the list. Small on purpose: the demo holds only a
-# few postings, and a page size bigger than the list would hide the paging.
-JOBS_PER_PAGE = 2
+# Postings on a page of the list. Under the nine the demo is seeded with, so
+# the paging still shows; two made the site look empty.
+JOBS_PER_PAGE = 5
 
 
 def consent_value(lang: str) -> str:

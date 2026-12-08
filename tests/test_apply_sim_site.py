@@ -46,6 +46,14 @@ def test_the_level_is_read_from_the_years(text, level) -> None:
     assert facts.facts_of("P-1", text).level == level
 
 
+def test_work_tied_to_a_place_is_never_remote() -> None:
+    """A warehouse job is shown as on site whatever its id picks."""
+    for number in range(30):
+        one = facts.facts_of(f"P-{number}", "Evening shift of our warehouse")
+        assert one.work == "office"
+    assert len({facts.facts_of(f"P-{n}").work for n in range(30)}) > 1
+
+
 def test_a_company_slug_is_plain_and_stable() -> None:
     assert facts.slug_of("Çözüm Ağacı Ltd.") == "cozum-agaci-ltd"
     assert facts.slug_of("Kuzey Teknoloji") == "kuzey-teknoloji"

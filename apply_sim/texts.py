@@ -36,7 +36,7 @@ TR = {
     "sort_new": "En yeni",
     "sort_old": "En eski",
     "sort_title": "Başlığa göre",
-    "work_office": "Ofisten",
+    "work_office": "İş yerinde",
     "work_hybrid": "Hibrit",
     "work_remote": "Uzaktan",
     "level_junior": "Başlangıç",

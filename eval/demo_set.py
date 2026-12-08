@@ -1,5 +1,8 @@
 """The demo scenario: two postings and seventeen made-up candidates.
 
+Seven more postings (`SITE_POSTINGS`) have no candidates: they fill the job
+site of the application simulation and are not part of the check.
+
 Everything here is written by hand, and the expected statuses were written
 from each CV and each requirement alone, before any model output was seen
 (approved by the person who owns the project on 2026-11-22). The identity
@@ -294,6 +297,163 @@ High school diploma, 2019
 POSTINGS = (
     Posting("backend", BACKEND_POSTING, BACKEND_REQUIREMENTS),
     Posting("sales", SALES_POSTING, SALES_REQUIREMENTS),
+)
+
+# Postings with no candidates and no expected statuses. They only give the
+# job site of the application simulation more than two postings to show, so
+# the check of the demo never reads them.
+FRONTEND_POSTING = """Frontend Developer (React)
+
+About the role: you will build the screens our customers work in every day,
+side by side with a designer.
+
+Required: 2+ years of React. TypeScript. Writing accessible HTML and CSS.
+Preferred: Experience with automated interface tests.
+"""
+ANALYST_POSTING = """Data Analyst
+
+About the role: you will turn the numbers of our shops into reports the
+store managers act on.
+
+Required: 2+ years of data analysis. SQL. Building dashboards.
+Preferred: Python.
+"""
+SUPPORT_POSTING = """Customer Support Specialist
+
+About the role: you will answer our customers by e-mail and phone and follow
+each question until it is closed.
+
+Required: 1+ years of customer support. Clear written English.
+Using a ticketing system.
+Preferred: Spoken German.
+"""
+ACCOUNTING_POSTING = """Muhasebe Uzmanı
+
+İş tanımı: ay sonu kapanışını yürütecek ve vergi beyannamelerini
+hazırlayacaksınız.
+
+Gerekli: En az 3 yıl muhasebe deneyimi. Genel muhasebe bilgisi.
+Excel kullanımı.
+Tercih edilen: SAP deneyimi.
+"""
+MARKETING_POSTING = """Dijital Pazarlama Uzmanı
+
+İş tanımı: reklam kampanyalarını planlayacak, sonuçlarını ölçecek ve
+bütçeyi yöneteceksiniz.
+
+Gerekli: En az 2 yıl dijital pazarlama deneyimi. Google Ads.
+İçerik planlama.
+Tercih edilen: SEO bilgisi.
+"""
+PURCHASING_POSTING = """Satın Alma Uzmanı
+
+İş tanımı: tedarikçilerden teklif toplayacak, fiyat ve teslim koşullarını
+görüşeceksiniz.
+
+Gerekli: En az 4 yıl satın alma deneyimi. Tedarikçi yönetimi.
+Sözleşme hazırlama.
+Tercih edilen: İngilizce yazışma.
+"""
+WAREHOUSE_POSTING = """Warehouse Shift Supervisor
+
+About the role: you will lead the evening shift of our warehouse and keep
+orders leaving on time.
+
+Required: 5+ years of warehouse work. Leading a team. Stock counting.
+Preferred: A forklift licence.
+"""
+
+SITE_POSTINGS = (
+    Posting(
+        "frontend",
+        FRONTEND_POSTING,
+        (
+            ("React", "required", 2, "2+ years of React"),
+            ("TypeScript", "required", None, "TypeScript"),
+            (
+                "accessible HTML and CSS",
+                "required",
+                None,
+                "Writing accessible HTML and CSS",
+            ),
+            (
+                "automated interface tests",
+                "preferred",
+                None,
+                "Experience with automated interface tests",
+            ),
+        ),
+    ),
+    Posting(
+        "analyst",
+        ANALYST_POSTING,
+        (
+            ("data analysis", "required", 2, "2+ years of data analysis"),
+            ("SQL", "required", None, "SQL"),
+            ("building dashboards", "required", None, "Building dashboards"),
+            ("Python", "preferred", None, "Python"),
+        ),
+    ),
+    Posting(
+        "support",
+        SUPPORT_POSTING,
+        (
+            (
+                "customer support",
+                "required",
+                1,
+                "1+ years of customer support",
+            ),
+            ("written English", "required", None, "Clear written English"),
+            ("ticketing system", "required", None, "Using a ticketing system"),
+            ("spoken German", "preferred", None, "Spoken German"),
+        ),
+    ),
+    Posting(
+        "accounting",
+        ACCOUNTING_POSTING,
+        (
+            ("muhasebe", "required", 3, "En az 3 yıl muhasebe deneyimi"),
+            ("genel muhasebe", "required", None, "Genel muhasebe bilgisi"),
+            ("Excel", "required", None, "Excel kullanımı"),
+            ("SAP", "preferred", None, "SAP deneyimi"),
+        ),
+    ),
+    Posting(
+        "marketing",
+        MARKETING_POSTING,
+        (
+            (
+                "dijital pazarlama",
+                "required",
+                2,
+                "En az 2 yıl dijital pazarlama deneyimi",
+            ),
+            ("Google Ads", "required", None, "Google Ads"),
+            ("içerik planlama", "required", None, "İçerik planlama"),
+            ("SEO", "preferred", None, "SEO bilgisi"),
+        ),
+    ),
+    Posting(
+        "purchasing",
+        PURCHASING_POSTING,
+        (
+            ("satın alma", "required", 4, "En az 4 yıl satın alma deneyimi"),
+            ("tedarikçi yönetimi", "required", None, "Tedarikçi yönetimi"),
+            ("sözleşme hazırlama", "required", None, "Sözleşme hazırlama"),
+            ("İngilizce yazışma", "preferred", None, "İngilizce yazışma"),
+        ),
+    ),
+    Posting(
+        "warehouse",
+        WAREHOUSE_POSTING,
+        (
+            ("warehouse work", "required", 5, "5+ years of warehouse work"),
+            ("leading a team", "required", None, "Leading a team"),
+            ("stock counting", "required", None, "Stock counting"),
+            ("forklift licence", "preferred", None, "A forklift licence"),
+        ),
+    ),
 )
 M, P, U, N = MET, PARTIAL, UNKNOWN, NOT_MET
 CANDIDATES = (

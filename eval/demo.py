@@ -236,6 +236,11 @@ def seed() -> dict[str, str]:
             continue
         pseudonyms[candidate.key] = body["pseudonym"]
         print(f"{candidate.key}: {body['status']} {body['pseudonym']}")
+    # Last, so the model has been asked the same things in the same order
+    # before the candidates are judged as it had without them.
+    for posting in demo_set.SITE_POSTINGS:
+        posting_id = ensure_posting(client, posting, state)
+        print(f"posting {posting.key}: {posting_id}")
     return pseudonyms
 
 
