@@ -21,7 +21,13 @@ importance of the item the line belongs to.
 
 import re
 
-_WORD = r"[A-Z0-9][\w+#\-]*(?:\.\w+)*"
+# Stands for the slash of a short pair while a line is read, as one letter of
+# the name; it is as long as the slash, so the places in the line stay.
+_HELD = "\u2044"
+# "CI/CD", "UI/UX" and "TCP/IP" are one name each: two short all-capital
+# halves. "Django/Flask" is two names.
+_SHORT_PAIR = re.compile(r"(?<![\w/])([A-Z]{1,3})/([A-Z]{1,3})(?![\w/])")
+_WORD = rf"[A-Z0-9][\w+#\-{_HELD}]*(?:\.\w+)*"
 _NAME = rf"{_WORD}(?: {_WORD}){{0,2}}"
 _JOIN = r"(?:\s*[,;/]\s*(?:(?:and|or|ve|veya)\s+)?|\s+(?:and|or|ve|veya)\s+)"
 _RUN = re.compile(rf"{_NAME}(?:{_JOIN}{_NAME})+")
@@ -73,8 +79,13 @@ def listed_names(line: str) -> list[tuple[int, str]]:
     if _STUDY.search(line):
         return []
     found: list[tuple[int, str]] = []
-    for run in _RUN.finditer(line):
-        names = [n.strip() for n in _SPLIT.split(run.group()) if n.strip()]
+    held = _SHORT_PAIR.sub(rf"\1{_HELD}\2", line)
+    for run in _RUN.finditer(held):
+        names = [
+            n.strip().replace(_HELD, "/")
+            for n in _SPLIT.split(run.group())
+            if n.strip()
+        ]
         if len(names) < 3 and not re.search(r"[,;]|\s\w+\s", run.group()):
             # "CAD/CAM": one name written with a slash, not a list.
             continue

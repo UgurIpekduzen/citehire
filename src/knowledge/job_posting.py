@@ -578,6 +578,9 @@ def listed_items(
                     for h in have
                 ):
                     continue
+                # "CI/CD" is held when its halves are items of their own.
+                if all(half in have for half in low.split("/")):
+                    continue
                 if statements.categories_of(name):
                     continue
                 have.append(low)
@@ -834,10 +837,12 @@ def general_requirements(
                 # A quote may run over a question and its answer (two
                 # lines), so it carries the years when it holds the sentence
                 # as well as when the line holds the quote.
+                # A posting may say the sentence twice, in its head and in
+                # its list, once with a full stop and once without.
                 carried = any(
                     item.min_years == years
                     and (
-                        normalise(item.quote) in normalise(line)
+                        normalise(item.quote).rstrip(".") in normalise(line)
                         or normalise(sentence) in normalise(item.quote)
                     )
                     for item in kept

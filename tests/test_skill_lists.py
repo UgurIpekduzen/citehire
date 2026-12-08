@@ -316,3 +316,15 @@ def test_members_get_the_importance_of_their_heading() -> None:
     assert by_name == dict.fromkeys(
         ["containers", "service meshes", "queues"], "preferred"
     )
+
+
+def test_a_short_pair_with_a_slash_is_one_name() -> None:
+    """ "CI/CD" is not "CI" and "CD", while two long names stay two."""
+    assert names("FastAPI, Flask, Docker, Git, CI/CD.") == [
+        "FastAPI",
+        "Flask",
+        "Docker",
+        "Git",
+        "CI/CD",
+    ]
+    assert names("(Django/Flask, Pydantic)") == ["Django", "Flask", "Pydantic"]

@@ -126,3 +126,18 @@ def test_the_output_schema_matches_the_model() -> None:
     assert set(fields["properties"]) == set(
         job_posting.Requirement.model_fields
     )
+
+
+def test_a_sentence_said_twice_is_counted_once() -> None:
+    """The head of a posting repeats a sentence without its full stop."""
+    posting = (
+        "Experience: At least 3 years in data science\n\n"
+        "- At least 3 years in data science.\n"
+    )
+    item = job_posting.Requirement(
+        skill="data science",
+        importance="required",
+        min_years=3,
+        quote="At least 3 years in data science.",
+    )
+    assert job_posting.general_requirements(posting, [item]) == []
