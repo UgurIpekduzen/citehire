@@ -34,6 +34,7 @@ export const job: Record<keyof typeof tr, string> = {
   'job.previous.none': 'Choose a job…',
   'job.previous.item': '{title} · {count} requirements',
   'job.previous.untitled': 'Untitled job',
+  'job.req.long': 'The list has {count} requirements. Each one is judged separately for every CV, so a long list makes the scan slower. You can remove the ones you do not need.',
   'job.req.title': 'Extracted Requirements',
   'job.req.empty':
     'No requirements yet. Extract them from the job description or add them below.',

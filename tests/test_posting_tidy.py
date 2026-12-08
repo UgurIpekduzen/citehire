@@ -157,3 +157,24 @@ def test_two_skills_with_a_joiner_still_split() -> None:
     ]
     assert jp.tidy_skill("Python ve Docker") == ["Python", "Docker"]
     assert jp.tidy_skill("Sağlık ve güvenlik") == ["Sağlık", "güvenlik"]
+
+
+def test_the_halves_of_a_held_pair_are_repeats() -> None:
+    line = "FastAPI, Docker, CI/CD."
+    items = [item("CI/CD", line), item("CI", "CI"), item("CD", line)]
+    assert jp.pair_repeats(items) == ["CI", "CD"]
+
+
+def test_a_half_with_words_of_its_own_stays() -> None:
+    """Its own sentence or years show that it was asked for by itself."""
+    items = [
+        item("AI/ML", "AI/ML team."),
+        item("ML", "Strong ML knowledge."),
+        item("AI", "AI", years=3),
+    ]
+    assert jp.pair_repeats(items) == []
+
+
+def test_halves_stay_without_their_pair() -> None:
+    items = [item("CI", "CI"), item("CD", "CD")]
+    assert jp.pair_repeats(items) == []

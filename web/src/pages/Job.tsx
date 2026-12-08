@@ -23,6 +23,11 @@ import { InfoTip } from '../components/InfoTip'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
+// Above this many requirements the page says that the list slows the scan.
+// Each one is a question of its own for every CV, two when it is not met:
+// about 25 seconds a CV at this length (2026-12-08, one RTX 3060).
+const LONG_LIST = 25
+
 const CATEGORIES = [
   'gender',
   'age',
@@ -501,6 +506,9 @@ export function Job({ api: given }: { api?: Api }) {
               </span>
             )}
           </div>
+          {items.length > LONG_LIST && (
+            <p className="notice warn">{t('job.req.long', { count: number(items.length) })}</p>
+          )}
           {items.length === 0 ? (
             <p className="muted small">{t('job.req.empty')}</p>
           ) : (

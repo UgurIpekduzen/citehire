@@ -101,6 +101,21 @@ describe('the job screen', () => {
     expect(await list().findByText('SQL')).toBeInTheDocument()
   })
 
+  it('says when a long list will slow the scan', async () => {
+    const { user } = setup((api) => {
+      api.extracted = Array.from({ length: 26 }, (_, i) => ({
+        skill: `Skill ${i}`,
+        importance: 'required' as const,
+        min_years: null,
+        quote: 'Python',
+      }))
+    })
+    await extract(user)
+    expect(await screen.findByText(/^The list has 26 requirements\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove the Skill 0 requirement' }))
+    expect(screen.queryByText(/^The list has/)).not.toBeInTheDocument()
+  })
+
   it('does not take the same requirement twice', async () => {
     const { user } = setup()
     await extract(user)

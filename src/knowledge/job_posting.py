@@ -30,6 +30,8 @@ Rules applied in code and not left to the model:
   as", or three or more names in a row) is read in code, and the names the
   model left out become items with the importance of that line
   (src/knowledge/skill_lists.py);
+- a half of a short pair that the list holds whole ("CI" beside "CI/CD")
+  is dropped as a repeat unless it has words or years of its own;
 - a name that is a task, a trait or a way of working ("Managing the project
   lifecycle", "problem-solving mindset", "hybrid working") is dropped by its
   shape (src/knowledge/not_skills.py);
@@ -820,6 +822,29 @@ def recover_preferred(
     return fresh, result.prompt_tokens, result.seconds
 
 
+def pair_repeats(items: list[Requirement]) -> list[str]:
+    """Return the names that only repeat a half of a pair in the list.
+
+    The model sometimes gives "CI/CD" and then "CI" and "CD" as well
+    (seen 2026-12-08), and each item costs a judgement of every CV. A half
+    goes only when it has nothing of its own: no years, and a quote that is
+    the half itself or holds the pair.
+    """
+    pairs: dict[str, str] = {}
+    for item in items:
+        for half in skill_lists.pair_halves(item.skill) or ():
+            pairs[half.casefold()] = item.skill
+    repeats = []
+    for item in items:
+        pair = pairs.get(item.skill.casefold())
+        if pair is None or item.min_years:
+            continue
+        quote = normalise(item.quote)
+        if quote == normalise(item.skill) or normalise(pair) in quote:
+            repeats.append(item.skill)
+    return repeats
+
+
 def general_requirements(
     posting: str, kept: list[Requirement]
 ) -> list[Requirement]:
@@ -910,6 +935,9 @@ def extract(
     traits = [r.skill for r in everything if not_skills.is_trait(r.skill)]
     everything = [r for r in everything if r.skill not in traits]
     dropped = dropped + [Dropped(name, "a personal trait") for name in traits]
+    halves = pair_repeats(everything)
+    everything = [r for r in everything if r.skill not in halves]
+    dropped = dropped + [Dropped(name, "repeated") for name in halves]
     everything = alternatives.grouped(posting, everything)
     return Extraction(
         answer.title,

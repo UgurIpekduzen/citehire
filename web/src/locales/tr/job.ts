@@ -32,6 +32,7 @@ export const job = {
   'job.previous.none': 'Bir ilan seçin…',
   'job.previous.item': '{title} · {count} gereksinim',
   'job.previous.untitled': 'Başlıksız ilan',
+  'job.req.long': 'Listede {count} gereksinim var. Her gereksinim her CV için ayrı değerlendirildiğinden uzun bir liste taramayı yavaşlatır. Gerekmeyenleri kaldırabilirsiniz.',
   'job.req.title': 'Çıkarılan Gereksinimler',
   'job.req.empty':
     'Henüz gereksinim yok. İş tanımından çıkarın ya da aşağıdan ekleyin.',

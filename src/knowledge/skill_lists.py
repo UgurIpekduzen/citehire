@@ -70,6 +70,12 @@ def is_study(line: str) -> bool:
     return bool(_STUDY.search(line))
 
 
+def pair_halves(name: str) -> tuple[str, str] | None:
+    """Return the two halves of a short pair such as "CI/CD", or None."""
+    match = _SHORT_PAIR.fullmatch(name.strip())
+    return (match.group(1), match.group(2)) if match else None
+
+
 def listed_names(line: str) -> list[tuple[int, str]]:
     """Return the names a line lists with where each list starts, or none.
 
