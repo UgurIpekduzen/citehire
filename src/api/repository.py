@@ -34,6 +34,7 @@ from pathlib import Path
 import sqlcipher3
 
 from src import private_file
+from src.api import reading_signals
 from src.knowledge import (
     job_posting,
     judgement_stamp,
@@ -46,6 +47,16 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS posting ("
     "id TEXT PRIMARY KEY, text TEXT, extraction TEXT, "
     "approved INTEGER NOT NULL DEFAULT 0)",
+    # How each uploaded posting was read and what a person corrected, in
+    # numbers only (`reading_signals`): no text, name or quote.
+    "CREATE TABLE IF NOT EXISTS reading_signal ("
+    "posting_id TEXT PRIMARY KEY, read_by TEXT NOT NULL, "
+    "skipped TEXT NOT NULL DEFAULT '', reviewed INTEGER NOT NULL DEFAULT 0, "
+    + ", ".join(
+        f"{column} INTEGER NOT NULL DEFAULT 0"
+        for column in (*reading_signals.READING, *reading_signals.REVIEW)
+    )
+    + ")",
     "CREATE TABLE IF NOT EXISTS cv (pseudonym TEXT PRIMARY KEY, content TEXT)",
     # How far the separation of a CV can be trusted. A CV with no row (kept
     # before this table) counts as usable.
@@ -451,6 +462,58 @@ class Repository:
             )
             self.connection.commit()
         return posting_id
+
+    def note_reading(
+        self,
+        posting_id: str,
+        read_by: str,
+        skipped: str | None,
+        counts: dict[str, int],
+    ) -> None:
+        """Keep the counts of how a posting was read."""
+        values = [counts[key] for key in reading_signals.READING]
+        columns = ", ".join(reading_signals.READING)
+        marks = ", ".join("?" * (3 + len(values)))
+        with self.lock:
+            self.connection.execute(
+                f"INSERT INTO reading_signal (posting_id, read_by, skipped, "
+                f"{columns}) VALUES ({marks})",
+                (posting_id, read_by, skipped or "", *values),
+            )
+            self.connection.commit()
+
+    def note_review(self, posting_id: str, counts: dict[str, int]) -> None:
+        """Keep what a person changed; a posting is reviewed once.
+
+        A posting uploaded before the counts were kept has no row and gets
+        none: nothing says who read it.
+        """
+        columns = ", ".join(f"{key} = ?" for key in reading_signals.REVIEW)
+        values = [counts[key] for key in reading_signals.REVIEW]
+        with self.lock:
+            self.connection.execute(
+                f"UPDATE reading_signal SET reviewed = 1, {columns} "
+                "WHERE posting_id = ? AND reviewed = 0",
+                (*values, posting_id),
+            )
+            self.connection.commit()
+
+    def reading_signals(self, limit: int) -> list[dict]:
+        """Return the counts of the latest postings, the newest first."""
+        columns = (
+            "read_by",
+            "skipped",
+            "reviewed",
+            *reading_signals.READING,
+            *reading_signals.REVIEW,
+        )
+        with self.lock:
+            rows = self.connection.execute(
+                f"SELECT {', '.join(columns)} FROM reading_signal "
+                "ORDER BY rowid DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(zip(columns, row, strict=True)) for row in rows]
 
     def get_posting(self, posting_id: str) -> StoredPosting | None:
         """Return a posting with its extraction, or None."""

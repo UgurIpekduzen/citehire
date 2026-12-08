@@ -101,6 +101,7 @@ from src.api import (
     measure_runs,
     model_pull,
     own_token,
+    reading_signals,
     schemas,
 )
 from src.api.repository import (
@@ -834,6 +835,20 @@ def stop_measure(services: ServicesDep) -> dict:
     return services.measures.state()["run"]
 
 
+@router.get(
+    "/reading-signals",
+    response_model=schemas.ReadingSignalsOut,
+    dependencies=[Approver],
+)
+def read_signals(services: ServicesDep) -> dict:
+    """Add up how the latest postings were read and corrected.
+
+    Numbers only. Needs the token, as the measures do.
+    """
+    rows = services.repository.reading_signals(config.SIGNAL_WINDOW)
+    return reading_signals.summary(rows)
+
+
 @router.post("/postings", response_model=schemas.PostingOut)
 def upload_posting(
     body: schemas.TextIn, services: ServicesDep
@@ -853,6 +868,12 @@ def upload_posting(
         raise HTTPException(502, str(error)) from error
     extraction = reading.extraction
     posting_id = services.repository.add_posting(body.text, extraction)
+    services.repository.note_reading(
+        posting_id,
+        reading.read_by,
+        reading.skipped,
+        reading_signals.of_reading(extraction),
+    )
     answer = posting_out(posting_id, StoredPosting(body.text, extraction))
     return answer.model_copy(
         update={"read_by": reading.read_by, "cloud_skipped": reading.skipped}
@@ -944,7 +965,7 @@ def confirm_requirements(
     attribute is refused here as it is dropped at extraction: the rule is
     in code, for what a person types as well as for what the model finds.
     """
-    stored_posting(posting_id, services)
+    stored = stored_posting(posting_id, services)
     requirements = []
     seen: set[str] = set()
     for item in body.requirements:
@@ -974,6 +995,14 @@ def confirm_requirements(
     kept = services.repository.replace_requirements(posting_id, requirements)
     if kept is None:
         raise HTTPException(404, "no posting with this id")
+    # Until the first confirmation the stored list is the reader's own.
+    if not stored.approved:
+        services.repository.note_review(
+            posting_id,
+            reading_signals.corrections(
+                stored.extraction.requirements, requirements
+            ),
+        )
     return posting_out(posting_id, kept)
 
 

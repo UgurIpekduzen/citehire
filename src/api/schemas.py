@@ -877,3 +877,34 @@ class MeasuresOut(BaseModel):
     run: MeasureRunStateOut
     sets: list[MeasureSetOut]
     noise: float
+
+
+class ReaderSignalsOut(BaseModel):
+    """The counts of the postings one reader read: sums, never text."""
+
+    read_by: Literal["local", "cloud"]
+    postings: int
+    items: int
+    dropped: int
+    excluded: int
+    long_names: int
+    preferred: int
+    groups: int
+    empty: int
+    no_preferred: int
+    reviewed: int
+    untouched: int
+    removed: int
+    added: int
+    importance_changed: int
+    years_changed: int
+    ungrouped: int
+
+
+class ReadingSignalsOut(BaseModel):
+    """How the latest uploaded postings were read."""
+
+    postings: int
+    readers: list[ReaderSignalsOut]
+    # Why a posting meant for the cloud was read locally, with how often.
+    skipped: dict[str, int]

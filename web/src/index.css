@@ -3724,6 +3724,43 @@ progress:indeterminate::-moz-progress-bar {
   padding-left: 18px;
 }
 
+/* The counts of how uploaded postings were read: a row a count, a column a
+   reader. */
+.signals {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.signals th,
+.signals td {
+  padding: 6px 8px;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.signals td,
+.signals thead th {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* The row names are sentences, not the short column heads the table style
+   is made for: they wrap, so the numbers stay on a narrow screen. */
+.signals tbody th {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+}
+.signals thead th,
+.signals thead td {
+  border-top: 0;
+  white-space: normal;
+}
+.signals tbody th.signals-group {
+  padding-top: 14px;
+  font-weight: 700;
+}
+
 /* The cloud reading of postings on the System page: the title beside its
    state, and the key's field beside its button. */
 .cloud-head {

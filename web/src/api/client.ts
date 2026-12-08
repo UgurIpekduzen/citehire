@@ -427,6 +427,35 @@ export interface Measures {
   noise: number
 }
 
+// How the latest uploaded postings were read (`GET /reading-signals`): sums
+// for each reader, never text.
+export interface ReaderSignals {
+  read_by: 'local' | 'cloud'
+  postings: number
+  items: number
+  dropped: number
+  excluded: number
+  long_names: number
+  preferred: number
+  groups: number
+  empty: number
+  no_preferred: number
+  reviewed: number
+  untouched: number
+  removed: number
+  added: number
+  importance_changed: number
+  years_changed: number
+  ungrouped: number
+}
+
+export interface ReadingSignals {
+  postings: number
+  readers: ReaderSignals[]
+  // Why a posting meant for the cloud was read locally, with how often.
+  skipped: Record<string, number>
+}
+
 export type MeasureName = 'dev' | 'general' | 'real' | 'layouts' | 'trends'
 
 export type Pulls = Record<PullRole, Pull>
@@ -617,6 +646,7 @@ function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/approvals')) return true
   if (path.startsWith('/team')) return true
   if (path.startsWith('/measures')) return true
+  if (path.startsWith('/reading-signals')) return true
   // Whether the choice is on can be read by anyone; changing it cannot.
   if (path.startsWith('/cloud-reading') && (init?.method ?? 'GET') !== 'GET') return true
   if (path.startsWith('/postings/') && path.endsWith('/checks')) return true
@@ -710,6 +740,8 @@ export const api = {
   // Start downloading a model of the configuration; the role, never a name.
   startPull: (role: PullRole) => request<Pull>(`/models/${role}/pull`, { method: 'POST' }),
   readMeasures: () => request<Measures>('/measures'),
+
+  readSignals: () => request<ReadingSignals>('/reading-signals'),
   // Start the measure of one set on the local model; the name, never an
   // argument. The answer is the run that now goes on.
   startMeasure: (name: MeasureName) =>

@@ -38,6 +38,7 @@ import {
   type MeasureName,
   type MeasureRunState,
   type Measures,
+  type ReadingSignals,
   type PullRole,
   type Pulls,
   type Ranking,
@@ -747,6 +748,13 @@ export class FakeApi implements Api {
   }
   measuresStarted: MeasureName[] = []
   measureRefusal: string | null = null
+
+  // What the next read of the reading counts gives.
+  signals: ReadingSignals = { postings: 0, readers: [], skipped: {} }
+
+  async readSignals(): Promise<ReadingSignals> {
+    return structuredClone(this.signals)
+  }
 
   async readMeasures(): Promise<Measures> {
     this.check()

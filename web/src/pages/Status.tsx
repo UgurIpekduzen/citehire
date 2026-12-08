@@ -7,6 +7,7 @@ import { AuditFindings } from '../components/AuditFindings'
 import { CloudReading } from '../components/CloudReading'
 import { Coded } from '../components/Coded'
 import { ExtractionQuality } from '../components/ExtractionQuality'
+import { ReadingSignals } from '../components/ReadingSignals'
 import { ModelPull } from '../components/ModelPull'
 import { TeamPanel } from '../components/TeamPanel'
 import { useI18n } from '../i18n/context'
@@ -540,6 +541,7 @@ export function Status({ api: given }: { api?: Api }) {
       <CloudReading api={api} />
 
       <ExtractionQuality api={api} />
+      <ReadingSignals api={api} />
 
       {health && (
         <div className="stack">

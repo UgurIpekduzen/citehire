@@ -261,6 +261,12 @@ MEASURE_HISTORY_PATH = DATA_DIR / "measure-history.jsonl"
 MODEL_BUSY_PATH = Path(__file__).parent / "data" / "model-busy.lock"
 # How many runs of each set the page is given, newest last.
 MEASURE_RUNS_SHOWN = 12
+# The summary of how uploaded postings were read adds up only the latest
+# ones, so a change for the worse is not hidden by everything before it.
+SIGNAL_WINDOW = 30
+# A requirement name of more words than this is counted as long: a longer
+# part of a list is a clause, as the list reader takes it too.
+SIGNAL_LONG_WORDS = 4
 
 
 # --- Invitation e-mail --------------------------------------------------
