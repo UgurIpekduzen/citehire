@@ -1,5 +1,8 @@
 """The checks in code after the model has extracted a posting's skills."""
 
+import json
+from types import SimpleNamespace
+
 import pytest
 
 from eval import extraction_probes as probes
@@ -178,3 +181,84 @@ def test_a_half_with_words_of_its_own_stays() -> None:
 def test_halves_stay_without_their_pair() -> None:
     items = [item("CI", "CI"), item("CD", "CD")]
     assert jp.pair_repeats(items) == []
+
+
+TWO_LISTS = """## Requirements
+
+- Python.
+
+## Also mentioned (not labeled as required or optional)
+
+- Docker or similar tools.
+- A driving licence is required.
+
+## Benefits
+
+Free lunch.
+"""
+
+
+class Answers:
+    """A stand-in model that gives each text its own items."""
+
+    def __init__(self, first: list[Requirement], second: list[Requirement]):
+        self.answers = [first, second]
+        self.asked: list[str] = []
+
+    def __call__(self, messages: list[dict], schema: dict, seed: int):
+        self.asked.append(messages[-1]["content"])
+        items = [i.model_dump() for i in self.answers[len(self.asked) - 1]]
+        content = json.dumps({"title": None, "requirements": items})
+        return SimpleNamespace(
+            content=content,
+            prompt_tokens=1,
+            output_tokens=1,
+            seconds=0.1,
+        )
+
+
+def found(model: Answers) -> dict[str, str]:
+    result = jp.extract(TWO_LISTS, chat=model)
+    return {r.skill: r.importance for r in result.requirements}
+
+
+def test_a_list_the_model_skips_is_read_alone() -> None:
+    model = Answers(
+        [item("Python", "Python.")],
+        [item("Docker", "Docker or similar tools.")],
+    )
+    assert found(model) == {"Python": "required", "Docker": "preferred"}
+    assert "Free lunch" not in model.asked[1]
+    assert "Python." not in model.asked[1]
+
+
+def test_what_the_model_read_there_is_preferred() -> None:
+    """A line that says it is required stays so."""
+    licence = "A driving licence is required."
+    model = Answers(
+        [
+            item("Python", "Python."),
+            item("Docker", "Docker or similar tools."),
+            item("driving licence", licence),
+        ],
+        [],
+    )
+    assert found(model) == {
+        "Python": "required",
+        "Docker": "preferred",
+        "driving licence": "required",
+    }
+
+
+@pytest.mark.parametrize(
+    "heading",
+    ["## Other skills", "Diğer nitelikler:", "**Additional qualifications**"],
+)
+def test_headings_of_a_further_list(heading: str) -> None:
+    assert jp.extra_section(f"Intro\n{heading}\n- Docker\n")
+
+
+def test_facts_about_the_company_are_no_list() -> None:
+    assert (
+        jp.extra_section("## Additional information\n- 300 people\n") is None
+    )

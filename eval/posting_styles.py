@@ -3,7 +3,7 @@
 Postings change their look faster than their content: a bulleted list, then
 emoji headings, a table, a paragraph that talks to the reader, a line of
 labels. This module takes a few made-up needs (the skills, their importance
-and one count of years) and writes each in ten layouts, so the expected list
+and one count of years) and writes each in eleven layouts, so the expected list
 is known from how the posting was made, before any model output exists. The
 extraction is then measured for each layout: a layout it reads worse than
 the rest is a trend it does not follow yet, and a new look found in the world
@@ -192,6 +192,28 @@ def bold(need: Need) -> tuple[str, bool]:
     return "\n".join(lines), False
 
 
+def mentioned(need: Need) -> tuple[str, bool]:
+    """A second list after the requirements that is marked neither way.
+
+    Found in a posting on 2026-12-08: the model read the first list and
+    nothing after it. The second list counts as preferred.
+    """
+    first, *rest = need.required
+    lines = [
+        "## Requirements",
+        "",
+        f"- At least {need.years} years of {first}",
+        *(f"- Good knowledge of {skill}" for skill in rest),
+        "",
+        "## Also mentioned (not labeled as required or optional)",
+        "",
+        *(f"- {skill} or similar tools." for skill in need.preferred),
+        "",
+        "## Benefits",
+    ]
+    return "\n".join(lines), True
+
+
 LAYOUTS: dict[str, Callable[[Need], tuple[str, bool]]] = {
     "bullets": bullets,
     "emoji": emoji,
@@ -203,6 +225,7 @@ LAYOUTS: dict[str, Callable[[Need], tuple[str, bool]]] = {
     "narrative": narrative,
     "turkish": turkish,
     "bold": bold,
+    "mentioned": mentioned,
 }
 
 

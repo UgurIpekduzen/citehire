@@ -68,7 +68,7 @@ tasks:
       - uv run python -m eval.run_eval {{.CLI_ARGS}}
 
   eval-posting-styles:
-    desc: "The requirement extraction on the same three needs written in ten posting layouts (bullets, emoji headings, a table, prose, labels, one line, a stack line, narrative, Turkish, bold); the expected list comes from the generator, so it is known before any model output; `-- --repeat 3`; needs `task up` and the GPU; a new look found in postings is one more function in eval/posting_styles.py"
+    desc: "The requirement extraction on the same three needs written in eleven posting layouts (bullets, emoji headings, a table, prose, labels, one line, a stack line, narrative, Turkish, bold, a second list marked neither way); the expected list comes from the generator, so it is known before any model output; `-- --repeat 3`; needs `task up` and the GPU; a new look found in postings is one more function in eval/posting_styles.py"
     cmds:
       - uv run python -m eval.posting_styles {{.CLI_ARGS}}
 

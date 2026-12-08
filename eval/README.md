@@ -33,7 +33,7 @@ headline numbers are in [docs/results.md](../docs/results.md).
 | Question | Run | Result |
 |---|---|---|
 | Short postings written to break the extraction | `task eval-extraction-probes` | [extraction_probes](results/extraction_probes.md), [extraction_probes_before](results/extraction_probes_before.md) |
-| The same needs in ten posting layouts | `task eval-posting-styles` | [posting_styles](results/posting_styles.md) |
+| The same needs in eleven posting layouts | `task eval-posting-styles` | [posting_styles](results/posting_styles.md) |
 | Postings in the looks of the day | `task eval-posting-trends` | [posting_trends](results/posting_trends.md) |
 | Published postings | `task eval-postings` | [extraction_real](results/extraction_real.md) |
 | The local model against cloud models | `task eval-posting-cloud` | [extraction_cloud](results/extraction_cloud.md) |

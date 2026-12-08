@@ -38,6 +38,9 @@ Rules applied in code and not left to the model:
 - a name that is only the label of its line ("Databases: Solid SQL skills")
   is dropped, and a section headed "Preferred" or "Nice to have" that the
   model made no item of is read again alone and its items are preferred;
+- a list under a heading that marks it neither way ("Also mentioned",
+  "Other skills") is always read again alone, and what stands only there is
+  preferred;
 - years of experience that no item carries ("at least 3 years of
   experience") become a requirement named "professional experience", which
   is counted against the years the whole CV shows;
@@ -279,6 +282,17 @@ PREFERRED_INLINE = re.compile(
 # characters, whichever comes first, so a long posting stays inside the
 # model's window.
 MAX_SECTION_CHARS = 2500
+# A heading of a further list that is marked neither required nor preferred.
+# "Additional information" is not one: it holds facts about the company.
+EXTRA_HEADING = re.compile(
+    r"^[\s#*]*(?:also mentioned|(?:additional|other) "
+    r"(?:skills|requirements|qualifications|experience)|"
+    r"diğer (?:beceriler|nitelikler|gereksinimler|yetkinlikler)|"
+    r"ek (?:beceriler|nitelikler|gereksinimler))\b[^.:\n]{0,60}:?[\s*]*$",
+    re.IGNORECASE,
+)
+# A line of plain text that ends the section before it: a short label.
+PLAIN_HEADING = re.compile(r"^(?![\s]*[-*•\d])[^.:\n]{1,40}:\s*$")
 # "3+ years", "2-3 years", "en az 5 yıl": the first number is the minimum.
 YEARS_PHRASE = re.compile(
     r"(?<![\d.])(\d{1,2})\s*(?:[-–]\s*\d{1,2})?\s*\+?\s*(?:years?|yrs?|yıl)",
@@ -516,6 +530,26 @@ def preferred_section(posting: str) -> tuple[int, int] | None:
             offset += len(later)
         return start, min(end, start + MAX_SECTION_CHARS)
     return None
+
+
+def extra_section(posting: str) -> tuple[int, int] | None:
+    """Return the span of the first list under an `EXTRA_HEADING`, or None.
+
+    It runs to the next markdown heading or short label with a colon, up to
+    `MAX_SECTION_CHARS`.
+    """
+    offset = 0
+    start = None
+    for line in posting.splitlines(keepends=True):
+        if start is None:
+            if EXTRA_HEADING.match(line.strip()):
+                start = offset
+        elif line.lstrip().startswith("#") or PLAIN_HEADING.match(line):
+            return start, min(offset, start + MAX_SECTION_CHARS)
+        offset += len(line)
+    if start is None:
+        return None
+    return start, min(offset, start + MAX_SECTION_CHARS)
 
 
 def line_of(posting: str, quote: str) -> str:
@@ -822,6 +856,55 @@ def recover_preferred(
     return fresh, result.prompt_tokens, result.seconds
 
 
+def read_extra(
+    posting: str, kept: list[Requirement], chat: Chat, seed: int
+) -> tuple[list[Requirement], list[Requirement], int, float]:
+    """Read a further list that is marked neither way, as preferred.
+
+    The model reads the first list of a long posting and often nothing of a
+    second one (seen 2026-12-08: none of 21 names under "Also mentioned",
+    all of them when the section was sent alone). The section is always
+    sent once more, as the model may also have read a part of it. What
+    stands only there is preferred, because the posting does not ask for it,
+    unless its own line says it is required.
+
+    Returns:
+        The items kept so far with that importance, the new items, the
+        prompt tokens and the seconds of the call.
+    """
+    span = extra_section(posting)
+    if span is None:
+        return kept, [], 0, 0.0
+    lowered = posting.casefold()
+    marked = []
+    for item in kept:
+        # The first place of the quote: a name the first list holds too is
+        # required there.
+        at = lowered.find(item.quote.casefold())
+        if span[0] <= at < span[1] and not REQUIRED_CUE.search(
+            line_of(posting, item.quote).casefold()
+        ):
+            item = item.model_copy(update={"importance": "preferred"})
+        marked.append(item)
+    section = posting[span[0] : span[1]]
+    result = chat(build_messages(section), OUTPUT_SCHEMA, seed)
+    try:
+        answer = ModelAnswer.model_validate(json.loads(result.content))
+    except (json.JSONDecodeError, ValidationError):
+        return marked, [], result.prompt_tokens, result.seconds
+    have = [k.skill.casefold() for k in kept]
+    fresh = [
+        item
+        if REQUIRED_CUE.search(line_of(section, item.quote).casefold())
+        else item.model_copy(
+            update={"importance": "preferred", "min_years": None}
+        )
+        for item in check_items(section, answer)[0]
+        if item.skill.casefold() not in have
+    ]
+    return marked, fresh, result.prompt_tokens, result.seconds
+
+
 def pair_repeats(items: list[Requirement]) -> list[str]:
     """Return the names that only repeat a half of a pair in the list.
 
@@ -927,10 +1010,13 @@ def extract(
     more, more_tokens, more_seconds = recover_preferred(
         posting, kept, chat, seed
     )
-    again, again_tokens, again_seconds = reread_labelled(
-        posting, labelled_rest(posting, answer), kept + more, chat, seed
+    kept, extra, extra_tokens, extra_seconds = read_extra(
+        posting, kept + more, chat, seed
     )
-    everything = as_the_table_says(posting, kept + more + again)
+    again, again_tokens, again_seconds = reread_labelled(
+        posting, labelled_rest(posting, answer), kept + extra, chat, seed
+    )
+    everything = as_the_table_says(posting, kept + extra + again)
     everything += general_requirements(posting, everything)
     traits = [r.skill for r in everything if not_skills.is_trait(r.skill)]
     everything = [r for r in everything if r.skill not in traits]
@@ -944,7 +1030,7 @@ def extract(
         tuple(everything),
         tuple(excluded),
         tuple(dropped),
-        result.prompt_tokens + more_tokens + again_tokens,
+        result.prompt_tokens + more_tokens + extra_tokens + again_tokens,
         result.output_tokens,
-        result.seconds + more_seconds + again_seconds,
+        result.seconds + more_seconds + extra_seconds + again_seconds,
     )
