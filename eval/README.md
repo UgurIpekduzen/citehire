@@ -37,6 +37,7 @@ headline numbers are in [docs/results.md](../docs/results.md).
 | Postings in the looks of the day | `task eval-posting-trends` | [posting_trends](results/posting_trends.md) |
 | Published postings | `task eval-postings` | [extraction_real](results/extraction_real.md) |
 | The local model against cloud models | `task eval-posting-cloud` | [extraction_cloud](results/extraction_cloud.md) |
+| What the runs of 2026-12-06 to 2026-12-08 showed | summary | [reading_findings](results/reading_findings.md) |
 
 ## Years of experience
 

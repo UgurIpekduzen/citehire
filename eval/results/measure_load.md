@@ -4,8 +4,8 @@ A ranking of four made-up backend CVs, alone, with an extraction measure running
 
 ```
 phase    seconds for each ranking             mean
-before     14.9   14.9   14.9                   14.9
-loaded     18.3   15.0   15.0                   16.1
-after      15.0   15.0   15.0                   15.0
-loaded over alone: 1.08 times (16.1 s against 15.0 s)
+before     15.8   15.9   15.8                   15.8
+loaded     22.4   15.8   15.8                   18.0
+after      15.9   16.0   15.9                   15.9
+loaded over alone: 1.13 times (18.0 s against 15.9 s)
 ```

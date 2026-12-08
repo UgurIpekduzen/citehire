@@ -41,7 +41,34 @@ items. One pass each.
 The cloud run took 6 calls and 18,941 tokens, under one US cent at the
 price of that day.
 
+## Measured again after the rule changes
+
+The same two sets on commit 3a71aec, later on 2026-12-08, one pass for each
+model, the local one included. The first numbers are in brackets.
+
+| postings | model | recall | precision |
+|---|---|---|---|
+| seven | local `qwen3:8b` | 0.742 (0.765) | 0.690 (0.687) |
+| seven | `gpt-6-luna` | 0.970 (0.970) | 0.646 (0.610) |
+| seven | `gemini-3.8-flash` | 0.871 (0.689) | 0.706 (0.636) |
+| six | local `qwen3:8b` | 0.682 (0.604) | 0.814 (0.802) |
+| six | `gpt-6-luna` | 0.987 (0.987) | 0.809 (0.840) |
+| six | `gemini-3.8-flash` | 0.922 (not run) | 0.893 |
+
+- Most of the move of `gemini-3.8-flash` is one posting where it read 32 of
+  46 items this time and 8 the first time. One pass can differ that much, so
+  these runs do not rank the two cloud models.
+- Importance right on the six postings is 0.862 (`gpt-6-luna`) and 0.852
+  (`gemini-3.8-flash`). Nearly all of the misses are one posting whose
+  expected list calls the items of an unmarked second list required, which
+  the application now reads as preferred. Without it both are about 0.97.
+- The local model's gain on the six postings is that second list. See
+  [reading_findings](reading_findings.md), which also tells of a loss on one
+  of the seven.
+
 ## The local model on the current rules
+
+Measured before the changes above.
 
 `task measure-all` on commit 81d2e50, three repeats. All five sets give the
 same precision and recall as the run of the day before (commit b0a62bc), so
@@ -71,7 +98,5 @@ the rule changes in between did not move them.
 - A single pass for each model: the spread between runs is not measured.
 - The sets are small and were not held out. Rules of the extraction were
   written after looking at postings like these.
-- The rules changed after these runs (a pair joined by a slash, personal
-  traits, either-or groups). The cloud model was not measured again.
 - Nothing about bias: whether a model reads two postings that differ only
   in wording differently was not tested.
