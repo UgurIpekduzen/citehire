@@ -141,6 +141,7 @@ from src.guardrails.protected import protected_categories
 from src.identity import intake, tagger
 from src.knowledge import (
     job_posting,
+    judgement_stamp,
     ocr,
     ollama,
     ranking,
@@ -1695,6 +1696,46 @@ def read_card(
                 ),
             )
     raise HTTPException(404, "no CV with this pseudonym")
+
+
+@router.get(
+    "/postings/{posting_id}/candidates/{pseudonym}/record",
+    response_model=schemas.RecordOut,
+    dependencies=[Approver],
+    tags=[CANDIDATE_DATA],
+)
+def read_record(
+    posting_id: str, pseudonym: str, services: ServicesDep
+) -> schemas.RecordOut:
+    """Return who judged a candidate and what people decided about it.
+
+    The requests are this posting's and those that named no posting. No
+    model is asked and no identity is opened.
+    """
+    stored = stored_posting(posting_id, services)
+    content = services.repository.cvs().get(pseudonym)
+    if content is None:
+        raise HTTPException(404, "no CV with this pseudonym")
+    read = ranking.judged_text(stored.text, content)
+    answers = services.repository.check_history(posting_id, pseudonym, read)
+    return schemas.RecordOut(
+        judge=judgement_stamp.stamp(),
+        checks=[
+            schemas.RecordAnswerOut(
+                skill=skill, choice=choice, decided_by=who, decided_at=when
+            )
+            for skill, choice, who, when in answers
+        ],
+        requests=[
+            schemas.RecordRequestOut(
+                **approval_out(r).model_dump(
+                    include=set(schemas.RecordRequestOut.model_fields)
+                )
+            )
+            for r in services.approvals.log.all()
+            if r.pseudonym == pseudonym and r.posting_id in (None, posting_id)
+        ],
+    )
 
 
 def list_only_marks(

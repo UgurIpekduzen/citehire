@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Approval, Judgement, RankedCandidate } from '../api/client'
 import { FakeApi, renderWithProviders } from '../test/render'
+import * as report from '../lib/report'
 import { shownStatus } from '../lib/status'
 import { Candidate } from './Candidate'
 
@@ -59,6 +60,21 @@ async function setup(
   )
   return { api, user: userEvent.setup() }
 }
+
+describe('the record of a candidate', () => {
+  it('is read from the API and saved as a file', async () => {
+    const saved = vi.spyOn(report, 'saveFile').mockImplementation(() => {})
+    const { api, user } = await setup()
+    const read = vi.spyOn(api, 'readRecord')
+    await user.click(await screen.findByRole('button', { name: 'Download the record' }))
+    expect(read).toHaveBeenCalledWith('P-1', 'C-1001')
+    await waitFor(() => expect(saved).toHaveBeenCalledOnce())
+    const [name, text] = saved.mock.calls[0]
+    expect(name).toBe('citehire-C-1001.md')
+    expect(text).toContain('Evaluation record of a candidate')
+    saved.mockRestore()
+  })
+})
 
 // Opens the panel of questions from the head of the card.
 async function openAsk(user: ReturnType<typeof userEvent.setup>) {

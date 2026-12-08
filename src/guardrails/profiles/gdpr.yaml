@@ -65,6 +65,21 @@ fields:
     - removed
     # A met of the card that rests on a list of skills alone; no value.
     - list_only
+    # The evaluation record of a candidate: which judge, what people
+    # answered and decided, with team labels and times; no free text.
+    - judge
+    - checks
+    - choice
+    - decided_by
+    - decided_at
+    - requests
+    - id
+    - action
+    - requested_by
+    - requested_at
+    - completed_at
+    - starts_at
+    - parent_id
     - cv_removed
     - identity_removed
     - requests_closed

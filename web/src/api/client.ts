@@ -603,6 +603,35 @@ export interface Card {
   reserve?: Reserve | null
 }
 
+// What a card does not say about how it was decided. A request carries no
+// place, reason or note: free text stays out of a file made to be handed on.
+export interface RecordAnswer {
+  skill: string
+  choice: 'met' | 'partial'
+  decided_by: string
+  decided_at: string
+}
+
+export interface RecordRequest {
+  id: number
+  action: 'invitation' | 'reschedule' | 'cancel'
+  status: 'pending' | 'approved' | 'rejected'
+  requested_by: string
+  requested_at: string
+  decided_by: string | null
+  decided_at: string | null
+  completed_at: string | null
+  starts_at: string
+  parent_id?: number | null
+}
+
+export interface EvaluationRecord {
+  // The model, its pinned digest and the version of the judging rules.
+  judge: string
+  checks: RecordAnswer[]
+  requests: RecordRequest[]
+}
+
 // The reply to a question about one candidate. A yes or a no always comes
 // with a quote of the CV; the API turns any other claim into "unknown".
 export type AnswerKind = 'yes' | 'no' | 'unknown' | 'refuse'
@@ -678,6 +707,7 @@ function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/cloud-reading') && (init?.method ?? 'GET') !== 'GET') return true
   if (path.startsWith('/postings/') && path.endsWith('/checks')) return true
   if (path.startsWith('/postings/') && path.endsWith('/reserve')) return true
+  if (path.startsWith('/postings/') && path.endsWith('/record')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/identity')) return true
   if (path.startsWith('/cvs/') && path.endsWith('/pending')) return true
   // Erasing a candidate; the address carries who erases as a query.
@@ -781,6 +811,10 @@ export const api = {
   // Erase the key, which turns the choice off.
   forgetCloudKey: () => request<CloudState>('/cloud-reading/key', { method: 'DELETE' }),
   listApprovals: () => request<Approval[]>('/approvals'),
+  readRecord: (id: string, pseudonym: string) =>
+    request<EvaluationRecord>(
+      `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/record`,
+    ),
   pageApprovals: (query: ApprovalPageQuery) => {
     const params = new URLSearchParams()
     if (query.state) params.set('state', query.state)

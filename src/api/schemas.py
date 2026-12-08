@@ -189,6 +189,43 @@ class YearsCheckOut(BaseModel):
     choice: str
 
 
+class RecordAnswerOut(BaseModel):
+    """One answer a person gave about a requirement of years."""
+
+    skill: str
+    choice: str
+    decided_by: str
+    decided_at: str
+
+
+class RecordRequestOut(BaseModel):
+    """A request for approval as an evaluation record shows it.
+
+    The place, the reason and the note are left out: they are free text a
+    person typed, and a record is made to be handed on.
+    """
+
+    id: int
+    action: str
+    status: str
+    requested_by: str
+    requested_at: str
+    decided_by: str | None
+    decided_at: str | None
+    completed_at: str | None
+    starts_at: str
+    parent_id: int | None = None
+
+
+class RecordOut(BaseModel):
+    """What a candidate's card does not say about how it was decided."""
+
+    # The model, its pinned digest and the version of the judging rules.
+    judge: str
+    checks: list[RecordAnswerOut]
+    requests: list[RecordRequestOut]
+
+
 class ReserveIn(BaseModel):
     """A person sets a candidate aside for a posting."""
 

@@ -43,6 +43,7 @@ import {
   type Pulls,
   type Ranking,
   type RequirementInput,
+  type EvaluationRecord,
 } from '../api/client'
 import { I18nProvider } from '../i18n/I18nProvider'
 import { offsetText } from '../lib/week'
@@ -369,6 +370,13 @@ export class FakeApi implements Api {
     this.team = this.team.filter((m) => m.id !== id)
     if (this.team.length === before) throw new ApiError(404, 'no such person on the team')
     return { id, removed: true }
+  }
+
+  record: EvaluationRecord = { judge: 'model@digest#v1', checks: [], requests: [] }
+
+  async readRecord(): Promise<EvaluationRecord> {
+    this.guard()
+    return this.record
   }
 
   async listApprovals(): Promise<Approval[]> {

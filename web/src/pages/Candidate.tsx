@@ -20,6 +20,8 @@ import { YearsCheck } from '../components/YearsCheck'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { units } from '../lib/alternatives'
+import { candidateReport } from '../lib/candidateReport'
+import { saveFile } from '../lib/report'
 import { shownDetail } from '../lib/detail'
 import { useAuth } from '../auth/context'
 import { segments } from '../lib/highlight'
@@ -90,6 +92,7 @@ export function Candidate({ api: given }: { api?: Api }) {
   // The window that sets the candidate aside, and a failed take-back.
   const [reserving, setReserving] = useState(false)
   const [unreserving, setUnreserving] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   const [reserveProblem, setReserveProblem] = useState<string | null>(null)
   const { forget } = useAuth()
 
@@ -263,6 +266,22 @@ export function Candidate({ api: given }: { api?: Api }) {
     }
   }
 
+  // The record is read when it is asked for, so it says what is true now.
+  async function download() {
+    setDownloading(true)
+    setReserveProblem(null)
+    try {
+      const record = await api.readRecord(postingId as string, pseudonym)
+      saveFile(`citehire-${pseudonym}.md`, candidateReport(card, posting, record, { t, number, lang }, { applicantsOnly }))
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) forget()
+      const detail = failure instanceof Error ? failure.message : String(failure)
+      setReserveProblem(t('common.error.server', { detail: shownDetail(detail, t) }))
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   const share = Math.round(posting.weights.similarity * 100)
   // A candidate who meets none of the required requirements: setting aside
   // leads and proposing an interview stays, plain, also once set aside. A
@@ -327,6 +346,9 @@ export function Candidate({ api: given }: { api?: Api }) {
         <div className="cand-actions">
           <button type="button" className="btn ghost" onClick={() => setAskOpen(true)}>
             {t('candidate.ask.open')}
+          </button>
+          <button type="button" className="btn ghost" disabled={downloading} onClick={() => void download()}>
+            {t('candidate.record.download')}
           </button>
           {card.reserve ? (
             <button type="button" className="btn ghost" disabled={unreserving} onClick={() => void unreserve()}>

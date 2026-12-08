@@ -1037,6 +1037,23 @@ class Repository:
             ).fetchall()
         return dict(rows)
 
+    def check_history(
+        self, posting_id: str, pseudonym: str, content: str
+    ) -> list[tuple[str, str, str, str]]:
+        """Every valid answer about one candidate, oldest first.
+
+        Returns:
+            The requirement, the choice, who answered and when.
+        """
+        with self.lock:
+            return self.connection.execute(
+                "SELECT skill, choice, decided_by, decided_at "
+                "FROM years_check WHERE posting_id = ? AND pseudonym = ? "
+                "AND content_hash = ? AND stamp = ? AND void = 0 "
+                "ORDER BY rowid",
+                (posting_id, pseudonym, hash_of(content), self.stamp),
+            ).fetchall()
+
     def add_reserve(
         self, posting_id: str, pseudonym: str, reserved_by: str, note: str
     ) -> Reserve:
