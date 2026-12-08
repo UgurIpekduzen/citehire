@@ -266,10 +266,20 @@ describe('the status screen', () => {
     expect(screen.queryByText(/Team \(2\)/)).not.toBeInTheDocument()
   })
 
-  it('puts the start-up check above the core', async () => {
-    const api = new FakeApi()
-    renderWithProviders(<Status api={api} />, { api })
+  it('keeps a passing start-up check in the panel', async () => {
+    await show()
     const startup = await screen.findByRole('region', { name: 'Start-up Check' })
+    const panel = screen.getByText('Developer panel').closest('details')
+    expect(panel).not.toHaveAttribute('open')
+    expect(panel).toContainElement(startup)
+  })
+
+  it('shows a failed start-up check outside the panel', async () => {
+    const [first, ...rest] = HEALTHY.startup
+    await show({ ...HEALTHY, startup: [{ ...first, ok: false }, ...rest] })
+    const startup = await screen.findByRole('region', { name: 'Start-up Check' })
+    const panel = screen.getByText('Developer panel').closest('details')
+    expect(panel).not.toContainElement(startup)
     const core = screen.getByRole('region', { name: 'Core' })
     expect(startup.compareDocumentPosition(core) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })

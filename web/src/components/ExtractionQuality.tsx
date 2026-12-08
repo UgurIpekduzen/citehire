@@ -1,6 +1,6 @@
-// How well the application reads a posting, kept on the System page under a
-// developer's heading that is closed at first, as daily work does not need
-// it (decided 2026-12-08). A button measures every set one after the other
+// How well the application reads a posting, kept in the developer's panel of
+// the System page, as daily work does not need it (decided 2026-12-08). A
+// button measures every set one after the other
 // and another downloads the numbers as a report. Inside, one
 // block for each measured set with its last numbers, what moved since the
 // run before, a small line of the last runs and the button that measures
@@ -68,13 +68,17 @@ function Trend({ runs, label, mark }: { runs: MeasureRun[]; label: string; mark:
   )
 }
 
-export function ExtractionQuality({ api }: { api: Api }) {
+export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (running: boolean) => void }) {
   const { t, lang, number } = useI18n()
   const { hasToken, forget } = useAuth()
   const [measures, setMeasures] = useState<Measures | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const [noReport, setNoReport] = useState(false)
   const running = measures?.run.state === 'running'
+
+  useEffect(() => {
+    onRunning?.(running)
+  }, [running, onRunning])
 
   const read = useCallback(() => {
     api
@@ -264,89 +268,83 @@ export function ExtractionQuality({ api }: { api: Api }) {
   const outside = running && !measures.sets.some((set) => set.name === measures.run.set)
 
   return (
-    <details className="card developer">
-      <summary>
-        <span className="h2">{t('status.developer.title')}</span>
-        <span className="small muted">{t(running ? 'status.developer.running' : 'status.developer.text')}</span>
-      </summary>
-      <section className="stack" aria-labelledby="quality-title">
-        <div className="quality-head">
-          <h2 id="quality-title" className="h2">
-            {t('status.quality.title')}
-          </h2>
-          <div className="quality-actions">
-            <button type="button" className="btn ghost compact" disabled={running} onClick={() => start('all')}>
-              {t('status.quality.measureAll')}
-            </button>
-            <button type="button" className="btn ghost compact" onClick={download}>
-              {t('status.report.download')}
-            </button>
-          </div>
+    <section className="card stack" aria-labelledby="quality-title">
+      <div className="quality-head">
+        <h2 id="quality-title" className="h2">
+          {t('status.quality.title')}
+        </h2>
+        <div className="quality-actions">
+          <button type="button" className="btn ghost compact" disabled={running} onClick={() => start('all')}>
+            {t('status.quality.measureAll')}
+          </button>
+          <button type="button" className="btn ghost compact" onClick={download}>
+            {t('status.report.download')}
+          </button>
         </div>
-        <p className="muted small">{t('status.quality.text')}</p>
-        <p className="muted small">{t('status.quality.legend')}</p>
-        <p className="muted small">{t('status.quality.warn')}</p>
-        <p className="muted small">{t('status.quality.allTime')}</p>
-        {noReport && (
-          <p className="notice bad" role="alert">
-            {t('status.report.failed')}
-          </p>
-        )}
-        {refusal !== null && (
-          <p className="notice bad" role="alert">
-            {t(`status.quality.refused.${refusal}` as TextKey)}
-          </p>
-        )}
-        {outside && (
-          <div className="model-pull" role="status">
-            {all?.progress?.current ? (
-              <>
-                <progress max={all.progress.total} value={all.progress.done} aria-label={setName(all.progress.current)} />
-                <span className="small">
-                  {t('status.quality.runningSet', {
-                    set: setName(all.progress.current),
-                    index: number(all.progress.index ?? 0),
-                    sets: number(all.progress.sets ?? 0),
-                    done: number(all.progress.done),
-                    total: number(all.progress.total),
-                  })}
-                </span>
-              </>
-            ) : (
-              <span className="small">{t('status.quality.runningAll')}</span>
-            )}
-            <button type="button" className="btn ghost compact" onClick={stop}>
-              {t('status.quality.stop')}
-            </button>
-          </div>
-        )}
-        {all?.progress?.waiting && (
-          <p className="small muted" role="status">
-            {t('status.quality.waiting')}
-          </p>
-        )}
-        {all?.state === 'stopped' && (
-          <p className="small muted" role="status">
-            {t('status.quality.stoppedAll')}
-          </p>
-        )}
-        {all?.state === 'failed' && (
-          <p className="small bad-text" role="alert">
-            {t('status.quality.failed')}
-          </p>
-        )}
-        <p className="quality-key small muted">
-          {(['precision', 'recall'] as const).map((metric) => (
-            <span key={metric}>
-              <svg viewBox="0 0 24 4" aria-hidden="true">
-                <line className={`quality-line ${metric}`} x1="1" x2="23" y1="2" y2="2" />
-              </svg>
-              {t(`status.quality.${metric}` as TextKey)}
-            </span>
-          ))}
+      </div>
+      <p className="muted small">{t('status.quality.text')}</p>
+      <p className="muted small">{t('status.quality.legend')}</p>
+      <p className="muted small">{t('status.quality.warn')}</p>
+      <p className="muted small">{t('status.quality.allTime')}</p>
+      {noReport && (
+        <p className="notice bad" role="alert">
+          {t('status.report.failed')}
         </p>
-        <ul className="quality-sets">{measures.sets.map(block)}</ul>
-      </section>
-    </details>
+      )}
+      {refusal !== null && (
+        <p className="notice bad" role="alert">
+          {t(`status.quality.refused.${refusal}` as TextKey)}
+        </p>
+      )}
+      {outside && (
+        <div className="model-pull" role="status">
+          {all?.progress?.current ? (
+            <>
+              <progress max={all.progress.total} value={all.progress.done} aria-label={setName(all.progress.current)} />
+              <span className="small">
+                {t('status.quality.runningSet', {
+                  set: setName(all.progress.current),
+                  index: number(all.progress.index ?? 0),
+                  sets: number(all.progress.sets ?? 0),
+                  done: number(all.progress.done),
+                  total: number(all.progress.total),
+                })}
+              </span>
+            </>
+          ) : (
+            <span className="small">{t('status.quality.runningAll')}</span>
+          )}
+          <button type="button" className="btn ghost compact" onClick={stop}>
+            {t('status.quality.stop')}
+          </button>
+        </div>
+      )}
+      {all?.progress?.waiting && (
+        <p className="small muted" role="status">
+          {t('status.quality.waiting')}
+        </p>
+      )}
+      {all?.state === 'stopped' && (
+        <p className="small muted" role="status">
+          {t('status.quality.stoppedAll')}
+        </p>
+      )}
+      {all?.state === 'failed' && (
+        <p className="small bad-text" role="alert">
+          {t('status.quality.failed')}
+        </p>
+      )}
+      <p className="quality-key small muted">
+        {(['precision', 'recall'] as const).map((metric) => (
+          <span key={metric}>
+            <svg viewBox="0 0 24 4" aria-hidden="true">
+              <line className={`quality-line ${metric}`} x1="1" x2="23" y1="2" y2="2" />
+            </svg>
+            {t(`status.quality.${metric}` as TextKey)}
+          </span>
+        ))}
+      </p>
+      <ul className="quality-sets">{measures.sets.map(block)}</ul>
+    </section>
   )
 }

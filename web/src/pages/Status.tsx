@@ -112,6 +112,8 @@ const ICONS = {
 } as const
 
 export function Status({ api: given }: { api?: Api }) {
+  // Said on the closed panel, so a running measure is not forgotten.
+  const [measuring, setMeasuring] = useState(false)
   const { t, lang, number } = useI18n()
   const injected = useApi()
   const { reload } = useTeam()
@@ -477,6 +479,32 @@ export function Status({ api: given }: { api?: Api }) {
             ? { tone: 'warn-note', title: 'status.banner.degraded.title', text: 'status.banner.degraded.text' }
             : { tone: 'bad-note', title: 'status.banner.down.title', text: 'status.banner.down.text' }
 
+  // The check at start-up is a developer's matter and stands in the panel at
+  // the bottom, except when one fails: a failure is not to be folded away.
+  const startupPart = health && (
+    <Part
+      title={t('status.startup.title')}
+      summary={t('status.fold.startup.sum')}
+      chips={
+        <>
+          {failed.length > 0
+            ? sumChip('bad', t('status.fold.startup.fail', { count: number(failed.length) }))
+            : sumChip('ok', t('status.fold.startup.pass', { count: number(passed) }))}
+          {unknown > 0 && sumChip('neutral', t('status.fold.startup.unknown', { count: number(unknown) }))}
+        </>
+      }
+      open={opened.includes('startup')}
+      onToggle={() => toggle('startup')}
+    >
+      <ul className="fold-rows">{(opened.includes('startup') ? health.startup : failed).map(startupLine)}</ul>
+      {opened.includes('startup') && (
+        <p className="muted small fold-note">
+          <Coded text={t('status.startup.note')} />
+        </p>
+      )}
+    </Part>
+  )
+
   return (
     <div className="stack-lg">
       <div className="stack">
@@ -533,39 +561,14 @@ export function Status({ api: given }: { api?: Api }) {
       )}
 
       {/* The team is set up once and checked often: it stands under the
-          state of the system, above the parts (2026-12-04). The start-up
-          check comes first of the parts: it is read once, when the server
-          starts, and says whether the model is the one pinned. */}
+          state of the system, above the parts (2026-12-04). */}
       <TeamPanel api={api} />
 
       <CloudReading api={api} />
 
-      <ReadingSignals api={api} />
-      <ExtractionQuality api={api} />
-
       {health && (
         <div className="stack">
-          <Part
-            title={t('status.startup.title')}
-            summary={t('status.fold.startup.sum')}
-            chips={
-              <>
-                {failed.length > 0
-                  ? sumChip('bad', t('status.fold.startup.fail', { count: number(failed.length) }))
-                  : sumChip('ok', t('status.fold.startup.pass', { count: number(passed) }))}
-                {unknown > 0 && sumChip('neutral', t('status.fold.startup.unknown', { count: number(unknown) }))}
-              </>
-            }
-            open={opened.includes('startup')}
-            onToggle={() => toggle('startup')}
-          >
-            <ul className="fold-rows">{(opened.includes('startup') ? health.startup : failed).map(startupLine)}</ul>
-            {opened.includes('startup') && (
-              <p className="muted small fold-note">
-                <Coded text={t('status.startup.note')} />
-              </p>
-            )}
-          </Part>
+          {failed.length > 0 && startupPart}
           <Part
             title={t('status.core')}
             summary={
@@ -602,6 +605,19 @@ export function Status({ api: given }: { api?: Api }) {
           </Part>
         </div>
       )}
+
+      {/* What only a developer reads, closed at first (2026-12-08). */}
+      <details className="developer">
+        <summary className="card">
+          <span className="h2">{t('status.developer.title')}</span>
+          <span className="small muted">{t(measuring ? 'status.developer.running' : 'status.developer.text')}</span>
+        </summary>
+        <div className="stack">
+          {failed.length === 0 && startupPart}
+          <ReadingSignals api={api} />
+          <ExtractionQuality api={api} onRunning={setMeasuring} />
+        </div>
+      </details>
     </div>
   )
 }

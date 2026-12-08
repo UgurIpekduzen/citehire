@@ -3835,17 +3835,18 @@ progress:indeterminate::-moz-progress-bar {
   text-align: left;
 }
 
-/* The developer's measures of the System page, closed at first: the heading
-   and its one line stand in the summary. */
+/* The developer's panel of the System page, closed at first: its heading is
+   a card of its own and the parts under it are cards too, never one inside
+   another. */
 .developer > summary {
   cursor: pointer;
+}
+.developer > .stack {
+  margin-top: 14px;
 }
 .developer > summary > .small {
   display: block;
   margin-top: 4px;
-}
-.developer > section {
-  margin-top: 20px;
 }
 .quality-actions {
   display: flex;

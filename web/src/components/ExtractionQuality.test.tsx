@@ -111,7 +111,7 @@ describe('the extraction quality block', () => {
 
   it('is closed until a person opens it', async () => {
     await show([REAL])
-    const heading = await screen.findByText('Developer measures')
+    const heading = await screen.findByText('Developer panel')
     expect(heading.closest('details')).not.toHaveAttribute('open')
   })
 

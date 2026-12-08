@@ -3,7 +3,7 @@ import type { status as tr } from '../tr/status'
 export const status: Record<keyof typeof tr, string> = {
   'status.title': 'System Status',
   'status.intro':
-    'Everything about candidates runs on your computer. This page shows the application’s health check and the checks made at start-up.',
+    'Everything about candidates runs on your computer. This page shows whether the application is running, and its settings.',
   'status.mode.demo': 'Demo mode · synthetic data',
   'status.mode.real': 'Real mode · candidate data never leaves your computer',
   'status.mode.invalid': 'The data mode is invalid',
@@ -198,8 +198,8 @@ export const status: Record<keyof typeof tr, string> = {
   'status.quality.waiting': 'The measure is waiting because a person’s request is using the model. It goes on when that ends.',
   'status.quality.stopped': 'The measure was stopped and no numbers were written to the history.',
   'status.quality.runningAll': 'A run that measures every set one after the other is going on.',
-  'status.developer.title': 'Developer measures',
-  'status.developer.text': 'Measures the extraction on test sets. Daily work does not need it.',
+  'status.developer.title': 'Developer panel',
+  'status.developer.text': 'Start-up check, real-use counts and extraction measures. Daily work does not need them.',
   'status.developer.running': 'A measure is running.',
   'status.quality.measureAll': 'Measure all again',
   'status.quality.allTime': 'Measuring all sets runs them one after the other and can take about half an hour.',

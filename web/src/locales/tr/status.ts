@@ -1,7 +1,7 @@
 export const status = {
   'status.title': 'Sistem Durumu',
   'status.intro':
-    'Adaylarla ilgili her şey sizin bilgisayarınızda çalışır. Bu sayfa, uygulamanın sağlık kontrolünü ve başlangıçta yapılan kontrolleri gösterir.',
+    'Adaylarla ilgili her şey sizin bilgisayarınızda çalışır. Bu sayfa, uygulamanın çalışıp çalışmadığını ve ayarlarını gösterir.',
   'status.mode.demo': 'Demo modu · sentetik veri',
   'status.mode.real': 'Gerçek mod · aday verisi bilgisayarınızdan çıkmaz',
   'status.mode.invalid': 'Veri modu geçersiz',
@@ -197,8 +197,8 @@ export const status = {
   'status.quality.waiting': 'Bir kişinin isteği modeli kullandığı için ölçüm bekliyor. İstek bitince devam eder.',
   'status.quality.stopped': 'Ölçüm durduruldu, sayılar geçmişe yazılmadı.',
   'status.quality.runningAll': 'Tüm kümeleri sırayla ölçen bir çalıştırma sürüyor.',
-  'status.developer.title': 'Geliştirici ölçümleri',
-  'status.developer.text': 'Çıkarımı test kümeleriyle ölçer. Günlük kullanımda gerekmez.',
+  'status.developer.title': 'Geliştirici paneli',
+  'status.developer.text': 'Başlangıç kontrolü, gerçek kullanım sayıları ve çıkarım ölçümleri. Günlük kullanımda gerekmez.',
   'status.developer.running': 'Bir ölçüm sürüyor.',
   'status.quality.measureAll': 'Hepsini yeniden ölçün',
   'status.quality.allTime': 'Hepsini ölçünce kümeler sırayla ölçülür ve yarım saat kadar sürebilir.',
