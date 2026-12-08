@@ -66,7 +66,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.guardrails import statements
-from src.knowledge import level_tables, not_skills, ollama, skill_lists
+from src.knowledge import (
+    alternatives,
+    level_tables,
+    not_skills,
+    ollama,
+    skill_lists,
+)
 
 Importance = Literal["required", "preferred"]
 
@@ -147,6 +153,9 @@ class Requirement(BaseModel):
     importance: Importance
     min_years: int | None = Field(default=None, ge=0, le=60)
     quote: str = Field(min_length=1)
+    # Requirements that share a group are alternatives: one is enough. It is
+    # read from the posting in code (`alternatives`), not from the model.
+    group: str | None = None
 
 
 class ModelAnswer(BaseModel):
@@ -898,6 +907,7 @@ def extract(
     )
     everything = as_the_table_says(posting, kept + more + again)
     everything += general_requirements(posting, everything)
+    everything = alternatives.grouped(posting, everything)
     return Extraction(
         answer.title,
         tuple(everything),

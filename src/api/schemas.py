@@ -43,6 +43,8 @@ class RequirementOut(BaseModel):
     importance: str
     min_years: int | None
     quote: str
+    # Requirements of one group are alternatives: one of them is enough.
+    group: str | None = None
 
 
 class ExcludedOut(BaseModel):
@@ -98,6 +100,8 @@ class RequirementIn(BaseModel):
     # The words of the posting that state it. A requirement a person adds
     # has none and is its own quote.
     quote: str | None = Field(default=None, max_length=1000)
+    # Kept as extracted; a person ungroups by sending none.
+    group: str | None = Field(default=None, max_length=20)
 
 
 class RequirementsIn(BaseModel):

@@ -123,9 +123,10 @@ def test_the_prompt_holds_the_posting_and_the_rules() -> None:
 
 def test_the_output_schema_matches_the_model() -> None:
     fields = job_posting.OUTPUT_SCHEMA["properties"]["requirements"]["items"]
+    # The group is read from the posting in code and not asked of the model.
     assert set(fields["properties"]) == set(
         job_posting.Requirement.model_fields
-    )
+    ) - {"group"}
 
 
 def test_a_sentence_said_twice_is_counted_once() -> None:

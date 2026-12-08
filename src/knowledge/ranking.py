@@ -100,15 +100,23 @@ def coverage(
     judgements: tuple[requirement_match.Judgement, ...],
     weights: Weights,
 ) -> float:
-    """Compute the weighted share of requirements a CV meets (0 to 1)."""
-    total = sum(weights.importance(r) for r in requirements)
+    """Compute the weighted share of requirements a CV meets (0 to 1).
+
+    Requirements of one group are alternatives and count as one: with the
+    credit of the best of them and the weight of the heaviest.
+    """
+    counted: dict[str | int, tuple[float, float]] = {}
+    for place, (r, j) in enumerate(zip(requirements, judgements, strict=True)):
+        key = r.group or place
+        weight, credit = counted.get(key, (0.0, 0.0))
+        counted[key] = (
+            max(weight, weights.importance(r)),
+            max(credit, weights.credit(j.status)),
+        )
+    total = sum(weight for weight, _ in counted.values())
     if not total:
         return 0.0
-    earned = sum(
-        weights.importance(r) * weights.credit(j.status)
-        for r, j in zip(requirements, judgements, strict=True)
-    )
-    return earned / total
+    return sum(weight * credit for weight, credit in counted.values()) / total
 
 
 def similarities(posting: str, contents: list[str]) -> list[float]:

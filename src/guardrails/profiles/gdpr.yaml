@@ -81,6 +81,7 @@ fields:
     - items
     - skill
     - importance
+    - group
     - status
     - quote
     - note

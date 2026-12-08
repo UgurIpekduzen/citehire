@@ -967,6 +967,7 @@ def confirm_requirements(
                 importance=item.importance,
                 min_years=item.min_years,
                 quote=quote,
+                group=item.group,
             )
         )
     kept = services.repository.replace_requirements(posting_id, requirements)
