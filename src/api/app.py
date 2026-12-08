@@ -105,6 +105,7 @@ from src.api import (
     schemas,
     tagger_setup,
 )
+from src.api.one_at_a_time import OneAtATime
 from src.api.repository import (
     SOURCE_APPLICATION,
     SOURCE_RECRUITER,
@@ -180,6 +181,8 @@ class Services:
     probes: health.Probes = health.REAL
     token: str | None = None
     owned: list = field(default_factory=list)
+    # Keeps two requests from judging the same CV side by side.
+    judging: OneAtATime = field(default_factory=OneAtATime)
     # The downloads of the two models started on the System page.
     pulls: model_pull.Puller = field(default_factory=model_pull.Puller)
     # The extraction measures started on the System page.
@@ -207,6 +210,10 @@ class Services:
             store.close()
 
 
+class RequirementsChangedError(Exception):
+    """The list a ranking was started with is not the posting's any more."""
+
+
 class PostingJudge:
     """A judge that remembers its answers for one posting.
 
@@ -222,12 +229,28 @@ class PostingJudge:
     def __call__(
         self, requirements: list[Requirement], cv: str
     ) -> requirement_match.CvResult:
-        """Return the judgements of a CV, from memory when they exist."""
+        """Return the judgements of a CV, from memory when they exist.
+
+        A request that finds another one judging this CV waits and takes
+        its answer. A request whose list was replaced meanwhile stops: its
+        answers would count for nothing and must not be kept.
+
+        Raises:
+            RequirementsChangedError: The posting has another list now.
+        """
         repository = self.services.repository
         kept = repository.get_judgement(self.posting_id, cv)
-        if kept is None:
-            kept = self.services.judge(requirements, cv)
-            repository.save_if_held(self.posting_id, cv, kept)
+        if kept is not None:
+            return kept
+        with self.services.judging.of((self.posting_id, hash_of(cv))):
+            if not repository.asks_for(self.posting_id, requirements):
+                raise RequirementsChangedError
+            kept = repository.get_judgement(self.posting_id, cv)
+            if kept is None:
+                kept = self.services.judge(requirements, cv)
+                repository.save_if_held(
+                    self.posting_id, cv, kept, requirements
+                )
         return kept
 
 
@@ -493,6 +516,10 @@ def ranked_pool(
             )
     except ollama.OllamaError as error:
         raise model_error(error) from error
+    except RequirementsChangedError as error:
+        raise HTTPException(
+            409, "the requirements changed while the pool was judged"
+        ) from error
     return stored, requirements, ranked
 
 
@@ -1631,7 +1658,8 @@ def read_progress(
     judged = [
         ranking.Candidate(pseudonym, content)
         for pseudonym, content in cvs.items()
-        if hash_of(content) in kept
+        # The key of a kept row, as in `ranking.rank_pool`.
+        if hash_of(ranking.judged_text(stored.text, content)) in kept
     ]
     requirements = list(stored.extraction.requirements)
     ranked = ranking.rank_pool(

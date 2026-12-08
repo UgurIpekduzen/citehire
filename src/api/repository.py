@@ -440,11 +440,27 @@ class Repository:
         posting_id: str,
         content: str,
         result: requirement_match.CvResult,
+        requirements: list[Requirement],
     ) -> None:
-        """Keep a judgement unless its CV went while it was being made."""
+        """Keep a judgement unless it went out of date while it was made.
+
+        It is left out when its CV went, or when the posting got another
+        list of requirements than the one it was made against.
+        """
         with self.lock:
-            if (posting_id, hash_of(content)) in self.held_texts():
+            if (posting_id, hash_of(content)) not in self.held_texts():
+                return
+            if self.asks_for(posting_id, requirements):
                 self.save_judgement(posting_id, content, result)
+
+    def asks_for(
+        self, posting_id: str, requirements: list[Requirement]
+    ) -> bool:
+        """Say whether this is still the posting's list of requirements."""
+        stored = self.get_posting(posting_id)
+        return stored is not None and list(
+            stored.extraction.requirements
+        ) == list(requirements)
 
     def close(self) -> None:
         """Close the file."""

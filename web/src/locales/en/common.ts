@@ -68,6 +68,7 @@ export const common: Record<keyof typeof tr, string> = {
   'common.detail.noCheckWaits': 'No check is waiting for this requirement.',
   'common.detail.yearsWait': 'No invitation yet: a requirement of years waits for a person. Decide it on the candidate card: {list}',
   'common.detail.noPosting': 'There is no posting with this id.',
+  'common.detail.listChanged': 'The requirements changed while the candidates were judged. Reload the page.',
   'common.detail.noCv': 'There is no CV with this code.',
   'common.detail.noCandidate': 'No candidate has this code.',
   'common.detail.noAddress': 'The candidate has no usable e-mail address.',

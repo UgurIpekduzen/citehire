@@ -34,7 +34,7 @@ def exact_sentences() -> list[str]:
 
 
 def test_the_table_has_its_sentences() -> None:
-    assert len(exact_sentences()) == 26
+    assert len(exact_sentences()) == 27
 
 
 def test_every_exact_sentence_is_still_worded_so_in_the_api() -> None:

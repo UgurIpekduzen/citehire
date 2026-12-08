@@ -67,6 +67,7 @@ export const common = {
   'common.detail.noCheckWaits': 'Bu gereksinim için bekleyen bir doğrulama yok.',
   'common.detail.yearsWait': 'Davet gönderilemez: yıl gereksinimi bir kişinin doğrulamasını bekliyor. Aday kartından karar verin: {list}',
   'common.detail.noPosting': 'Bu numarayla kayıtlı bir ilan yok.',
+  'common.detail.listChanged': 'Adaylar değerlendirilirken gereksinim listesi değişti. Sayfayı yenileyin.',
   'common.detail.noCv': 'Bu kodla kayıtlı bir CV yok.',
   'common.detail.noCandidate': 'Bu koda sahip bir aday yok.',
   'common.detail.noAddress': 'Adayın kullanılabilir bir e-posta adresi yok.',

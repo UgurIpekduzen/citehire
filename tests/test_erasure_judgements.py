@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from src.api import app
+from src.api.one_at_a_time import OneAtATime
 from src.api.repository import Repository, hash_of
 from src.knowledge import job_posting, ranking, requirement_match
 from tests.test_api import GIVEN
@@ -123,7 +124,9 @@ def test_a_cv_erased_while_judged_leaves_nothing() -> None:
     posting_id = filled(repository)
     repository.add_cv("C-0", CV)
     services = SimpleNamespace(
-        repository=repository, judge=ErasingJudge(repository)
+        repository=repository,
+        judge=ErasingJudge(repository),
+        judging=OneAtATime(),
     )
     judge = app.PostingJudge(posting_id, services)
     judge([], ranking.judged_text(POSTING, CV))
@@ -135,7 +138,7 @@ def test_a_judgement_of_a_held_cv_is_kept() -> None:
     posting_id = filled(repository)
     repository.add_cv("C-0", CV)
     judged = ranking.judged_text(POSTING, CV)
-    repository.save_if_held(posting_id, judged, result("Python"))
+    repository.save_if_held(posting_id, judged, result("Python"), [])
     assert rows(repository) == [hash_of(judged)]
 
 

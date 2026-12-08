@@ -8,6 +8,7 @@ import type { TextKey } from '../locales'
 // translated text.
 const EXACT: Record<string, TextKey> = {
   'no posting with this id': 'common.detail.noPosting',
+  'the requirements changed while the pool was judged': 'common.detail.listChanged',
   'this requirement waits for no check': 'common.detail.noCheckWaits',
   'no CV with this pseudonym': 'common.detail.noCv',
   'no candidate has this pseudonym': 'common.detail.noCandidate',
