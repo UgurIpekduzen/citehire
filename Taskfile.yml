@@ -509,7 +509,7 @@ tasks:
       - uv run python -m eval.run_card {{.CLI_ARGS}}
 
   follow:
-    desc: "Watch a long evaluation run live (processes, processor load and, where a sensor exists, temperature, GPU, model in memory, what it writes): finds the running one by itself, from its output file or, for a run in a terminal, the progress lines it keeps in memory; with nothing running the newest data/run-*.txt; `-- path/to/output.txt` follows one file"
+    desc: "Watch a long evaluation run live (processes, processor load and, where a sensor exists, temperature, GPU, model in memory, what it writes): finds the running one by itself, from its output file or, for a run in a terminal, the progress lines it keeps in memory; with nothing running no file is shown; `-- path/to/output.txt` follows one file"
     cmds:
       - uv run python -m eval.follow {{.CLI_ARGS}}
 

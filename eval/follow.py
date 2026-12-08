@@ -22,9 +22,9 @@ What a run writes is found by itself, the newest process first: the file its
 output goes to, whatever its name, or, for a run in a terminal, the progress
 lines it keeps in memory (`eval/progress.py`). The text of a terminal itself
 cannot be read, so such a run shows its progress lines only. With nothing
-running the newest `data/run-*.txt` log is shown. `task follow -- FILE`
-follows one file; `--once` prints one frame and exits. GPU and Ollama rows
-are left out when they cannot be read.
+running no file is shown: an old log under data/ would pass for the state of
+now. `task follow -- FILE` follows one file; `--once` prints one frame and
+exits. GPU and Ollama rows are left out when they cannot be read.
 """
 
 import argparse
@@ -46,7 +46,6 @@ from rich.text import Text
 from eval import progress
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
 OLLAMA_PS = "http://127.0.0.1:11434/api/ps"
 PROC_STAT = Path("/proc/stat")
 HWMON = Path("/sys/class/hwmon")
@@ -190,16 +189,6 @@ def tail(path: Path, count: int) -> list[str]:
     except OSError:
         return []
     return clean(text.splitlines())[-count:]
-
-
-def newest_output(folder: Path = DATA) -> Path | None:
-    """Return the most recently written run log of a folder.
-
-    Only `run-*.txt` at the top: a finished run removes its log, and the
-    other text files under data/ are not runs.
-    """
-    files = [p for p in folder.glob("run-*.txt") if p.is_file()]
-    return max(files, key=lambda p: p.stat().st_mtime, default=None)
 
 
 def elapsed(entry: Path, uptime: float) -> float:
@@ -377,11 +366,8 @@ def render(
     """Build one frame of the view."""
     jobs = running_jobs()
     whose = None
-    if path is None:
-        if jobs:
-            path, whose = live_source(jobs)
-        else:
-            path = newest_output()
+    if path is None and jobs:
+        path, whose = live_source(jobs)
     age = (
         time.time() - path.stat().st_mtime if path and path.exists() else None
     )
@@ -423,7 +409,7 @@ def render(
     nothing = (
         "writes to a terminal and has reported no progress yet"
         if jobs
-        else "(no output file)"
+        else "(nothing to show until a run starts)"
     )
     body = Text("\n".join(shown[-lines:]) if path else nothing)
     where = whose or shown_path(path)

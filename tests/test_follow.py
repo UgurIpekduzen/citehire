@@ -1,7 +1,9 @@
+import io
 import os
 from pathlib import Path
 
 import pytest
+from rich.console import Console
 
 from eval import follow, progress
 
@@ -26,23 +28,6 @@ def test_the_tail_keeps_the_last_cleaned_lines(tmp_path: Path) -> None:
     path.write_text("\n".join(f"line {i}" for i in range(10)))
     assert follow.tail(path, 3) == ["line 7", "line 8", "line 9"]
     assert follow.tail(tmp_path / "missing.txt", 3) == []
-
-
-def test_the_newest_run_log_is_found(tmp_path: Path) -> None:
-    old, new = tmp_path / "run-old.txt", tmp_path / "run-new.txt"
-    old.write_text("x")
-    new.write_text("y")
-    os.utime(old, (1, 1))
-    assert follow.newest_output(tmp_path) == new
-    assert follow.newest_output(tmp_path / "none") is None
-
-
-def test_other_text_files_are_no_run_log(tmp_path: Path) -> None:
-    """A finished run leaves none; old results must not be shown."""
-    (tmp_path / "a").mkdir()
-    (tmp_path / "a" / "run-kept.txt").write_text("x")
-    (tmp_path / "notes.txt").write_text("y")
-    assert follow.newest_output(tmp_path) is None
 
 
 def test_the_gpu_line_is_read() -> None:
@@ -229,6 +214,20 @@ def test_progress_is_kept_for_the_owner_only(
     assert len(kept.read_text().splitlines()) == 2
     progress.remove(kept)
     assert not kept.exists()
+
+
+def test_nothing_running_shows_no_file(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An old log would pass for the state of now."""
+    monkeypatch.setattr(follow, "running_jobs", list)
+    monkeypatch.setattr(follow, "read_gpu", lambda: None)
+    monkeypatch.setattr(follow, "read_models", list)
+    console = Console(width=120, record=True, file=io.StringIO())
+    console.print(follow.render(None, 5))
+    shown = console.export_text()
+    assert "nothing to show until a run starts" in shown
+    assert "data/" not in shown
 
 
 def test_the_program_is_left_off_the_shown_command() -> None:
