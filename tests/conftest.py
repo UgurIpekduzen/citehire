@@ -11,6 +11,7 @@ them itself.
 import pytest
 
 import config
+from eval import progress
 
 VARIABLES = (
     config.WORK_START_VARIABLE,
@@ -48,6 +49,14 @@ def no_cloud_key(
     """Keep a test of the real app away from the person's cloud setting."""
     path = tmp_path_factory.mktemp("cloud") / "cloud-reading.json"
     monkeypatch.setattr(config, "CLOUD_READING_PATH", path)
+
+
+@pytest.fixture(autouse=True)
+def no_progress_board(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """Keep the lines of tested runs out of the view of real ones."""
+    monkeypatch.setattr(progress, "BOARD", tmp_path_factory.mktemp("board"))
 
 
 @pytest.fixture(autouse=True)

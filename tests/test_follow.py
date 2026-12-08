@@ -1,7 +1,9 @@
 import os
 from pathlib import Path
 
-from eval import follow
+import pytest
+
+from eval import follow, progress
 
 
 def test_the_banner_and_server_logs_are_dropped() -> None:
@@ -174,3 +176,61 @@ def test_the_cpu_row_says_when_heat_is_unknown() -> None:
 def test_gpu_memory_is_written_in_gb() -> None:
     """nvidia-smi counts MiB; the card's "12 GB" is 12288 of them."""
     assert follow.memory_gb(9892, 12288) == "9.7/12.0 GB"
+
+
+def job(pid: int, command: str = "python -m eval.run_matching") -> follow.Job:
+    return follow.Job(pid, command, 10.0)
+
+
+def fake_output(proc: Path, pid: int, target: Path) -> None:
+    (proc / str(pid) / "fd").mkdir(parents=True)
+    (proc / str(pid) / "fd" / "1").symlink_to(target)
+
+
+def test_the_file_a_run_writes_is_found(tmp_path: Path) -> None:
+    log = tmp_path / "anything.log"
+    log.write_text("x")
+    fake_output(tmp_path / "proc", 7, log)
+    found = follow.live_source([job(7)], tmp_path / "proc", tmp_path)
+    assert found == (log, None)
+
+
+def test_a_terminal_run_shows_its_kept_progress(tmp_path: Path) -> None:
+    fake_output(tmp_path / "proc", 7, tmp_path / "no-such-terminal")
+    progress.board_of(7, tmp_path).write_text("progress a: 1/2")
+    path, whose = follow.live_source([job(7)], tmp_path / "proc", tmp_path)
+    assert path == progress.board_of(7, tmp_path)
+    assert "eval.run_matching" in whose
+
+
+def test_the_newest_run_is_read_first(tmp_path: Path) -> None:
+    for pid in (1, 2):
+        (tmp_path / f"{pid}.log").write_text("x")
+        fake_output(tmp_path / "proc", pid, tmp_path / f"{pid}.log")
+    jobs = [job(1), job(2)]
+    found = follow.live_source(jobs, tmp_path / "proc", tmp_path)
+    assert found[0] == tmp_path / "2.log"
+
+
+def test_the_view_is_not_one_of_the_runs() -> None:
+    assert not follow.is_watched("python -m eval.follow")
+    assert follow.is_watched("python -m eval.posting_styles")
+
+
+def test_progress_is_kept_for_the_owner_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(progress, "BOARD", tmp_path)
+    monkeypatch.setattr(progress, "KEPT", type(progress.KEPT)(maxlen=2))
+    for done in (1, 2, 3):
+        progress.show("pool", done, 3, 0.0)
+    kept = progress.board_of(os.getpid())
+    assert kept.stat().st_mode & 0o077 == 0
+    assert len(kept.read_text().splitlines()) == 2
+    progress.remove(kept)
+    assert not kept.exists()
+
+
+def test_the_program_is_left_off_the_shown_command() -> None:
+    shown = follow.arguments("/x/.venv/bin/python3 -m eval.fairness --x")
+    assert shown == "-m eval.fairness --x"

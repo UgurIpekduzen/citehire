@@ -3,7 +3,7 @@
 Shows, refreshed every few seconds: the evaluation processes that are
 running and for how long, the processor (load and, where a sensor can
 be read, temperature), the GPU (load, memory, temperature), the model
-Ollama holds in memory, and the tail of the output file the run
+Ollama holds in memory, and the tail of what the running one
 writes. A run that is alive but whose file has not changed for a while
 is marked as possibly stuck: that is how a hung model call looks from
 outside.
@@ -16,13 +16,15 @@ the Linux side, not of the whole Windows machine.
 
 It only reads: process list, load and /proc/stat, the sensors of /sys,
 `nvidia-smi`, Ollama's `/api/ps` and one output file. It starts and stops
-nothing and changes no file. The output files are the git-ignored
-`data/run-*.txt` logs, removed when a run succeeds.
+nothing and changes no file.
 
-Needs nothing but the output file; GPU and Ollama rows are left out when
-they cannot be read. Run `task follow` (the newest run log is
-followed) or `task follow -- path/to/output.txt`. `--once` prints one
-frame and exits.
+What a run writes is found by itself, the newest process first: the file its
+output goes to, whatever its name, or, for a run in a terminal, the progress
+lines it keeps in memory (`eval/progress.py`). The text of a terminal itself
+cannot be read, so such a run shows its progress lines only. With nothing
+running the newest `data/run-*.txt` log is shown. `task follow -- FILE`
+follows one file; `--once` prints one frame and exits. GPU and Ollama rows
+are left out when they cannot be read.
 """
 
 import argparse
@@ -41,6 +43,8 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
+from eval import progress
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OLLAMA_PS = "http://127.0.0.1:11434/api/ps"
@@ -48,33 +52,8 @@ PROC_STAT = Path("/proc/stat")
 HWMON = Path("/sys/class/hwmon")
 # The kernel's names for a processor's own temperature sensor.
 CPU_SENSORS = ("coretemp", "k10temp", "zenpower", "cpu_thermal")
-# Commands that are runs worth following.
-WATCHED = (
-    "eval.run_",
-    "eval.ablation",
-    "eval.years_repair",
-    "eval.fairness",
-    "eval.redteam",
-    "eval.promptfoo",
-    "eval.format_pdf",
-    "eval.format_set",
-    "eval.identity_second_pass",
-    "eval.identity_hybrid",
-    "eval.identity_holdout",
-    "eval.identity_final",
-    "eval.identity_invariants",
-    "eval.identity_column",
-    "eval.identity_unseen",
-    "eval.ocr_skip",
-    "eval.ocr_repeat",
-    "eval.ocr_columns",
-    "eval.ocr_impact",
-    "eval.ocr_detect",
-    "eval.ocr_jobs",
-    "eval.judge_shape",
-    "trial_predict",
-    "src.mcp_server",
-)
+# Commands that are runs worth following: every module of the evaluation.
+WATCHED = ("-m eval.", "trial_predict", "src.mcp_server")
 # Lines of the FastMCP banner and server logs say nothing about progress.
 NOISE = (
     "INFO",
@@ -236,6 +215,11 @@ def elapsed(entry: Path, uptime: float) -> float:
     return uptime - ticks / os.sysconf("SC_CLK_TCK")
 
 
+def arguments(command: str) -> str:
+    """Return a command line without its program's path."""
+    return command.split(" ", 1)[-1].strip()
+
+
 def is_watched(command: str) -> bool:
     """Tell whether a command line is a python run of a watched module.
 
@@ -246,6 +230,7 @@ def is_watched(command: str) -> bool:
     return (
         bool(words)
         and Path(words[0]).name.startswith("python")
+        and "eval.follow" not in command
         and any(w in command for w in WATCHED)
     )
 
@@ -354,11 +339,49 @@ def shown_path(path: Path | None) -> str:
     return str(full.relative_to(ROOT) if full.is_relative_to(ROOT) else full)
 
 
+def output_of(pid: int, proc: Path = Path("/proc")) -> Path | None:
+    """Return the file a process writes its output to, if it is a file."""
+    try:
+        target = Path(os.readlink(proc / str(pid) / "fd" / "1"))
+        return target if target.is_file() else None
+    except OSError:
+        return None
+
+
+def live_source(
+    jobs: list[Job], proc: Path = Path("/proc"), board: Path | None = None
+) -> tuple[Path | None, str | None]:
+    """Return what to read of the running jobs, and whose it is.
+
+    The newest process first: a run that starts others (every measure one
+    after the other) says less than the one working now.
+
+    Returns:
+        The file and, when it holds kept progress lines and not the run's
+        own output, the words that say so.
+    """
+    for job in reversed(jobs):
+        written = output_of(job.pid, proc)
+        if written:
+            return written, None
+        kept = progress.board_of(job.pid, board)
+        if kept.is_file():
+            name = job.command.split("-m ", 1)[-1].split()[0]
+            return kept, f"progress of {name}, which writes to a terminal"
+    return None, None
+
+
 def render(
     path: Path | None, lines: int, meter: CpuMeter | None = None
 ) -> Group:
     """Build one frame of the view."""
     jobs = running_jobs()
+    whose = None
+    if path is None:
+        if jobs:
+            path, whose = live_source(jobs)
+        else:
+            path = newest_output()
     age = (
         time.time() - path.stat().st_mtime if path and path.exists() else None
     )
@@ -367,7 +390,7 @@ def render(
         for job in jobs:
             status.add_row(
                 f"[green]running[/] {clock(job.seconds)}",
-                job.command.split("python", 1)[-1].strip()[:90],
+                arguments(job.command)[:90],
             )
     else:
         status.add_row("[dim]no evaluation process is running[/]", "")
@@ -397,8 +420,13 @@ def render(
     note = quiet_note(jobs, age, size)
     if note:
         status.add_row("[yellow]quiet[/]", note)
-    body = Text("\n".join(shown[-lines:]) if path else "(no output file)")
-    where = shown_path(path)
+    nothing = (
+        "writes to a terminal and has reported no progress yet"
+        if jobs
+        else "(no output file)"
+    )
+    body = Text("\n".join(shown[-lines:]) if path else nothing)
+    where = whose or shown_path(path)
     if age is not None:
         where += f"  (written {clock(age)} ago)"
     return Group(
@@ -421,14 +449,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.once:
         meter.read()
         time.sleep(0.5)
-        console.print(render(args.path or newest_output(), args.lines, meter))
+        console.print(render(args.path, args.lines, meter))
         return 0
     try:
         with Live(console=console, refresh_per_second=4, screen=True) as live:
             while True:
-                live.update(
-                    render(args.path or newest_output(), args.lines, meter)
-                )
+                live.update(render(args.path, args.lines, meter))
                 time.sleep(args.interval)
     except KeyboardInterrupt:
         return 0
