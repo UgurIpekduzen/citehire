@@ -1,6 +1,7 @@
 """Tests for starting the extraction measures from the System page."""
 
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -306,6 +307,35 @@ def test_a_stale_lock_is_not_a_lock(tmp_path: Path) -> None:
     assert lock.take(777, "dev")
     assert lock.holder() is None
     assert lock.take(888, "dev")
+
+
+def test_a_reused_number_is_not_the_holder(tmp_path: Path) -> None:
+    """Stop must not signal a process that only has the old number."""
+    stranger = subprocess.Popen(["sleep", "30"])
+    runner = measurer(tmp_path, Launcher())
+    runner.claim = mr.Lock(tmp_path / "run.lock")
+    try:
+        runner.claim.path.write_text(
+            json.dumps({"pid": stranger.pid, "set": "dev", "born": "x:1"}),
+            encoding="utf-8",
+        )
+        runner.stop()
+        assert runner.state()["run"]["state"] == "idle"
+        assert stranger.poll() is None
+    finally:
+        stranger.kill()
+        stranger.wait()
+
+
+@pytest.mark.parametrize("pid", [0, -1])
+def test_a_group_number_is_not_a_holder(tmp_path: Path, pid: int) -> None:
+    """`os.kill` reads these as many processes, so they are never kept."""
+    lock = mr.Lock(tmp_path / "l.lock", is_alive=lambda _: True)
+    lock.path.write_text(
+        json.dumps({"pid": pid, "set": "dev", "born": mr.born(pid)}),
+        encoding="utf-8",
+    )
+    assert lock.holder() is None
 
 
 def test_a_lock_is_taken_by_one(tmp_path: Path) -> None:

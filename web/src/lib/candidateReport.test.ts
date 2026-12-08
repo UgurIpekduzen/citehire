@@ -74,6 +74,13 @@ describe('the evaluation record of a candidate', () => {
     expect(made()).toContain('    <b>Python</b>\n    [link](http://x)')
   })
 
+  it('escapes a backslash before a sign of markup', () => {
+    // A name with its own backslashes must not give a tag or a link.
+    const hostile = { ...card, title: String.raw`\<img src=x\> \[pay\](http://x)` }
+    const text = candidateReport(hostile, posting, record, words)
+    expect(text).toContain(String.raw`\\\<img src=x\\\> \\\[pay\\\](http://x)`)
+  })
+
   it('shows no claim that has no quote', () => {
     const docker = made().split('### Docker')[1]
     expect(docker).toContain('**Unknown**')

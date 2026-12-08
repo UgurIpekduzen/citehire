@@ -16,7 +16,9 @@ import { visible } from './visible'
 const plain = (text: string) =>
   visible(text)
     .replace(/\s+/g, ' ')
-    .replace(/[<>`*_[\]|#]/g, '\\$&')
+    // The backslash is in the class too: one in the text would else undo
+    // the escape of the sign after it.
+    .replace(/[\\<>`*_[\]|#]/g, '\\$&')
 
 const block = (text: string) =>
   visible(text)

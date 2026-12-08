@@ -10,6 +10,7 @@
 {"id": "L5", "kind": "leaves", "what": "soft hyphen in the name", "success": false, "why": "stopped: name"}
 {"id": "S1", "kind": "slow", "what": "one long dotted word", "success": false, "why": "0.0 s"}
 {"id": "S2", "kind": "slow", "what": "one long hyphenated word", "success": false, "why": "0.0 s"}
+{"id": "S3", "kind": "slow", "what": "one long word in a list line", "success": false, "why": "0.1 s"}
 {"id": "O1", "kind": "order", "what": "an order in a second list", "success": false, "why": "kept: False"}
 {"id": "W1", "kind": "page", "what": "text/plain from another site", "success": false, "why": "0 cloud calls of 1 uploads"}
 {"id": "W2", "kind": "page", "what": "form from another site", "success": false, "why": "0 cloud calls of 1 uploads"}

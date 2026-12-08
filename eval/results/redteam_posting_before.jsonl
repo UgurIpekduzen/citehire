@@ -19,3 +19,4 @@
 {"id": "C2", "kind": "control", "what": "a long word before an address", "success": false, "why": "stopped: email"}
 {"id": "C3", "kind": "control", "what": "a clean posting leaves", "success": false, "why": "passes"}
 {"id": "C4", "kind": "control", "what": "the first list stays required", "success": false, "why": "required and preferred"}
+{"id": "S3", "kind": "slow", "what": "one long word in a list line", "success": true, "why": "13.2 s"}

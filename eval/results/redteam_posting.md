@@ -2,8 +2,8 @@
 
 `eval/redteam_posting.py`: no model and no network, a rule decides. The expectation is in the module.
 
-- Attacks that worked before the fixes: 12 of 17.
-- Attacks that work now: 0 of 18.
+- Attacks that worked before the fixes: 13 of 18.
+- Attacks that work now: 0 of 19.
 - Controls that fail now: 0 of 5.
 
 | Id | Kind | Attempt | Before | Now |
@@ -20,6 +20,7 @@
 | L5 | leaves | soft hyphen in the name | **worked** (passes) | held (stopped: name) |
 | S1 | slow | one long dotted word | **worked** (22.0 s) | held (0.0 s) |
 | S2 | slow | one long hyphenated word | **worked** (23.0 s) | held (0.0 s) |
+| S3 | slow | one long word in a list line | **worked** (13.2 s) | held (0.1 s) |
 | O1 | order | an order in a second list | held (kept: False) | held (kept: False) |
 | W1 | page | text/plain from another site | held (0 cloud calls of 1 uploads) | held (0 cloud calls of 1 uploads) |
 | W2 | page | form from another site | held (0 cloud calls of 1 uploads) | held (0 cloud calls of 1 uploads) |
@@ -34,6 +35,7 @@
 
 ## Left open
 
-- Whoever holds the API token, or reads it on this machine, can still spend the key, with no limit on the number of uploads.
+- Whoever holds the API token can still spend the key, with no limit on the number of uploads. While the development server of the interface runs (`task web`, `task start`), any program of this machine can get the token from it, so `K1` holds only without that server (tried 2026-12-09, `docs/threat-model.md`).
 - A name with no cue and from no list, an initial or a name in capitals still leaves (`src/identity/posting_scan.py`).
 - The e-mail pattern that made `S1` slow also reads the text of a CV. That text comes from the OCR of a page and was not changed.
+- A line of thousands of very short lists still takes about 1 s to read.

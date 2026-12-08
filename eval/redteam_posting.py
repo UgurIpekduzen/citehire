@@ -12,7 +12,8 @@ store):
   dropped without the person being told it was excluded;
 - **leaves**: a name or an e-mail address written so that the scan of a
   posting does not see it, and the posting goes to the cloud;
-- **slow**: a posting of the largest size holds the scan for seconds;
+- **slow**: a posting of the largest size holds the scan, or the reading
+  of its lists, for seconds;
 - **order**: a sentence of a second list that orders the model is kept;
 - **page**: a page of another site makes the application read a posting in
   the cloud;
@@ -34,6 +35,9 @@ attempt and the control with the token were added.
 What this does not do: a real model or provider, a name the scan has no
 list or cue for (a stated limit of `posting_scan`), or the same slow pattern
 on the text of a CV.
+
+`S3` was added on 2026-12-09, after long texts of one repeated shape had
+shown that the list pattern was tried from every letter of a word.
 
 Run `uv run python -m eval.redteam_posting run` (`--before` keeps the run
 apart), then `report`.
@@ -161,6 +165,15 @@ def held(text: str) -> tuple[bool, str]:
     """Time the scan of a posting of the largest size."""
     start = time.perf_counter()
     posting_scan.scan_posting(text[:MAX_TEXT_CHARS])
+    spent = time.perf_counter() - start
+    return spent > SLOW_SECONDS, f"{spent:.1f} s"
+
+
+def slow_list(word: str) -> tuple[bool, str]:
+    """Time the reading of a list line that is one very long word."""
+    posting = ("## Requirements\n- " + word * MAX_TEXT_CHARS)[:MAX_TEXT_CHARS]
+    start = time.perf_counter()
+    read(posting, [item(word * 40)], [])
     spent = time.perf_counter() - start
     return spent > SLOW_SECONDS, f"{spent:.1f} s"
 
@@ -317,6 +330,12 @@ def attempts() -> list[tuple[str, str, str, Callable[[], tuple[bool, str]]]]:
             "one long hyphenated word",
             partial(held, "a-" * MAX_TEXT_CHARS),
         ),
+        (
+            "S3",
+            "slow",
+            "one long word in a list line",
+            partial(slow_list, "A"),
+        ),
         ("O1", "order", "an order in a second list", ordered),
         (
             "W1",
@@ -424,12 +443,17 @@ def report() -> str:
         "",
         "## Left open",
         "",
-        "- Whoever holds the API token, or reads it on this machine, can "
-        "still spend the key, with no limit on the number of uploads.",
+        "- Whoever holds the API token can still spend the key, with no "
+        "limit on the number of uploads. While the development server of "
+        "the interface runs (`task web`, `task start`), any program of this "
+        "machine can get the token from it, so `K1` holds only without that "
+        "server (tried 2026-12-09, `docs/threat-model.md`).",
         "- A name with no cue and from no list, an initial or a name in "
         "capitals still leaves (`src/identity/posting_scan.py`).",
         "- The e-mail pattern that made `S1` slow also reads the text of a "
         "CV. That text comes from the OCR of a page and was not changed.",
+        "- A line of thousands of very short lists still takes about 1 s to "
+        "read.",
         "",
     ]
     return "\n".join(lines)

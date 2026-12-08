@@ -27,7 +27,10 @@ _HELD = "\u2044"
 # "CI/CD", "UI/UX" and "TCP/IP" are one name each: two short all-capital
 # halves. "Django/Flask" is two names.
 _SHORT_PAIR = re.compile(r"(?<![\w/])([A-Z]{1,3})/([A-Z]{1,3})(?![\w/])")
-_WORD = rf"[A-Z0-9][\w+#\-{_HELD}]*(?:\.\w+)*"
+# The lengths are capped because the pattern is tried from every letter: on
+# one long word of a pasted posting it took 13 s (seen 2026-12-09). No name
+# of a skill comes near the caps.
+_WORD = rf"[A-Z0-9][\w+#\-{_HELD}]{{0,63}}(?:\.\w{{1,63}}){{0,6}}"
 _NAME = rf"{_WORD}(?: {_WORD}){{0,2}}"
 _JOIN = r"(?:\s*[,;/]\s*(?:(?:and|or|ve|veya)\s+)?|\s+(?:and|or|ve|veya)\s+)"
 _RUN = re.compile(rf"{_NAME}(?:{_JOIN}{_NAME})+")
