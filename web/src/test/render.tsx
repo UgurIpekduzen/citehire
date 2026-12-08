@@ -35,6 +35,7 @@ import {
   type Progress,
   type Pull,
   type CloudState,
+  type TaggerState,
   type MeasureName,
   type MeasureRunState,
   type Measures,
@@ -232,6 +233,28 @@ export class FakeApi implements Api {
     if (change.key !== undefined) this.cloud.has_key = true
     if (change.enabled !== undefined) this.cloud.enabled = change.enabled
     return { ...this.cloud }
+  }
+
+  // The name tagger: an application without its setup until a test sets one.
+  tagger: TaggerState | null = null
+  taggerCalls: string[] = []
+
+  async readTagger(): Promise<TaggerState> {
+    if (this.unauthorized) throw new ApiError(401, 'the approval endpoints need the API token')
+    if (this.tagger === null) throw new ApiError(404, 'this application has no tagger setup')
+    return { ...this.tagger }
+  }
+
+  async installTagger(): Promise<TaggerState> {
+    this.taggerCalls.push('install')
+    this.tagger = { ...this.tagger!, install: 'installing', step: 'environment' }
+    return { ...this.tagger }
+  }
+
+  async switchTagger(enabled: boolean): Promise<TaggerState> {
+    this.taggerCalls.push(enabled ? 'on' : 'off')
+    this.tagger = { ...this.tagger!, enabled, server: enabled ? 'starting' : 'off' }
+    return { ...this.tagger }
   }
 
   async forgetCloudKey(): Promise<CloudState> {

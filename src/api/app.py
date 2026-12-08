@@ -103,6 +103,7 @@ from src.api import (
     own_token,
     reading_signals,
     schemas,
+    tagger_setup,
 )
 from src.api.repository import (
     SOURCE_APPLICATION,
@@ -188,6 +189,9 @@ class Services:
     # The reading of postings in the cloud. None, as in every test and
     # measure, means the application cannot use it at all.
     cloud: cloud_reading.CloudReading | None = None
+    # The install and the server of the name tagger. None, as in every test
+    # and measure, means the application installs and starts nothing.
+    tagger: tagger_setup.Tagger | None = None
     # The failed attempts at the withdrawal route (see `limits.py`).
     withdraw_limit: limits.AttemptWindow = field(
         default_factory=lambda: limits.AttemptWindow(
@@ -197,6 +201,8 @@ class Services:
 
     def close(self) -> None:
         """Close the stores this app opened itself."""
+        if self.tagger is not None:
+            self.tagger.stop()
         for store in self.owned:
             store.close()
 
@@ -938,6 +944,57 @@ def forget_cloud_key(services: ServicesDep) -> dict:
     cloud = cloud_of(services)
     cloud.forget_key()
     return cloud.state()
+
+
+def tagger_of(services: Services) -> tagger_setup.Tagger:
+    """Return the tagger's setup, or say that this app has none."""
+    if services.tagger is None:
+        raise HTTPException(404, "this application has no tagger setup")
+    return services.tagger
+
+
+@router.get(
+    "/tagger", response_model=schemas.TaggerOut, dependencies=[Approver]
+)
+def tagger_state(services: ServicesDep) -> dict:
+    """Tell whether the name tagger is installed, on and answering."""
+    return tagger_of(services).state()
+
+
+@router.post(
+    "/tagger/install",
+    response_model=schemas.TaggerOut,
+    dependencies=[Approver],
+)
+def install_tagger(services: ServicesDep) -> dict:
+    """Start installing the name tagger. Needs the token.
+
+    The route takes no input, so a caller cannot choose what is fetched.
+    409 when it is installed or an install runs.
+    """
+    setup = tagger_of(services)
+    try:
+        setup.start_install()
+    except tagger_setup.RefusedError as refused:
+        raise HTTPException(409, refused.code) from refused
+    return setup.state()
+
+
+@router.put(
+    "/tagger", response_model=schemas.TaggerOut, dependencies=[Approver]
+)
+def switch_tagger(body: schemas.TaggerIn, services: ServicesDep) -> dict:
+    """Turn the name tagger on or off. Needs the token.
+
+    409 with `missing` when it is not installed and `fixed` when the
+    installation keeps it on.
+    """
+    setup = tagger_of(services)
+    try:
+        setup.switch(body.enabled)
+    except tagger_setup.RefusedError as refused:
+        raise HTTPException(409, refused.code) from refused
+    return setup.state()
 
 
 @router.get("/postings", response_model=list[schemas.PostingSummary])
@@ -2440,7 +2497,10 @@ def create_default_app() -> FastAPI:
             cloud_reading.Settings(config.CLOUD_READING_PATH),
             audit_path=config.CLOUD_AUDIT_PATH,
         ),
+        tagger=tagger_setup.Tagger(),
     )
+    # A tagger that is on starts with the application.
+    app.state.services.tagger.resume()
     app.state.services.owned = [identities, repository]
     # The official days of the chosen country are written at every start and
     # are locked; the days a person adds stay beside them.

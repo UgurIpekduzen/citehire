@@ -106,7 +106,7 @@ export const common = {
   'common.detail.pdfPages': 'PDF {count} sayfa, en çok {max} sayfa okunur.',
   'common.detail.fileBig': 'Dosya {max} bayttan büyük olamaz.',
   'common.detail.ocrDown': 'Okuma modeli cevap vermedi ({cause}).',
-  'common.detail.taggerDown': 'Ad etiketleyici açık ama cevap vermiyor, bu yüzden CV alınmadı. Başlatın ya da kapatın.',
+  'common.detail.taggerDown': 'Ad etiketleyici açık ama cevap vermiyor, bu yüzden CV alınmadı. Sistem sayfasından başlatın ya da kapatın.',
   'common.detail.taggerNoToken': 'Ad etiketleyici açık ama kurulu değil, bu yüzden CV alınmadı.',
   'common.detail.taggerBad': 'Ad etiketleyici okunamayan bir cevap verdi, bu yüzden CV alınmadı.',
   'common.detail.onHoliday': 'Görüşme tatil gününe ({name}) konamaz.',

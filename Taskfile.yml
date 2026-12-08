@@ -208,24 +208,12 @@ tasks:
       - uv run python -m eval.demo check {{.CLI_ARGS}}
 
   tagger-install:
-    desc: "Install the optional name tagger in an environment of its own (data/tagger, git-ignored): the packages of tagger/requirements.txt with their hashes (PyTorch with CUDA 12.6: about 6 GB; the server uses the GPU when there is one and the processor when there is not), the model and its encoder at pinned revisions checked against sha256 (about 2.5 GB, needs the network once), and a token for the server if there is none; the project's own dependencies do not change"
+    desc: "Install the optional name tagger (the System page does the same) in an environment of its own (data/tagger, git-ignored): the packages of tagger/requirements.txt with their hashes (PyTorch with CUDA 12.6: about 6 GB; the server uses the GPU when there is one and the processor when there is not), the model and its encoder at pinned revisions checked against sha256 (about 2.5 GB, needs the network once), and a token for the server if there is none; the project's own dependencies do not change"
     cmds:
-      - mkdir -p data/tagger
-      - uv venv -q --clear --python 3.12 data/tagger/.venv
-      - uv pip install -q --python data/tagger/.venv/bin/python --require-hashes --index-url https://download.pytorch.org/whl/cu126 --extra-index-url https://pypi.org/simple --index-strategy unsafe-best-match -r tagger/requirements.txt
-      - data/tagger/.venv/bin/python tagger/fetch.py data/tagger
-      - |
-        python3 -c "
-        import os, secrets
-        path = 'data/tagger/token'
-        if not os.path.exists(path):
-            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            os.write(fd, secrets.token_hex(32).encode())
-            os.close(fd)
-        "
+      - uv run python -m src.api.tagger_setup
 
   tagger:
-    desc: "Run the optional name tagger on 127.0.0.1:8002 (offline, token from data/tagger/token; on the GPU when there is one, `-- --device cpu` forces the processor); the API asks it only when IDENTITY_TAGGER=1 is set in .env, and refuses a CV when it is on and this server is not running; needs `task tagger-install`"
+    desc: "Run the optional name tagger on 127.0.0.1:8002 (offline, token from data/tagger/token; on the GPU when there is one, `-- --device cpu` forces the processor); the API starts it itself when the tagger is switched on (System page, or IDENTITY_TAGGER=1), asks it only then, and refuses a CV when it is on and this server is not running; needs `task tagger-install`"
     env:
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"

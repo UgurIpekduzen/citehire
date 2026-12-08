@@ -149,6 +149,19 @@ export interface CloudState {
   paused: boolean
 }
 
+// The install and the server of the optional name tagger.
+export type TaggerStep = 'environment' | 'packages' | 'model'
+export interface TaggerState {
+  install: 'missing' | 'installing' | 'installed' | 'failed'
+  step: TaggerStep | null
+  steps: TaggerStep[]
+  failure: 'uv' | 'disk' | TaggerStep | null
+  enabled: boolean
+  // The installation keeps it on: the page cannot turn it off.
+  fixed: boolean
+  server: 'off' | 'starting' | 'running' | 'stopped'
+}
+
 export interface PostingSummary {
   posting_id: string
   title: string | null
@@ -705,6 +718,7 @@ function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/reading-signals')) return true
   // Whether the choice is on can be read by anyone; changing it cannot.
   if (path.startsWith('/cloud-reading') && (init?.method ?? 'GET') !== 'GET') return true
+  if (path.startsWith('/tagger')) return true
   if (path.startsWith('/postings/') && path.endsWith('/checks')) return true
   if (path.startsWith('/postings/') && path.endsWith('/reserve')) return true
   if (path.startsWith('/postings/') && path.endsWith('/record')) return true
@@ -808,6 +822,9 @@ export const api = {
   readCloud: () => request<CloudState>('/cloud-reading'),
   saveCloud: (change: { enabled?: boolean; key?: string }) =>
     request<CloudState>('/cloud-reading', json('PUT', change)),
+  readTagger: () => request<TaggerState>('/tagger'),
+  installTagger: () => request<TaggerState>('/tagger/install', { method: 'POST' }),
+  switchTagger: (enabled: boolean) => request<TaggerState>('/tagger', json('PUT', { enabled })),
   // Erase the key, which turns the choice off.
   forgetCloudKey: () => request<CloudState>('/cloud-reading/key', { method: 'DELETE' }),
   listApprovals: () => request<Approval[]>('/approvals'),

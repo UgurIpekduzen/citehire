@@ -36,6 +36,24 @@ class CloudReadingIn(BaseModel):
     key: str | None = Field(default=None, min_length=20, max_length=400)
 
 
+class TaggerOut(BaseModel):
+    """The install and the server of the optional name tagger."""
+
+    install: str  # missing, installing, installed or failed
+    step: str | None
+    steps: list[str]
+    failure: str | None  # uv, disk or the step that failed
+    enabled: bool
+    fixed: bool  # the installation keeps it on
+    server: str  # off, starting, running or stopped
+
+
+class TaggerIn(BaseModel):
+    """Whether the name tagger is to be on."""
+
+    enabled: bool
+
+
 class RequirementOut(BaseModel):
     """A requirement taken from a posting, with its quote."""
 

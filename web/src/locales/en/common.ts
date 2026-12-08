@@ -107,7 +107,7 @@ export const common: Record<keyof typeof tr, string> = {
   'common.detail.pdfPages': 'The PDF has {count} pages, and at most {max} are read.',
   'common.detail.fileBig': 'The file cannot be larger than {max} bytes.',
   'common.detail.ocrDown': 'The reading model did not answer ({cause}).',
-  'common.detail.taggerDown': 'The name tagger is switched on but does not answer, so the CV was not taken. Start it or switch it off.',
+  'common.detail.taggerDown': 'The name tagger is switched on but does not answer, so the CV was not taken. Start it or switch it off on the System page.',
   'common.detail.taggerNoToken': 'The name tagger is switched on but is not installed, so the CV was not taken.',
   'common.detail.taggerBad': 'The name tagger gave an answer that could not be read, so the CV was not taken.',
   'common.detail.onHoliday': 'The interview cannot be on a holiday ({name}).',

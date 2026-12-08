@@ -459,9 +459,9 @@ What the code decides, so the model does not have to:
   intake. The model, the scoring step and the logs see a pseudonym and
   identity-free text. A leak test with deliberate-leak mutants runs inside
   `task check`. The separation is rules. A small local name tagger can be
-  switched on as a second filter (`IDENTITY_TAGGER=1` in `.env`, after
-  `task tagger-install` and with `task tagger` running; off by default, and a
-  CV is refused when it is on and not answering). On 240 made-up names
+  installed and switched on from the System page as a second filter (about
+  9 GB on disk; off by default, and a CV is refused when it is on and not
+  answering). On 240 made-up names
   in eight languages (English, Turkish, German, French, Spanish, Italian,
   Portuguese, Dutch) in contexts no rule knows, the rules left 240 and the
   tagger 66 (all 48 written "Last, First", 17 in lower case, 1 in a sentence;

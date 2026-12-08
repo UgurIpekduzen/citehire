@@ -5,6 +5,7 @@ import { useApi } from '../api/context'
 import { useAuth } from '../auth/context'
 import { AuditFindings } from '../components/AuditFindings'
 import { CloudReading } from '../components/CloudReading'
+import { TaggerSetup } from '../components/TaggerSetup'
 import { Coded } from '../components/Coded'
 import { ExtractionQuality } from '../components/ExtractionQuality'
 import { ReadingSignals } from '../components/ReadingSignals'
@@ -565,6 +566,8 @@ export function Status({ api: given }: { api?: Api }) {
       <TeamPanel api={api} />
 
       <CloudReading api={api} />
+
+      <TaggerSetup api={api} />
 
       {health && (
         <div className="stack">

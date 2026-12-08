@@ -7,9 +7,9 @@ apart from the API, in its own environment) and this module is its client:
 it sends the text that the rules have already cleaned, receives spans with
 scores, and replaces the spans at or above the threshold by a placeholder.
 
-The tagger is off unless `config.IDENTITY_TAGGER` is set. When it is on and
-does not answer, `TaggerError` is raised and the CV is refused: a protection
-that was switched on is not skipped in silence.
+The tagger is off unless it is switched on (`config.tagger_enabled`). When
+it is on and does not answer, `TaggerError` is raised and the CV is refused:
+a protection that was switched on is not skipped in silence.
 
 A "person" span whose last word is a word of a job title or a heading
 ("Oracle Database Administrator", "Scrum Master") is not cut: the model
@@ -53,8 +53,8 @@ def read_token() -> str:
         return config.TAGGER_TOKEN_PATH.read_text(encoding="utf-8").strip()
     except OSError as error:
         raise TaggerError(
-            "the identity tagger is on but has no token: run "
-            "`task tagger-install`"
+            "the identity tagger is on but has no token: install it on "
+            "the System page"
         ) from error
 
 
@@ -81,8 +81,8 @@ def ask(text: str) -> list[dict]:
             spans = json.loads(reply.read())["spans"]
     except (urllib.error.URLError, TimeoutError, OSError) as error:
         raise TaggerError(
-            "the identity tagger is on but does not answer: start it with "
-            "`task tagger`, or switch it off"
+            "the identity tagger is on but does not answer: start it or "
+            "switch it off on the System page"
         ) from error
     except (ValueError, KeyError, TypeError) as error:
         raise TaggerError(

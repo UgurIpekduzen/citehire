@@ -9,6 +9,7 @@ evaluation and red-team runs have their own variable names (below), and
 a test checks that nothing under src/ mentions them.
 """
 
+import json
 import os
 from datetime import time, tzinfo
 from pathlib import Path
@@ -484,12 +485,24 @@ def smtp_server() -> tuple[str, int]:
 
 # A small name tagger that runs as a second filter after the rules of the
 # identity separation, in a server of its own (`tagger/serve.py`). Off unless
-# IDENTITY_TAGGER is set to a true value. When it is on and does not answer,
+# a person switched it on from the System page, or IDENTITY_TAGGER is set to a
+# true value, which keeps it on. When it is on and does not answer,
 # a CV is refused (fail closed): a protection a person switched on must not
 # be skipped without a word.
 TAGGER_VARIABLE = "IDENTITY_TAGGER"
 TAGGER_URL = "http://127.0.0.1:8002"
-TAGGER_TOKEN_PATH = Path(__file__).parent / "data" / "tagger" / "token"
+# The install: one for the machine, so not under DATA_DIR.
+TAGGER_HOME = Path(__file__).parent / "data" / "tagger"
+TAGGER_TOKEN_PATH = TAGGER_HOME / "token"
+# The choice of the System page, kept for each data folder.
+TAGGER_SETTINGS_PATH = DATA_DIR / "tagger.json"
+# PyTorch with CUDA 12.6 (`tagger/requirements.in` says why not 13).
+TAGGER_WHEEL_INDEX = "https://download.pytorch.org/whl/cu126"
+# A whole install measured 8.7 GB on disk (2026-12-08); a first install is
+# refused with less room than this.
+TAGGER_INSTALL_BYTES = 10 * 1024**3
+# How long the System page waits to hear whether the server answers.
+TAGGER_PROBE_SECONDS = 2.0
 # Spans below this score are not cut. Chosen on the trial of 2026-11-22
 # (`eval/results/ner_trial.md`): at 0.9 the model found 41 of the 48 names
 # the rules miss; at 0.8 and below it flagged job titles and place names in
@@ -500,10 +513,27 @@ TAGGER_THRESHOLD = 0.9
 TAGGER_TIMEOUT_SECONDS = 60.0
 
 
-def tagger_enabled() -> bool:
-    """Tell whether the optional name tagger is switched on."""
+def tagger_forced() -> bool:
+    """Tell whether the installation keeps the name tagger on."""
     value = os.environ.get(TAGGER_VARIABLE, "").strip().lower()
     return value in TRUE_VALUES
+
+
+def tagger_enabled() -> bool:
+    """Tell whether the optional name tagger is switched on.
+
+    A kept choice that cannot be read counts as on: a protection a person
+    may have switched on is not dropped because its file broke.
+    """
+    if tagger_forced():
+        return True
+    try:
+        kept = json.loads(TAGGER_SETTINGS_PATH.read_text(encoding="utf-8"))
+        return bool(kept["enabled"])
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError, KeyError, TypeError):
+        return True
 
 
 # --- Identity store ----------------------------------------------------

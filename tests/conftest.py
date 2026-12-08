@@ -48,3 +48,13 @@ def no_cloud_key(
     """Keep a test of the real app away from the person's cloud setting."""
     path = tmp_path_factory.mktemp("cloud") / "cloud-reading.json"
     monkeypatch.setattr(config, "CLOUD_READING_PATH", path)
+
+
+@pytest.fixture(autouse=True)
+def no_tagger_choice(
+    monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """Start with the name tagger off, whatever the person chose or set."""
+    path = tmp_path_factory.mktemp("tagger") / "tagger.json"
+    monkeypatch.setattr(config, "TAGGER_SETTINGS_PATH", path)
+    monkeypatch.delenv(config.TAGGER_VARIABLE, raising=False)
