@@ -8,11 +8,13 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { Api, Approval, Preview } from '../api/client'
 import { useI18n } from '../i18n/context'
+import { actorName } from '../lib/actor'
 import { eventText, type ApprovalEvent } from '../lib/events'
 import { stateOf } from '../lib/queue'
 import { INTERVIEW_KINDS } from '../lib/interviewKinds'
 import type { TextKey } from '../locales'
 import { PlaceLine } from './PlaceLine'
+import { RoleNote } from './RoleNote'
 
 const CHIP = {
   pending: 'chip warn',
@@ -24,7 +26,7 @@ const CHIP = {
 export function RequestCard({
   api,
   approval,
-  approver,
+  decides,
   busy,
   flash,
   steps,
@@ -37,7 +39,8 @@ export function RequestCard({
 }: {
   api: Api
   approval: Approval
-  approver: string
+  // The tab works as the hiring manager, who decides and sends.
+  decides: boolean
   busy: boolean
   // Lit for a moment after a finding of the record audit led here.
   flash: boolean
@@ -58,10 +61,6 @@ export function RequestCard({
   const { t, lang, number } = useI18n()
   const [preview, setPreview] = useState<Preview | null | 'failed'>(null)
   const state = stateOf(approval)
-  // The one who asked does not decide (the server refuses it too).
-  const own =
-    approver.trim() !== '' &&
-    approval.requested_by.trim().toLocaleLowerCase() === approver.trim().toLocaleLowerCase()
 
   // The page gives each request a card of its own (a key), so the preview
   // of the one before is never shown here.
@@ -103,7 +102,7 @@ export function RequestCard({
         {approval.action === 'cancel' && <span className="chip neutral">{t('approvals.kind.cancel')}</span>}
         <span className="push-right muted small">
           {t('approvals.list.asked', {
-            who: approval.requested_by,
+            who: actorName(t, approval.requested_by),
             when: stamp.format(new Date(approval.requested_at)),
           })}
         </span>
@@ -197,17 +196,17 @@ export function RequestCard({
 
       <div className="request-actions stack tight">
         <div className="row">
-          {state === 'pending' && (
+          {decides && state === 'pending' && (
             <>
-              <button type="button" className="btn primary" disabled={busy || own} onClick={onApprove}>
+              <button type="button" className="btn primary" disabled={busy} onClick={onApprove}>
                 {busy ? t('approvals.approve.busy') : t('approvals.approve')}
               </button>
-              <button type="button" className="btn danger" disabled={busy || own} onClick={onReject}>
+              <button type="button" className="btn danger" disabled={busy} onClick={onReject}>
                 {t('approvals.reject')}
               </button>
             </>
           )}
-          {state === 'approved' && (
+          {decides && state === 'approved' && (
             <button type="button" className="btn primary" disabled={busy} onClick={onSend}>
               {busy ? t('approvals.approve.busy') : t('approvals.resend')}
             </button>
@@ -220,10 +219,7 @@ export function RequestCard({
             {t('approvals.card.link')}
           </Link>
         </div>
-        {state === 'pending' && approver.trim() === '' && (
-          <span className="muted small">{t('approvals.noName')}</span>
-        )}
-        {state === 'pending' && own && <span className="muted small">{t('approvals.own')}</span>}
+        {!decides && (state === 'pending' || state === 'approved') && <RoleNote needs="manager" />}
       </div>
     </article>
   )

@@ -1,7 +1,7 @@
 # Using CiteHire
 
 The short start is in the [README](../README.md). This page holds the rest:
-the steps of a development setup, the hiring team and the approval queue,
+the steps of a development setup, the two roles and the approval queue,
 adding CVs, the demo, the application simulation, the modes and the database.
 
 ## Setup and daily use
@@ -20,11 +20,13 @@ task check               # format, lint, tests and the model server checks
 `task api` and `task web` run the API and the interface alone. The API makes
 the token of its approval endpoints itself on its first start
 (`data/api-token`, owner-only; `API_TOKEN` in `.env` wins when set).
-`task --list` shows every command. Add the hiring team on the System page
-first (a first name or a short label and a role each):
-an approval, a years check, a reserve and an erasure carry the name of a
-person on that list, picked in the top bar, and the one who asked may not
-decide. A candidate can be put on reserve for a job from the card (an
+`task --list` shows every command. A new browser tab first asks which role
+you work in. The recruiter adds CVs, asks to invite, move or cancel and
+erases a candidate; the hiring manager approves or rejects and so sends the
+e-mail. Both upload postings, read the shortlist and the cards, answer a
+years check, put a candidate on reserve and change the settings. The top bar
+changes the role. A role is not a login: the records say in which role a step
+was taken. A candidate can be put on reserve for a job from the card (an
 optional note; nothing is sent, the score does not change); the shortlist
 leaves reserves out and shows them, or everyone, on request. The
 approval queue lists the requests by what is still to be done, the nearest
@@ -102,7 +104,7 @@ task demo-check -- --flow   # the expected statuses, the behaviours and one invi
 `demo-check` compares 75 judgements with the statuses written by hand before
 any model output was seen (68 match; the 7 that differ are listed with
 their reasons in `eval/results/demo_check.md`), and walks a
-question, an invitation that another person approves, the e-mail with its
+question, an invitation that the other role approves, the e-mail with its
 calendar file in MailDev (http://127.0.0.1:1080), a move, a cancel and the
 audit. The demo is a regression check and a way to see the flow; it is one
 author's judgement on 17 invented CVs, not a measurement, and the interface

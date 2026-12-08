@@ -9,7 +9,7 @@ import { AuthProvider } from './auth/AuthProvider.tsx'
 import { fetchDevKey, reloadOnSigninLink } from './auth/devKey.ts'
 import { I18nProvider } from './i18n/I18nProvider.tsx'
 import { PostingProvider } from './posting/PostingProvider.tsx'
-import { TeamProvider } from './team/TeamProvider.tsx'
+import { RoleProvider } from './role/RoleProvider.tsx'
 import { ThemeProvider } from './theme/ThemeProvider.tsx'
 
 // Asked once, outside React: StrictMode runs an effect twice, and the code
@@ -24,11 +24,11 @@ createRoot(document.getElementById('root')!).render(
       <I18nProvider>
         <PostingProvider>
           <AuthProvider devKey={devKey}>
-            <TeamProvider>
+            <RoleProvider>
               <BrowserRouter>
                 <App />
               </BrowserRouter>
-            </TeamProvider>
+            </RoleProvider>
           </AuthProvider>
         </PostingProvider>
       </I18nProvider>

@@ -47,7 +47,7 @@ def test_every_answer_about_years_is_kept(env: Env) -> None:
     check(env, posting_id, pseudonym, choice="met")
     got = record(env, posting_id, pseudonym).json()["checks"]
     assert [c["choice"] for c in got] == ["partial", "met"]
-    assert {c["decided_by"] for c in got} == {"Deniz"}
+    assert {c["decided_by"] for c in got} == {"recruiter"}
     assert all(c["decided_at"] for c in got)
 
 

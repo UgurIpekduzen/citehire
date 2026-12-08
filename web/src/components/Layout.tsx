@@ -5,8 +5,10 @@ import { useApi } from '../api/context'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
+import { useRole } from '../role/context'
 import { LanguageSwitch } from './LanguageSwitch'
-import { PersonPicker } from './PersonPicker'
+import { RoleChoice } from './RoleChoice'
+import { RoleSwitch } from './RoleSwitch'
 import { Tooltips } from './Tooltips'
 import { FormChecks } from './FormChecks'
 import { ThemeToggle } from './ThemeToggle'
@@ -85,6 +87,7 @@ export function Layout() {
   const list = useRef<HTMLElement>(null)
   const thumb = useRef<HTMLSpanElement>(null)
   const alert = useSystemAlert(useApi(), useAuth().hasToken)
+  const { role } = useRole()
 
   // The green pill slides to the item of the screen. It is placed by hand on
   // the element, not through state: it follows the layout (a language with
@@ -126,7 +129,7 @@ export function Layout() {
     }
     // The dot widens the System item; on a phone the row scrolls and keeps
     // its width, so the observer would not see it.
-  }, [index, lang, alert])
+  }, [index, lang, alert, role])
 
   return (
     <div className="app">
@@ -138,6 +141,7 @@ export function Layout() {
           <span className="brand-dot" aria-hidden="true" />
           <span className="brand-name">{t('common.app')}</span>
         </div>
+        {role !== null && (
         <nav ref={list} aria-label={t('common.nav.label')} className="nav-list">
           <span ref={thumb} className="nav-thumb" aria-hidden="true" data-active={index} />
           {SCREENS.map((screen, position) => (
@@ -157,14 +161,15 @@ export function Layout() {
             </Link>
           ))}
         </nav>
+        )}
         <div className="tools">
-          <PersonPicker />
+          <RoleSwitch />
           <ThemeToggle />
           <LanguageSwitch />
         </div>
       </header>
       <main id="main" className="page">
-        <Outlet />
+        {role === null ? <RoleChoice /> : <Outlet />}
       </main>
       <Tooltips />
       <FormChecks />

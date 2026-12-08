@@ -117,7 +117,7 @@ def test_an_erasure_forgets_the_waiting_cv(env: Env) -> None:
     """Erasing the person removes the text that waited too."""
     pseudonym = waiting(env)
     env.client.delete(
-        f"/cvs/{pseudonym}", params={"erased_by": "Recruiter"}, headers=AUTH
+        f"/cvs/{pseudonym}", params={"erased_by": "recruiter"}, headers=AUTH
     )
     repository = env.app.state.services.repository
     assert repository.get_pending(pseudonym) is None

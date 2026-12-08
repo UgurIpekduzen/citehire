@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import type { Role } from '../role/context'
 import { FakeApi, renderWithProviders, startOf } from '../test/render'
 import { Approvals } from './Approvals'
 
@@ -20,18 +21,15 @@ async function propose(api: FakeApi, pseudonym = 'C-1001', language = 'en') {
   return api.requestApproval({ ...PROPOSAL, pseudonym, language })
 }
 
-// `as` is the person of the team picked in the top bar (kept for the tab);
-// null: no one is picked.
+// `role` is the role of the tab: the hiring manager, who decides, unless a
+// test is about asking.
 async function setup(
   prepare?: (api: FakeApi) => Promise<unknown>,
-  options: { token?: string | null; lang?: 'tr' | 'en'; route?: string; as?: string | null } = {},
+  options: { token?: string | null; lang?: 'tr' | 'en'; route?: string; role?: Role } = {},
 ) {
-  const { as = 'Mert', ...rest } = options
-  if (as === null) window.sessionStorage.removeItem('citehire.approver')
-  else window.sessionStorage.setItem('citehire.approver', as)
   const api = new FakeApi()
   await prepare?.(api)
-  renderWithProviders(<Approvals api={api} />, { ...rest, api })
+  renderWithProviders(<Approvals api={api} />, { role: 'manager', ...options, api })
   return { api, user: userEvent.setup() }
 }
 
@@ -78,7 +76,7 @@ describe('the approval queue', () => {
   it('lists the proposals with the time, the place and the preview, and no identity', async () => {
     await setup(propose)
     const card = await screen.findByRole('article', { name: 'C-1001' })
-    expect(within(card).getByText('Waiting for your approval')).toBeInTheDocument()
+    expect(within(card).getByText('Waiting for approval')).toBeInTheDocument()
     expect(within(card).getByText('First interview')).toBeInTheDocument()
     expect(within(card).getByText('Place: Room 4')).toBeInTheDocument()
     expect(await within(card).findByText('Subject: Invitation to a first interview')).toBeInTheDocument()
@@ -94,19 +92,20 @@ describe('the approval queue', () => {
     expect(await screen.findByText('There are no proposals in the queue.')).toBeInTheDocument()
   })
 
-  it('asks who decides before any decision', async () => {
-    const { api, user } = await setup(propose, { as: null })
-    await user.click(await screen.findByRole('button', { name: 'Approve and send' }))
-    expect(await screen.findAllByText('Pick who you are in the top bar to decide or ask.')).not.toHaveLength(0)
+  it('offers the recruiter no decision', async () => {
+    const { api } = await setup(propose, { role: 'recruiter' })
+    const card = await screen.findByRole('article', { name: 'C-1001' })
+    expect(within(card).queryByRole('button', { name: 'Approve and send' })).not.toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument()
+    expect(within(card).getByText(/The decision is the hiring manager/)).toBeInTheDocument()
     expect(api.decisions).toHaveLength(0)
-    expect(api.sends).toHaveLength(0)
   })
 
   it('approves in the name given and sends once, then shows it as sent', async () => {
     const { api, user } = await setup(propose)
     await user.click(await screen.findByRole('button', { name: 'Approve and send' }))
     await waitFor(() => expect(api.sends).toEqual([1]))
-    expect(api.decisions).toEqual([[1, true, 'Mert']])
+    expect(api.decisions).toEqual([[1, true, 'manager']])
     const card = await screen.findByRole('article', { name: 'C-1001' })
     expect(await within(card).findByText('Sent')).toBeInTheDocument()
     expect(
@@ -120,7 +119,7 @@ describe('the approval queue', () => {
     await user.click(await screen.findByRole('button', { name: 'Reject' }))
     const card = await screen.findByRole('article', { name: 'C-1001' })
     expect(await within(card).findByText('Rejected', { selector: '.chip' })).toBeInTheDocument()
-    expect(api.decisions).toEqual([[1, false, 'Mert']])
+    expect(api.decisions).toEqual([[1, false, 'manager']])
     expect(api.sends).toHaveLength(0)
     expect(within(card).getByText('Rejected: the identity was not opened.')).toBeInTheDocument()
   })
@@ -223,18 +222,10 @@ describe('the approval queue', () => {
     expect(api.approvals).toHaveLength(2)
   })
 
-  it('says who decides, the person of the top bar', async () => {
+  it('says who decides and offers no new proposal', async () => {
     await setup(propose)
-    expect(await screen.findByText('You decide as Mert (Hiring manager).')).toBeInTheDocument()
-  })
-
-  it('keeps the asker from deciding their own request', async () => {
-    const { api } = await setup((a) => a.requestApproval({ ...PROPOSAL, requested_by: 'Mert' }))
-    const card = await screen.findByRole('article', { name: 'C-1001' })
-    expect(within(card).getByRole('button', { name: 'Approve and send' })).toBeDisabled()
-    expect(within(card).getByRole('button', { name: 'Reject' })).toBeDisabled()
-    expect(within(card).getByText('You asked for this. Another person of the team decides it.')).toBeInTheDocument()
-    expect(api.decisions).toHaveLength(0)
+    expect(await screen.findByText('You decide as hiring manager.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'New interview proposal' })).not.toBeInTheDocument()
   })
 })
 
@@ -245,7 +236,7 @@ describe('a new proposal', () => {
         await a.uploadCv('CV text of one candidate')
         await a.uploadCv('CV text of another candidate')
       },
-      { route: '/?candidate=C-1000&posting=P-7' },
+      { role: 'recruiter', route: '/?candidate=C-1000&posting=P-7' },
     )
     await waitFor(() => expect(screen.getByLabelText('Candidate')).toHaveValue('C-1000'))
     await user.click(screen.getByRole('button', { name: 'Add the proposal to the queue' }))
@@ -258,7 +249,7 @@ describe('a new proposal', () => {
       async (a) => {
         await a.uploadCv('CV text of one candidate')
       },
-      { route: '/?candidate=C-1000' },
+      { role: 'recruiter', route: '/?candidate=C-1000' },
     )
     expect(await screen.findByRole('heading', { name: 'New Interview Proposal' })).toBeInTheDocument()
     await waitFor(() =>
@@ -274,7 +265,7 @@ describe('a new proposal', () => {
       minutes: 45,
       location: 'Room 9',
       language: 'en',
-      requested_by: 'Mert',
+      requested_by: 'recruiter',
     })
     expect(new Date(api.approvals[0].starts_at).getTime()).toBeGreaterThan(Date.now())
   })
@@ -284,7 +275,7 @@ describe('a new proposal', () => {
       async (a) => {
         await a.uploadCv('CV text of one candidate')
       },
-      { route: '/?candidate=C-1000' },
+      { role: 'recruiter', route: '/?candidate=C-1000' },
     )
     const online = await screen.findByRole('checkbox', {
       name: 'Online interview: the address is made for you',
@@ -304,7 +295,7 @@ describe('a new proposal', () => {
       async (a) => {
         await a.uploadCv('CV text of one candidate')
       },
-      { route: '/?candidate=C-1000' },
+      { role: 'recruiter', route: '/?candidate=C-1000' },
     )
     await user.click(
       await screen.findByRole('checkbox', { name: 'Online interview: the address is made for you' }),
@@ -333,7 +324,7 @@ describe('a new proposal', () => {
   })
 
   it('says so when the pool is empty', async () => {
-    await setup(undefined, { route: '/?candidate=C-1' })
+    await setup(undefined, { role: 'recruiter', route: '/?candidate=C-1' })
     expect(await screen.findByText('There are no candidates in the pool: add CVs first.')).toBeInTheDocument()
   })
 })
@@ -342,11 +333,10 @@ describe('the approval queue in Turkish', () => {
   it('is written in Turkish too', async () => {
     const { user } = await setup(async (a) => propose(a, 'C-1001', 'tr'), { lang: 'tr' })
     const card = await screen.findByRole('article', { name: 'C-1001' })
-    expect(within(card).getByText('Onayınızı bekliyor')).toBeInTheDocument()
+    expect(within(card).getByText('Onay bekliyor')).toBeInTheDocument()
     expect(within(card).getByText('İlk görüşme')).toBeInTheDocument()
     expect(await within(card).findByText('Konu: ilk görüşme daveti')).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Onaylayın ve gönderin' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Yeni görüşme önerisi' })).toBeInTheDocument()
     await user.click(within(card).getByRole('button', { name: 'Reddedin' }))
     expect(await within(card).findByText('Reddedildi', { selector: '.chip' })).toBeInTheDocument()
   })
@@ -365,6 +355,8 @@ describe('the suggested time of a new proposal', () => {
     await api.uploadCv('Backend developer with Python.')
   }
 
+  const asking = (prepare: (a: FakeApi) => Promise<unknown>) => setup(prepare, { role: 'recruiter' })
+
   async function openForm(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole('button', { name: 'New interview proposal' }))
     return screen.findByRole('form', { name: 'New Interview Proposal' })
@@ -372,7 +364,7 @@ describe('the suggested time of a new proposal', () => {
 
   it('asks the server by itself when the form opens, for at least the notice, and fills the start', async () => {
     const answer = new Date(Date.now() + 4 * DAY).toISOString()
-    const { api, user } = await setup(async (a) => {
+    const { api, user } = await asking(async (a) => {
       await withPool(a)
       a.suggestion = answer
     })
@@ -384,7 +376,7 @@ describe('the suggested time of a new proposal', () => {
   })
 
   it('leaves a start at least three days ahead when the server has no time to give', async () => {
-    const { api, user } = await setup(withPool)
+    const { api, user } = await asking(withPool)
     const form = await openForm(user)
     await waitFor(() => expect(api.suggests).toHaveLength(1))
     const value = startOf(form)
@@ -396,7 +388,7 @@ describe('the suggested time of a new proposal', () => {
     let release: () => void = () => {}
     const late = new Promise<void>((resolve) => (release = resolve))
     const answer = new Date(Date.now() + 5 * DAY).toISOString()
-    const { api, user } = await setup(withPool)
+    const { api, user } = await asking(withPool)
     api.suggestSlot = async () => {
       await late
       return { starts_at: answer }
@@ -413,7 +405,7 @@ describe('the suggested time of a new proposal', () => {
   })
 
   it('asks again for the notice when the nearest free time button is pressed', async () => {
-    const { api, user } = await setup(withPool)
+    const { api, user } = await asking(withPool)
     const form = await openForm(user)
     await waitFor(() => expect(api.suggests).toHaveLength(1))
     await user.click(within(form).getByRole('button', { name: 'Find the nearest free time' }))
@@ -422,7 +414,7 @@ describe('the suggested time of a new proposal', () => {
   })
 
   it('turns the online box off and says why when no server is set', async () => {
-    const { user } = await setup(async (a) => {
+    const { user } = await asking(async (a) => {
       await withPool(a)
       a.schedule.online_meetings = false
     })
@@ -434,7 +426,7 @@ describe('the suggested time of a new proposal', () => {
   })
 
   it('asks only once for each opening of the form', async () => {
-    const { api, user } = await setup(withPool)
+    const { api, user } = await asking(withPool)
     await openForm(user)
     await waitFor(() => expect(api.suggests).toHaveLength(1))
     await user.click(screen.getByRole('button', { name: 'Close' }))

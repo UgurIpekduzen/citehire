@@ -60,7 +60,7 @@ def filled(env: Env, text: str = "Developer: Python and SQL.") -> tuple:
 
 
 def check(env: Env, posting_id: str, pseudonym: str, **body):
-    given = {"skill": "Python", "choice": "met", "decided_by": "Deniz"}
+    given = {"skill": "Python", "choice": "met", "decided_by": "recruiter"}
     return env.client.post(
         f"/postings/{posting_id}/candidates/{pseudonym}/checks",
         json=given | body,
@@ -71,7 +71,7 @@ def check(env: Env, posting_id: str, pseudonym: str, **body):
 def approve(env: Env, number: int):
     return env.client.post(
         f"/approvals/{number}/decision",
-        json={"approver": "Ayse", "approve": True},
+        json={"approver": "manager", "approve": True},
         headers=AUTH,
     )
 
@@ -130,7 +130,7 @@ def test_a_rejection_is_not_held_back(env: Env) -> None:
     number = invite(env, pseudonym).json()["id"]
     reply = env.client.post(
         f"/approvals/{number}/decision",
-        json={"approver": "Ayse", "approve": False},
+        json={"approver": "manager", "approve": False},
         headers=AUTH,
     )
     assert reply.is_success
@@ -195,7 +195,7 @@ def test_erasing_the_candidate_removes_the_answers(env: Env) -> None:
     posting_id, pseudonym = filled(env)
     check(env, posting_id, pseudonym)
     gone = env.client.delete(
-        f"/cvs/{pseudonym}", params={"erased_by": "Deniz"}, headers=AUTH
+        f"/cvs/{pseudonym}", params={"erased_by": "recruiter"}, headers=AUTH
     )
     assert gone.is_success
     rows = env.app.state.services.repository.connection.execute(
@@ -211,7 +211,7 @@ def test_an_answer_needs_the_token(env: Env, headers: dict) -> None:
     posting_id, pseudonym = filled(env)
     reply = env.client.post(
         f"/postings/{posting_id}/candidates/{pseudonym}/checks",
-        json={"skill": "Python", "choice": "met", "decided_by": "Deniz"},
+        json={"skill": "Python", "choice": "met", "decided_by": "recruiter"},
         headers=headers,
     )
     assert reply.status_code == 401

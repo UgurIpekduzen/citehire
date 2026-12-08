@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { Approval, Judgement, RankedCandidate } from '../api/client'
+import type { Role } from '../role/context'
 import { FakeApi, renderWithProviders } from '../test/render'
 import * as report from '../lib/report'
 import { shownStatus } from '../lib/status'
@@ -44,6 +45,7 @@ async function setup(
   ranking: RankedCandidate[] = [RANKED],
   route = '/candidate/C-1001',
   seed: (api: FakeApi) => void = () => {},
+  role: Role = 'recruiter',
 ) {
   const api = new FakeApi()
   api.ranking = ranking
@@ -56,7 +58,7 @@ async function setup(
       <Route path="/candidate/:pseudonym" element={<Candidate api={api} />} />
       <Route path="/shortlist" element={<p>the shortlist</p>} />
     </Routes>,
-    { lang, route, posting: 'P-1', api },
+    { lang, route, posting: 'P-1', api, role },
   )
   return { api, user: userEvent.setup() }
 }
@@ -260,26 +262,13 @@ describe('the candidate card', () => {
       ...item('.NET', 'required', 'met', 'Works with .NET'),
       note: 'the years are stated apart from the thing: 11 of 15 years are shown with it',
     }
-    window.sessionStorage.setItem('citehire.approver', 'Ayşe')
     const { api, user } = await setup('en', [{ ...RANKED, judgements: [warned] }])
-    expect(await screen.findByText('You answer as Ayşe.')).toBeInTheDocument()
+    expect(await screen.findByText('You answer as Recruiter.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Count as partly' }))
-    expect(api.yearChecks).toEqual([['C-1001', '.NET', 'partial', 'Ayşe']])
+    expect(api.yearChecks).toEqual([['C-1001', '.NET', 'partial', 'recruiter']])
     expect(await screen.findByText('A person counted the years as partly met.')).toBeInTheDocument()
     expect(screen.getByText(/Shown with it: 11 years/)).not.toHaveClass('judge-warn')
     expect(screen.queryByText(/Verify it yourself/)).not.toBeInTheDocument()
-  })
-
-  it('asks who answers before an answer', async () => {
-    const warned: Judgement = {
-      ...item('.NET', 'required', 'met', 'Works with .NET'),
-      note: 'the years are stated apart from the thing: 11 of 15 years are shown with it',
-    }
-    window.sessionStorage.clear()
-    const { api, user } = await setup('en', [{ ...RANKED, judgements: [warned] }])
-    await user.click(await screen.findByRole('button', { name: 'Count as met' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Pick who you are in the top bar to answer.')
-    expect(api.yearChecks).toEqual([])
   })
 
   it('marks the quotes in the CV', async () => {
@@ -672,40 +661,33 @@ describe('the reserve on the candidate card', () => {
   })
 
   it('puts the candidate on reserve with a note', async () => {
-    window.sessionStorage.setItem('citehire.approver', 'Ayşe')
     // A copy: the fake API keeps the reserve on the candidate it is given.
     const { api, user } = await setup('en', [{ ...RANKED }])
     await user.click(await screen.findByRole('button', { name: 'Put on reserve' }))
     const dialog = screen.getByRole('dialog', { name: 'Put C-1001 on reserve?' })
-    expect(within(dialog).getByText('Kept in the name of Ayşe.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Kept in the name of Recruiter.')).toBeInTheDocument()
     await user.type(within(dialog).getByLabelText('Note (optional)'), '  No AWS yet  ')
     await user.click(within(dialog).getByRole('button', { name: 'Put them on reserve' }))
-    expect(api.reserves).toEqual([['C-1001', 'Ayşe', 'No AWS yet']])
+    expect(api.reserves).toEqual([['C-1001', 'recruiter', 'No AWS yet']])
     expect(await screen.findByText('On reserve')).toHaveClass('chip', 'reserve')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     // Who and the note are behind the (i), not in the head.
-    expect(screen.queryByText(/Put on reserve by Ayşe ·/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Put on reserve by Recruiter ·/)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Explanation: On reserve' }))
-    expect(screen.getByRole('note')).toHaveTextContent(/Put on reserve by Ayşe ·/)
+    expect(screen.getByRole('note')).toHaveTextContent(/Put on reserve by Recruiter ·/)
     expect(screen.getByRole('note')).toHaveTextContent('Note: No AWS yet')
     expect(screen.getByRole('button', { name: 'Take off reserve' })).toBeInTheDocument()
-    window.sessionStorage.clear()
   })
 
-  it('asks who puts on reserve before it is kept', async () => {
-    window.sessionStorage.clear()
-    const { api, user } = await setup()
-    await user.click(await screen.findByRole('button', { name: 'Put on reserve' }))
-    const dialog = screen.getByRole('dialog')
-    expect(
-      within(dialog).getByText(/Pick who you are in the top bar to put someone on reserve/),
-    ).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Put them on reserve' })).toBeDisabled()
-    expect(api.reserves).toEqual([])
+  it('offers the hiring manager no proposal', async () => {
+    await setup('en', [RANKED], '/candidate/C-1001', () => {}, 'manager')
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(screen.queryByRole('link', { name: 'Propose an interview' })).not.toBeInTheDocument()
+    expect(screen.getByText(/This step is the recruiter/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Put on reserve' })).toBeInTheDocument()
   })
 
   it('shows a refused note and keeps the window open', async () => {
-    window.sessionStorage.setItem('citehire.approver', 'Ayşe')
     const { api, user } = await setup('en', [RANKED], '/candidate/C-1001', (made) => {
       made.reserveFails = true
     })
@@ -714,7 +696,6 @@ describe('the reserve on the candidate card', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Put them on reserve' }))
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(/identity/)
     expect(api.reserves).toEqual([])
-    window.sessionStorage.clear()
   })
 
   it('takes the candidate off reserve without a question', async () => {

@@ -1,7 +1,7 @@
 """The names on the screen of the interviews, and the posting of an interview.
 
 A candidate's name (only the name) is given for a sent invitation that was
-not cancelled, to a person of the team list, and each showing is written
+not cancelled, to one of the two roles, and each showing is written
 down with the invitation it rests on; the record audit checks that. An
 invitation may name the posting it is for, and the interview gives its
 job title.
@@ -23,7 +23,7 @@ from tests.test_api_interviews import (
 from tests.test_api_m2 import AUTH, Env, invite
 
 
-def names(env: Env, shown_to: str = "Deniz"):
+def names(env: Env, shown_to: str = "recruiter"):
     return env.client.get(
         "/approvals/interviews/names",
         params={"shown_to": shown_to},
@@ -85,8 +85,8 @@ def test_no_name_after_a_cancel_is_sent(tmp_path: Path) -> None:
     assert reply == []
 
 
-def test_names_only_for_a_person_of_the_team(tmp_path: Path) -> None:
-    """A name off the team list is refused, and nothing is written."""
+def test_names_only_for_a_role(tmp_path: Path) -> None:
+    """A name that is no role is refused, and nothing is written."""
     env = Env(tmp_path)
     with env.client:
         sent_interview(env)
@@ -105,15 +105,15 @@ def test_each_showing_is_written_down(tmp_path: Path) -> None:
     env = Env(tmp_path)
     with env.client:
         number, case = sent_interview(env)
-        names(env, "Deniz")
-        names(env, "Ayse")
+        names(env, "recruiter")
+        names(env, "manager")
         store = env.app.state.services.approvals.store
         rows = store.showings()
         report = audit.audit(store)
     env.close()
     assert [(row[2], row[3]) for row in rows] == [
-        ("Deniz", number),
-        ("Ayse", number),
+        ("recruiter", number),
+        ("manager", number),
     ]
     assert not identity_cases.remaining(json.dumps(rows), case)
     assert report.showings == 2 and report.violations == []

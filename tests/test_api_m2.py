@@ -71,11 +71,6 @@ class SetRanker:
         )
 
 
-# The hiring team the tests decide, answer and erase as: a decision names a
-# person of the team list or is refused.
-TEAM = ("reviewer", "Recruiter", "Ayse", "Ayşe", "Deniz", "test")
-
-
 class Env:
     """An API over a temporary store, with the stand-ins to look into."""
 
@@ -87,7 +82,6 @@ class Env:
         self.asker = options.pop("asker", FakeAsker())
         self.repository = options.pop("repository", None)
         options.setdefault("token", TOKEN)
-        team = options.pop("team", TEAM)
         self.app = create_app(
             self.store,
             extractor=fake_extraction,
@@ -99,11 +93,6 @@ class Env:
             **options,
         )
         self.client = TestClient(self.app, base_url=LOOPBACK)
-        kept = self.app.state.services.repository
-        # A restart over the same file finds the team already there.
-        for name in team:
-            if kept.member_named(name) is None:
-                kept.add_member(name, "tester")
 
     def fill(self, texts=CVS) -> tuple[str, list[str]]:
         posting = self.client.post("/postings", json={"text": POSTING})
@@ -357,7 +346,7 @@ def invite(env: Env, pseudonym: str, **overrides) -> dict:
         "minutes": 45,
         "location": "Room 4",
         "language": "en",
-        "requested_by": "Recruiter",
+        "requested_by": "recruiter",
         **overrides,
     }
     return env.client.post("/approvals", json=body, headers=AUTH)
@@ -381,7 +370,7 @@ def test_the_approval_flow_end_to_end_through_the_api(tmp_path: Path) -> None:
         assert premature.status_code == 409 and env.sink.messages == []
         decided = env.client.post(
             f"/approvals/{number}/decision",
-            json={"approve": True, "approver": "reviewer", "note": "ok"},
+            json={"approve": True, "approver": "manager", "note": "ok"},
             headers=AUTH,
         )
         assert decided.json()["status"] == "approved"
@@ -424,7 +413,7 @@ def test_the_preview_opens_no_identity(
         # What is sent reads the same, with the name in place of the mark.
         env.client.post(
             f"/approvals/{number}/decision",
-            json={"approve": True, "approver": "reviewer"},
+            json={"approve": True, "approver": "manager"},
             headers=AUTH,
         )
         env.client.post(f"/approvals/{number}/send", headers=AUTH)
@@ -454,7 +443,7 @@ def test_a_request_tells_its_asked_decided_and_done_times(
         number = asked["id"]
         decided = env.client.post(
             f"/approvals/{number}/decision",
-            json={"approve": True, "approver": "reviewer"},
+            json={"approve": True, "approver": "manager"},
             headers=AUTH,
         ).json()
         assert decided["decided_at"] and decided["completed_at"] is None
@@ -490,7 +479,7 @@ def test_the_audit_endpoint_reports_the_records(tmp_path: Path) -> None:
         number = invite(env, pseudonyms[0]).json()["id"]
         env.client.post(
             f"/approvals/{number}/decision",
-            json={"approve": True, "approver": "reviewer"},
+            json={"approve": True, "approver": "manager"},
             headers=AUTH,
         )
         env.client.post(f"/approvals/{number}/send", headers=AUTH)
@@ -525,14 +514,14 @@ def test_a_rejected_request_cannot_be_sent(env: Env) -> None:
     number = invite(env, pseudonyms[0]).json()["id"]
     env.client.post(
         f"/approvals/{number}/decision",
-        json={"approve": False, "approver": "reviewer"},
+        json={"approve": False, "approver": "manager"},
         headers=AUTH,
     )
     sent = env.client.post(f"/approvals/{number}/send", headers=AUTH)
     assert sent.status_code == 409 and env.sink.messages == []
     twice = env.client.post(
         f"/approvals/{number}/decision",
-        json={"approve": True, "approver": "reviewer"},
+        json={"approve": True, "approver": "manager"},
         headers=AUTH,
     )
     assert twice.status_code == 409
@@ -545,7 +534,7 @@ def test_no_address_is_a_422_and_nothing_is_sent(
     number = invite(env, pseudonyms[0]).json()["id"]
     env.client.post(
         f"/approvals/{number}/decision",
-        json={"approve": True, "approver": "reviewer"},
+        json={"approve": True, "approver": "manager"},
         headers=AUTH,
     )
     sent = env.client.post(f"/approvals/{number}/send", headers=AUTH)
@@ -561,7 +550,7 @@ def test_a_failed_send_is_a_502_and_can_be_tried_again(tmp_path: Path) -> None:
         number = invite(env, pseudonyms[0]).json()["id"]
         env.client.post(
             f"/approvals/{number}/decision",
-            json={"approve": True, "approver": "reviewer"},
+            json={"approve": True, "approver": "manager"},
             headers=AUTH,
         )
         failed = env.client.post(f"/approvals/{number}/send", headers=AUTH)
@@ -596,7 +585,7 @@ def test_a_bad_request_for_approval_is_refused(
 
 def test_unknown_requests_are_404(env: Env) -> None:
     assert env.client.get("/approvals/99", headers=AUTH).status_code == 404
-    decision = {"approve": True, "approver": "reviewer"}
+    decision = {"approve": True, "approver": "manager"}
     assert (
         env.client.post(
             "/approvals/99/decision", json=decision, headers=AUTH
@@ -773,7 +762,7 @@ def scenario_bodies(
         bodies.append(asked.text)
         decided = env.client.post(
             f"/approvals/{number}/decision",
-            json={"approve": True, "approver": "reviewer", "note": "ok"},
+            json={"approve": True, "approver": "manager", "note": "ok"},
             headers=AUTH,
         )
         sent = env.client.post(f"/approvals/{number}/send", headers=AUTH)
@@ -875,7 +864,7 @@ def test_the_smoke_walk_needs_a_token_and_never_prints_it(
 
 
 def erase(env: Env, pseudonym: str, **params) -> object:
-    params.setdefault("erased_by", "Ayşe")
+    params.setdefault("erased_by", "recruiter")
     return env.client.delete(f"/cvs/{pseudonym}", params=params, headers=AUTH)
 
 
@@ -941,7 +930,7 @@ def test_erasing_needs_the_token(tmp_path: Path) -> None:
     with env.client:
         _, (pseudonym,) = env.fill([canary_cv()])
         bare = env.client.delete(
-            f"/cvs/{pseudonym}", params={"erased_by": "Ayşe"}
+            f"/cvs/{pseudonym}", params={"erased_by": "recruiter"}
         )
         assert bare.status_code == 401
         assert env.client.get(f"/cvs/{pseudonym}").status_code == 200
@@ -953,11 +942,10 @@ def test_a_refused_step_shows_in_the_audit_counts(tmp_path: Path) -> None:
     with env.client:
         _, (pseudonym,) = env.fill([canary_cv()])
         made = invite(env, pseudonym).json()
-        refused = env.client.post(
-            f"/approvals/{made['id']}/decision",
-            json={"approver": made["requested_by"], "approve": True},
-            headers=AUTH,
-        )
+        decision = {"approver": "manager", "approve": False}
+        path = f"/approvals/{made['id']}/decision"
+        env.client.post(path, json=decision, headers=AUTH)
+        refused = env.client.post(path, json=decision, headers=AUTH)
         assert refused.status_code == 409
         audited = env.client.get("/approvals/audit", headers=AUTH).json()
         assert audited["refused"] == 1

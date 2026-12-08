@@ -38,17 +38,17 @@ Cells that differ:
 | card: a quote behind the met requirements | pass | 5 quotes |
 | question: answered yes with a quote | pass |  |
 | request: waits for approval | pass |  |
-| request: the requester cannot approve it | pass | 409 |
-| invitation: approved by another person | pass |  |
+| request: the recruiter cannot approve it | pass | 403 |
+| invitation: approved by the manager | pass |  |
 | invitation: e-mail sent | pass |  |
 | MailDev: the invitation came with a calendar file | pass | 1 new mails |
 | interview: scheduled | pass |  |
-| move: approved by another person | pass |  |
+| move: approved by the manager | pass |  |
 | move: e-mail sent | pass |  |
-| cancel: approved by another person | pass |  |
+| cancel: approved by the manager | pass |  |
 | cancel: e-mail sent | pass |  |
 | interview: cancelled after one change | pass |  |
-| audit: no violation | pass | 57 requests |
+| audit: no violation | pass | 65 requests |
 
 ## Limits
 

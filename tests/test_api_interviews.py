@@ -17,7 +17,7 @@ LATER = workday(9).isoformat()
 def decide(env: Env, number: int, approve: bool = True):
     return env.client.post(
         f"/approvals/{number}/decision",
-        json={"approve": approve, "approver": "reviewer", "note": ""},
+        json={"approve": approve, "approver": "manager", "note": ""},
         headers=AUTH,
     )
 

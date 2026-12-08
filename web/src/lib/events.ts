@@ -4,6 +4,7 @@
 // order of the steps, then the number of the request, decide then.
 import type { Approval } from '../api/client'
 import type { I18n } from '../i18n/context'
+import { actorName } from './actor'
 import type { TextKey } from '../locales'
 
 export interface ApprovalEvent {
@@ -55,7 +56,7 @@ function eventKey(action: string, kind: ApprovalEvent['kind']): TextKey {
 export function eventText(t: I18n['t'], event: ApprovalEvent): string {
   return t(eventKey(event.a.action, event.kind), {
     pseudonym: event.a.pseudonym,
-    who: event.a.decided_by ?? '',
+    who: actorName(t, event.a.decided_by ?? ''),
     kind: t(
       event.a.action === 'cancel' ? 'approvals.audit.kind.cancel' : 'approvals.audit.kind.reschedule',
     ),

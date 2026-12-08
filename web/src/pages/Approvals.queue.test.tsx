@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import type { Role } from '../role/context'
 import { FakeApi, renderWithProviders } from '../test/render'
 import { Approvals } from './Approvals'
 
@@ -32,11 +33,10 @@ async function propose(api: FakeApi, pseudonym: string, days: number) {
   })
 }
 
-async function setup(prepare: (api: FakeApi) => Promise<unknown>, route = '/') {
-  window.sessionStorage.setItem('citehire.approver', 'Mert')
+async function setup(prepare: (api: FakeApi) => Promise<unknown>, route = '/', role: Role = 'manager') {
   const api = new FakeApi()
   await prepare(api)
-  renderWithProviders(<Approvals api={api} />, { api, route })
+  renderWithProviders(<Approvals api={api} />, { api, route, role })
   return { api, user: userEvent.setup() }
 }
 
@@ -315,7 +315,7 @@ describe('a new proposal in its side panel', () => {
     const { api, user } = await setup(async (a) => {
       await a.uploadCv('CV text of one candidate')
       await propose(a, 'C-1001', 4)
-    })
+    }, '/', 'recruiter')
     await screen.findByRole('article')
     await user.click(screen.getByRole('button', { name: 'New interview proposal' }))
     const panel = screen.getByRole('dialog', { name: 'New Interview Proposal' })
@@ -331,7 +331,7 @@ describe('a new proposal in its side panel', () => {
   it('keeps the panel open with the reason of a refusal', async () => {
     const { api, user } = await setup(async (a) => {
       await a.uploadCv('CV text of one candidate')
-    })
+    }, '/', 'recruiter')
     api.requestApproval = async () => {
       throw new Error('the time is outside the working hours')
     }

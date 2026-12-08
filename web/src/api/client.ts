@@ -336,16 +336,8 @@ export interface RescheduleInput {
   location: string
   // With no place typed, the server makes a new online meeting address.
   online: boolean
-  // The person of the team who asks (picked in the top bar).
+  // Who asks: the role of the tab.
   requested_by?: string
-}
-
-// A person of the hiring team: a short label (a first name) and a role. A
-// decision, an answer about years and an erasure carry one of these names.
-export interface Member {
-  id: number
-  name: string
-  role: string
 }
 
 export interface ApprovalInput {
@@ -357,7 +349,7 @@ export interface ApprovalInput {
   // With no place typed, the server makes a new online meeting address.
   online: boolean
   language: string
-  // The person of the team who asks (picked in the top bar).
+  // Who asks: the role of the tab.
   requested_by?: string
   // The posting the candidate is invited for, when the card it came from
   // knew it.
@@ -701,7 +693,7 @@ export class ApiError extends Error {
 // The API token of the approval endpoints. It is kept here, in memory, for
 // the calls that need it only: it is never put in an address, in a message
 // or in the page, and no other call carries it. Those calls are the approval
-// endpoints, the team list, the typed identity and the newer CV that waits
+// endpoints, the typed identity and the newer CV that waits
 // for a person, and the ones of the schedule that change something or ask
 // for a free time (the reading of the schedule is open and goes without it).
 let authToken: string | null = null
@@ -713,7 +705,6 @@ export function setAuthToken(token: string | null): void {
 // Whether the API asks for the token on this call.
 function needsToken(path: string, init?: RequestInit): boolean {
   if (path.startsWith('/approvals')) return true
-  if (path.startsWith('/team')) return true
   if (path.startsWith('/measures')) return true
   if (path.startsWith('/reading-signals')) return true
   // Whether the choice is on can be read by anyone; changing it cannot.
@@ -797,8 +788,8 @@ export const api = {
       `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/checks`,
       json('POST', input),
     ),
-  // Set a candidate aside for a posting; `reservedBy` is a person of the
-  // team list, the note is optional.
+  // Set a candidate aside for a posting; `reservedBy` is the role of the
+  // tab, the note is optional.
   putReserve: (id: string, pseudonym: string, reservedBy: string, note: string) =>
     request<Reserve>(
       `/postings/${encodeURIComponent(id)}/candidates/${encodeURIComponent(pseudonym)}/reserve`,
@@ -870,13 +861,6 @@ export const api = {
       `/approvals/interviews/${id}/cancel`,
       json('POST', requestedBy ? { requested_by: requestedBy } : {}),
     ),
-  listTeam: () => request<Member[]>('/team'),
-  addMember: (name: string, role: string) =>
-    request<Member>('/team', json('POST', { name, role })),
-  changeMember: (id: number, name: string, role: string) =>
-    request<Member>(`/team/${id}`, json('PUT', { name, role })),
-  removeMember: (id: number) =>
-    request<{ id: number; removed: boolean }>(`/team/${id}`, { method: 'DELETE' }),
   listCvs: () => request<CvSummary[]>('/cvs'),
   readCv: (pseudonym: string) =>
     request<CvContent>(`/cvs/${encodeURIComponent(pseudonym)}`),
@@ -894,8 +878,8 @@ export const api = {
       json('POST', identity),
     ),
   // Erase a candidate for good: the CV, its judgements and the identity
-  // record; requests not yet carried out are closed. `erasedBy` is a person
-  // of the team list.
+  // record; requests not yet carried out are closed. `erasedBy` is the role
+  // of the tab.
   eraseCv: (pseudonym: string, erasedBy: string) =>
     request<Erasure>(
       `/cvs/${encodeURIComponent(pseudonym)}?erased_by=${encodeURIComponent(erasedBy)}`,

@@ -2,15 +2,15 @@ import { useState } from 'react'
 import { ApiError, type Api } from '../api/client'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
+import { actorName } from '../lib/actor'
 import { shownDetail } from '../lib/detail'
-import { useTeam } from '../team/context'
+import { useRole } from '../role/context'
 import { TokenGate } from './TokenGate'
 import { Coded } from './Coded'
 
 // A person's answer about one requirement of years that the program could
-// not settle: "met" confirms it, "partial" lowers it. It needs the API key
-// and a person of the team picked in the top bar, as an approval does, and
-// no model is asked.
+// not settle: "met" confirms it, "partial" lowers it. It needs the API key,
+// is kept with the role of the tab, and no model is asked.
 export function YearsCheck({
   api,
   postingId,
@@ -26,21 +26,18 @@ export function YearsCheck({
 }) {
   const { t } = useI18n()
   const { hasToken, forget } = useAuth()
-  const { me } = useTeam()
+  const { role } = useRole()
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
 
   if (!hasToken) return <TokenGate message={null} />
 
   async function answer(choice: 'met' | 'partial') {
-    if (me === null) {
-      setProblem(t('candidate.check.needsName'))
-      return
-    }
+    if (role === null) return
     setBusy(true)
     setProblem(null)
     try {
-      await api.checkYears(postingId, pseudonym, { skill, choice, decided_by: me.name })
+      await api.checkYears(postingId, pseudonym, { skill, choice, decided_by: role })
       onAnswered()
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) forget()
@@ -54,7 +51,7 @@ export function YearsCheck({
   return (
     <div className="stack tight">
       <span className="muted small">
-        {me === null ? t('candidate.check.needsName') : t('candidate.check.as', { name: me.name })}
+        {role !== null && t('candidate.check.as', { name: actorName(t, role) })}
       </span>
       <div className="row" role="group" aria-label={t('candidate.check.group', { skill })}>
         <button type="button" className="btn ghost small" disabled={busy} onClick={() => answer('met')}>

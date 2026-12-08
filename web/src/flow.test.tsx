@@ -107,21 +107,24 @@ async function journey(lang: Lang) {
   expect(await screen.findByRole('heading', { level: 1, name: t('approvals.title') })).toBeInTheDocument()
   expect(thumb()).toBe('3')
   await waitFor(() => expect(screen.getByLabelText(t('approvals.new.candidate'))).toHaveValue(best))
-  // Ayşe asks, in the top bar; the one who asked may not decide, so the
-  // bar is switched to Mert for the approval.
-  const person = screen.getByRole('combobox', { name: t('common.person.label') })
-  await user.selectOptions(person, t('common.person.option', { name: 'Ayşe', role: 'Recruiter' }))
+  // The recruiter asks; the decision is not offered to that role, so the
+  // tab is switched to the hiring manager for it.
+  const switchTo = async (from: 'recruiter' | 'manager', to: 'recruiter' | 'manager') => {
+    await user.click(screen.getByRole('button', { name: t('common.role.change', { role: t(`common.role.${from}`) }) }))
+    await user.click(screen.getByRole('button', { name: t(`common.role.${to}.start`) }))
+  }
   await user.click(screen.getByRole('button', { name: t('approvals.new.submit') }))
   expect(await screen.findByText(t('approvals.new.done', { pseudonym: best }))).toBeInTheDocument()
-  expect(await screen.findByRole('button', { name: t('approvals.approve') })).toBeDisabled()
-  await user.selectOptions(person, t('common.person.option', { name: 'Mert', role: 'Hiring manager' }))
+  expect(screen.queryByRole('button', { name: t('approvals.approve') })).not.toBeInTheDocument()
+  await switchTo('recruiter', 'manager')
   await user.click(await screen.findByRole('button', { name: t('approvals.approve') }))
   const card = await screen.findByRole('article', { name: best })
   expect(await within(card).findByText(t('approvals.state.sent'), { selector: '.chip' })).toBeInTheDocument()
   expect(api.sends).toEqual([1])
-  expect(api.approvals[0].requested_by).toBe('Ayşe')
-  expect(api.decisions).toEqual([[1, true, 'Mert']])
+  expect(api.approvals[0].requested_by).toBe('recruiter')
+  expect(api.decisions).toEqual([[1, true, 'manager']])
   expectClean()
+  await switchTo('manager', 'recruiter')
 
   // 6. The interviews: the invitation that was sent can be moved.
   await nav('common.nav.interviews')

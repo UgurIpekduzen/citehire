@@ -1,6 +1,7 @@
 import type { pool as tr } from '../tr/pool'
 
 export const pool: Record<keyof typeof tr, string> = {
+  'pool.role.note': "Adding CVs and erasing a candidate are the recruiter's. You can change the role in the top bar.",
   'pool.title': 'CV Pool',
   'pool.intro':
     'Each CV is read once. Identity details are stored in a separate, locked area, and the agent sees only the anonymous content.',
@@ -97,9 +98,7 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.erase.label': 'Erase candidate {pseudonym}',
   'pool.erase.title': 'Erase {pseudonym}?',
   'pool.erase.text': 'The CV, every judgement of this candidate and the identity record in the locked store are erased for good. This cannot be undone. Requests that wait are closed. Invitations already sent stay as records, with no identity.',
-  'pool.erase.as': 'You erase as {name} ({role}).',
-  'pool.erase.noName': 'Pick who you are in the top bar to erase.',
-  'pool.erase.team': 'Go to the team list',
+  'pool.erase.as': 'You erase as {name}.',
   'pool.erase.cancel': 'Cancel',
   'pool.erase.confirm': 'Erase for good',
   'pool.erase.done': '{pseudonym} is erased.',

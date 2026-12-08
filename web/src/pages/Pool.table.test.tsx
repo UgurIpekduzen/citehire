@@ -1,19 +1,20 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
-import type { CvCreated, IdentityStatus } from '../api/client'
+import { describe, expect, it, vi } from 'vitest'
+import { ApiError, type CvCreated, type IdentityStatus } from '../api/client'
 import { FakeApi, renderWithProviders } from '../test/render'
+import type { Role } from '../role/context'
 import { openPanel, pickFiles, sendListed } from '../test/pool'
 import { Pool } from './Pool'
 
 // Expectations written before the page was changed: the table sorts by a
 // click on four headers (added, size, source, identity) and never by the
 // code; the search keeps the rows whose code holds the text; an erasure
-// asks first, names the person of the top bar, and takes the row away; the
+// asks first, names the role of the tab, and takes the row away; the
 // side panel stays open while files are read.
 
 // Three CVs: sizes 30, 10 and 20, added on the 10th, 30th and 20th.
-async function pool({ who = null as string | null, token = 'a-token' as string | null } = {}) {
+async function pool({ role = 'recruiter' as Role, token = 'a-token' as string | null } = {}) {
   const api = new FakeApi()
   const statuses: IdentityStatus[] = ['confirmed', 'uncertain', 'guessed']
   for (const [index, text] of ['Ada\n' + 'x'.repeat(25), 'Bo\nxxxxx', 'Cy\n' + 'x'.repeat(16)].entries()) {
@@ -24,9 +25,8 @@ async function pool({ who = null as string | null, token = 'a-token' as string |
       { source: 'recruiter', posting_id: '', added_at: `2026-11-${day}T09:00:00+00:00`, consent: '' },
     ])
   }
-  if (who !== null) window.sessionStorage.setItem('citehire.approver', who)
   const user = userEvent.setup()
-  renderWithProviders(<Pool api={api} />, { api, token })
+  renderWithProviders(<Pool api={api} />, { api, token, role })
   await screen.findByText('C-1000')
   return { api, user }
 }
@@ -108,21 +108,21 @@ describe('erasing a candidate', () => {
   const eraseButton = (code: string) => screen.getByRole('button', { name: `Erase candidate ${code}` })
 
   it('asks first and erases in the name of the person picked', async () => {
-    const { api, user } = await pool({ who: 'Ayşe' })
+    const { api, user } = await pool()
     await user.click(eraseButton('C-1001'))
     const dialog = screen.getByRole('dialog', { name: 'Erase C-1001?' })
     expect(within(dialog).getByText(/erased for good/)).toBeInTheDocument()
-    expect(within(dialog).getByText('You erase as Ayşe (Recruiter).')).toBeInTheDocument()
+    expect(within(dialog).getByText('You erase as Recruiter.')).toBeInTheDocument()
     expect(api.erasures).toEqual([])
     await user.click(within(dialog).getByRole('button', { name: 'Erase for good' }))
     expect(await screen.findByText('C-1001 is erased.')).toBeInTheDocument()
-    expect(api.erasures).toEqual([['C-1001', 'Ayşe']])
+    expect(api.erasures).toEqual([['C-1001', 'recruiter']])
     expect(order()).toEqual(['C-1002', 'C-1000'])
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('erases nothing when cancelled or on Escape', async () => {
-    const { api, user } = await pool({ who: 'Ayşe' })
+    const { api, user } = await pool()
     await user.click(eraseButton('C-1001'))
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -133,24 +133,20 @@ describe('erasing a candidate', () => {
     expect(order()).toHaveLength(3)
   })
 
-  it('cannot erase until a person is picked in the top bar', async () => {
-    const { api, user } = await pool()
-    await user.click(eraseButton('C-1001'))
-    const dialog = screen.getByRole('dialog', { name: 'Erase C-1001?' })
-    expect(within(dialog).getByText(/Pick who you are in the top bar/)).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Erase for good' })).toBeDisabled()
-    expect(api.erasures).toEqual([])
+  it('offers the hiring manager no erasure and no adding', async () => {
+    await pool({ role: 'manager' })
+    expect(screen.queryByRole('button', { name: 'Erase candidate C-1001' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Add CVs' })).not.toBeInTheDocument()
+    expect(screen.getByText(/Adding CVs and erasing a candidate are the recruiter/)).toBeInTheDocument()
   })
 
   it('says why when the server refuses and keeps the row', async () => {
-    const { api, user } = await pool({ who: 'Ayşe' })
-    api.team = [{ id: 9, name: 'Mert', role: 'Hiring manager' }]
+    const { api, user } = await pool()
+    vi.spyOn(api, 'eraseCv').mockRejectedValue(new ApiError(403, 'refused for the test'))
     await user.click(eraseButton('C-1001'))
-    // The list read when the page opened still holds Ayşe; the server no
-    // longer does.
     const dialog = screen.getByRole('dialog', { name: 'Erase C-1001?' })
     await user.click(within(dialog).getByRole('button', { name: 'Erase for good' }))
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/not on the team list/)
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/refused for the test/)
     expect(order()).toHaveLength(3)
   })
 })

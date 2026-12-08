@@ -156,7 +156,9 @@ def test_erasure_through_the_api_leaves_no_row(tmp_path: Path) -> None:
         repository = env.app.state.services.repository
         assert rows(repository)
         gone = env.client.delete(
-            f"/cvs/{pseudonym}", params={"erased_by": "Deniz"}, headers=AUTH
+            f"/cvs/{pseudonym}",
+            params={"erased_by": "recruiter"},
+            headers=AUTH,
         )
         assert gone.is_success and rows(repository) == []
     env.store.close()

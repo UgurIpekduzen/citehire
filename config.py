@@ -218,6 +218,17 @@ API_TOKEN_MIN_LENGTH = 32
 # It lies beside the databases, so the demo's folder has its own.
 API_TOKEN_FILE = DATA_DIR / "api-token"
 
+# The two roles of the interface (decided 2026-12-09, in place of a list of
+# people): the recruiter adds CVs, asks for an invitation or a change and
+# erases a candidate, the hiring manager approves or turns down. There is no
+# password: a person picks the role and may change it, so the records say in
+# which role a step was taken, not who took it. A request of the agent
+# carries a label of its own.
+ROLE_RECRUITER = "recruiter"
+ROLE_MANAGER = "manager"
+ROLES = (ROLE_RECRUITER, ROLE_MANAGER)
+AGENT_LABEL = "agent"
+
 # Opening the interface after `task start` (`src/open_app.py`). A first
 # start installs the interface's packages and may pull its image, so the
 # wait is long; the page that carries the sign-in code is removed a little

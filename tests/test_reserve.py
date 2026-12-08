@@ -19,7 +19,7 @@ def env(tmp_path: Path):
 def reserve(env: Env, posting_id: str, pseudonym: str, **body):
     """PUT a reserve with Deniz as the person unless the body says another."""
     headers = body.pop("headers", AUTH)
-    given = {"reserved_by": "Deniz"} | body
+    given = {"reserved_by": "recruiter"} | body
     return env.client.put(
         f"/postings/{posting_id}/candidates/{pseudonym}/reserve",
         json=given,
@@ -55,7 +55,7 @@ def test_a_reserve_shows_on_ranking_and_card(env: Env) -> None:
     reply = reserve(env, posting_id, second, note="No AWS; look again later.")
     assert reply.status_code == 200
     kept = reply.json()
-    assert kept["reserved_by"] == "Deniz"
+    assert kept["reserved_by"] == "recruiter"
     assert kept["note"] == "No AWS; look again later."
     assert kept["reserved_at"]
     after = {c["pseudonym"]: c for c in ranked(env, posting_id)}
@@ -99,9 +99,9 @@ def test_a_second_reserve_replaces_the_first(env: Env) -> None:
     """Putting it again keeps the newest person and note only."""
     posting_id, (pseudonym, *_) = env.fill()
     reserve(env, posting_id, pseudonym, note="first")
-    reserve(env, posting_id, pseudonym, reserved_by="Ayse", note="")
+    reserve(env, posting_id, pseudonym, reserved_by="manager", note="")
     kept = card(env, posting_id, pseudonym)["reserve"]
-    assert kept["reserved_by"] == "Ayse"
+    assert kept["reserved_by"] == "manager"
     assert kept["note"] == ""
 
 
@@ -113,8 +113,8 @@ def test_a_reserve_needs_the_token(env: Env) -> None:
     assert card(env, posting_id, pseudonym)["reserve"] is None
 
 
-def test_a_reserve_needs_a_team_member(env: Env) -> None:
-    """A name not on the team list is refused."""
+def test_a_reserve_needs_a_role(env: Env) -> None:
+    """A name that is no role is refused."""
     posting_id, (pseudonym, *_) = env.fill()
     reply = reserve(env, posting_id, pseudonym, reserved_by="Mallory")
     assert reply.status_code == 422

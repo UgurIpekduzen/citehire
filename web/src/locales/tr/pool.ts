@@ -1,4 +1,5 @@
 export const pool = {
+  'pool.role.note': 'CV ekleme ve aday silme işe alım uzmanına aittir. Rolü üst çubuktan değiştirebilirsiniz.',
   'pool.title': 'CV Havuzu',
   'pool.intro':
     'Her CV bir kez okunur. Kimlik bilgileri ayrı ve kilitli bir alanda saklanır, agent yalnızca anonim içeriği görür.',
@@ -95,9 +96,7 @@ export const pool = {
   'pool.erase.label': '{pseudonym} adayını silin',
   'pool.erase.title': '{pseudonym} silinsin mi?',
   'pool.erase.text': 'CV, bu adayın tüm değerlendirmeleri ve kilitli depodaki kimlik kaydı kalıcı olarak silinir. Bu işlem geri alınamaz. Bekleyen davet istekleri kapanır. Gönderilmiş davetler kimlik bilgisi taşımadan kayıt olarak kalır.',
-  'pool.erase.as': '{name} ({role}) olarak siliyorsunuz.',
-  'pool.erase.noName': 'Silmek için üst çubuktan kim olduğunuzu seçin.',
-  'pool.erase.team': 'Ekip listesine gidin',
+  'pool.erase.as': '{name} olarak siliyorsunuz.',
   'pool.erase.cancel': 'Vazgeçin',
   'pool.erase.confirm': 'Kalıcı olarak silin',
   'pool.erase.done': '{pseudonym} silindi.',

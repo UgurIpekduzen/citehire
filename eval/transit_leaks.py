@@ -348,8 +348,6 @@ def one_run(
         tempfile.tempdir = str(root / "tmp")
         store = intake.Store(root / "data" / "id.db", KEY)
         repository = Repository(root / "data" / "work.db", KEY)
-        # The erasure at the end carries a person of the team list.
-        repository.add_member("transit trial", "evaluation")
         app = create_app(
             store,
             extractor=fake_extraction,
@@ -417,7 +415,7 @@ def one_run(
         if pseudonym:
             client.delete(
                 f"/cvs/{pseudonym}",
-                params={"erased_by": "transit trial"},
+                params={"erased_by": "recruiter"},
                 headers={"Authorization": f"Bearer {TOKEN}"},
             )
             after, _ = scan_files(root, groups)

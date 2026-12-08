@@ -1,11 +1,11 @@
 // The side panel of a new interview proposal: a candidate code, the kind
 // of interview, a time, a length, a place or an online meeting, and the
 // language of the letter. It only adds a proposal to the queue; nothing is
-// sent before a person of the team approves it there. The panel asks the
+// sent before the hiring manager approves it there. The panel asks the
 // server for a free time once each time it opens (once the hours are
 // known).
 import { useEffect, useId, useState, type FormEvent } from 'react'
-import type { Api, Approval, CvSummary, Member, Schedule } from '../api/client'
+import type { Api, Approval, CvSummary, Schedule } from '../api/client'
 import { useI18n } from '../i18n/context'
 import { INTERVIEW_KINDS } from '../lib/interviewKinds'
 import { localInput } from '../lib/week'
@@ -37,7 +37,6 @@ export function ProposalPanel({
   api,
   schedule,
   pool,
-  me,
   candidate,
   posting = '',
   describe,
@@ -47,8 +46,6 @@ export function ProposalPanel({
   api: Api
   schedule: Schedule | null
   pool: readonly CvSummary[]
-  // The person of the top bar, who asks; null: no one is picked.
-  me: Member | null
   // The candidate the panel opens with ('' for none).
   candidate: string
   // The posting the candidate's card was read for ('' for none). It goes
@@ -117,10 +114,6 @@ export function ProposalPanel({
   async function add(event: FormEvent) {
     event.preventDefault()
     if (form.pseudonym === '') return
-    if (me === null) {
-      setError(t('approvals.noName'))
-      return
-    }
     setAdding(true)
     setError(null)
     try {
@@ -132,7 +125,7 @@ export function ProposalPanel({
         location: form.location.trim(),
         online: form.online && online,
         language: form.language,
-        requested_by: me.name,
+        requested_by: 'recruiter',
         posting_id: posting !== '' && form.pseudonym === candidate ? posting : undefined,
       })
       setAdding(false)

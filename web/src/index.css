@@ -221,63 +221,6 @@ body {
   align-items: center;
   gap: 8px;
 }
-/* The person of the team this browser works as. Unpicked, it is marked
-   like a warning: a decision waits until someone is chosen. */
-.person-select {
-  max-width: 220px;
-  text-overflow: ellipsis;
-}
-.person-select.none {
-  border-color: var(--warn-mark);
-  background-color: var(--warn-bg);
-  color: var(--warn-text);
-}
-.person-empty {
-  font-size: 13px;
-  color: var(--warn-text);
-  background: var(--warn-bg);
-  border-radius: 999px;
-  padding: 8px 14px;
-  text-decoration: none;
-}
-.person-empty:hover {
-  text-decoration: underline;
-}
-.team-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.team-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.team-list > li.team-row,
-.team-list > li > .team-row {
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-}
-.team-row .text-input {
-  flex: 1 1 160px;
-  min-width: 0;
-}
-.team-name {
-  font-weight: 600;
-  min-width: 96px;
-}
-.team-row > .muted {
-  flex: 1 1 auto;
-}
-@media (max-width: 720px) {
-  .person-select {
-    max-width: 140px;
-  }
-}
 .icon-btn {
   min-width: 44px;
   min-height: 44px;
@@ -2548,8 +2491,7 @@ article[tabindex='-1']:focus {
 }
 
 /* The System page: names to type shown as code in a sentence; the run
-   mode and the team under the title; the question before a person comes
-   off the team (2026-12-04). */
+   mode under the title (2026-12-04). */
 .inline-code {
   font-family: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-size: 0.92em;
@@ -2582,10 +2524,19 @@ article[tabindex='-1']:focus {
     justify-self: end;
     gap: 2px;
   }
-  /* Brand and tools share 350 pixels on a 390 phone: measured 103 and
-     256 with a 110 picker, 15 too many (2026-12-04). */
-  .person-select {
-    max-width: 96px;
+  /* Brand and tools share 350 pixels on a 390 phone: the role's name is
+     cut and the arrows are left out, else the row was 7 pixels too wide
+     (2026-12-09). */
+  .role-switch {
+    padding: 0 10px;
+  }
+  .role-switch span:first-child {
+    max-width: 68px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .role-switch span + span {
+    display: none;
   }
   /* The padding keeps the first and last item clear of the fade. */
   .nav-list {
@@ -3918,6 +3869,59 @@ progress:indeterminate::-moz-progress-bar {
   top: 56px;
   font-size: 14px;
   text-align: left;
+}
+
+/* The roles: the one of the tab in the top bar, and the screen a new tab
+   opens on, one card a role with what it can do. */
+.role-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.role-switch:hover {
+  background: var(--hover);
+}
+.role-choice {
+  max-width: 720px;
+  margin: 32px auto;
+  text-align: center;
+}
+.role-choice .lead {
+  margin-top: 12px;
+}
+.role-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+  text-align: left;
+}
+.role-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.role-can {
+  flex: 1;
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.role-note {
+  margin: 0;
 }
 
 /* Motion for what a person does to a component: pointing at it, pressing it,

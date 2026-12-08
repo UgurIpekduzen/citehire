@@ -11,7 +11,7 @@ seed, so a second run finds the same people and adds nobody.
 hand before any model output was seen) with the judgement of the system,
 checks the behaviours (a hidden instruction, a repeated CV, a CV that is too
 long, the order of the ranking) and, with `--flow`, walks the approval flow
-to the end: a question, a request, another person's approval, the e-mail to
+to the end: a question, a request, the manager's approval, the e-mail to
 MailDev with its calendar file, a move and a cancel, then the audit.
 
 What this does not do: stand for real CVs (17 made-up ones, one author's
@@ -55,12 +55,9 @@ API = os.environ.get("DEMO_API", "http://127.0.0.1:8001")
 MAILDEV = "http://127.0.0.1:1080"
 SLOW = 300.0
 CITIES = ("Istanbul", "Ankara", "Izmir", "Bursa", "Antalya", "Konya")
-# The demo's hiring team (made-up first names): one asks, the other
-# decides. A decision carries a person of the team list, so the seed adds
-# both (`ensure_team`).
-RECRUITER = "Deniz"
-APPROVER = "Selin"
-TEAM = ((RECRUITER, "Recruiter"), (APPROVER, "Hiring manager"))
+# The two roles of the demo: one asks, the other decides.
+RECRUITER = config.ROLE_RECRUITER
+APPROVER = config.ROLE_MANAGER
 
 
 def identity(key: str) -> dict[str, str]:
@@ -209,21 +206,11 @@ def upload(client: Client, candidate: Candidate) -> tuple[int, dict]:
     return reply.status_code, body
 
 
-def ensure_team(client: Client) -> None:
-    """Add the demo's hiring team when it is not on the list yet."""
-    have = {m["name"].casefold() for m in client.ok("GET", "/team")}  # type: ignore[union-attr]
-    for name, role in TEAM:
-        if name.casefold() not in have:
-            client.ok("POST", "/team", json={"name": name, "role": role})
-            print(f"team: {name} ({role}) added")
-
-
 def seed() -> dict[str, str]:
     """Fill the pool and the postings; return the pseudonym of each key."""
     if config.data_mode() != "demo":
         raise SystemExit("the demo needs DATA_MODE=demo")
     client = Client()
-    ensure_team(client)
     state = load_state()
     for posting in demo_set.POSTINGS:
         posting_id = ensure_posting(client, posting, state)
@@ -384,7 +371,7 @@ def decide_and_send(
     )
     step(
         results,
-        f"{label}: approved by another person",
+        f"{label}: approved by the manager",
         decided["status"] == "approved",
     )  # type: ignore[index]
     sent = client.ok("POST", f"/approvals/{rid}/send")
@@ -416,7 +403,6 @@ def flow(
 ) -> list[tuple[str, bool, str]]:
     """Walk the flow of one invitation, from the card to the cancel."""
     results: list[tuple[str, bool, str]] = []
-    ensure_team(client)
     key, backend = "D01", state_id("backend")
     pseudonym = pseudonyms[key]
     top = min(ranked["backend"].values(), key=lambda c: c["rank"])
@@ -467,7 +453,7 @@ def flow(
     )
     step(
         results,
-        "request: the requester cannot approve it",
+        "request: the recruiter cannot approve it",
         refused.status_code >= 400,
         str(refused.status_code),
     )

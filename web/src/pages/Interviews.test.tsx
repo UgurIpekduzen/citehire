@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { FakeApi, renderWithProviders, getByTip, startOf } from '../test/render'
 import { Approvals } from './Approvals'
-import { APPROVER_KEY } from '../lib/approver'
+import type { Role } from '../role/context'
 import { addDays, startOfWeek } from '../lib/week'
 import { Interviews } from './Interviews'
 
@@ -48,12 +48,10 @@ async function sentInvitation(api: FakeApi, pseudonym: string, startsAt: string,
 
 async function setup(
   prepare?: (api: FakeApi) => Promise<unknown>,
-  options: { token?: string | null; lang?: 'tr' | 'en' } = {},
+  options: { token?: string | null; lang?: 'tr' | 'en'; role?: Role } = {},
 ) {
   const api = new FakeApi()
   await prepare?.(api)
-  // The same fake API for the team list, so a person picked in the top bar
-  // is known.
   renderWithProviders(<Interviews api={api} />, { api, ...options })
   return { api, user: userEvent.setup() }
 }
@@ -890,7 +888,7 @@ describe('the approval queue with changes', () => {
 
 describe('the names and positions of the interviews', () => {
   // A sent invitation for a posting with a title, whose candidate has a name
-  // in the fake identity store; the person picked in the top bar is Ayşe.
+  // in the fake identity store; the tab works as the recruiter.
   async function named(api: FakeApi) {
     api.postingTitles = { 'P-1': 'Backend Developer' }
     api.candidateNames = { 'C-1': 'Elif Kaya' }
@@ -908,16 +906,11 @@ describe('the names and positions of the interviews', () => {
     await api.sendInvitation(made.id)
   }
 
-  function pickAyse() {
-    window.sessionStorage.setItem(APPROVER_KEY, 'Ayşe')
-  }
-
   it('calls a meeting by the name and says the position', async () => {
-    pickAyse()
     const { api, user } = await setup(named)
     const meeting = await screen.findByRole('button', { name: /^Elif Kaya,/ })
     expect(within(meeting).getByText('Backend Developer')).toBeInTheDocument()
-    expect(api.shownTo).toContain('Ayşe')
+    expect(api.shownTo).toContain('recruiter')
     await user.click(meeting)
     const box = await screen.findByRole('dialog', { name: 'Elif Kaya' })
     expect(within(box).getByRole('heading', { name: 'Elif Kaya' })).toBeInTheDocument()
@@ -927,22 +920,22 @@ describe('the names and positions of the interviews', () => {
   })
 
   it('writes the position phrase in Turkish', async () => {
-    pickAyse()
     const { user } = await setup(named, { lang: 'tr' })
     await user.click(await screen.findByRole('button', { name: /^Elif Kaya,/ }))
     const box = await screen.findByRole('dialog', { name: 'Elif Kaya' })
     expect(within(box).getByText('Backend Developer pozisyonu için ilk görüşme')).toBeInTheDocument()
   })
 
-  it('keeps the codes when nobody is picked in the top bar', async () => {
-    const { api } = await setup(named)
-    expect(await screen.findByRole('button', { name: /^C-1,/ })).toBeInTheDocument()
-    expect(screen.queryByText(/top bar/)).not.toBeInTheDocument()
-    expect(api.shownTo).toEqual([])
+  it('shows the manager the names and offers no change', async () => {
+    const { api, user } = await setup(named, { role: 'manager' })
+    await user.click(await screen.findByRole('button', { name: /^Elif Kaya,/ }))
+    const box = await screen.findByRole('dialog', { name: 'Elif Kaya' })
+    expect(api.shownTo).toContain('manager')
+    expect(within(box).queryByRole('button', { name: 'Reschedule' })).not.toBeInTheDocument()
+    expect(within(box).queryByRole('button', { name: 'Propose cancellation' })).not.toBeInTheDocument()
   })
 
   it('names no position for an invitation without a posting', async () => {
-    pickAyse()
     const { user } = await setup((api) => sentInvitation(api, 'C-2', TUESDAY))
     await user.click(await screen.findByRole('button', { name: /^C-2,/ }))
     const box = await screen.findByRole('dialog', { name: 'C-2' })

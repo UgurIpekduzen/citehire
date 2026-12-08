@@ -12,7 +12,8 @@ import {
 import { useApi } from '../api/context'
 import { useSchedule } from '../api/useSchedule'
 import { useAuth } from '../auth/context'
-import { useTeam } from '../team/context'
+import { useRole } from '../role/context'
+import { RoleNote } from '../components/RoleNote'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { OnlineChoice } from '../components/OnlineChoice'
 import { PlaceLine } from '../components/PlaceLine'
@@ -85,6 +86,7 @@ function InterviewCard({
   initialPanel?: Panel
 }) {
   const { t, lang, number } = useI18n()
+  const recruits = useRole().role === 'recruiter'
   // Online meetings are on when our own meeting server is set (loading: yes).
   const online = schedule?.online_meetings !== false
   // One panel is open at a time: the new-time form or the cancel question.
@@ -182,7 +184,7 @@ function InterviewCard({
         </p>
       )}
 
-      {panel === 'time' && (
+      {recruits && panel === 'time' && (
         <form className="stack rule-top" onSubmit={(event) => void submit(event)} aria-labelledby={`time-${interview.id}`}>
           <h2 id={`time-${interview.id}`} className="h2">
             {t('interviews.form.title', { pseudonym: whoOf(interview) })}
@@ -239,7 +241,7 @@ function InterviewCard({
         </form>
       )}
 
-      {panel === 'cancel' && (
+      {recruits && panel === 'cancel' && (
         <ConfirmDialog
           title={t('interviews.cancel.title')}
           text={t('interviews.cancel.question', { pseudonym: whoOf(interview) })}
@@ -252,7 +254,8 @@ function InterviewCard({
         />
       )}
 
-      {!waiting && panel !== 'time' && (
+      {!waiting && !recruits && <RoleNote needs="recruiter" />}
+      {!waiting && recruits && panel !== 'time' && (
         <div className="row">
           <button type="button" className="btn primary compact" onClick={() => setPanel('time')}>
             {t('interviews.reschedule')}
@@ -326,6 +329,7 @@ function InterviewPeek({
   onClose: () => void
 }) {
   const { t, lang, number } = useI18n()
+  const recruits = useRole().role === 'recruiter'
   const start = new Date(interview.starts_at)
   const end = new Date(start.getTime() + interview.minutes * 60_000)
   const day = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' })
@@ -409,14 +413,14 @@ function InterviewPeek({
           </Link>
         </p>
       )}
-      {(interview.own_server || !waiting) && (
+      {(interview.own_server || (!waiting && recruits)) && (
         <div className="peek-acts">
           {interview.own_server && (
             <button type="button" className="btn primary wide" disabled={busy} onClick={() => void onOpenRoom()}>
               {busy ? t('interviews.room.opening') : t('interviews.room.open')}
             </button>
           )}
-          {!waiting && (
+          {!waiting && recruits && (
             <>
               <button type="button" className="btn ghost" onClick={() => onFull('time')}>
                 {t('interviews.reschedule')}
@@ -437,8 +441,8 @@ export function Interviews({ api: given }: { api?: Api }) {
   const api = given ?? injected
   const { t, lang } = useI18n()
   const { hasToken, forget } = useAuth()
-  // A change is asked in the name of the person picked in the top bar.
-  const asker = useTeam().me?.name
+  // Names are shown to the role of the tab, and a change is asked in it.
+  const asker = useRole().role ?? undefined
   const [interviews, setInterviews] = useState<Interview[] | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [notice, setNotice] = useState<Notice>(null)
@@ -459,8 +463,8 @@ export function Interviews({ api: given }: { api?: Api }) {
   const [pickedDay, setPickedDay] = useState<string | null>(null)
   const [dayAnchor, setDayAnchor] = useState<HTMLElement | null>(null)
   // The candidates' names, by interview number, and the person they were
-  // asked for: a name is given to a person of the team, so another person
-  // picked in the top bar asks again (and is written down again).
+  // asked for: a showing is written down with the role, so a switch of
+  // role asks again (and is written down again).
   const [names, setNames] = useState<{ asker: string; byId: Map<number, string> } | null>(null)
   const closePeek = useCallback(() => setSelectedId(null), [])
   const closeDay = useCallback(() => setPickedDay(null), [])

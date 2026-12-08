@@ -49,7 +49,7 @@ SCHEMA = (
     # that one holds openings, and every opening must point to an approval.
     "CREATE TABLE IF NOT EXISTS erasure ("
     "at REAL, pseudonym TEXT, erased_by TEXT, what TEXT)",
-    # A name shown to a person of the team on the screen of the interviews,
+    # A name shown in a role on the screen of the interviews,
     # and the sent invitation that allows it. Not the audit table: a showing
     # gives a name only and carries nothing out.
     "CREATE TABLE IF NOT EXISTS shown ("
@@ -303,7 +303,7 @@ class IdentityStore:
 
         Args:
             invited: Pairs of a pseudonym and its invitation's number.
-            shown_to: The person of the team the names are shown to.
+            shown_to: The role the names are shown to.
         """
         if not shown_to.strip():
             raise ValueError("a showing needs the person it is shown to")

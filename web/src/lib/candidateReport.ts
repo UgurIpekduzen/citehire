@@ -7,6 +7,7 @@
 import type { Card, EvaluationRecord, Posting } from '../api/client'
 import type { Lang } from '../i18n/lang'
 import type { TextKey } from '../locales'
+import { actorName } from './actor'
 import { shownNotes } from './note'
 import type { Words } from './signalRows'
 import { shownStatus } from './status'
@@ -88,7 +89,7 @@ export function candidateReport(
     ...record.checks.map(
       (c) =>
         `- ${when(c.decided_at)}: ${t('candidate.record.check', {
-          name: plain(c.decided_by),
+          name: plain(actorName(t, c.decided_by)),
           skill: plain(c.skill),
           choice: status(c.choice),
         })}`,
@@ -96,11 +97,11 @@ export function candidateReport(
     ...record.requests.flatMap((r) => {
       const action = t(`candidate.record.action.${r.action}` as TextKey)
       const found = [
-        `- ${when(r.requested_at)}: ${t('candidate.record.asked', { name: plain(r.requested_by), action, id: String(r.id) })}`,
+        `- ${when(r.requested_at)}: ${t('candidate.record.asked', { name: plain(actorName(t, r.requested_by)), action, id: String(r.id) })}`,
       ]
       if (r.decided_by && r.decided_at) {
         const key = r.status === 'rejected' ? 'candidate.record.rejected' : 'candidate.record.approved'
-        found.push(`- ${when(r.decided_at)}: ${t(key, { name: plain(r.decided_by), id: String(r.id) })}`)
+        found.push(`- ${when(r.decided_at)}: ${t(key, { name: plain(actorName(t, r.decided_by)), id: String(r.id) })}`)
       }
       if (r.completed_at) found.push(`- ${when(r.completed_at)}: ${t('candidate.record.sent', { id: String(r.id) })}`)
       return found
@@ -108,7 +109,7 @@ export function candidateReport(
   ]
   if (card.reserve) {
     steps.push(
-      `- ${t('candidate.reserve.by', { name: plain(card.reserve.reserved_by), when: when(card.reserve.reserved_at) })}`,
+      `- ${t('candidate.reserve.by', { name: plain(actorName(t, card.reserve.reserved_by)), when: when(card.reserve.reserved_at) })}`,
     )
   }
   lines.push(

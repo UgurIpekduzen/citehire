@@ -70,8 +70,8 @@ const CASES: [string, string, string][] = [
   ['request 7 was already used', 'Proposal 7 was already used.', '7 numaralı öneri zaten kullanılmış.'],
   [
     'request 7 is pending',
-    'Proposal 7 cannot be sent in this state: Waiting for your approval.',
-    '7 numaralı öneri şu durumda gönderilemez: Onayınızı bekliyor.',
+    'Proposal 7 cannot be sent in this state: Waiting for approval.',
+    '7 numaralı öneri şu durumda gönderilemez: Onay bekliyor.',
   ],
   ['the e-mail could not be sent: OSError', 'The e-mail could not be sent (OSError).', 'E-posta gönderilemedi (OSError).'],
 ]

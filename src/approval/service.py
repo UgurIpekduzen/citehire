@@ -774,11 +774,10 @@ class ApprovalService:
 
         Only a sent invitation that was not cancelled gives a name, and only
         the name: each is written to the store's `shown` table with the
-        person it is shown to and the invitation's number.
+        role it is shown to and the invitation's number.
 
         Args:
-            shown_to: The person of the team who looks (from the team list;
-                the API checks that).
+            shown_to: The role that looks (the API checks it is one).
 
         Raises:
             ApprovalError: If the person's name is empty or looks like

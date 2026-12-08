@@ -10,6 +10,8 @@ import { AddPanel } from '../components/AddPanel'
 import { ConfirmIdentity } from '../components/ConfirmIdentity'
 import { CvDialog } from '../components/CvDialog'
 import { EraseDialog } from '../components/EraseDialog'
+import { RoleNote } from '../components/RoleNote'
+import { useRole } from '../role/context'
 import { Coded } from '../components/Coded'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
@@ -39,6 +41,7 @@ export function Pool({ api: given }: { api?: Api }) {
   const content = loaded !== null && loaded.pseudonym === selected ? loaded.content : null
   const [notice, setNotice] = useState<Notice>(null)
   const [adding, setAdding] = useState(false)
+  const recruits = useRole().role === 'recruiter'
   const [confirming, setConfirming] = useState<string | null>(null)
   const [erasing, setErasing] = useState<string | null>(null)
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
@@ -171,14 +174,18 @@ export function Pool({ api: given }: { api?: Api }) {
           <p className="lead">{t('pool.intro')}</p>
         </div>
         <div className="row pool-actions">
-          <button type="button" className="btn ghost" onClick={() => setAdding(true)}>
-            {t('pool.add.open')}
-          </button>
+          {recruits && (
+            <button type="button" className="btn ghost" onClick={() => setAdding(true)}>
+              {t('pool.add.open')}
+            </button>
+          )}
           <Link className="btn primary" to="/shortlist">
             {t('pool.next')}
           </Link>
         </div>
       </div>
+
+      {!recruits && <RoleNote needs="recruiter" text="pool.role.note" />}
 
       <div role="status" aria-live="polite" className="pool-notices">
         {notice && (
@@ -230,9 +237,11 @@ export function Pool({ api: given }: { api?: Api }) {
                     <th scope="col">{t('pool.table.candidate')}</th>
                     {SORTED.map((column) => header(column.key, column.label))}
                     <th scope="col">{t('pool.table.output')}</th>
-                    <th scope="col">
-                      <span className="visually-hidden">{t('pool.erase.column')}</span>
-                    </th>
+                    {recruits && (
+                      <th scope="col">
+                        <span className="visually-hidden">{t('pool.erase.column')}</span>
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -351,29 +360,31 @@ export function Pool({ api: given }: { api?: Api }) {
                             {t('pool.table.inspect')}
                           </button>
                         </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="icon-btn small erase"
-                            aria-label={t('pool.erase.label', { pseudonym: cv.pseudonym })}
-                            data-tip={t('pool.erase.label', { pseudonym: cv.pseudonym })}
-                            onClick={() => setErasing(cv.pseudonym)}
-                          >
-                            <svg
-                              width="16"
-                              height="16"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
+                        {recruits && (
+                          <td>
+                            <button
+                              type="button"
+                              className="icon-btn small erase"
+                              aria-label={t('pool.erase.label', { pseudonym: cv.pseudonym })}
+                              data-tip={t('pool.erase.label', { pseudonym: cv.pseudonym })}
+                              onClick={() => setErasing(cv.pseudonym)}
                             >
-                              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-                            </svg>
-                          </button>
-                        </td>
+                              <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                              </svg>
+                            </button>
+                          </td>
+                        )}
                       </tr>
                     )
                   })}
@@ -385,7 +396,7 @@ export function Pool({ api: given }: { api?: Api }) {
         )}
       </section>
 
-      {adding && (
+      {recruits && adding && (
         <AddPanel
           api={api}
           onChanged={refresh}
@@ -404,7 +415,7 @@ export function Pool({ api: given }: { api?: Api }) {
           onClose={() => setConfirming(null)}
         />
       )}
-      {erasing !== null && (
+      {recruits && erasing !== null && (
         <EraseDialog
           key={erasing}
           api={api}

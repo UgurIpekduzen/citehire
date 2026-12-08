@@ -3,7 +3,7 @@ import type { approvals as tr } from '../tr/approvals'
 export const approvals: Record<keyof typeof tr, string> = {
   'approvals.title': 'Approval Queue',
   'approvals.intro':
-    'The agent proposes interviews, and an invitation is sent only when you approve it. The candidate’s identity is opened only at that step.',
+    'The agent proposes interviews, and an invitation is sent only when the hiring manager approves it. The candidate’s identity is opened only at that step.',
   'approvals.token.title': 'Not signed in on this browser',
   'approvals.token.text': 'Approving, erasing and settings need you to be signed in.',
   'approvals.token.link':
@@ -12,8 +12,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.token.off':
     'Approvals are switched off. Tell the person who installed the application.',
   'approvals.token.forget': 'Sign out on this browser',
-  'approvals.who.as': 'You decide as {name} ({role}).',
-  'approvals.own': 'You asked for this. Another person of the team decides it.',
+  'approvals.who.decides': 'You decide as hiring manager.',
   'approvals.new.open': 'New interview proposal',
   'approvals.new.title': 'New Interview Proposal',
   'approvals.new.candidate': 'Candidate',
@@ -40,7 +39,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.lang.en': 'English',
   'approvals.empty': 'There are no proposals in the queue.',
   'approvals.loading': 'Loading the proposals…',
-  'approvals.state.pending': 'Waiting for your approval',
+  'approvals.state.pending': 'Waiting for approval',
   'approvals.state.approved': 'Approved · not sent',
   'approvals.state.sent': 'Sent',
   'approvals.state.rejected': 'Rejected',
@@ -65,7 +64,6 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.approve.busy': 'Sending…',
   'approvals.resend': 'Send again',
   'approvals.reject': 'Reject',
-  'approvals.noName': 'Pick who you are in the top bar to decide or ask.',
   'approvals.failed.send':
     'Approved, but the invitation could not be sent: {detail}. You can try again with the same approval.',
   'approvals.failed.action': 'The action failed: {detail}',
@@ -99,7 +97,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.audit.kind.reschedule': 'reschedule',
   'approvals.audit.kind.cancel': 'cancellation',
   'approvals.audit.placeholder': 'Candidate code (C-…)',
-  'approvals.new.hint': 'The proposal goes into the queue. The invitation is sent when another person of the team approves it.',
+  'approvals.new.hint': 'The proposal joins the queue. The invitation is sent once the hiring manager approves it.',
   'approvals.steps.title': 'Steps of this interview · {count}',
   'approvals.list.title': 'Requests',
   'approvals.list.search': 'Search the requests by candidate code',

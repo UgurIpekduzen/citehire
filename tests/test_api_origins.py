@@ -160,7 +160,7 @@ def test_an_erasure_removes_the_notes(env: Env) -> None:
     assert repository_of(env).applicants(posting_id) == {pseudonym}
     env.client.delete(
         f"/cvs/{pseudonym}",
-        params={"erased_by": "test"},
+        params={"erased_by": "recruiter"},
         headers={"Authorization": f"Bearer {TOKEN}"},
     )
     assert repository_of(env).applicants(posting_id) == set()

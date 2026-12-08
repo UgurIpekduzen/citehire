@@ -1,7 +1,7 @@
 export const approvals = {
   'approvals.title': 'Onay Kuyruğu',
   'approvals.intro':
-    'Agent görüşme önerir, davet ise yalnızca siz onayladığınızda gönderilir. Adayın kimlik bilgileri de yalnızca bu adımda açılır.',
+    'Agent görüşme önerir, davet ise yalnızca işe alan yönetici onayladığında gönderilir. Adayın kimlik bilgileri de yalnızca bu adımda açılır.',
   'approvals.token.title': 'Bu tarayıcıda giriş yapılmadı',
   'approvals.token.text': 'Onay, silme ve ayar gibi işlemler giriş ister.',
   'approvals.token.link':
@@ -9,8 +9,7 @@ export const approvals = {
   'approvals.token.rejected': 'Bu tarayıcıdaki giriş kabul edilmedi.',
   'approvals.token.off': 'Onay işlemleri kapalı. Uygulamayı kuran kişiye haber verin.',
   'approvals.token.forget': 'Bu tarayıcıdan çıkış yapın',
-  'approvals.who.as': '{name} ({role}) olarak karar veriyorsunuz.',
-  'approvals.own': 'Bu isteği siz açtınız. Kararı ekipten başka biri verir.',
+  'approvals.who.decides': 'İşe alan yönetici olarak karar veriyorsunuz.',
   'approvals.new.open': 'Yeni görüşme önerisi',
   'approvals.new.title': 'Yeni Görüşme Önerisi',
   'approvals.new.candidate': 'Aday',
@@ -37,7 +36,7 @@ export const approvals = {
   'approvals.lang.en': 'English',
   'approvals.empty': 'Kuyrukta öneri yok.',
   'approvals.loading': 'Öneriler yükleniyor…',
-  'approvals.state.pending': 'Onayınızı bekliyor',
+  'approvals.state.pending': 'Onay bekliyor',
   'approvals.state.approved': 'Onaylandı · gönderilmedi',
   'approvals.state.sent': 'Gönderildi',
   'approvals.state.rejected': 'Reddedildi',
@@ -62,7 +61,6 @@ export const approvals = {
   'approvals.approve.busy': 'Gönderiliyor…',
   'approvals.resend': 'Yeniden gönderin',
   'approvals.reject': 'Reddedin',
-  'approvals.noName': 'Karar vermek ya da istek açmak için üst çubuktan kim olduğunuzu seçin.',
   'approvals.failed.send':
     'Onaylandı ama davet gönderilemedi: {detail}. Aynı onayla yeniden deneyebilirsiniz.',
   'approvals.failed.action': 'İşlem başarısız oldu: {detail}',
@@ -96,7 +94,7 @@ export const approvals = {
   'approvals.audit.kind.reschedule': 'yeniden planlama',
   'approvals.audit.kind.cancel': 'iptal',
   'approvals.audit.placeholder': 'Aday kodu (C-…)',
-  'approvals.new.hint': 'Öneri kuyruğa girer. Davet, ekipten başka biri onaylayınca gönderilir.',
+  'approvals.new.hint': 'Öneri kuyruğa girer. Davet, işe alan yönetici onaylayınca gönderilir.',
   'approvals.steps.title': 'Bu görüşmenin adımları · {count}',
   'approvals.list.title': 'İstekler',
   'approvals.list.search': 'İstekleri aday koduna göre arayın',

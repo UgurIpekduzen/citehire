@@ -80,12 +80,16 @@ EN = {
     "Sorun": "Ask",
     "Soru sorun": "Ask a question",
     "Görüşme önerin": "Propose an interview",
-    "Çalışan": "Working as",
+    "İşe Alım Uzmanı": "Recruiter",
+    "İşe Alan Yönetici": "Hiring Manager",
+    "Uzman olarak devam edin": "Continue as recruiter",
+    "Yönetici olarak devam edin": "Continue as hiring manager",
     "Başlangıç": "Start",
     "Tarih": "Date",
     "Saat": "Time",
     "Öneriyi kuyruğa ekleyin": "Add the proposal to the queue",
     "Onaylayın ve gönderin": "Approve and send",
+    "Karşılıyor say": "Count as met",
     "Görüşmeler": "Interviews",
     "Bugün": "Today",
     "Sonraki hafta": "Next week",
@@ -285,6 +289,9 @@ def pool(page: Page) -> None:
 def job(page: Page) -> None:
     """Extract, look at and approve the requirements."""
     page.goto(f"{BASE_URL}/?lang={LANG}")
+    # The first screen of the tab is the choice of a role.
+    pause(page)
+    work_as(page, ASKER)
     page.get_by_label(t("İş tanımı"), exact=True).fill(POSTING)
     pause(page)
     page.get_by_role("button", name=t("Gereksinimleri çıkarın")).click()
@@ -351,9 +358,43 @@ def shortlist(page: Page) -> None:
     pause(page)
 
 
+def settle_years(page: Page) -> None:
+    """Answer the years questions the card waits with, if there are any.
+
+    The first invitation is refused while one waits. The answers are kept
+    for the tour's own posting. The buttons stay after an answer (it can be
+    changed), so each question is answered once and the server's reply is
+    waited for.
+    """
+    waiting = page.get_by_role("button", name=t("Karşılıyor say"))
+    for number in range(waiting.count()):
+        with page.expect_response("**/checks") as reply:
+            waiting.nth(number).click()
+        if not reply.value.ok:
+            raise RuntimeError("a years answer was refused")
+        pause(page)
+
+
+def own_card(page: Page) -> Locator:
+    """Return the link to the best of the tour's own candidates listed.
+
+    The pool is the person's own and an older CV may lead the list; one
+    with a years question open on another posting cannot be invited
+    (2026-12-09), and its records are not the tour's to answer. The CVs the
+    tour added are fresh, so the first of them in the list is taken.
+    """
+    links = page.locator('a[href^="/candidate/"]')
+    links.first.wait_for()
+    for number in range(links.count()):
+        address = links.nth(number).get_attribute("href") or ""
+        if any(code in address for code in PSEUDONYMS):
+            return links.nth(number)
+    raise RuntimeError("none of the tour's candidates is on the shortlist")
+
+
 def candidate(page: Page) -> None:
-    """Open the first card and ask one question in its panel."""
-    page.locator('a[href^="/candidate/"]').first.click()
+    """Open a card of the tour's own and ask one question in its panel."""
+    own_card(page).click()
     ask = page.get_by_role("button", name=t("Soru sorun"), exact=True)
     ask.wait_for(timeout=SLOW_MS)
     pause(page)
@@ -371,8 +412,9 @@ def candidate(page: Page) -> None:
     page.get_by_role("button", name=t("Kapatın"), exact=True).click()
     page.locator(".side-panel").wait_for(state="detached", timeout=2000)
     page.wait_for_timeout(1000)
+    settle_years(page)
     # The card's own button opens the proposal form with this candidate
-    # chosen, as a person would: the best candidate of the list.
+    # chosen, as a person would: the tour's best candidate of the list.
     page.get_by_role("link", name=t("Görüşme önerin")).click()
 
 
@@ -393,11 +435,14 @@ def next_open_day() -> date:
     return day
 
 
-# The tour asks as one person of the team and decides as another: the one
-# who asked may not decide. Both are added to the team when missing
-# (`ensure_team`), made-up first names like the demo's.
-ASKER, DECIDER = "Deniz", "Selin"
-TEAM_ROLES = {ASKER: "Recruiter", DECIDER: "Hiring manager"}
+# The tour asks in one role and decides in the other: the recruiter does not
+# decide. The values are the ones the API takes.
+ASKER, DECIDER = "recruiter", "manager"
+ROLE_NAMES = {ASKER: "İşe Alım Uzmanı", DECIDER: "İşe Alan Yönetici"}
+ROLE_STARTS = {
+    ASKER: "Uzman olarak devam edin",
+    DECIDER: "Yönetici olarak devam edin",
+}
 
 
 def api_call(
@@ -415,14 +460,6 @@ def api_call(
     )
     with urllib.request.urlopen(request, timeout=10) as reply:
         return json.load(reply)
-
-
-def ensure_team() -> None:
-    """Add the tour's two people to the team when they are not on it."""
-    have = {m["name"].casefold() for m in api_call("/team")}
-    for name, role in TEAM_ROLES.items():
-        if name.casefold() not in have:
-            api_call("/team", {"name": name, "role": role})
 
 
 def keep_upload(route: Route) -> None:
@@ -446,20 +483,24 @@ def erase_uploaded() -> None:
     """Erase the CVs of the tour's files, each with its identity.
 
     Every one the tour sent goes, added, updated or already in the pool:
-    the files are the tour's own. The erasure is recorded under a person of
-    the team like any other, closes the requests of that candidate that
+    the files are the tour's own. The erasure is recorded under the
+    recruiter's role like any other, closes the requests of that candidate that
     were not carried out and keeps those that were.
     """
     for pseudonym in dict.fromkeys(PSEUDONYMS):
-        api_call(f"/cvs/{pseudonym}?erased_by={DECIDER}", method="DELETE")
+        api_call(f"/cvs/{pseudonym}?erased_by={ASKER}", method="DELETE")
     print(f"  erased {len(set(PSEUDONYMS))} CVs of the tour", flush=True)
 
 
-def work_as(page: Page, name: str) -> None:
-    """Pick a person of the team in the top bar."""
-    picker = page.get_by_role("combobox", name=t("Çalışan"))
-    option = picker.locator("option", has_text=f"{name} ·").first
-    picker.select_option(option.get_attribute("value"))
+def work_as(page: Page, role: str) -> None:
+    """Take a role: on the choice screen, or by way of the top bar."""
+    page.locator(".role-switch, .role-card").first.wait_for()
+    switch = page.locator(".role-switch")
+    if switch.count():
+        if t(ROLE_NAMES[role]) in switch.inner_text():
+            return
+        switch.click()
+    page.get_by_role("button", name=t(ROLE_STARTS[role])).click()
 
 
 def free_start(wanted: datetime, minutes: int) -> datetime:
@@ -512,14 +553,13 @@ def approvals(page: Page) -> None:
     # The panel closes once the proposal is in the queue, and the queue then
     # opens it; before that, another waiting request may be the one open.
     page.get_by_role("dialog").wait_for(state="hidden", timeout=60_000)
-    page.get_by_role("button", name=t("Onaylayın ve gönderin")).first.wait_for(
-        timeout=60_000
-    )
+    page.locator("article").first.wait_for(timeout=60_000)
     INVITED.append(page.locator("article").first.get_attribute("aria-label"))
     pause(page)
     work_as(page, DECIDER)
     page.get_by_role("button", name=t("Onaylayın ve gönderin")).first.click()
-    page.wait_for_timeout(3000)
+    # A refused or failed step fails here, not two screens later.
+    page.locator("article .chip.ok").wait_for(timeout=60_000)
     pause(page)
 
 
@@ -546,7 +586,7 @@ def week_block(page: Page, minutes: int) -> Locator:
     find the block with the time of the meeting (the length changes when it
     is moved, so the end time is given). The block is found by its time
     alone: it is called by the candidate's name, which the tour does not
-    know (the person picked in the top bar sees names since 2026-12-06),
+    know (the tab sees names since 2026-12-06),
     and the tour's slot holds no other meeting.
     """
     start = SLOT[0]
@@ -612,10 +652,11 @@ def interviews(page: Page) -> None:
     # The queue names the change; then the interview shows it was sent.
     page.get_by_text(t("Yeniden planlama"), exact=True).first.wait_for()
     pause(page)
+    go_to(page, t("Görüşmeler"))
+    work_as(page, ASKER)
     card = open_card(page, 30)
     card.get_by_text(t("Gönderilen değişiklik: 1")).wait_for()
     pause(page)
-    work_as(page, ASKER)
     card.get_by_role("button", name=t("İptal önerin")).click()
     page.get_by_role("button", name=t("Evet, iptal önerin")).click()
     page.get_by_text(t("onay kuyruğunda")).first.wait_for(timeout=SLOW_MS)
@@ -644,7 +685,6 @@ def name_video(page: Page) -> Path:
 def main() -> int:
     """Run the tour and save the video; return 1 when a step failed."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    ensure_team()
     started = time.monotonic()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()

@@ -513,7 +513,7 @@ class ApprovalIn(BaseModel):
     # left out, it gets one when our own meeting server is set.
     online: bool | None = None
     language: str = "en"
-    requested_by: str = Field(default="interface", max_length=100)
+    requested_by: str = Field(default="recruiter", max_length=100)
     # The posting the candidate is invited for; the interviews screen names
     # its title. Left out, the interview names no position.
     posting_id: str | None = Field(default=None, max_length=64)
@@ -528,41 +528,13 @@ class ChangeIn(BaseModel):
     # With no place typed, the move gets a new online meeting address; left
     # out, it gets one when our own meeting server is set.
     online: bool | None = None
-    requested_by: str = Field(default="interface", max_length=100)
+    requested_by: str = Field(default="recruiter", max_length=100)
 
 
 class CancelIn(BaseModel):
     """A request to cancel a sent invitation."""
 
-    requested_by: str = Field(default="interface", max_length=100)
-
-
-class MemberIn(BaseModel):
-    """A person of the hiring team: a short label and a role.
-
-    The label is what the records carry (who asked, decided or erased). It
-    is scanned like every free text of an approval, so a full name is
-    refused: a first name or a short label is enough to tell the team
-    apart.
-    """
-
-    name: str = Field(min_length=1, max_length=60)
-    role: str = Field(min_length=1, max_length=60)
-
-
-class MemberOut(BaseModel):
-    """A person of the hiring team."""
-
-    id: int
-    name: str
-    role: str
-
-
-class MemberRemovedOut(BaseModel):
-    """A person taken off the team; the records keep their name."""
-
-    id: int
-    removed: bool
+    requested_by: str = Field(default="recruiter", max_length=100)
 
 
 class DecisionIn(BaseModel):

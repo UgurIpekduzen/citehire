@@ -9,9 +9,6 @@ What is kept is pseudonymous: posting texts, the identity-free content of
 CVs under their pseudonym, how each CV came in (a recruiter added it, or the
 person applied to a posting) and the model's judgements with their quotes.
 Identity is not here; it lives in the identity store behind `src/identity`.
-The team list is here too: the people of the hiring team who ask, decide
-and erase, each a short label (a first name) and a role. It holds no value
-of a candidate.
 The file is encrypted anyway, because content without a name can still
 point to a person when read together with other things.
 
@@ -109,17 +106,10 @@ SCHEMA = (
     "choice TEXT NOT NULL, decided_by TEXT NOT NULL, "
     "decided_at TEXT NOT NULL, stamp TEXT NOT NULL, "
     "void INTEGER NOT NULL DEFAULT 0)",
-    # The hiring team: the only names a decision, an answer about years or
-    # an erasure may carry (see app.py). `key` is the name folded, so
-    # "Ayse" and "ayse" are one person. A person taken off the list is
-    # deleted; the records that name them keep the name as written.
-    "CREATE TABLE IF NOT EXISTS team ("
-    "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, "
-    "role TEXT NOT NULL, key TEXT NOT NULL UNIQUE, added_at TEXT NOT NULL)",
     # Candidates a person set aside for a posting: no invitation now, kept
     # for later. One row a candidate and posting; taking one out deletes
     # it. It changes no score or rank and sends nothing, so it does not go
-    # through the approval queue; it holds a pseudonym, a team label and a
+    # through the approval queue; it holds a pseudonym, a role and a
     # note that passed the identity scan, no identity value.
     "CREATE TABLE IF NOT EXISTS reserve ("
     "posting_id TEXT NOT NULL, pseudonym TEXT NOT NULL, "
@@ -177,24 +167,6 @@ class Withdrawal:
 
 class RepositoryError(Exception):
     """The repository file could not be opened."""
-
-
-class TeamError(Exception):
-    """A change to the team list that cannot be made."""
-
-
-@dataclass(frozen=True)
-class Member:
-    """A person of the hiring team."""
-
-    id: int
-    name: str
-    role: str
-
-
-def team_key(name: str) -> str:
-    """Return the form of a name two spellings of one person share."""
-    return " ".join(name.split()).casefold()
 
 
 @dataclass(frozen=True)
@@ -854,68 +826,6 @@ class Repository:
         with self.lock:
             gone = self.connection.execute(
                 "DELETE FROM cv_pending WHERE pseudonym = ?", (pseudonym,)
-            ).rowcount
-            self.connection.commit()
-        return bool(gone)
-
-    def team(self) -> list[Member]:
-        """Return the hiring team in the order the people were added."""
-        with self.lock:
-            rows = self.connection.execute(
-                "SELECT id, name, role FROM team ORDER BY id"
-            ).fetchall()
-        return [Member(*row) for row in rows]
-
-    def member_named(self, name: str) -> Member | None:
-        """Return the person of the team with this name, any case, or None."""
-        with self.lock:
-            row = self.connection.execute(
-                "SELECT id, name, role FROM team WHERE key = ?",
-                (team_key(name),),
-            ).fetchone()
-        return None if row is None else Member(*row)
-
-    def add_member(self, name: str, role: str) -> Member:
-        """Add a person to the team.
-
-        Raises:
-            TeamError: If the team has a person of this name.
-        """
-        with self.lock:
-            if self.member_named(name) is not None:
-                raise TeamError("the team has a person of this name")
-            cursor = self.connection.execute(
-                "INSERT INTO team (name, role, key, added_at) "
-                "VALUES (?, ?, ?, ?)",
-                (name, role, team_key(name), datetime.now(UTC).isoformat()),
-            )
-            self.connection.commit()
-            return Member(cursor.lastrowid, name, role)
-
-    def change_member(self, member_id: int, name: str, role: str) -> Member:
-        """Change the name or role of a person; the records keep the old.
-
-        Raises:
-            TeamError: If there is no such person or another has the name.
-        """
-        with self.lock:
-            other = self.member_named(name)
-            if other is not None and other.id != member_id:
-                raise TeamError("the team has a person of this name")
-            changed = self.connection.execute(
-                "UPDATE team SET name = ?, role = ?, key = ? WHERE id = ?",
-                (name, role, team_key(name), member_id),
-            ).rowcount
-            self.connection.commit()
-        if not changed:
-            raise TeamError("no such person on the team")
-        return Member(member_id, name, role)
-
-    def remove_member(self, member_id: int) -> bool:
-        """Take a person off the team; True when there was one."""
-        with self.lock:
-            gone = self.connection.execute(
-                "DELETE FROM team WHERE id = ?", (member_id,)
             ).rowcount
             self.connection.commit()
         return bool(gone)

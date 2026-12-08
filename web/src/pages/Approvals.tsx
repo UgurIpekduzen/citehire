@@ -24,7 +24,8 @@ import { ProposalPanel } from '../components/ProposalPanel'
 import { RequestCard } from '../components/RequestCard'
 import { TokenGate } from '../components/TokenGate'
 import { useAuth } from '../auth/context'
-import { useTeam } from '../team/context'
+import { actorName } from '../lib/actor'
+import { useRole } from '../role/context'
 import { useApi } from '../api/context'
 import { useSchedule } from '../api/useSchedule'
 import { useI18n } from '../i18n/context'
@@ -116,7 +117,7 @@ function ListItem({
         ? t('approvals.time.online')
         : approval.location || null
   const asked = t('approvals.list.asked', {
-    who: approval.requested_by,
+    who: actorName(t, approval.requested_by),
     when: stamp.format(new Date(approval.requested_at)),
   })
 
@@ -156,8 +157,9 @@ export function Approvals({ api: given }: { api?: Api }) {
   const [oldCancels, setOldCancels] = useState(false)
   const [audit, setAudit] = useState<AuditSummary | null>(null)
   const [pool, setPool] = useState<CvSummary[]>([])
-  const { me } = useTeam()
-  const approver = me?.name ?? ''
+  const { role } = useRole()
+  const recruits = role === 'recruiter'
+  const decides = role === 'manager'
   const [busyId, setBusyId] = useState<number | null>(null)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [gateMessage, setGateMessage] = useState<TextKey | null>(null)
@@ -332,17 +334,12 @@ export function Approvals({ api: given }: { api?: Api }) {
   )
 
   async function approve(approval: Approval) {
-    const who = approver.trim()
-    if (who === '') {
-      setNotice({ kind: 'error', text: t('approvals.noName') })
-      return
-    }
     // The request stays on screen when it leaves the filter of the list.
     select(approval.id)
     setBusyId(approval.id)
     setNotice(null)
     try {
-      await api.decide(approval.id, true, who, '')
+      await api.decide(approval.id, true, 'manager', '')
     } catch (error) {
       failed(error)
       setBusyId(null)
@@ -370,16 +367,11 @@ export function Approvals({ api: given }: { api?: Api }) {
   }
 
   async function reject(approval: Approval) {
-    const who = approver.trim()
-    if (who === '') {
-      setNotice({ kind: 'error', text: t('approvals.noName') })
-      return
-    }
     select(approval.id)
     setBusyId(approval.id)
     setNotice(null)
     try {
-      await api.decide(approval.id, false, who, '')
+      await api.decide(approval.id, false, 'manager', '')
       await reload()
     } catch (error) {
       failed(error)
@@ -453,7 +445,7 @@ export function Approvals({ api: given }: { api?: Api }) {
           <h1 className="h1">{t('approvals.title')}</h1>
           <p className="lead">{t('approvals.intro')}</p>
         </div>
-        {hasToken && (
+        {hasToken && recruits && (
           <div className="row">
             <button type="button" className="btn ghost" onClick={() => setFormOpen(true)}>
               {t('approvals.new.open')}
@@ -467,11 +459,7 @@ export function Approvals({ api: given }: { api?: Api }) {
       ) : (
         <>
           <p className="who-line small">
-            {me === null ? (
-              <span className="notice bad small">{t('approvals.noName')}</span>
-            ) : (
-              <span>{t('approvals.who.as', { name: me.name, role: me.role })}</span>
-            )}
+            {decides && <span>{t('approvals.who.decides')}</span>}
             {/* Forgetting the key is an action, so it is a button of the
                 application, not a link (2026-12-04). */}
             <button type="button" className="btn ghost compact" onClick={forget}>
@@ -632,7 +620,7 @@ export function Approvals({ api: given }: { api?: Api }) {
                     key={selected.id}
                     api={api}
                     approval={selected}
-                    approver={approver}
+                    decides={decides}
                     busy={busyId === selected.id}
                     flash={flash === selected.id}
                     steps={stepsOf(known, selected)}
@@ -648,12 +636,11 @@ export function Approvals({ api: given }: { api?: Api }) {
             </div>
           )}
 
-          {formOpen && (
+          {recruits && formOpen && (
             <ProposalPanel
               api={api}
               schedule={schedule}
               pool={pool}
-              me={me}
               candidate={params.get('candidate') ?? ''}
               posting={params.get('posting') ?? ''}
               describe={explain}

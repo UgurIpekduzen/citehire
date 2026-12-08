@@ -27,7 +27,6 @@ import {
   type Erasure,
   type IdentityInput,
   type IdentityStatus,
-  type Member,
   type Origin,
   type Posting,
   type PostingSummary,
@@ -54,7 +53,8 @@ import type { Lang } from '../i18n/lang'
 import { ApiContext } from '../api/context'
 import { AuthProvider } from '../auth/AuthProvider'
 import { PostingProvider } from '../posting/PostingProvider'
-import { TeamProvider } from '../team/TeamProvider'
+import { RoleProvider } from '../role/RoleProvider'
+import type { Role } from '../role/context'
 import { ThemeProvider } from '../theme/ThemeProvider'
 
 // The element whose tip (the `data-tip` text the themed tooltip shows) is
@@ -87,12 +87,15 @@ export function renderWithProviders(
     route = '/',
     posting = null,
     token = 'a-token',
+    role = 'recruiter',
     api,
   }: {
     lang?: Lang
     route?: string
     posting?: string | null
     token?: string | null
+    // The role of the tab; null shows the choice screen.
+    role?: Role | null
     api?: Api
   } = {},
 ) {
@@ -101,9 +104,9 @@ export function renderWithProviders(
       <I18nProvider initial={lang}>
         <PostingProvider initial={posting}>
           <AuthProvider initial={token}>
-            <TeamProvider>
+            <RoleProvider initial={role}>
               <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
-            </TeamProvider>
+            </RoleProvider>
           </AuthProvider>
         </PostingProvider>
       </I18nProvider>
@@ -355,46 +358,6 @@ export class FakeApi implements Api {
     if (this.unauthorized) throw new ApiError(401, 'the approval endpoints need the API token')
   }
 
-  // The hiring team, as the server keeps it; a test may replace it.
-  team: Member[] = [
-    { id: 1, name: 'Ayşe', role: 'Recruiter' },
-    { id: 2, name: 'Mert', role: 'Hiring manager' },
-  ]
-  private nextMember = 3
-
-  async listTeam(): Promise<Member[]> {
-    this.guard()
-    return [...this.team]
-  }
-
-  async addMember(name: string, role: string): Promise<Member> {
-    this.guard()
-    // As the server's identity scan does with a full name.
-    if (/\S\s+\S/.test(name)) throw new ApiError(422, 'name looks like it holds identity (name)')
-    if (this.team.some((m) => m.name.toLowerCase() === name.toLowerCase()))
-      throw new ApiError(409, 'the team has a person of this name')
-    const made = { id: this.nextMember++, name, role }
-    this.team.push(made)
-    return made
-  }
-
-  async changeMember(id: number, name: string, role: string): Promise<Member> {
-    this.guard()
-    const found = this.team.find((m) => m.id === id)
-    if (!found) throw new ApiError(404, 'no such person on the team')
-    found.name = name
-    found.role = role
-    return found
-  }
-
-  async removeMember(id: number) {
-    this.guard()
-    const before = this.team.length
-    this.team = this.team.filter((m) => m.id !== id)
-    if (this.team.length === before) throw new ApiError(404, 'no such person on the team')
-    return { id, removed: true }
-  }
-
   record: EvaluationRecord = { judge: 'model@digest#v1', checks: [], requests: [] }
 
   async readRecord(): Promise<EvaluationRecord> {
@@ -457,7 +420,7 @@ export class FakeApi implements Api {
   shownTo: string[] = []
   async listInterviewNames(shownTo: string): Promise<ShownName[]> {
     this.guard()
-    if (!shownTo) throw new ApiError(422, 'shown_to is not on the team list')
+    if (!shownTo) throw new ApiError(422, 'shown_to is not a role')
     this.shownTo.push(shownTo)
     return (await this.listInterviews())
       .filter((i) => i.state === 'scheduled' && this.candidateNames[i.pseudonym])
@@ -871,18 +834,17 @@ export class FakeApi implements Api {
     return { pseudonym, taken: take }
   }
 
-  // The erasures made, as (pseudonym, erased by); a name off the team list
-  // is refused as the server does.
+  // The erasures made, as (pseudonym, erased by); only the recruiter's role
+  // is taken, as the server does.
   readonly erasures: [string, string][] = []
 
   async eraseCv(pseudonym: string, erasedBy: string): Promise<Erasure> {
     this.guard()
-    const who = this.team.find((m) => m.name.toLowerCase() === erasedBy.trim().toLowerCase())
-    if (who === undefined) throw new ApiError(422, 'erased_by is not on the team list')
+    if (erasedBy !== 'recruiter') throw new ApiError(403, 'erased_by: this step is for the other role')
     if (!this.cvs.has(pseudonym)) throw new ApiError(404, 'no candidate with this pseudonym')
     this.cvs.delete(pseudonym)
     this.statuses.delete(pseudonym)
-    this.erasures.push([pseudonym, who.name])
+    this.erasures.push([pseudonym, erasedBy])
     return { pseudonym, cv_removed: true, identity_removed: true, requests_closed: 0 }
   }
 

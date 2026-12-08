@@ -14,9 +14,12 @@ import { InfoTip } from '../components/InfoTip'
 import { InterviewStrip } from '../components/InterviewStrip'
 import { PendingCv } from '../components/PendingCv'
 import { ReserveDialog } from '../components/ReserveDialog'
+import { RoleNote } from '../components/RoleNote'
 import { ScoreRing } from '../components/ScoreRing'
 import { Waiting } from '../components/Waiting'
 import { YearsCheck } from '../components/YearsCheck'
+import { actorName } from '../lib/actor'
+import { useRole } from '../role/context'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
 import { units } from '../lib/alternatives'
@@ -91,6 +94,7 @@ export function Candidate({ api: given }: { api?: Api }) {
   const cvBox = useRef<HTMLPreElement | null>(null)
   // The window that sets the candidate aside, and a failed take-back.
   const [reserving, setReserving] = useState(false)
+  const recruits = useRole().role === 'recruiter'
   const [unreserving, setUnreserving] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [reserveProblem, setReserveProblem] = useState<string | null>(null)
@@ -324,7 +328,7 @@ export function Candidate({ api: given }: { api?: Api }) {
                   <ul className="info-points" translate="no">
                     <li>
                       {t('candidate.reserve.by', {
-                        name: card.reserve.reserved_by,
+                        name: actorName(t, card.reserve.reserved_by),
                         when: stamp.format(new Date(card.reserve.reserved_at)),
                       })}
                     </li>
@@ -361,13 +365,17 @@ export function Candidate({ api: given }: { api?: Api }) {
               </button>
             )
           )}
-          <Link
-            className={noneRequired ? 'btn ghost' : 'btn primary'}
-            to={`/approvals?candidate=${encodeURIComponent(card.pseudonym)}${postingId ? `&posting=${encodeURIComponent(postingId)}` : ''}`}
-            aria-describedby="invite-note"
-          >
-            {t('candidate.decision.invite')}
-          </Link>
+          {recruits ? (
+            <Link
+              className={noneRequired ? 'btn ghost' : 'btn primary'}
+              to={`/approvals?candidate=${encodeURIComponent(card.pseudonym)}${postingId ? `&posting=${encodeURIComponent(postingId)}` : ''}`}
+              aria-describedby="invite-note"
+            >
+              {t('candidate.decision.invite')}
+            </Link>
+          ) : (
+            <RoleNote needs="recruiter" />
+          )}
           {leadReserve && (
             <button type="button" className="btn primary" onClick={() => setReserving(true)}>
               {t('candidate.reserve.open')}

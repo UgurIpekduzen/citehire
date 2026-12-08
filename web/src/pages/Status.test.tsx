@@ -256,16 +256,6 @@ describe('the status screen', () => {
     expect(within(checks).getByText(/burada uzun bir istemle ölçülmez/)).toBeInTheDocument()
   })
 
-  it('puts the team under the state, above the parts', async () => {
-    // The team is checked often; a line under the title led down to it.
-    const api = new FakeApi()
-    renderWithProviders(<Status api={api} />, { api })
-    const team = await screen.findByRole('region', { name: 'Team' })
-    const core = await screen.findByRole('region', { name: 'Core' })
-    expect(team.compareDocumentPosition(core) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.queryByText(/Team \(2\)/)).not.toBeInTheDocument()
-  })
-
   it('keeps a passing start-up check in the panel', async () => {
     await show()
     const startup = await screen.findByRole('region', { name: 'Start-up Check' })
@@ -346,17 +336,6 @@ describe('the status screen', () => {
     api.health = { ...HEALTHY, status: 'degraded', components: withPart('mail', { status: 'down', facts: { web: false } }) }
     await user.click(screen.getByRole('button', { name: 'Check now' }))
     expect(await screen.findByText('The core is running')).toBeInTheDocument()
-  })
-
-  it('reads the team again at the same pace', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    const api = new FakeApi()
-    renderWithProviders(<Status api={api} />, { api })
-    const team = await screen.findByRole('region', { name: 'Team' })
-    await within(team).findByText('Mert')
-    api.team = [...api.team, { id: 9, name: 'Selin', role: 'Recruiter' }]
-    await vi.advanceTimersByTimeAsync(REFRESH_SECONDS * 1000)
-    expect(await within(team).findByText('Selin')).toBeInTheDocument()
   })
 
   it('asks again at its own pace and not while the tab is hidden', async () => {

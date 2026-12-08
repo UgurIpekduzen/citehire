@@ -1,14 +1,13 @@
 // The window that asks before a candidate is erased. It says what goes for
-// good, and in whose name: the person picked in the top bar, from the team
-// list. With no one picked the erasure cannot be made; nothing is typed
-// here. The server checks the name against the list again.
+// good, and in which role: the one of the tab. Only the recruiter is offered
+// an erasure; nothing is typed here, and the server checks the role again.
 import { useId, useState } from 'react'
-import { Link } from 'react-router'
 import { ApiError, type Api } from '../api/client'
 import { useAuth } from '../auth/context'
 import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
-import { useTeam } from '../team/context'
+import { actorName } from '../lib/actor'
+import { useRole } from '../role/context'
 import { Modal } from './Modal'
 import { TokenGate } from './TokenGate'
 
@@ -25,17 +24,17 @@ export function EraseDialog({
 }) {
   const { t } = useI18n()
   const { hasToken, forget } = useAuth()
-  const { me } = useTeam()
+  const { role } = useRole()
   const titleId = useId()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function erase() {
-    if (me === null) return
+    if (role === null) return
     setBusy(true)
     setError(null)
     try {
-      await api.eraseCv(pseudonym, me.name)
+      await api.eraseCv(pseudonym, role)
       onErased(pseudonym)
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) forget()
@@ -53,15 +52,12 @@ export function EraseDialog({
       <p className="small">{t('pool.erase.text')}</p>
       {!hasToken ? (
         <TokenGate message={null} />
-      ) : me === null ? (
-        <p className="notice bad">
-          {t('pool.erase.noName')}{' '}
-          <Link to="/status#team">{t('pool.erase.team')}</Link>
-        </p>
       ) : (
-        <p className="small">
-          <strong>{t('pool.erase.as', { name: me.name, role: me.role })}</strong>
-        </p>
+        role !== null && (
+          <p className="small">
+            <strong>{t('pool.erase.as', { name: actorName(t, role) })}</strong>
+          </p>
+        )
       )}
       {error && (
         <p className="notice bad" role="alert">
@@ -81,7 +77,7 @@ export function EraseDialog({
         <button
           type="button"
           className="btn danger compact"
-          disabled={busy || me === null || !hasToken}
+          disabled={busy || role === null || !hasToken}
           onClick={() => void erase()}
         >
           {t('pool.erase.confirm')}

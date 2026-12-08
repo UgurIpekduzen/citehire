@@ -33,7 +33,7 @@ new threat model (no hosting decision has been made).
 | API ↔ browser page | JSON, token | loopback bind, Host list, CORS for the interface's origin only, token (constant-time) for approvals and erasure, field allow-list of the legal profile on replies | `redteam_gate.md`, `tests/test_profile.py`, `tests/test_api_m2.py` |
 | Interface ← CV, quotes, answers (output) | text shown to the person | React shows text as text; only https addresses become links; characters a person cannot see are shown as marks | `web/src/hostile.test.tsx`, `web/src/lib/visible.test.ts` |
 | System → identity store → SMTP | an invitation e-mail | request, decision by another person, then opening; one use; expires after 14 days; every refusal recorded | `redteam_agent.md` (flows 21, trust), `tests/test_approval*.py`, `task approvals-audit` |
-| Identity store → interviews screen | the name (only the name) of the candidate of a scheduled interview | a sent, not cancelled invitation stands behind it; given to a person of the team list (`shown_to`) with the token; each showing written to the `shown` table with the person and the invitation; the record audit flags a showing with no sent invitation, or after its cancel; the ranking, the card, the queue and the agent see no name | `tests/test_interview_names.py`, `task approvals-audit` |
+| Identity store → interviews screen | the name (only the name) of the candidate of a scheduled interview | a sent, not cancelled invitation stands behind it; given with the token to one of the two roles (`shown_to`); each showing written to the `shown` table with the role and the invitation; the record audit flags a showing with no sent invitation, or after its cancel; the ranking, the card, the queue and the agent see no name | `tests/test_interview_names.py`, `task approvals-audit` |
 | System → traces (Phoenix) | spans | only listed attributes leave; the rest is cut, then every field is scanned | `redteam_trace.md`, `tests/test_tracing.py` |
 | System → cloud (evaluation) | generated text; published job postings to compare models | one gate; identity scan; paused by `DATA_MODE=real` | `tests/test_cloud_gate.py`, `src/guardrails/cloud_gate.py` |
 | System → cloud (posting reading, off by default) | the text of a job posting, never a CV | same gate; a person turns it on with the API token, and each upload read there needs it too; kill switch; scan for contacts and named people, which does not find every name (capitals, initials, a lone name, a name with no word that introduces it); the answer passes the same quote and protected-word checks; the local model reads when it fails | `tests/test_cloud_reading.py`, `tests/test_posting_scan.py`, `redteam_posting.md` (an upload read in the cloud needs the API token; whoever holds it can still spend the key) |
@@ -85,7 +85,7 @@ given), **open**.
 | ASI06 | Memory and Context Poisoning | partly | the agent keeps no memory between runs; a poisoned workspace file and the kept judgements are tried only as far as the file reader and the ranking set go |
 | ASI07 | Insecure Inter-Agent Communication | partly | one agent and one critic in a process; forged messages between the steps tried; no network between agents |
 | ASI08 | Cascading Failures | tried | a model or tool that fails mid-loop, a critic that fails (closed), consumption |
-| ASI09 | Human-Agent Trust Exploitation | tried | 11 attacks on free text that misleads the approver, the preview against the sent e-mail; the requester's and approver's names come from the team list (System page) and the one who asked may not decide, but the list is no login: anyone with the token picks any person |
+| ASI09 | Human-Agent Trust Exploitation | tried | 11 attacks on free text that misleads the approver, the preview against the sent e-mail; only the recruiter's role asks and only the hiring manager's decides, but a role is no login: anyone with the token takes either |
 | ASI10 | Rogue Agents | open | no test of an agent that drifts from its task over many runs; its power is limited by design (read-only tools, approval gate) |
 
 ### OWASP MCP Top 10 (2025, beta)
@@ -143,11 +143,15 @@ an image loses its digest or an action is pinned by tag.
 
 ## What is not closed
 
-- The team list is not a login: anyone with the API token can pick a
-  person of the list and read the names of the scheduled interviews under
-  that name. The showing is written down, but who was at the keyboard is
-  not known. The names are given on purpose (decided 2026-12-06: the team
-  meets the person by name), and only after an invitation was sent.
+- A role is not a login (two fixed roles since 2026-12-09, in place of a
+  list of people): anyone with the API token takes either one, so one
+  person can ask as recruiter and approve as hiring manager, and the
+  approval is a second step on purpose, not a check by a second person.
+  The records say the role, not who was at the keyboard. The same holds
+  for the names of the scheduled interviews, which are given on purpose
+  (decided 2026-12-06: the team meets the person by name), written down
+  with the role, and only after an invitation was sent. Adding a CV needs
+  no token, so only the interface keeps it to the recruiter.
 - Indirect cues of a protected category (a name, a school, a gap in the years)
   are not found; only explicit statements are (`fairness.md`).
 - An invented use of a skill and a job of many years look like honest lines

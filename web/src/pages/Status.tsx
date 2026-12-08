@@ -10,10 +10,8 @@ import { Coded } from '../components/Coded'
 import { ExtractionQuality } from '../components/ExtractionQuality'
 import { ReadingSignals } from '../components/ReadingSignals'
 import { ModelPull } from '../components/ModelPull'
-import { TeamPanel } from '../components/TeamPanel'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
-import { useTeam } from '../team/context'
 
 // How often the page asks again, in seconds.
 export const REFRESH_SECONDS = 30
@@ -117,7 +115,6 @@ export function Status({ api: given }: { api?: Api }) {
   const [measuring, setMeasuring] = useState(false)
   const { t, lang, number } = useI18n()
   const injected = useApi()
-  const { reload } = useTeam()
   const api = given ?? injected
   const [tick, setTick] = useState(0)
   const [state, setState] = useState<Loaded | 'unreachable' | null>(null)
@@ -207,17 +204,14 @@ export function Status({ api: given }: { api?: Api }) {
       )
   }
 
-  // Ask again at a fixed pace, but not while the tab is hidden. The team is
-  // read at the same pace here, so a change made at another computer shows
-  // on this page while it stays open (2026-12-04).
+  // Ask again at a fixed pace, but not while the tab is hidden.
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.hidden) return
       setTick((n) => n + 1)
-      void reload()
     }, REFRESH_SECONDS * 1000)
     return () => window.clearInterval(timer)
-  }, [reload])
+  }, [])
 
   function toggle(fold: Fold) {
     const next = opened.includes(fold) ? opened.filter((f) => f !== fold) : [...opened, fold]
@@ -560,10 +554,6 @@ export function Status({ api: given }: { api?: Api }) {
           </button>
         </section>
       )}
-
-      {/* The team is set up once and checked often: it stands under the
-          state of the system, above the parts (2026-12-04). */}
-      <TeamPanel api={api} />
 
       <CloudReading api={api} />
 

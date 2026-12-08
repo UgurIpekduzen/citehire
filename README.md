@@ -51,8 +51,8 @@ from their lines on the System page of the interface; the interface names no
 command. Task is installed once, from its
 [installation page](https://taskfile.dev/installation/).
 
-Add the hiring team on the System page first (a first name or a short label and
-a role each), then a job posting, then CVs as PDF, PNG or JPEG files. The rest
+The interface first asks which role you work in: recruiter or hiring manager.
+As recruiter add a job posting, then CVs as PDF, PNG or JPEG files. The rest
 (a development setup, the approval queue, importing a folder) is in
 [docs/usage.md](docs/usage.md).
 
@@ -113,8 +113,9 @@ measurement is listed in the [evaluation index](eval/README.md).
 
 - Built and measured for English. The interface is in Turkish and English.
 - No real candidate was contacted and no real CV was judged.
-- The team list is not a login: anyone holding the API token can act under any
-  name on it.
+- The two roles are not logins: one person can ask as recruiter, switch to
+  hiring manager and approve. The records say in which role a step was taken,
+  not who took it.
 - The optional name tagger was measured on made-up text only.
 - Online interviews run on a test server of our own; hosting it for real is not
   decided.
