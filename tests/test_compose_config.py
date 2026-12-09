@@ -51,19 +51,42 @@ def test_every_published_port_is_bound_to_the_loopback() -> None:
             assert str(port).startswith("127.0.0.1:"), (name, port)
 
 
-def test_a_host_network_service_binds_the_loopback() -> None:
-    # On the host network a service binds every interface unless told
-    # otherwise, and WSL's mirrored networking puts those on the LAN.
-    on_host = {
-        name: service
-        for name, service in services().items()
-        if service.get("network_mode") == "host"
-    }
-    assert set(on_host) == {"maildev", "web"}
-    command = on_host["maildev"]["command"]
-    assert command[command.index("--ip") + 1] == "127.0.0.1"
-    assert command[command.index("--web-ip") + 1] == "127.0.0.1"
-    assert all("ports" not in service for service in on_host.values())
+def test_maildev_and_web_publish_on_the_loopback() -> None:
+    """The default network is a bridge, so Docker Desktop passes the port.
+
+    Both ports are published on 127.0.0.1 only, so listening on every
+    address inside the container opens nothing to the machine's network.
+    """
+    for name in ("maildev", "web"):
+        service = services()[name]
+        assert service["network_mode"] == "${CITEHIRE_NETWORK:-bridge}"
+        assert service["ports"], name
+        assert all(str(p).startswith("127.0.0.1:") for p in service["ports"])
+
+
+def test_the_host_network_choice_binds_the_loopback() -> None:
+    """CITEHIRE_BIND is what a host network service listens on.
+
+    On the host network a service binds every interface unless told
+    otherwise, and WSL's mirrored networking puts those on the LAN, so the
+    setting that chooses that network (see .env.example) names the loopback.
+    """
+    command = services()["maildev"]["command"]
+    assert command[command.index("--ip") + 1] == "${CITEHIRE_BIND:-0.0.0.0}"
+    assert command[command.index("--web-ip") + 1] == (
+        "${CITEHIRE_BIND:-0.0.0.0}"
+    )
+    env = services()["web"]["environment"]
+    assert env["DEV_HOST"] == "${CITEHIRE_BIND:-0.0.0.0}"
+    example = (COMPOSE.parent / ".env.example").read_text(encoding="utf-8")
+    assert "CITEHIRE_NETWORK=host" in example
+    assert "CITEHIRE_BIND=127.0.0.1" in example
+
+
+def test_maildev_checks_the_loopback_address() -> None:
+    """The image's own check asks for localhost, which is the IPv6 one."""
+    check = services()["maildev"]["healthcheck"]["test"][-1]
+    assert "http://127.0.0.1:1080/healthz" in check
 
 
 def test_phoenix_is_not_on_the_host_network() -> None:
@@ -84,7 +107,12 @@ def test_the_web_container_is_a_profile_on_the_loopback() -> None:
     config_text = (COMPOSE.parent / "web" / "vite.config.ts").read_text()
     for section in ("server", "preview"):
         block = config_text.split(f"{section}: {{", 1)[1].split("}", 1)[0]
-        assert "host: '127.0.0.1'" in block and "strictPort: true" in block
+        host = (
+            "process.env.DEV_HOST ?? '127.0.0.1'"
+            if section == "server"
+            else "'127.0.0.1'"
+        )
+        assert f"host: {host}" in block and "strictPort: true" in block
         assert "port: 5173" in block
 
 

@@ -55,7 +55,9 @@ def user_ids() -> tuple[str, str]:
 def command(environ: Mapping[str, str], demo: bool) -> list[str]:
     """Return the command that runs the container."""
     words = ["docker", "compose", "--profile", "web", "run", "--rm"]
-    words += ["--no-deps", "-e", "DEV_API_TOKEN"]
+    # `run` leaves the ports of the service unpublished unless told to; on
+    # Windows the interface is reached through the published port.
+    words += ["--service-ports", "--no-deps", "-e", "DEV_API_TOKEN"]
     if environ.get("DEV_SIGNIN_CODE"):
         words += ["-e", "DEV_SIGNIN_CODE"]
     if demo:

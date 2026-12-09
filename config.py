@@ -26,7 +26,11 @@ DEFAULT_DATA_MODE = "real"
 
 # --- Local model --------------------------------------------------------
 
-OLLAMA_URL = "http://localhost:11434"
+# The address, not the name "localhost": Windows tries the IPv6 address of the
+# name first, where nothing listens (Docker publishes the IPv4 loopback), and
+# the refusal takes seconds there, which made /health take six (measured on
+# 2026-12-09).
+OLLAMA_URL = "http://127.0.0.1:11434"
 
 # The Ollama version and the context window are set in docker-compose.yaml;
 # these copies are what the start-up check compares the running server

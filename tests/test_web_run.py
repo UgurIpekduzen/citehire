@@ -49,6 +49,8 @@ def test_the_command_runs_the_web_profile_without_dependencies() -> None:
         "--rm",
     ]
     assert "--no-deps" in words
+    # Without it a published port stays closed under `run`.
+    assert "--service-ports" in words
 
 
 def test_the_browser_is_given_no_secret() -> None:

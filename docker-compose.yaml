@@ -74,15 +74,26 @@ services:
     # Catches the invitation emails so nothing is ever sent for real.
     image: maildev/maildev:2.2.1@sha256:180ef51f65eefebb0e7122d8308813c1fd7bff164bc440ce5a3c2feee167a810
     restart: unless-stopped
-    # On the host network, not published through Docker: WSL's mirrored
-    # networking passes the ports of programs that run in WSL to the
-    # Windows side, but not the ones docker-proxy publishes, so the web page
-    # (1080) did not open in a Windows browser (measured). A
-    # container on the host network binds wherever it is told, and with no
-    # address it takes every interface, so both addresses are set to the
-    # loopback; a test checks it.
-    network_mode: host
-    command: ["--ip", "127.0.0.1", "--web-ip", "127.0.0.1"]
+    # A network of its own with the ports published on the loopback: this
+    # is what Docker Desktop on Windows passes on to the browser, and it
+    # needs nothing set up. Under WSL's mirrored networking a published port
+    # did not reach a Windows browser (measured), so there .env sets
+    # CITEHIRE_NETWORK=host and CITEHIRE_BIND=127.0.0.1 (see .env.example):
+    # the ports below are then ignored and both addresses name the loopback.
+    # Inside a container of its own it listens on every address, which is
+    # what lets Docker pass the port on; a test checks the published side.
+    network_mode: ${CITEHIRE_NETWORK:-bridge}
+    ports:
+      - "127.0.0.1:1080:1080"
+      - "127.0.0.1:1025:1025"
+    command: ["--ip", "${CITEHIRE_BIND:-0.0.0.0}", "--web-ip", "${CITEHIRE_BIND:-0.0.0.0}"]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "wget -q -O /dev/null http://127.0.0.1:1080/healthz || exit 1"
+      interval: 10s
+      timeout: 3s
+      retries: 3
 
   web:
     # The React interface's tools (node, npm, the Vite dev server) run here
@@ -90,11 +101,11 @@ services:
     # same on every clone. Not started by `task up`: use `task web`.
     image: node:24.22.2-alpine@sha256:a34ab6d7f6f4813f4d0c5469d74685604b962fbdbf5793a7bc7b4998ecb867c8
     profiles: [web]
-    # Host network for the same reason as MailDev: a port Docker publishes
-    # does not reach a Windows browser under WSL's mirrored networking. The
-    # dev server is told to bind the loopback only (see web/vite.config.ts
-    # and the test that checks it).
-    network_mode: host
+    # Same network choice as MailDev (CITEHIRE_NETWORK, CITEHIRE_BIND); the
+    # dev server listens on DEV_HOST (see web/vite.config.ts).
+    network_mode: ${CITEHIRE_NETWORK:-bridge}
+    ports:
+      - "127.0.0.1:5173:5173"
     # The files npm writes into ./web belong to the user, not to root.
     user: "${WEB_UID:-1000}:${WEB_GID:-1000}"
     working_dir: /app
@@ -102,6 +113,7 @@ services:
       - ./web:/app
     environment:
       HOME: /tmp
+      DEV_HOST: ${CITEHIRE_BIND:-0.0.0.0}
       npm_config_cache: /tmp/.npm
     command: ["npm", "run", "dev"]
 
