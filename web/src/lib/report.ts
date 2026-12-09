@@ -6,15 +6,17 @@
 // are only counted.
 import type { MeasureSet, Measures, ReadingSignals } from '../api/client'
 import type { Lang } from '../i18n/lang'
-import type { TextKey } from '../locales'
+import { dictionaries, type TextKey } from '../locales'
 import { checkChange, checkLines, fairnessHolds } from './checks'
 import { signalGroups, type Words } from './signalRows'
 
 export function setName(t: Words['t'], name: string): string {
-  const key = `status.quality.set.${name}` as TextKey
-  const text = t(key)
-  // A set the page has no name for (a new one) shows the name it has.
-  return text === key ? name : text
+  const key = `status.quality.set.${name}`
+  // The name comes from the measure history, so a set the page has no name
+  // for (a new one) is data and not a missing text: it shows the name it
+  // has. The dictionary is asked first because `t` throws on a missing key
+  // while developing, which broke the whole System page.
+  return key in dictionaries.en ? t(key as TextKey) : name
 }
 
 const row = (cells: string[]) => `| ${cells.join(' | ')} |`
