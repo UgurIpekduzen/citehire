@@ -19,7 +19,7 @@ Three rules hold everywhere in the code:
   calendar file is made without a recorded approval; the identity is opened
   only at that step.
 
-![A tour: job posting, a candidate applying, CV pool, shortlist, candidate card, approvals, interviews, system page](docs/media/tour.gif)
+![A tour: role choice, job posting, a candidate applying, CV pool, shortlist, candidate card, approvals, interviews, system page](docs/media/tour.gif)
 
 *A recorded tour (sped up, synthetic data). The job board in it, where a
 candidate applies, is a simulation in `apply_sim/` and not a part of CiteHire.

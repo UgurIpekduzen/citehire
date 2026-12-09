@@ -666,8 +666,22 @@ def interviews(page: Page) -> None:
 
 
 def status(page: Page) -> None:
-    """Show the system page."""
+    """Show the whole system page, with its folded parts open.
+
+    The services and the developer panel are drawn after the first view, so
+    a pause that measured the page before they were there did not scroll at
+    all (2026-12-09): wait for them, open every fold, then scroll once.
+    """
     go_to(page, t("Sistem"))
+    expect(page.locator(".fold-head").first).to_be_visible()
+    page.locator(".developer > summary").click()
+    expect(page.locator(".quality-set").first).to_be_visible()
+    closed = page.locator(".fold-head[aria-expanded=false]")
+    while closed.count():
+        closed.first.click()
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(PAUSE_SECONDS * 1000)
+    LAST_PAGE.clear()
     pause(page)
 
 
