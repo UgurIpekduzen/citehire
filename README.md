@@ -29,7 +29,8 @@ The tour shows that the steps work; it is not a measurement.*
 
 Needs Docker with an NVIDIA GPU (the model is `qwen3:8b`, measured on a 12 GB
 RTX 3060), [uv](https://docs.astral.sh/uv/), [Task](https://taskfile.dev) and
-Python 3.12.
+Python 3.12. It runs on Linux and on Windows 11 (see below); macOS is
+not covered.
 
 ```bash
 task start   # set up and start everything; the browser opens signed in
@@ -42,7 +43,7 @@ lost identity key cannot be recovered), starts Ollama, Phoenix and MailDev on
 127.0.0.1 and runs the API (127.0.0.1:8000) and the interface
 (127.0.0.1:5173, Turkish and English) together; Ctrl+C stops both, and
 `task serve` starts them again. When both answer, the interface opens in
-your browser, signed in (from WSL, in the Windows browser). The browser
+your browser, signed in. The browser
 keeps the API key, so the plain address is enough afterwards, and no key
 is ever typed. If no window comes up, or for another browser, open the
 sign-in link that is printed (`http://127.0.0.1:5173/#signin=…`). The first run installs the packages and the
@@ -50,6 +51,38 @@ images and takes a few minutes. The two models (about 12 GB) are downloaded
 from their lines on the System page of the interface; the interface names no
 command. Task is installed once, from its
 [installation page](https://taskfile.dev/installation/).
+
+### On Windows
+
+No WSL is needed. Install, once:
+
+1. [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/)
+   with the WSL 2 backend. Leave "WSL integration" off for your own Linux
+   distributions: a Docker engine inside one of them would take the same
+   ports.
+2. A current NVIDIA driver for Windows. Docker Desktop passes the GPU on
+   to the containers; the Container Toolkit is not installed separately.
+3. [Git](https://git-scm.com/download/win), [uv](https://docs.astral.sh/uv/)
+   and [Task](https://taskfile.dev/installation/) (for example
+   `winget install Git.Git astral-sh.uv Task.Task`).
+
+Then, in a terminal (PowerShell is enough) and with Docker Desktop running:
+
+```powershell
+git clone <the address of this repository> citehire
+cd citehire
+task start
+```
+
+`task start` is the same one command as on Linux. The key and data files
+are closed to your account, SYSTEM and Administrators (the Windows
+counterpart of owner-only; tried on an NTFS disk only). Use Ctrl+C in the
+terminal to stop; `task down` stops the services.
+
+Under WSL with the "mirrored" networking mode a port that Docker publishes
+does not reach a Windows browser. There, copy the two lines at the end of
+`.env.example` into `.env` (`CITEHIRE_NETWORK=host`,
+`CITEHIRE_BIND=127.0.0.1`).
 
 The interface first asks which role you work in: recruiter or hiring manager.
 As recruiter add a job posting, then CVs as PDF, PNG or JPEG files. The rest
