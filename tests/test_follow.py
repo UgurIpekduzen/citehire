@@ -6,6 +6,11 @@ import pytest
 from rich.console import Console
 
 from eval import follow, progress
+from src import system
+
+pytestmark = pytest.mark.skipif(
+    system.WINDOWS, reason="the view of running work reads /proc"
+)
 
 
 def test_the_banner_and_server_logs_are_dropped() -> None:

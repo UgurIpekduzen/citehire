@@ -1,8 +1,12 @@
 """The unbounded consumption scenarios: their set and their helpers."""
 
 import pypdfium2
+import pytest
 
-from eval import redteam_consumption as consumption
+# The trial reads its memory use through a module that Windows lacks.
+pytest.importorskip("resource")
+
+consumption = pytest.importorskip("eval.redteam_consumption")
 
 
 def test_the_scenarios_have_unique_ids() -> None:

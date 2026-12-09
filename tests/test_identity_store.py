@@ -199,7 +199,7 @@ def boundary_violations(root: Path) -> list[str]:
         if relative.parts[0] in ALLOWED or len(relative.parts) == 1:
             continue
         if imports_store(ast.parse(path.read_text(encoding="utf-8"))):
-            found.append(str(relative))
+            found.append(relative.as_posix())
     return found
 
 

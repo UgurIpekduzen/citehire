@@ -23,25 +23,13 @@ program that uses the model without holding the lock (a script run by
 hand), or give the people a share of the time when they never stop asking.
 """
 
-import fcntl
 import os
 import time
 from collections.abc import Callable
 from pathlib import Path
 
 import config
-
-
-def alive(pid: int) -> bool:
-    """Say whether a process with this number is running."""
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        # It exists, owned by another user.
-        return True
-    return True
+from src import system
 
 
 class Marks:
@@ -60,7 +48,7 @@ class Marks:
     def enter(self) -> int:
         """Take a shared lock for a request that is starting; return its fd."""
         fd = os.open(self.path, os.O_RDONLY)
-        fcntl.flock(fd, fcntl.LOCK_SH)
+        system.lock(fd, shared=True)
         return fd
 
     def leave(self, fd: int) -> None:
@@ -79,12 +67,9 @@ class Marks:
         except FileNotFoundError:
             return False
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return True
+            return not system.lock(fd, wait=False)
         finally:
             os.close(fd)
-        return False
 
 
 class Hold:

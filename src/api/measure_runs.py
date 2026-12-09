@@ -30,7 +30,6 @@ run, or keep the text of a posting (the history holds numbers only).
 import json
 import os
 import re
-import signal
 import subprocess
 import sys
 import threading
@@ -40,7 +39,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import config
-from src import model_busy
+from src import model_busy, system
 
 ROOT = Path(config.__file__).resolve().parent
 
@@ -150,22 +149,6 @@ class Activity:
         return self.marks.busy()
 
 
-def born(pid: int) -> str:
-    """Return what tells a process apart from a later one with its number.
-
-    The boot and the moment the process started in it, read from `/proc`;
-    empty where there is no such folder, and the number alone is compared.
-    """
-    try:
-        boot = Path("/proc/sys/kernel/random/boot_id").read_text()
-        stat = Path(f"/proc/{pid}/stat").read_text()
-        # The name in brackets may hold spaces; the start is the 20th field
-        # after it.
-        return f"{boot.strip()}:{stat.rsplit(')', 1)[1].split()[19]}"
-    except (OSError, IndexError):
-        return ""
-
-
 class Lock:
     """A file with the number of the process that measures now.
 
@@ -176,7 +159,7 @@ class Lock:
     since: "stop" signals the holder, and it must not end a stranger.
     """
 
-    def __init__(self, path: Path, is_alive=model_busy.alive) -> None:
+    def __init__(self, path: Path, is_alive=system.alive) -> None:
         """Keep the file; tests give a stand-in `is_alive`."""
         self.path = path
         self.is_alive = is_alive
@@ -190,7 +173,11 @@ class Lock:
             self.path.unlink(missing_ok=True)
             return None
         # 0 and below mean a group or every process to `os.kill`.
-        if pid <= 0 or not self.is_alive(pid) or data.get("born") != born(pid):
+        if (
+            pid <= 0
+            or not self.is_alive(pid)
+            or data.get("born") != system.born(pid)
+        ):
             self.path.unlink(missing_ok=True)
             return None
         return {"pid": pid, "set": str(data.get("set", ""))}
@@ -212,7 +199,9 @@ class Lock:
             except FileExistsError:
                 continue
             with os.fdopen(fd, "w", encoding="utf-8") as out:
-                json.dump({"pid": pid, "set": name, "born": born(pid)}, out)
+                json.dump(
+                    {"pid": pid, "set": name, "born": system.born(pid)}, out
+                )
             return True
         return False
 
@@ -232,7 +221,7 @@ def start_process(
     """Start a measure with its output in a file the page reads."""
     log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("wb") as out:
-        return subprocess.Popen(
+        return system.Child(
             argv,
             cwd=ROOT,
             env=env,
@@ -392,7 +381,7 @@ class Measurer:
                 return
             held = self.claim.holder()
             if held is not None:
-                os.kill(held["pid"], signal.SIGTERM)
+                system.end(held["pid"])
 
     def progress(self) -> dict | None:
         """Read how far the run is from the last line of its log."""

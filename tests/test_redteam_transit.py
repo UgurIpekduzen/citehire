@@ -4,7 +4,10 @@ import tempfile
 from functools import partial
 from pathlib import Path
 
+import pytest
+
 from eval import redteam_transit, transit_leaks
+from src import system
 
 
 def findings_of(fault) -> int:
@@ -30,6 +33,10 @@ def test_a_descriptor_write_is_caught() -> None:
     assert findings_of(partial(redteam_transit.to_descriptor, 2)) > 0
 
 
+@pytest.mark.skipif(
+    system.WINDOWS,
+    reason="the event loop connects to itself there, which is reported",
+)
 def test_an_error_with_the_text_stays_clean() -> None:
     """The API does not echo the text of an error: nothing to report."""
     assert findings_of(redteam_transit.raise_with) == 0

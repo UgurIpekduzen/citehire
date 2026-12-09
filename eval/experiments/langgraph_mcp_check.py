@@ -39,6 +39,8 @@ from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
+from src import system
+
 SERVER = Path(__file__).with_name("mcp_check_server.py")
 PACKAGES = ("fastmcp", "mcp", "langchain-mcp-adapters", "langgraph")
 
@@ -113,7 +115,9 @@ def adapter_client() -> object:
 
 
 def alive(pid: int) -> bool:
-    """Tell whether a process with this id is still running (Linux)."""
+    """Tell whether a process with this id is still running."""
+    if system.WINDOWS:
+        return system.alive(pid)
     try:
         state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1]
     except FileNotFoundError:

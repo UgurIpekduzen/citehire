@@ -4,7 +4,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from eval import transit_memory
+from src import system
+
+LINUX_ONLY = pytest.mark.skipif(
+    system.WINDOWS, reason="the memory of a process is read through /proc"
+)
 
 HOLD = (
     "import sys; v = sys.stdin.readline().strip(); "
@@ -12,6 +19,7 @@ HOLD = (
 )
 
 
+@LINUX_ONLY
 def test_the_reader_finds_a_value_in_another_process() -> None:
     """A child holding a string is found; a string it never saw is not."""
     child = subprocess.Popen(
@@ -42,6 +50,7 @@ SHARED = (
 )
 
 
+@LINUX_ONLY
 def test_the_reader_includes_shared_mappings() -> None:
     """A writable shared mapping is among the regions that are read."""
     child = subprocess.Popen(

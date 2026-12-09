@@ -17,6 +17,8 @@ import time
 from collections import deque
 from pathlib import Path
 
+from src import system
+
 # Linux keeps this folder in memory.
 BOARD = Path("/dev/shm")
 # As many lines as the view of `task follow` shows.
@@ -25,7 +27,8 @@ KEPT: deque[str] = deque(maxlen=25)
 
 def board_of(pid: int, folder: Path | None = None) -> Path:
     """Return where the progress of a process is kept."""
-    name = f"citehire-progress-{os.getuid()}-{pid}"
+    user = 0 if system.WINDOWS else os.getuid()
+    name = f"citehire-progress-{user}-{pid}"
     return (folder or BOARD) / name
 
 
@@ -36,6 +39,9 @@ def remove(path: Path) -> None:
 
 def publish(text: str) -> None:
     """Keep a line where `task follow` can read it; never stops a run."""
+    # The view that reads these lines works on Linux only.
+    if system.WINDOWS:
+        return
     path = board_of(os.getpid())
     if not KEPT:
         atexit.register(remove, path)

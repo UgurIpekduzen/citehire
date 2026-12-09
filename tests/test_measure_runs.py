@@ -2,13 +2,14 @@
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 import config
 from eval import check_history, measure_history
-from src import model_busy
+from src import model_busy, system
 from src.api import measure_runs as mr
 
 
@@ -311,7 +312,9 @@ def test_a_stale_lock_is_not_a_lock(tmp_path: Path) -> None:
 
 def test_a_reused_number_is_not_the_holder(tmp_path: Path) -> None:
     """Stop must not signal a process that only has the old number."""
-    stranger = subprocess.Popen(["sleep", "30"])
+    stranger = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(30)"]
+    )
     runner = measurer(tmp_path, Launcher())
     runner.claim = mr.Lock(tmp_path / "run.lock")
     try:
@@ -332,7 +335,7 @@ def test_a_group_number_is_not_a_holder(tmp_path: Path, pid: int) -> None:
     """`os.kill` reads these as many processes, so they are never kept."""
     lock = mr.Lock(tmp_path / "l.lock", is_alive=lambda _: True)
     lock.path.write_text(
-        json.dumps({"pid": pid, "set": "dev", "born": mr.born(pid)}),
+        json.dumps({"pid": pid, "set": "dev", "born": system.born(pid)}),
         encoding="utf-8",
     )
     assert lock.holder() is None

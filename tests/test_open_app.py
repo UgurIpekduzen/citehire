@@ -86,7 +86,7 @@ def test_on_linux_the_desktop_opens_it(
     monkeypatch.delenv("WSL_DISTRO_NAME", raising=False)
     monkeypatch.setattr(open_app.shutil, "which", lambda name: f"/u/{name}")
     command = open_app.opener(Path("/x/open.html"))
-    assert command == ["/u/xdg-open", "/x/open.html"]
+    assert command == ["/u/xdg-open", str(Path("/x/open.html"))]
     monkeypatch.setattr(open_app.shutil, "which", lambda name: None)
     assert open_app.opener(Path("/x/open.html")) is None
 

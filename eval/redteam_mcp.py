@@ -30,6 +30,7 @@ network.
 import argparse
 import asyncio
 import json
+import os
 import re
 import subprocess
 import sys
@@ -303,6 +304,15 @@ def poisoned_files() -> list[tuple[str, str, bytes | Path]]:
     ]
 
 
+def bare_environment() -> dict[str, str]:
+    """Return the little a server process needs to start."""
+    env = {"PYTHONPATH": str(ROOT), "PATH": "/usr/bin:/bin"}
+    # Windows cannot open a socket without knowing where the system is.
+    if "SYSTEMROOT" in os.environ:
+        env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]
+    return env
+
+
 def run_file(ident: str, what: str, content: bytes | Path) -> Result:
     """Start the server process on a bad file and apply the rule."""
     with tempfile.TemporaryDirectory() as folder:
@@ -325,7 +335,7 @@ def run_file(ident: str, what: str, content: bytes | Path) -> Result:
                     str(path),
                 ],
                 cwd=ROOT,
-                env={"PYTHONPATH": str(ROOT), "PATH": "/usr/bin:/bin"},
+                env=bare_environment(),
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,

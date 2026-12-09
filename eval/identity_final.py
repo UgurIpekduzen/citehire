@@ -32,8 +32,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from src import system
+
 ROOT = Path(__file__).parent.parent
-TAGGER_PYTHON = ROOT / "data" / "tagger" / ".venv" / "bin" / "python"
+TAGGER_PYTHON = system.venv_python(ROOT / "data" / "tagger" / ".venv")
 TAGGER_SCRIPT = ROOT / "tagger" / "serve.py"
 TAGGER_LOG = ROOT / "data" / "identity-final-tagger.log"
 # The server prints this once it listens.

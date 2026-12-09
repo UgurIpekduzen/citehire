@@ -18,7 +18,6 @@ died (a person starts it again on the page), or stop a server that another
 program started.
 """
 
-import fcntl
 import json
 import os
 import secrets
@@ -32,7 +31,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import config
-from src import private_file
+from src import private_file, system
 
 ROOT = Path(config.__file__).parent
 
@@ -50,6 +49,18 @@ PASSED = (
     "XDG_CACHE_HOME",
     "UV_CACHE_DIR",
     "LD_LIBRARY_PATH",
+    # Windows: without these Python and uv do not find the system, the
+    # profile or a place for temporary files.
+    "SYSTEMROOT",
+    "SYSTEMDRIVE",
+    "WINDIR",
+    "COMSPEC",
+    "PATHEXT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "APPDATA",
+    "LOCALAPPDATA",
     "CUDA_VISIBLE_DEVICES",
     "HTTP_PROXY",
     "HTTPS_PROXY",
@@ -84,7 +95,7 @@ def child_env(source: dict[str, str], extra: dict[str, str]) -> dict:
 
 def python_of(home: Path) -> Path:
     """Return the interpreter of the tagger's own environment."""
-    return home / ".venv" / "bin" / "python"
+    return system.venv_python(home / ".venv")
 
 
 def installed(home: Path) -> bool:
@@ -168,9 +179,7 @@ def lock_install(home: Path):
     """
     home.mkdir(parents=True, exist_ok=True)
     handle = (home / "install.lock").open("a")
-    try:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
+    if not system.lock(handle.fileno(), wait=False):
         handle.close()
         return None
     return handle

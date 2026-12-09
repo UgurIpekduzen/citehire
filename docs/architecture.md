@@ -101,7 +101,7 @@ citehire/
 | CV reading | DeepSeek-OCR through Ollama |
 | Agent and tools | LangGraph (router, ReAct, critic), FastMCP |
 | Text reference | BM25 (`bm25s`, `PyStemmer`) |
-| Identity store | SQLCipher (`sqlcipher3-binary`), encrypted with a key kept in `.env` |
+| Identity store | SQLCipher (`sqlcipher3`), encrypted with a key kept in `.env` |
 | API | FastAPI with uvicorn |
 | Interface | React with Vite and TypeScript, run in a Node container |
 | Tracing | OpenTelemetry with Phoenix |

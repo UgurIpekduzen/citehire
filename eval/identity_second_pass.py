@@ -63,6 +63,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from eval import judge_items, ner_trial, progress
+from src import system
 from src.identity import detect
 from src.knowledge import ollama
 
@@ -76,7 +77,7 @@ INJECT_COMBO_PATH = WORK / "inject-combo.jsonl"
 # runs of the trial texts in a shuffled order for the repeatability.
 INJECT_DIR = WORK / "inject"
 REPEAT_DIRS = (WORK / "rep2", WORK / "rep3")
-TAGGER_PYTHON = HERE.parent / "data" / "tagger" / ".venv" / "bin" / "python"
+TAGGER_PYTHON = system.venv_python(HERE.parent / "data" / "tagger" / ".venv")
 PREDICT = HERE.parent / "tagger" / "trial_predict.py"
 REPORT_PATH = HERE / "results" / "identity_second_pass.md"
 SEED = 20261126

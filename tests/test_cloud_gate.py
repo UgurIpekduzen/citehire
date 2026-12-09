@@ -172,7 +172,7 @@ def imports_gate(tree: ast.AST) -> bool:
 def gate_importers(root: Path) -> list[str]:
     """List modules under a source root that import the cloud gate."""
     return [
-        str(path.relative_to(root))
+        path.relative_to(root).as_posix()
         for path in root.rglob("*.py")
         if path.relative_to(root).parts[0] != "guardrails"
         and imports_gate(ast.parse(path.read_text(encoding="utf-8")))
