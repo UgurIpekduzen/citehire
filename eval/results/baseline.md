@@ -418,6 +418,9 @@ not a promise for real CVs (see the module docs for what is not covered).
 
 ## Proposed targets (for the planning document)
 
+These were the proposals. The targets that were set differ in places; they
+are in `docs/results.md`, under Targets.
+
 The document leaves the targets open until the baseline is measured.
 Proposals, to be confirmed:
 

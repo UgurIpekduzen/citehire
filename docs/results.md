@@ -105,6 +105,19 @@ What the numbers say, and what they do not:
 Not done: sending an invitation to a real candidate, hosting the interview
 server on the internet, a check on real CVs of what a recruiter would decide.
 
+## Targets
+
+Set on 2026-11-11, after the first measurements, and not changed since.
+
+| Measure | Target | Measured | Verdict |
+|---|---|---|---|
+| Ranking, nDCG@5, held-out | at least 0.90 and at least 0.05 above BM25, on pools of 12 to 15 and at least 40 examples | 0.980 against 0.860 for BM25, 7 postings; the golden set has 42 examples, 20 of them ranking | Score and margin reached. Pool size reached in part: 3 of the 7 postings have 13 candidates, 4 have 6 or 8. Measured before the judgement rules of 2026-11-20 and 2026-11-21 and not read again (`ablation_agent.md`) |
+| Identity leak | 0 | 0 of 1200 and 0 of 120 (`baseline.md`); none in 224 red team runs; the leak test runs in `task check` | Reached on these sets only. Values the rules do not look for do leak (`privacy_fuzz.md`, `ner_trial.md`) |
+| Unsupported claims that reach a score | 0 | 0; the code drops a claim without a quote | Reached |
+| Model answers that cannot be trusted, after the critic | 15% or less | 0.5% (4 of 766 judgements; 30.5% without the critic), development side (`baseline.md`) | Reached on the development side; not measured held-out |
+| Citation accuracy: the quote supports the claim | 90% or more, on a hand-labelled sample | not measured. The citation accuracy in `ablation_agent.md` checks only that the quote is in the CV | Open |
+| Tool-call accuracy | 90% or more | 15 of 15 development, 27 of 27 held-out with the pre-step (the plain agent: 33% and 44%) (`ablation_agent.md`) | Reached, on few examples |
+
 ## Security
 
 What the code decides, so the model does not have to:
@@ -191,11 +204,9 @@ The assets, trust boundaries, attackers and what stays open are in the
   with 20 items.
 - The red team ran one attacker model, with mostly direct attacks, and a rule
   decides each result.
-- The team list is not a login. Anyone holding the API token can pick any
-  person in the top bar, so the rule that the one who asked may not decide
-  holds against a slip, not against someone who means to break it. A label
-  is a first name or a short word: a full name is refused like any name in
-  the free text of an approval.
+- The two roles are not a login. Anyone holding the API token can change the
+  role in the top bar, so one person can ask for an invitation and approve
+  it, and the records name the role, not a person.
 - No real candidate was contacted and no real CV was judged.
 
 **Roadmap**
