@@ -1,12 +1,13 @@
 import os
 import re
-import stat
 from pathlib import Path
 
 import pytest
 
 import config
+from src import private_file
 from src.identity import make_key
+from tests.permissions import open_to_others
 
 NAME = config.IDENTITY_KEY_VARIABLE
 OTHER = "# settings\nDATA_MODE=real\nEVAL_OPENAI_API_KEY=sk-test\n"
@@ -24,7 +25,7 @@ def test_a_missing_file_is_created_for_the_owner_only(tmp_path: Path) -> None:
     outcome = make_key.ensure_key(path)
     assert (outcome.action, outcome.length) == ("created", 64)
     assert re.fullmatch(r"[0-9a-f]{64}", read_key(path))
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert not private_file.exposed(path)
 
 
 def test_a_missing_line_is_added_and_the_rest_is_kept(tmp_path: Path) -> None:
@@ -111,20 +112,21 @@ def test_a_readable_file_is_closed_when_the_key_is_written(
 ) -> None:
     path = tmp_path / ".env"
     path.write_text("A=1\n")
-    os.chmod(path, 0o644)
+    open_to_others(path)
     outcome = make_key.ensure_key(path)
     assert outcome.tightened
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert not private_file.exposed(path)
     assert "now readable by you only" in make_key.describe(outcome, path)
 
 
 def test_owner_permissions_are_not_widened_or_changed(tmp_path: Path) -> None:
     path = tmp_path / ".env"
     path.write_text("A=1\n")
+    private_file.restrict(path)
     os.chmod(path, 0o400)
     outcome = make_key.ensure_key(path)
     assert not outcome.tightened
-    assert stat.S_IMODE(path.stat().st_mode) == 0o400
+    assert not os.access(path, os.W_OK)
 
 
 def test_an_existing_key_does_not_change_the_permissions(
@@ -132,11 +134,12 @@ def test_an_existing_key_does_not_change_the_permissions(
 ) -> None:
     path = tmp_path / ".env"
     path.write_text(f"{NAME}={'k' * 40}\n")
-    os.chmod(path, 0o644)
+    open_to_others(path)
     outcome = make_key.ensure_key(path)
     assert not outcome.tightened and outcome.exposed
-    assert stat.S_IMODE(path.stat().st_mode) == 0o644
-    assert "chmod 600" in make_key.describe(outcome, path)
+    assert private_file.exposed(path)
+    command = make_key.closing_command(path.name)
+    assert command in make_key.describe(outcome, path)
 
 
 def test_a_second_run_keeps_the_first_key(tmp_path: Path) -> None:
@@ -238,7 +241,7 @@ def test_the_jitsi_secrets_are_made_and_never_printed(
     code = make_key.main(["--jitsi", "--env-jitsi", str(path)])
     shown = capsys.readouterr().out
     values = jitsi_values(path)
-    assert code == 0 and stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert code == 0 and not private_file.exposed(path)
     assert len(set(values.values())) == 3
     for name, value in values.items():
         assert re.fullmatch(r"[0-9a-f]{64}", value), name

@@ -27,12 +27,14 @@ import argparse
 import os
 import re
 import secrets
+import stat
 import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 import config
+from src import private_file, system
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -88,8 +90,13 @@ def write_file(path: Path, text: str, mode: int) -> None:
     handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=".env.")
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as stream:
+            # Closed to others while it is still empty.
+            private_file.restrict(Path(temporary))
             stream.write(text)
         os.chmod(temporary, mode)
+        # Windows does not replace a file that is marked read-only.
+        if system.WINDOWS and path.exists():
+            os.chmod(path, stat.S_IWRITE)
         os.replace(temporary, path)
     except BaseException:
         os.unlink(temporary)
@@ -122,7 +129,7 @@ def ensure_key(
             "kept",
             length,
             length < minimum,
-            exposed=bool(path.stat().st_mode & 0o077),
+            exposed=private_file.exposed(path),
         )
     key = secrets.token_hex(KEY_BYTES)
     entry = f"{name}={key}"
@@ -132,10 +139,17 @@ def ensure_key(
     else:
         lines.append(entry)
         action = "added"
-    before = path.stat().st_mode & 0o777
-    mode = before & 0o700
+    mode = path.stat().st_mode & 0o700
+    tightened = private_file.exposed(path)
     write_file(path, "\n".join(lines) + "\n", mode)
-    return Outcome(action, len(key), tightened=mode != before)
+    return Outcome(action, len(key), tightened=tightened)
+
+
+def closing_command(name: str) -> str:
+    """Write the command that closes a file to others on this system."""
+    if system.WINDOWS:
+        return f'icacls {name} /inheritance:r /grant:r "${{env:USERNAME}}:F"'
+    return f"chmod 600 {name}"
 
 
 def describe(
@@ -155,7 +169,7 @@ def describe(
         if outcome.exposed:
             text += (
                 f"; warning: {path.name} can be read by others, "
-                f"run chmod 600 {path.name}"
+                f"run {closing_command(path.name)}"
             )
         return text
     verb = {"created": "created", "added": "added", "filled": "filled in"}

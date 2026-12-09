@@ -39,6 +39,8 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
+from src import private_file
+
 ROOT = Path(__file__).resolve().parent.parent
 DIRECTORY = ROOT / ".jitsi-cert"
 # Five years for the authority (trusted once), one for the server
@@ -82,8 +84,9 @@ def write_private(path: Path, key: rsa.RSAPrivateKey) -> None:
     )
     handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(handle, "wb") as stream:
+        # Closed to others before the key goes in.
+        private_file.restrict(path)
         stream.write(data)
-    os.chmod(path, 0o600)
 
 
 def write_certificate(path: Path, certificate: x509.Certificate) -> None:

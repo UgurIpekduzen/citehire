@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import config
+from src import private_file
 from src.api import tagger_setup
 from src.api.app import create_app
 from src.api.repository import Repository
@@ -94,10 +95,10 @@ def test_an_install_runs_the_three_steps(machine: Machine) -> None:
     assert setup.state()["install"] == "installed"
     assert len(machine.steps) == 3
     assert "--require-hashes" in machine.steps[1]
-    assert machine.steps[2][1].endswith("tagger/fetch.py")
+    assert Path(machine.steps[2][1]).as_posix().endswith("tagger/fetch.py")
     token = machine.home / "token"
     assert len(token.read_text()) == 64
-    assert token.stat().st_mode & 0o077 == 0
+    assert not private_file.exposed(token)
 
 
 @pytest.mark.parametrize("step", tagger_setup.STEPS)

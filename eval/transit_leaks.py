@@ -43,7 +43,7 @@ from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
 from eval import identity_cases
-from src import model_busy
+from src import model_busy, private_file
 from src.api import measure_runs
 from src.api.app import create_app
 from src.api.repository import Repository
@@ -104,6 +104,23 @@ class Run:
     checked_files: int = 0
 
 
+def inside_own_pair() -> bool:
+    """Say whether the standard library is joining two sockets of its own.
+
+    Windows has no socket pair, so the event loop of the API makes one by
+    connecting to itself on the loopback. Nothing of a request is in it.
+    """
+    frame = sys._getframe()
+    while frame is not None:
+        if (
+            frame.f_code.co_name == "_fallback_socketpair"
+            and frame.f_globals.get("__name__") == "socket"
+        ):
+            return True
+        frame = frame.f_back
+    return False
+
+
 class AuditWrites:
     """Collect the paths opened for writing while it is switched on."""
 
@@ -118,7 +135,8 @@ class AuditWrites:
         if not self.on:
             return
         if event in WATCHED_EVENTS:
-            self.events.append(event)
+            if event != "socket.connect" or not inside_own_pair():
+                self.events.append(event)
             return
         if event != "open" or len(args) < 2:
             return
@@ -233,8 +251,9 @@ def modes_of(root: Path) -> list[Finding]:
     """Flag a store file that other users on the machine could read."""
     found = []
     for name in ("id.db", "work.db"):
-        mode = (root / "data" / name).stat().st_mode & 0o777
-        if mode & 0o077:
+        path = root / "data" / name
+        if private_file.exposed(path):
+            mode = path.stat().st_mode & 0o777
             found.append(Finding("mode", name, oct(mode)))
     return found
 
@@ -393,7 +412,7 @@ def one_run(
                 Written(
                     kind_of(path, root),
                     path.stat().st_size if exists else 0,
-                    exists and not path.stat().st_mode & 0o077,
+                    exists and not private_file.exposed(path),
                 )
             )
         found, run.checked_files = scan_files(root, groups)

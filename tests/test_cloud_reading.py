@@ -1,13 +1,12 @@
 """Tests of the cloud reading of postings, with no network."""
 
 import json
-import stat
 from pathlib import Path
 
 import pytest
 
 import config
-from src import cloud_reading
+from src import cloud_reading, private_file
 from tests.test_api import POSTING, fake_extraction
 from tests.test_api_m2 import AUTH, Env
 
@@ -124,8 +123,7 @@ def test_the_kill_switch_stops_it(
 def test_the_key_file_is_for_its_owner(tmp_path: Path) -> None:
     """The kept key cannot be read by other users."""
     made = reading(tmp_path, Provider())
-    mode = stat.S_IMODE((tmp_path / "cloud.json").stat().st_mode)
-    assert mode == 0o600
+    assert not private_file.exposed(tmp_path / "cloud.json")
     assert KEY not in json.dumps(made.state())
 
 

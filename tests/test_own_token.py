@@ -1,12 +1,13 @@
 """Tests of the API's own token (`src/api/own_token.py`)."""
 
-import stat
 from pathlib import Path
 
 import pytest
 
 import config
+from src import private_file
 from src.api import own_token
+from tests.permissions import open_to_others
 
 
 def test_makes_an_owner_only_token(tmp_path: Path) -> None:
@@ -14,7 +15,7 @@ def test_makes_an_owner_only_token(tmp_path: Path) -> None:
     path = tmp_path / "data" / "api-token"
     token = own_token.read_or_make(path)
     assert len(token) == 64 and int(token, 16) >= 0
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert not private_file.exposed(path)
     assert path.read_text().strip() == token
 
 
@@ -36,9 +37,9 @@ def test_closes_a_file_others_can_read(tmp_path: Path) -> None:
     """A good token in a file open to others is kept, the file closed."""
     path = tmp_path / "api-token"
     path.write_text("a" * 64 + "\n")
-    path.chmod(0o644)
+    open_to_others(path)
     assert own_token.read_or_make(path) == "a" * 64
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    assert not private_file.exposed(path)
 
 
 def test_reads_nothing_from_a_missing_file(tmp_path: Path) -> None:

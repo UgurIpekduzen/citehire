@@ -2,7 +2,6 @@
 
 import datetime as dt
 import ipaddress
-import stat
 from pathlib import Path
 
 import pytest
@@ -10,7 +9,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.x509.oid import ExtendedKeyUsageOID
 
-from src import jitsi_cert
+from src import jitsi_cert, private_file
 
 NOW = dt.datetime(2026, 11, 16, 12, 0, tzinfo=dt.UTC)
 
@@ -64,7 +63,7 @@ def test_the_server_certificate_names_the_host(tmp_path: Path) -> None:
 def test_the_private_keys_are_for_the_owner_only(tmp_path: Path) -> None:
     jitsi_cert.ensure(tmp_path, now=NOW)
     for name in ("ca.key", "server.key"):
-        assert stat.S_IMODE((tmp_path / name).stat().st_mode) == 0o600, name
+        assert not private_file.exposed(tmp_path / name), name
 
 
 def test_what_exists_is_kept(tmp_path: Path) -> None:

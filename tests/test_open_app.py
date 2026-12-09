@@ -1,13 +1,12 @@
 """Tests for opening the interface signed in."""
 
-import stat
 from functools import partial
 from pathlib import Path
 
 import pytest
 
 import config
-from src import open_app
+from src import open_app, private_file
 
 CODE = "c" * 32
 
@@ -20,13 +19,13 @@ class Opened:
         self.path = path
         self.command: list[str] = []
         self.page = ""
-        self.mode = 0
+        self.exposed = True
 
     def __call__(self, command: list[str]) -> None:
         """Read the page as the browser would."""
         self.command = command
         self.page = self.path.read_text(encoding="utf-8")
-        self.mode = stat.S_IMODE(self.path.stat().st_mode)
+        self.exposed = private_file.exposed(self.path)
 
 
 def find(path: Path) -> list[str]:
@@ -48,7 +47,7 @@ def test_the_page_is_for_its_owner_and_goes(tmp_path: Path) -> None:
     path = tmp_path / "open.html"
     seen = Opened(path)
     open_app.open_signed_in(CODE, path, seen, find, lambda _: None)
-    assert seen.mode & 0o077 == 0
+    assert not seen.exposed
     assert not path.exists()
 
 
