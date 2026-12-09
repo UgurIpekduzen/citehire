@@ -145,7 +145,9 @@ What the code decides, so the model does not have to:
 - **Quotes.** A claim without a passage of the CV behind it is dropped by the
   critic.
 - **Cloud gate.** One gate (`src/guardrails/cloud_gate.py`) for any cloud
-  request: generated text only, an identity scan first, closed in real mode.
+  request, with an identity scan first. It carries generated text, published
+  job postings in a model comparison, and a posting a person chose to have
+  read in the cloud; real mode closes everything but that reading.
 - **Field allow-lists.** A reply or an outgoing request carries only the
   fields of the active legal profile; a profile that allows an identity field
   does not load.

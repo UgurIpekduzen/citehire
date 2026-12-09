@@ -25,12 +25,33 @@ Three rules hold everywhere in the code:
 candidate applies, is a simulation in `apply_sim/` and not a part of CiteHire.
 The tour shows that the steps work; it is not a measurement.*
 
+## What you can do
+
+- Paste a job posting and correct the requirements read from it before they
+  count.
+- Add CVs as PDF, PNG or JPEG files, a few or a whole folder.
+- Read a shortlist with a quote behind every requirement met, open a
+  candidate's card and ask questions about that CV.
+- Settle by hand a requirement of years the system is unsure of; no first
+  invitation is sent while one waits.
+- Ask for an interview invitation, a new time or a cancellation. The e-mail and
+  its calendar file are made only after the hiring manager approves (by default
+  they go to a test mailbox).
+- Download the record of how one candidate was judged, or erase a candidate.
+- See on the System page that the services run, and measure the quality of the
+  reading and the ranking there.
+
+Two extras are off until you turn them on from the System page: reading job
+postings with a cloud model, and a second name filter (about 9 GB of disk).
+
 ## Quick start
 
-Needs Docker with an NVIDIA GPU (the model is `qwen3:8b`, measured on a 12 GB
-RTX 3060), [uv](https://docs.astral.sh/uv/), [Task](https://taskfile.dev) and
-Python 3.12. It runs on Linux and on Windows 11 (see below); macOS is
-not covered.
+Needs Docker with an NVIDIA GPU and the
+[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+(the model is `qwen3:8b`, measured on a 12 GB RTX 3060), about 20 GB of disk
+for the images and the models, [uv](https://docs.astral.sh/uv/),
+[Task](https://taskfile.dev) and Python 3.12. It runs on Linux and on
+Windows 11 (see below); macOS is not covered.
 
 ```bash
 task start   # set up and start everything; the browser opens signed in
@@ -97,6 +118,7 @@ task up          # the model server, tracing and a test mailbox
 task demo-api    # a second API with databases of its own, on 127.0.0.1:8001
 task demo-seed   # in another terminal: postings and 17 made-up candidates
 task web-demo    # in a third: the interface on the demo, open the printed link
+task apply-sim   # optional: the made-up job site, on 127.0.0.1:8004
 ```
 
 ## How it works
@@ -162,10 +184,14 @@ measurement is listed in the [evaluation index](eval/README.md).
   That line is the uploader's own and was not checked against a source. They are
   treated as synthetic (decision of 2026-11-17), and their files stay local:
   nothing of them is committed.
-- Every text that goes to a cloud model is generated: written by hand or made
-  with Faker, and for a CV built from the datasets the identity columns are
-  replaced with Faker values first. The golden set's own examples never leave
-  the machine.
+- The application never sends a CV to a cloud model. A job posting can go to
+  one (OpenAI), only after a person turns the cloud reading on with a key of
+  their own. It is scanned for contacts and names first, and the scan cannot
+  recognise every name.
+- The evaluation and the red team send generated text (written by hand or made
+  with Faker; a CV built from the datasets has its identity columns replaced
+  first) and, to compare models, published job postings. The golden set's own
+  examples never leave the machine.
 - The code is under the MIT licence (`LICENSE`).
 
 ## Contributing

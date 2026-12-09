@@ -106,7 +106,7 @@ citehire/
 | Interface | React with Vite and TypeScript, run in a Node container |
 | Tracing | OpenTelemetry with Phoenix |
 | Mail and meetings | MailDev in development; Jitsi Meet on a server of our own |
-| Cloud (evaluation only) | an OpenAI model as the red team's attacker, a Gemini model as the judge, both through the cloud gate |
+| Cloud | optional reading of a job posting with an OpenAI model, off by default; in the evaluation an OpenAI model as the red team's attacker and a Gemini model as the judge; all through the cloud gate |
 | Local environment | Docker Compose, Task |
 | Quality | Ruff, pytest with xdist, Vitest for the interface, `pip-audit` in CI |
 
