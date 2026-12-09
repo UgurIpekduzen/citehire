@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import config
-from src import open_app, private_file
+from src import open_app, private_file, system
 
 CODE = "c" * 32
 
@@ -69,6 +69,7 @@ def test_in_wsl_windows_opens_the_file(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The Windows browser is asked, with the name Windows knows."""
+    monkeypatch.setattr(system, "WINDOWS", False)
     monkeypatch.setenv("WSL_DISTRO_NAME", "Ubuntu")
     monkeypatch.setattr(open_app.shutil, "which", lambda name: f"/w/{name}")
     monkeypatch.setattr(
@@ -78,10 +79,23 @@ def test_in_wsl_windows_opens_the_file(
     assert command == ["/w/explorer.exe", "W:open.html"]
 
 
+def test_on_windows_the_explorer_opens_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With no Linux around, Windows' own explorer is asked."""
+    monkeypatch.setattr(system, "WINDOWS", True)
+    monkeypatch.setattr(open_app.shutil, "which", lambda name: f"C:/w/{name}")
+    command = open_app.opener(Path("/x/open.html"))
+    assert command == ["C:/w/explorer.exe", str(Path("/x/open.html"))]
+    monkeypatch.setattr(open_app.shutil, "which", lambda name: None)
+    assert open_app.opener(Path("/x/open.html")) is None
+
+
 def test_on_linux_the_desktop_opens_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Without Windows around, the desktop's own opener is used."""
+    monkeypatch.setattr(system, "WINDOWS", False)
     monkeypatch.delenv("WSL_DISTRO_NAME", raising=False)
     monkeypatch.setattr(open_app.shutil, "which", lambda name: f"/u/{name}")
     command = open_app.opener(Path("/x/open.html"))

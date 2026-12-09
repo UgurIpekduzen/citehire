@@ -27,7 +27,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import config
-from src import private_file
+from src import private_file, system
 
 CODE_VARIABLE = "DEV_SIGNIN_CODE"
 # Where Windows keeps it, for a WSL that adds no Windows folder to PATH.
@@ -69,6 +69,9 @@ def windows_path(path: Path) -> str:
 
 def opener(path: Path) -> list[str] | None:
     """Return the command that opens a file in the browser, or None."""
+    if system.WINDOWS:
+        explorer = shutil.which("explorer.exe")
+        return [explorer, str(path)] if explorer else None
     if in_wsl():
         explorer = shutil.which("explorer.exe")
         if explorer is None and EXPLORER.exists():

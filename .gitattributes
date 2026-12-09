@@ -1,0 +1,9 @@
+# Text files are checked out with line feeds on every system: a Windows
+# checkout with carriage returns would break what a container reads (shell
+# commands, the hashes of the lock files) and make the hash checks fail.
+* text=auto eol=lf
+*.gif binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.woff2 binary
