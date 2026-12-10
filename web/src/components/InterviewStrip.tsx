@@ -81,10 +81,10 @@ export function InterviewStrip({ api, pseudonym }: { api: Api; pseudonym: string
       <h2 id="interviews-title" className="strip-label">
         {t('candidate.interviews.title')}
       </h2>
-      {body}
+      <div className="strip-body">{body}</div>
       {request !== null && (
-        <Link className="btn ghost compact push-right" to={`/approvals?request=${request}`}>
-          {t('candidate.interviews.open')}
+        <Link className="strip-go push-right" to={`/approvals?request=${request}`}>
+          {t('candidate.interviews.open')} <span aria-hidden="true">→</span>
         </Link>
       )}
     </section>

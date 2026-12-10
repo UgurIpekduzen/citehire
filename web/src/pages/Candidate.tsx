@@ -419,20 +419,21 @@ export function Candidate({ api: given }: { api?: Api }) {
 
       <div className="cand-grid">
         <section className="card cand-strip cand-score" aria-labelledby="score-title">
+          {/* Each label explains itself in a tip, by the mouse or by Tab: an
+              (i) beside each of three short labels crowded the box
+              (2026-12-10). */}
           <h2 id="score-title" className="visually-hidden">
             {t('candidate.score.title')}
           </h2>
           <div className="part">
-            <span className="part-label">
+            <span className="part-label" tabIndex={0} data-tip={t('candidate.score.coverageInfo')}>
               {t('candidate.score.coverage')}
-              <InfoTip label={t('candidate.score.coverage')}>{t('candidate.score.coverageInfo')}</InfoTip>
             </span>
             <span className="part-value">{number(card.coverage, 2)}</span>
           </div>
           <div className="part">
-            <span className="part-label">
+            <span className="part-label" tabIndex={0} data-tip={t('candidate.score.similarityInfo')}>
               {t('candidate.score.similarity')}
-              <InfoTip label={t('candidate.score.similarity')}>{t('candidate.score.similarityInfo')}</InfoTip>
             </span>
             <span className="part-value">{number(card.similarity, 2)}</span>
             {share !== 0 && (
@@ -440,9 +441,8 @@ export function Candidate({ api: given }: { api?: Api }) {
             )}
           </div>
           <div className="part total">
-            <span className="part-label">
+            <span className="part-label" tabIndex={0} data-tip={t('candidate.score.totalInfo')}>
               {t('candidate.score.total')}
-              <InfoTip label={t('candidate.score.total')}>{t('candidate.score.totalInfo')}</InfoTip>
             </span>
             <span className="part-value">{number(card.score, 2)}</span>
           </div>

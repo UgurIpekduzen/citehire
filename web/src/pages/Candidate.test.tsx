@@ -148,23 +148,15 @@ describe('the candidate card', () => {
     const similarity = screen.getByText('Text similarity').parentElement as HTMLElement
     expect(within(similarity).getByText('0.72')).toBeInTheDocument()
     // The similarity does not count (its weight is 0): no share is shown, and
-    // the (i) note says why.
+    // the tip on its label says why.
     expect(within(similarity).queryByText(/of the score/)).not.toBeInTheDocument()
   })
 
-  it('opens the explanation of a tile from its (i) button and closes it again', async () => {
-    const { user } = await setup()
-    const button = await screen.findByRole('button', { name: 'Explanation: Total' })
-    expect(button).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('note')).not.toBeInTheDocument()
-    await user.click(button)
-    expect(button).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('note')).toHaveTextContent('the same judgements always give the same order')
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('note')).not.toBeInTheDocument()
-    await user.click(button)
-    await user.click(document.body)
-    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  it('explains each tile in a tip on its label', async () => {
+    await setup()
+    const total = await screen.findByText('Total')
+    expect(total).toHaveAttribute('data-tip', expect.stringMatching(/the same judgements always give the same order/))
+    expect(screen.queryByRole('button', { name: /^Explanation:/ })).not.toBeInTheDocument()
   })
 
   it('shows the share of the similarity when it counts in the score', async () => {
@@ -182,12 +174,11 @@ describe('the candidate card', () => {
     expect(await screen.findByText('25% of the score')).toBeInTheDocument()
   })
 
-  it('opens the tile notes from the keyboard', async () => {
-    const { user } = await setup()
-    const coverage = await screen.findByRole('button', { name: 'Explanation: Requirements met' })
-    coverage.focus()
-    await user.keyboard('{Enter}')
-    expect(screen.getByRole('note')).toHaveTextContent('weighted by importance')
+  it('lets the keyboard reach the tile tips', async () => {
+    await setup()
+    const coverage = await screen.findByText('Requirements met')
+    expect(coverage).toHaveAttribute('tabindex', '0')
+    expect(coverage).toHaveAttribute('data-tip', expect.stringMatching(/weighted by importance/))
   })
 
   it('keeps the evidence in a box that scrolls and takes the keyboard', async () => {

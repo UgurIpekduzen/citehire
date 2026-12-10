@@ -2143,11 +2143,29 @@ article[tabindex='-1']:focus {
   font-size: 32px;
   margin: 0 6px 0 0;
 }
+/* The code stands on a line of its own and the chips go under it
+   together: beside it, one chip fell to the next line whenever the
+   buttons took the room (seen 2026-12-10). */
+.cand-id > .row > .h1 {
+  flex-basis: 100%;
+}
+.cand-id > .row {
+  row-gap: 6px;
+}
 .cand-actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+}
+/* The steps beside the main one are small, so the four fit beside the
+   candidate's line without pushing it onto a second line (2026-12-10). */
+.cand-actions > .btn.ghost {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 .chip-link {
   text-decoration: none;
@@ -2174,6 +2192,38 @@ article[tabindex='-1']:focus {
 }
 .cand-strip > .push-right {
   margin-left: auto;
+}
+/* The line of the strip wraps inside itself: the button stays on the right
+   at its own size. When the whole strip wrapped, the button fell to a line
+   of its own and the box grew taller than the one beside it (seen
+   2026-12-10). */
+.cand-strip {
+  flex-wrap: nowrap;
+}
+.cand-strip > .strip-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.cand-strip > .btn,
+.cand-strip > .strip-go,
+.cand-strip > .strip-label {
+  flex: none;
+}
+/* The way to the queue reads as a link with an arrow, as "Open the
+   candidate card →" does in the interview box (2026-12-10). */
+.strip-go {
+  color: var(--accent-strong);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.strip-go:hover {
+  text-decoration: underline;
 }
 .strip-label {
   margin: 0;
@@ -4196,3 +4246,11 @@ details summary:hover {
 }
 
 
+/* A score label holds its explanation in a tip: a dotted line under it and
+   the help pointer say there is one, with no (i) beside it (2026-12-10). */
+.cand-score .part-label[data-tip] {
+  cursor: help;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 3px;
+}
