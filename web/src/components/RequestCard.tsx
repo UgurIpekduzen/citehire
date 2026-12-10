@@ -16,7 +16,6 @@ import { INTERVIEW_KINDS } from '../lib/interviewKinds'
 import type { TextKey } from '../locales'
 import { LetterDialog } from './LetterDialog'
 import { PlaceLine } from './PlaceLine'
-import { RoleNote } from './RoleNote'
 
 const CHIP = {
   pending: 'chip warn',
@@ -37,6 +36,8 @@ export function RequestCard({
   onApprove,
   onReject,
   onSend,
+  onEdit,
+  onOpenRequest,
   onBack,
 }: {
   api: Api
@@ -56,6 +57,12 @@ export function RequestCard({
   onApprove: () => void
   onReject: () => void
   onSend: () => void
+  // Opens the window that changes an invitation still waiting; given only
+  // to the recruiter, who asked for it.
+  onEdit?: () => void
+  // Opens another request of the queue: the one an edit put in this one's
+  // place.
+  onOpenRequest: (id: number) => void
   // Back to the list, on a phone where the list and the request are not
   // side by side.
   onBack: () => void
@@ -68,23 +75,34 @@ export function RequestCard({
   const [letterOpen, setLetterOpen] = useState(false)
   const letter = useRef<HTMLParagraphElement | null>(null)
   const state = stateOf(approval)
+  // Closed by an edit, not by a decision: the number of the new request.
+  const edited = approval.replaced_by ?? null
   const body = preview !== null && preview !== 'failed' ? preview.body : null
 
-  // Measured with the cut put on for a moment: the box's height against
-  // the text's. React puts it back for a long letter.
-  // It is measured again when the window changes width, as lines rewrap.
+  // Measured with the cut put on for a moment: the room the pane leaves the
+  // letter against the text's height. React puts it back for a long letter.
+  // It is measured again when that room changes (the window, the parts
+  // above), as the lines rewrap or the box grows or shrinks.
   useLayoutEffect(() => {
     const element = letter.current
     if (element === null) return
     const measure = () => {
+      const had = element.classList.contains('clipped')
       element.classList.add('clipped')
       const cut = element.scrollHeight > element.clientHeight + 1
-      element.classList.remove('clipped')
+      if (!had) element.classList.remove('clipped')
       setLong(cut)
     }
     measure()
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    // A browser tells when the box changes size; the test page has no such
+    // observer and measures on a resize only.
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    watch?.observe(element)
+    return () => {
+      window.removeEventListener('resize', measure)
+      watch?.disconnect()
+    }
   }, [body])
 
   // The page gives each request a card of its own (a key), so the preview
@@ -121,7 +139,18 @@ export function RequestCard({
       </button>
       <div className="row">
         <span className="mono big">{approval.pseudonym}</span>
-        <span className={CHIP[state]}>{t(`approvals.state.${state}` as TextKey)}</span>
+        {edited ? (
+          <span className="chip neutral">{t('approvals.edit.state')}</span>
+        ) : (
+          // Why a waiting request has no decision here, said on its state:
+          // a line under the buttons took room for it (2026-12-10).
+          <span
+            className={CHIP[state]}
+            data-tip={!decides && (state === 'pending' || state === 'approved') ? t('common.role.only.manager') : undefined}
+          >
+            {t(`approvals.state.${state}` as TextKey)}
+          </span>
+        )}
         {reason && <span className="chip neutral">{t(`approvals.reason.${reason[1]}` as TextKey)}</span>}
         {approval.action === 'reschedule' && <span className="chip neutral">{t('approvals.kind.reschedule')}</span>}
         {approval.action === 'cancel' && <span className="chip neutral">{t('approvals.kind.cancel')}</span>}
@@ -147,11 +176,13 @@ export function RequestCard({
           <span className="box-label">{t('approvals.identity.title')}</span>
           <span className="box-text">
             {t(
-              state === 'sent'
-                ? 'approvals.identity.sent'
-                : state === 'rejected'
-                  ? 'approvals.identity.rejected'
-                  : 'approvals.identity.pending',
+              edited
+                ? 'approvals.edit.identity'
+                : state === 'sent'
+                  ? 'approvals.identity.sent'
+                  : state === 'rejected'
+                    ? 'approvals.identity.rejected'
+                    : 'approvals.identity.pending',
             )}
           </span>
         </div>
@@ -173,6 +204,13 @@ export function RequestCard({
           {/* A cancel carries no place: the meeting is not taking place. */}
           {approval.action !== 'cancel' && <PlaceLine place={approval.location} ownServer={approval.own_server} />}
           <span className="muted small">{t('approvals.new.minutes')}: {number(approval.minutes)}</span>
+          {/* The time, length and place are what an edit changes: the
+              button stands with them. */}
+          {onEdit && approval.action === 'invitation' && state === 'pending' && (
+            <button type="button" className="btn ghost small" disabled={busy} onClick={onEdit}>
+              {t('approvals.edit.button')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -198,7 +236,7 @@ export function RequestCard({
         </details>
       )}
 
-      <div className="box">
+      <div className="box letter-box">
         <span className="box-label">
           {t(approval.action === 'invitation' ? 'approvals.preview.title' : 'approvals.preview.titleChange')}
         </span>
@@ -253,6 +291,11 @@ export function RequestCard({
               </button>
             </>
           )}
+          {edited && (
+            <button type="button" className="btn ghost" onClick={() => onOpenRequest(edited)}>
+              {t('approvals.edit.open')}
+            </button>
+          )}
           {decides && state === 'approved' && (
             <button type="button" className="btn primary" disabled={busy} onClick={onSend}>
               {busy ? t('approvals.approve.busy') : t('approvals.resend')}
@@ -278,7 +321,6 @@ export function RequestCard({
             </Link>
           )}
         </div>
-        {!decides && (state === 'pending' || state === 'approved') && <RoleNote needs="manager" />}
       </div>
     </article>
   )

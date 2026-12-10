@@ -97,7 +97,10 @@ describe('the approval queue', () => {
     const card = await screen.findByRole('article', { name: 'C-1001' })
     expect(within(card).queryByRole('button', { name: 'Approve and send' })).not.toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument()
-    expect(within(card).getByText(/The decision is the hiring manager/)).toBeInTheDocument()
+    expect(within(card).getByText('Waiting for approval')).toHaveAttribute(
+      'data-tip',
+      expect.stringMatching(/^The decision is the hiring manager/),
+    )
     expect(api.decisions).toHaveLength(0)
   })
 

@@ -133,6 +133,7 @@ from src.approval.service import (
     NotFoundError,
     StateError,
     clean_text,
+    replaced_by,
 )
 from src.guardrails import profile
 from src.guardrails.profile import FieldNotAllowedError
@@ -537,6 +538,7 @@ def approval_out(request: ApprovalRequest) -> schemas.ApprovalOut:
         own_server=meeting.on_server(request.location),
         sent=request.completed_at is not None,
         parent_id=request.parent_id,
+        replaced_by=replaced_by(request),
     )
 
 
@@ -2202,6 +2204,29 @@ def request_reschedule(
         made = services.approvals.request_change(
             interview_id,
             "reschedule",
+            asked_by(body.requested_by),
+            body.starts_at,
+            body.minutes,
+            body.location,
+            online=wants_online(body.online),
+        )
+    except ApprovalError as error:
+        raise approval_error(error) from error
+    return approval_out(made)
+
+
+@router.post(
+    "/approvals/{request_id}/revise",
+    response_model=schemas.ApprovalOut,
+    dependencies=[Approver],
+)
+def revise_request(
+    request_id: int, body: schemas.ChangeIn, services: ServicesDep
+) -> schemas.ApprovalOut:
+    """Change an invitation that waits: a new request takes its place."""
+    try:
+        made = services.approvals.revise(
+            request_id,
             asked_by(body.requested_by),
             body.starts_at,
             body.minutes,

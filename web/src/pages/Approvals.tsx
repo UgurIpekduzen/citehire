@@ -15,12 +15,14 @@ import {
   ApiError,
   type Api,
   type Approval,
+  type RescheduleInput,
   type ApprovalPage,
   type AuditSummary,
   type CvSummary,
 } from '../api/client'
 import { AuditFindings } from '../components/AuditFindings'
 import { ProposalPanel } from '../components/ProposalPanel'
+import { RequestEdit } from '../components/RequestEdit'
 import { RequestCard } from '../components/RequestCard'
 import { TokenGate } from '../components/TokenGate'
 import { useAuth } from '../auth/context'
@@ -161,6 +163,8 @@ export function Approvals({ api: given }: { api?: Api }) {
   const recruits = role === 'recruiter'
   const decides = role === 'manager'
   const [busyId, setBusyId] = useState<number | null>(null)
+  // The waiting invitation whose window of changes is open.
+  const [editing, setEditing] = useState<Approval | null>(null)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [gateMessage, setGateMessage] = useState<TextKey | null>(null)
   const [formOpen, setFormOpen] = useState(params.has('candidate'))
@@ -380,6 +384,31 @@ export function Approvals({ api: given }: { api?: Api }) {
     }
   }
 
+  // Changes an invitation that waits: the new request takes its place in
+  // the queue and is the one shown. A refusal is said on the page and the
+  // window stays open with what was typed.
+  async function revise(approval: Approval, input: RescheduleInput): Promise<boolean> {
+    setBusyId(approval.id)
+    setNotice(null)
+    let made: Approval
+    try {
+      made = await api.reviseRequest(approval.id, { ...input, requested_by: 'recruiter' })
+    } catch (error) {
+      failed(error)
+      return false
+    } finally {
+      setBusyId(null)
+    }
+    select(made.id)
+    try {
+      await reload()
+    } catch (error) {
+      failed(error)
+    }
+    setNotice({ kind: 'ok', text: t('approvals.edit.done', { pseudonym: made.pseudonym }) })
+    return true
+  }
+
   async function added(made: Approval) {
     select(made.id)
     try {
@@ -445,10 +474,19 @@ export function Approvals({ api: given }: { api?: Api }) {
           <h1 className="h1">{t('approvals.title')}</h1>
           <p className="lead">{t('approvals.intro')}</p>
         </div>
-        {hasToken && recruits && (
-          <div className="row">
-            <button type="button" className="btn ghost" onClick={() => setFormOpen(true)}>
-              {t('approvals.new.open')}
+        {/* The page's own actions stand together at the right of the title:
+            the sign-out under the text read as a button that did not fit
+            (seen 2026-12-10). Forgetting the key is an action, so it is a
+            button of the application, not a link (2026-12-04). */}
+        {hasToken && (
+          <div className="row page-acts">
+            {recruits && (
+              <button type="button" className="btn ghost" onClick={() => setFormOpen(true)}>
+                {t('approvals.new.open')}
+              </button>
+            )}
+            <button type="button" className="btn ghost" onClick={forget}>
+              {t('approvals.token.forget')}
             </button>
           </div>
         )}
@@ -458,14 +496,7 @@ export function Approvals({ api: given }: { api?: Api }) {
         <TokenGate message={gateMessage} />
       ) : (
         <>
-          <p className="who-line small">
-            {decides && <span>{t('approvals.who.decides')}</span>}
-            {/* Forgetting the key is an action, so it is a button of the
-                application, not a link (2026-12-04). */}
-            <button type="button" className="btn ghost compact" onClick={forget}>
-              {t('approvals.token.forget')}
-            </button>
-          </p>
+          {decides && <p className="who-line small">{t('approvals.who.decides')}</p>}
 
           {/* The record check shows only when it found something: a clean
               check is said on the System page, not here (2026-12-04). */}
@@ -629,11 +660,24 @@ export function Approvals({ api: given }: { api?: Api }) {
                     onApprove={() => void approve(selected)}
                     onReject={() => void reject(selected)}
                     onSend={() => void send(selected)}
+                    onEdit={recruits ? () => setEditing(selected) : undefined}
+                    onOpenRequest={openFound}
                     onBack={() => select(null)}
                   />
                 )}
               </section>
             </div>
+          )}
+
+          {recruits && editing && (
+            <RequestEdit
+              api={api}
+              approval={editing}
+              schedule={schedule}
+              busy={busyId === editing.id}
+              onSave={(input) => revise(editing, input)}
+              onClose={() => setEditing(null)}
+            />
           )}
 
           {recruits && formOpen && (

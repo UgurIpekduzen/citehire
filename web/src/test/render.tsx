@@ -617,6 +617,30 @@ export class FakeApi implements Api {
     return this.change(id, 'reschedule', input)
   }
 
+  // Like the server: the waiting invitation is closed with a note and a new
+  // one waits in its place.
+  async reviseRequest(id: number, input: RescheduleInput): Promise<Approval> {
+    this.guard()
+    if (this.refuse) throw new ApiError(422, this.refuse)
+    const old = this.find(id)
+    if (old.status !== 'pending' || old.action !== 'invitation') throw new ApiError(409, `request ${id} is ${old.status}`)
+    const made = await this.requestApproval({
+      pseudonym: old.pseudonym,
+      reason: old.reason,
+      starts_at: input.starts_at,
+      minutes: input.minutes,
+      location: input.location,
+      online: input.online,
+      language: old.language,
+      requested_by: input.requested_by,
+    })
+    old.status = 'rejected'
+    old.decided_by = input.requested_by ?? 'recruiter'
+    old.note = `edited: see request ${made.id}`
+    old.replaced_by = made.id
+    return made
+  }
+
   async requestCancel(id: number, requestedBy?: string): Promise<Approval> {
     return this.change(id, 'cancel', undefined, requestedBy)
   }

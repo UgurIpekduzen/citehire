@@ -181,6 +181,9 @@ export interface RequirementInput {
 // A request to invite a candidate, or to move or cancel a sent invitation
 // ("reschedule", "cancel"), and what became of it.
 export interface Approval {
+  // For an invitation closed because it was edited: the request that took
+  // its place.
+  replaced_by?: number | null
   id: number
   pseudonym: string
   action: string
@@ -861,6 +864,10 @@ export const api = {
   hostLink: (id: number) => request<HostLink>(`/approvals/interviews/${id}/host-link`),
   requestReschedule: (id: number, input: RescheduleInput) =>
     request<Approval>(`/approvals/interviews/${id}/reschedule`, json('POST', input)),
+  // Changes an invitation that waits: the server closes it and answers the
+  // new request that waits in its place.
+  reviseRequest: (id: number, input: RescheduleInput) =>
+    request<Approval>(`/approvals/${id}/revise`, json('POST', input)),
   requestCancel: (id: number, requestedBy?: string) =>
     request<Approval>(
       `/approvals/interviews/${id}/cancel`,

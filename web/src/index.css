@@ -1880,12 +1880,33 @@ article[tabindex='-1']:focus {
 .nowrap-row {
   flex-wrap: nowrap;
 }
+/* The pane holds one request at its own height: the letter gives way to
+   the rest (see .letter-box), so the pane does not scroll and no scroll bar
+   comes and goes from one request to the next (seen 2026-12-10). It still
+   scrolls on a window too low for the parts that cannot shrink. */
 .queue-detail {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
   padding-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+.queue-detail > .request {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.request .letter-box {
+  flex: 0 1 auto;
+  min-height: 8em;
+  overflow: hidden;
+}
+.request .letter-box .letter {
+  min-height: 0;
+  overflow: hidden;
+}
+.request .request-actions {
+  margin-top: auto;
 }
 /* The parts of a request (warning, identity, meeting, letter) sat 12px
    apart and read as one block (seen 2026-12-10). They get more air here
@@ -1900,13 +1921,14 @@ article[tabindex='-1']:focus {
   padding: 18px 20px;
   gap: 8px;
 }
-/* A long letter shows its first lines here, fading out at the cut; the
-   whole text opens in a window of its own (LetterDialog). Scrolling it
-   inside the box kept it too narrow to read (seen 2026-12-10). Four lines:
-   with six the box ran 22px under the buttons at the bottom of the pane on
-   a 911px high window, the same day. */
+/* A button inside a box keeps its own width: a box is a column. */
+.request .box > .btn { align-self: flex-start; }
+/* A long letter shows the lines the pane has room for, fading out at the
+   cut; the whole text opens in a window of its own (LetterDialog).
+   Scrolling it inside the box kept it too narrow to read (seen
+   2026-12-10). A fixed number of lines ran under the buttons on a low
+   window or left a scroll bar, the same day: the cut follows the room. */
 .letter.clipped {
-  max-height: 6.6em;
   overflow: hidden;
   cursor: pointer;
   -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);

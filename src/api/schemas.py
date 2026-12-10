@@ -548,6 +548,9 @@ class DecisionIn(BaseModel):
 class ApprovalOut(BaseModel):
     """A request for approval and what became of it."""
 
+    # For an invitation closed because it was edited: the request that
+    # took its place.
+    replaced_by: int | None = None
     id: int
     pseudonym: str
     action: str

@@ -175,6 +175,27 @@ def clean_text(label: str, value: str, required: bool = True) -> str:
     return text
 
 
+# The note of an invitation closed because it was edited, and how it is read
+# back: the number of the request that took its place.
+EDITED_NOTE = "edited: see request {}"
+EDITED_PATTERN = re.compile(r"edited: see request (\d+)")
+
+
+def replaced_by(request: Request) -> int | None:
+    """Return the request that took the place of an edited one, if any.
+
+    Only a request closed by an edit counts: rejected, with the note the
+    edit writes, by someone other than the manager (a manager rejects and
+    may write any note, which is not read as an edit).
+    """
+    if request.status != "rejected" or request.note is None:
+        return None
+    if request.decided_by == config.ROLE_MANAGER:
+        return None
+    found = EDITED_PATTERN.fullmatch(request.note)
+    return int(found.group(1)) if found else None
+
+
 def choose_place(
     location: str, online: bool, earlier: str = "", reason: str = ""
 ) -> str:
@@ -444,6 +465,89 @@ class ApprovalService:
                 now,
                 online,
             )
+
+    def revise(
+        self,
+        request_id: int,
+        requested_by: str,
+        starts_at: datetime,
+        minutes: int,
+        location: str = "",
+        now: datetime | None = None,
+        online: bool = False,
+    ) -> Request:
+        """Change the time, length or place of an invitation that waits.
+
+        The waiting request is not written over: what an approver may have
+        read stays as it was. It is closed (rejected, by the person who
+        edits, with a note that names the new request) and a new request
+        with the same candidate, reason, language and posting waits in its
+        place. The new time is checked like any other, its own old time
+        aside. Only an invitation that waits for a decision can be edited.
+
+        Raises:
+            NotFoundError: If there is no such request.
+            StateError: If it is not an invitation or no longer waits.
+            ApprovalError: For a time, length or place that is refused, or
+                a name of the editor that is not allowed. The refusal is
+                written down.
+        """
+        with self.recorded(
+            "revise", request_id, self.pseudonym_of(request_id)
+        ):
+            return self._revise(
+                request_id,
+                requested_by,
+                starts_at,
+                minutes,
+                location,
+                now,
+                online,
+            )
+
+    def _revise(
+        self,
+        request_id: int,
+        requested_by: str,
+        starts_at: datetime,
+        minutes: int,
+        location: str,
+        now: datetime | None,
+        online: bool,
+    ) -> Request:
+        """Close a waiting invitation and ask again with the new values."""
+        editor = clean_text("requested_by", requested_by)
+        # The check, the close and the add are one step, as in `_request`:
+        # a decision or another edit cannot slip in between.
+        with self.store.lock:
+            old = self.log.get(request_id)
+            if old is None:
+                raise NotFoundError(f"no request {request_id}")
+            if old.action != "invitation" or old.parent_id is not None:
+                raise StateError(f"request {request_id} is not an invitation")
+            if old.status != "pending":
+                raise StateError(
+                    f"request {request_id} is {old.status}: only a waiting "
+                    "invitation can be edited"
+                )
+            self.check_slot(
+                starts_at, minutes, location, now, skip_chain=old.id
+            )
+            made = self.log.add(
+                old.pseudonym,
+                old.action,
+                editor,
+                old.reason,
+                starts_at.astimezone(UTC).isoformat(),
+                minutes,
+                choose_place(location, online, old.location, old.reason),
+                old.language,
+                posting_id=old.posting_id,
+            )
+            self.log.decide(
+                old.id, "rejected", editor, EDITED_NOTE.format(made.id)
+            )
+            return made
 
     def decide(
         self,
