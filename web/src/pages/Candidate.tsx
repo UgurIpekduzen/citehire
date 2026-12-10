@@ -426,7 +426,11 @@ export function Candidate({ api: given }: { api?: Api }) {
             <span className="part-value">{number(card.coverage, 2)}</span>
           </div>
           <div className="part">
-            <span className="part-label" tabIndex={0} data-tip={t('candidate.score.similarityInfo')}>
+            <span className="part-label" tabIndex={0} data-tip={
+                share === 0
+                  ? t('candidate.score.similarityInfoOff')
+                  : t('candidate.score.similarityInfo', { share: number(share) })
+              }>
               {t('candidate.score.similarity')}
             </span>
             <span className="part-value">{number(card.similarity, 2)}</span>

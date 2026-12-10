@@ -150,12 +150,13 @@ describe('the candidate card', () => {
     // The similarity does not count (its weight is 0): no share is shown, and
     // the tip on its label says why.
     expect(within(similarity).queryByText(/of the score/)).not.toBeInTheDocument()
+    expect(screen.getByText('Text similarity')).toHaveAttribute('data-tip', expect.stringContaining('its share is 0%'))
   })
 
   it('explains each tile in a tip on its label', async () => {
     await setup()
     const total = await screen.findByText('Total')
-    expect(total).toHaveAttribute('data-tip', expect.stringMatching(/the same judgements always give the same order/))
+    expect(total).toHaveAttribute('data-tip', expect.stringMatching(/the same judgements always give the same score/))
     expect(screen.queryByRole('button', { name: /^Explanation:/ })).not.toBeInTheDocument()
   })
 
