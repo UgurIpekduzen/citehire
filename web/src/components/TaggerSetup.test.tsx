@@ -28,7 +28,7 @@ describe('the name tagger block', () => {
   it('installs only after the size is confirmed', async () => {
     const { api, user, view } = await block()
     await user.click(view.getByRole('button', { name: 'Install' }))
-    expect(screen.getByRole('dialog', { name: 'Install the Name Tagger?' })).toHaveTextContent('about 9 GB')
+    expect(screen.getByRole('dialog', { name: 'Install the name tagger?' })).toHaveTextContent('about 9 GB')
     expect(api.taggerCalls).toEqual([])
     await user.click(view.getByRole('button', { name: 'Download and install' }))
     expect(await view.findByText(/Step 1 of 3/)).toBeInTheDocument()

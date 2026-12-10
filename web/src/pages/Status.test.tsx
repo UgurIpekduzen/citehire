@@ -216,7 +216,7 @@ describe('the status screen', () => {
         { id: 'data_mode', ok: true, detail: 'demo' },
       ],
     })
-    const checks = await screen.findByRole('region', { name: 'Start-up Check' })
+    const checks = await screen.findByRole('region', { name: 'Start-up check' })
     const version = within(checks).getByText('The Ollama version is pinned').closest('li') as HTMLElement
     expect(within(version).getByText('Failed')).toBeInTheDocument()
     expect(within(version).getByText('running 0.1.0, pinned 0.24.0')).toBeInTheDocument()
@@ -248,7 +248,7 @@ describe('the status screen', () => {
       },
       'tr',
     )
-    const checks = await screen.findByRole('region', { name: 'Başlangıç Kontrolü' })
+    const checks = await screen.findByRole('region', { name: 'Başlangıç kontrolü' })
     expect(within(checks).getByText('çalışan 0.24.0 · sabit 0.24.0')).toBeInTheDocument()
     expect(within(checks).getByText('sabitlenen sürümle aynı')).toBeInTheDocument()
     expect(within(checks).getByText('sunucu 8.192 · ayar 8.192')).toBeInTheDocument()
@@ -258,7 +258,7 @@ describe('the status screen', () => {
 
   it('keeps a passing start-up check in the panel', async () => {
     await show()
-    const startup = await screen.findByRole('region', { name: 'Start-up Check' })
+    const startup = await screen.findByRole('region', { name: 'Start-up check' })
     const panel = screen.getByText('Developer panel').closest('details')
     expect(panel).not.toHaveAttribute('open')
     expect(panel).toContainElement(startup)
@@ -267,7 +267,7 @@ describe('the status screen', () => {
   it('shows a failed start-up check outside the panel', async () => {
     const [first, ...rest] = HEALTHY.startup
     await show({ ...HEALTHY, startup: [{ ...first, ok: false }, ...rest] })
-    const startup = await screen.findByRole('region', { name: 'Start-up Check' })
+    const startup = await screen.findByRole('region', { name: 'Start-up check' })
     const panel = screen.getByText('Developer panel').closest('details')
     expect(panel).not.toContainElement(startup)
     const core = screen.getByRole('region', { name: 'Core' })
@@ -359,7 +359,7 @@ describe('the status screen', () => {
     expect(screen.getByText('qwen3:8b · bağlam 8.192 · GPU bellek 9,4 GB')).toBeInTheDocument()
     expect(screen.getByText('Kilitli · korunuyor')).toBeInTheDocument()
     expect(screen.getByText(/kayıt denetimi temiz/)).toBeInTheDocument()
-    expect(screen.getByText('Başlangıç Kontrolü')).toBeInTheDocument()
+    expect(screen.getByText('Başlangıç kontrolü')).toBeInTheDocument()
     expect(screen.getByText('Demo modu · sentetik veri', { selector: '.chip' })).toBeInTheDocument()
   })
 })

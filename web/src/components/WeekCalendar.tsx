@@ -116,7 +116,7 @@ export function WeekCalendar({
   const title = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' })
   // No leading zero ('9:00 AM'): the short form that still fits a narrow
   // column and the hour column.
-  const clock = new Intl.DateTimeFormat(lang, { hour: 'numeric', hourCycle: 'h23', minute: '2-digit' })
+  const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' })
   const hourLabel = (hour: number) => clock.format(new Date(2000, 0, 1, hour))
 
   return (

@@ -35,7 +35,7 @@ describe('ReadingSignals', () => {
     renderWithProviders(<ReadingSignals api={api} />)
     expect(await screen.findByRole('row', { name: /Requirements a posting 12.5/ })).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /Approved as read 1 of 2/ })).toBeInTheDocument()
-    expect(screen.getByRole('row', { name: /Removed 1.5/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Removed per list 1.5/ })).toBeInTheDocument()
     expect(screen.getByText(/a name or a contact detail in the posting: 2/)).toBeInTheDocument()
   })
 })

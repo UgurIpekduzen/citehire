@@ -81,7 +81,7 @@ describe('the extraction quality block', () => {
     const block = await screen.findByRole('region', { name: 'Extraction quality' })
     expect(within(block).getByText(/needs the language model/)).toBeInTheDocument()
     expect(within(block).getByRole('button', { name: 'Measure again' })).toBeDisabled()
-    expect(within(block).getByRole('button', { name: 'Measure all again' })).toBeDisabled()
+    expect(within(block).getByRole('button', { name: 'Measure all' })).toBeDisabled()
   })
 
   it('says the model is missing when the server refuses', async () => {
@@ -144,9 +144,9 @@ describe('the extraction quality block', () => {
 
   it('measures every set with one button', async () => {
     const { api, user } = await show([REAL, LAYOUTS])
-    await user.click(await screen.findByRole('button', { name: 'Measure all again' }))
+    await user.click(await screen.findByRole('button', { name: 'Measure all' }))
     await waitFor(() => expect(api.measuresStarted).toEqual(['all']))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Measure all again' })).toBeDisabled())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Measure all' })).toBeDisabled())
   })
 
   it('names the set a run of all is on', async () => {

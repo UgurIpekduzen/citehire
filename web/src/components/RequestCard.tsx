@@ -16,6 +16,7 @@ import { INTERVIEW_KINDS } from '../lib/interviewKinds'
 import type { TextKey } from '../locales'
 import { LetterDialog } from './LetterDialog'
 import { PlaceLine } from './PlaceLine'
+import { TipChip } from './TipChip'
 
 const CHIP = {
   pending: 'chip warn',
@@ -144,12 +145,13 @@ export function RequestCard({
         ) : (
           // Why a waiting request has no decision here, said on its state:
           // a line under the buttons took room for it (2026-12-10).
-          <span
-            className={CHIP[state]}
-            data-tip={!decides && (state === 'pending' || state === 'approved') ? t('common.role.only.manager') : undefined}
-          >
-            {t(`approvals.state.${state}` as TextKey)}
-          </span>
+          !decides && (state === 'pending' || state === 'approved') ? (
+            <TipChip kind="warn" tip={t('common.role.only.manager')}>
+              {t(`approvals.state.${state}` as TextKey)}
+            </TipChip>
+          ) : (
+            <span className={CHIP[state]}>{t(`approvals.state.${state}` as TextKey)}</span>
+          )
         )}
         {reason && <span className="chip neutral">{t(`approvals.reason.${reason[1]}` as TextKey)}</span>}
         {approval.action === 'reschedule' && <span className="chip neutral">{t('approvals.kind.reschedule')}</span>}
