@@ -714,6 +714,9 @@ class InterviewOut(BaseModel):
     location: str
     # True when the place is a room on our own meeting server.
     own_server: bool = False
+    # When the room of our own server closes (UTC, ISO 8601): after it no
+    # link of the interview opens the room. None for any other place.
+    room_closes_at: str | None = None
     # "scheduled" or "cancelled".
     state: str
     # How many changes were carried out.

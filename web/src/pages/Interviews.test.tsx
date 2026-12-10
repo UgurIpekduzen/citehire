@@ -107,6 +107,17 @@ describe('the calendar of interviews', () => {
     expect(screen.queryByText(/Select an interview in the calendar/)).not.toBeInTheDocument()
   })
 
+  it('marks a past meeting completed, with no changes', async () => {
+    const past = new Date(Date.now() - 2 * DAY)
+    past.setHours(10, 0, 0, 0)
+    const { user } = await setup((api) => sentInvitation(api, 'C-1001', past.toISOString()))
+    expect(await screen.findByRole('button', { name: /^C-1001, .*, Completed/ })).toHaveClass('done')
+    const box = await pick(user, 'C-1001')
+    expect(within(box).getByText('Completed')).toBeInTheDocument()
+    expect(within(box).queryByRole('button', { name: 'Reschedule' })).not.toBeInTheDocument()
+    expect(within(box).queryByRole('button', { name: 'Propose cancellation' })).not.toBeInTheDocument()
+  })
+
   it('opens a box beside the meeting and closes it on a second click', async () => {
     const { user } = await setup(async (api) => {
       await sentInvitation(api, 'C-1001', TUESDAY)
@@ -715,7 +726,7 @@ describe('the interview room on our own server', () => {
   it('shows no address and no sign-in note, but a button', async () => {
     const { user, spy } = await ownServerSetup(TUESDAY)
     const card = await pick(user, 'C-1001')
-    expect(within(card).getByText(/on our own server, a separate link/)).toBeInTheDocument()
+    expect(within(card).getByText('Online interview')).toBeInTheDocument()
     expect(within(card).getByText(/You become the moderator/)).toBeInTheDocument()
     expect(within(card).queryByRole('link', { name: /meet\.example/ })).not.toBeInTheDocument()
     expect(within(card).queryByText(/Google or GitHub/)).not.toBeInTheDocument()
@@ -734,6 +745,19 @@ describe('the interview room on our own server', () => {
     // The token is not written anywhere on the page.
     expect(document.body.textContent).not.toContain('fake-host-token')
     spy.mockRestore()
+  })
+
+  it('offers no room once it has closed', async () => {
+    const api = new FakeApi()
+    api.server = 'https://meet.example.test:8443'
+    await onlineInvitation(api, 'C-1001', TUESDAY)
+    api.roomClosesAt = new Date(Date.now() - 60_000).toISOString()
+    renderWithProviders(<Interviews api={api} />)
+    const card = await pick(userEvent.setup(), 'C-1001')
+    expect(within(card).getByText(/The interview is over and the room is closed/)).toBeInTheDocument()
+    expect(within(card).queryByText(/You become the moderator/)).not.toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Open the interview room' })).not.toBeInTheDocument()
+    expect(api.hostLinkCalls).toEqual([])
   })
 
   it('says when the room opens and opens no tab before that', async () => {

@@ -295,6 +295,15 @@ function InterviewPeek({
   const role = roleOf(interview, t, lang)
   const waiting = interview.open_change
   const online = interview.own_server || isAddress(interview.location)
+  // A room of ours past its closing time opens for nobody: the host's and
+  // the candidate's links are refused, so the button goes too.
+  // The moment is taken once, when the box opens: reading the clock while
+  // drawing would draw differently each time.
+  const [openedAt] = useState(() => Date.now())
+  const closed = interview.room_closes_at != null && Date.parse(interview.room_closes_at) < openedAt
+  // A meeting whose time is over is done: it is neither moved nor cancelled
+  // from here any more.
+  const over = end.getTime() < openedAt
   // The language of the invitation; a code with no name is shown as it is.
   const known = interview.language === 'tr' || interview.language === 'en'
   const language = known ? t(`approvals.lang.${interview.language}` as TextKey) : interview.language
@@ -305,7 +314,7 @@ function InterviewPeek({
         {CLOSE_ICON}
       </button>
       <div className="peek-head">
-        <span className={waiting ? 'peek-mark waiting' : 'peek-mark'} aria-hidden="true" />
+        <span className={waiting ? 'peek-mark waiting' : over ? 'peek-mark done' : 'peek-mark'} aria-hidden="true" />
         <div className="stack-xs">
           <h2 className={interview.name ? 'peek-title' : 'peek-title mono'}>{whoOf(interview)}</h2>
           {role && <p className="peek-role">{role}</p>}
@@ -330,8 +339,8 @@ function InterviewPeek({
           </span>
         )}
         <span className="chip neutral">{t('interviews.number', { id: number(interview.id) })}</span>
-        <span className={waiting ? 'chip warn' : 'chip ok'}>
-          {t(waiting ? 'interviews.state.waiting' : 'interviews.state.scheduled')}
+        <span className={waiting ? 'chip warn' : over ? 'chip neutral' : 'chip ok'}>
+          {t(waiting ? 'interviews.state.waiting' : over ? 'interviews.state.done' : 'interviews.state.scheduled')}
         </span>
         {reason && !role && <span className="chip neutral">{t(`approvals.reason.${reason[1]}` as TextKey)}</span>}
       </div>
@@ -340,7 +349,7 @@ function InterviewPeek({
           <div className="peek-row">
             {online ? ONLINE_ICON : PLACE_ICON}
             <div className="peek-cell">
-              <PlaceLine place={interview.location} ownServer={interview.own_server} note />
+              <PlaceLine place={interview.location} ownServer={interview.own_server} note closed={closed} />
             </div>
           </div>
         )}
@@ -369,14 +378,14 @@ function InterviewPeek({
           </Link>
         </p>
       )}
-      {(interview.own_server || (!waiting && recruits)) && (
+      {((interview.own_server && !closed) || (!waiting && !over && recruits)) && (
         <div className="peek-acts">
-          {interview.own_server && (
+          {interview.own_server && !closed && (
             <button type="button" className="btn primary wide" disabled={busy} onClick={() => void onOpenRoom()}>
               {busy ? t('interviews.room.opening') : t('interviews.room.open')}
             </button>
           )}
-          {!waiting && recruits && (
+          {!waiting && !over && recruits && (
             <>
               <button type="button" className="btn ghost" onClick={() => onFull('time')}>
                 {t('interviews.reschedule')}

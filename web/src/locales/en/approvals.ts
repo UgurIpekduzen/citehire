@@ -53,7 +53,6 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.time.value': '{from}–{to}',
   'approvals.time.where': 'Place: {place}',
   'approvals.time.online': 'Online interview',
-  'approvals.time.ownServer': 'Online interview · on our own server, a separate link for each person',
   'approvals.preview.title': 'Invitation preview',
   'approvals.preview.subject': 'Subject: {subject}',
   'approvals.preview.loading': 'Loading the preview…',

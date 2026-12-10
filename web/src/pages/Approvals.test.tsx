@@ -319,7 +319,7 @@ describe('a new proposal', () => {
       language: 'en',
     })
     renderWithProviders(<Approvals api={api} />)
-    expect(await screen.findByText(/on our own server, a separate link/)).toBeInTheDocument()
+    expect(await screen.findByText('Online interview')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /meet\.example/ })).not.toBeInTheDocument()
   })
 

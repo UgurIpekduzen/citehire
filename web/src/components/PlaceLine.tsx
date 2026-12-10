@@ -6,24 +6,31 @@ import { visible } from '../lib/visible'
 // that opens in a new tab. A room on our own server is not shown as a link:
 // its address opens nothing without a token, and each person has their own
 // link (the host's comes from the "open the room" button). `note` adds the
-// line that says who runs the room. A link that is not a room of ours is the
+// line that says who runs the room, or with `closed` that the room is shut
+// and its links open nothing any more. A link that is not a room of ours is the
 // address of the public service an older invitation carries: it stays a link.
 export function PlaceLine({
   place,
   ownServer = false,
   note = false,
+  closed = false,
 }: {
   place: string
   ownServer?: boolean
   note?: boolean
+  closed?: boolean
 }) {
   const { t } = useI18n()
   if (place === '') return null
   if (ownServer) {
     return (
       <>
-        <span className="box-text">{t('approvals.time.ownServer')}</span>
-        {note && <span className="muted small">{t('interviews.room.note')}</span>}
+        <span className="box-text">{t('approvals.time.online')}</span>
+        {closed ? (
+          <span className="muted small">{t('interviews.room.closed')}</span>
+        ) : (
+          note && <span className="muted small">{t('interviews.room.note')}</span>
+        )}
       </>
     )
   }

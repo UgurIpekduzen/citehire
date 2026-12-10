@@ -552,6 +552,7 @@ def interview_out(
     found: Interview, title: str | None = None
 ) -> schemas.InterviewOut:
     """Describe an interview: a sent invitation and its changes."""
+    own = meeting.on_server(found.location)
     return schemas.InterviewOut(
         id=found.id,
         pseudonym=found.pseudonym,
@@ -560,7 +561,8 @@ def interview_out(
         starts_at=found.starts_at,
         minutes=found.minutes,
         location=found.location,
-        own_server=meeting.on_server(found.location),
+        own_server=own,
+        room_closes_at=(meeting.window(found)[1].isoformat() if own else None),
         state=found.state,
         changes=found.changes,
         sent_at=iso(found.sent_at) or "",

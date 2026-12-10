@@ -50,7 +50,6 @@ export const approvals = {
   'approvals.time.value': '{from}–{to}',
   'approvals.time.where': 'Yer: {place}',
   'approvals.time.online': 'Çevrimiçi görüşme',
-  'approvals.time.ownServer': 'Çevrimiçi görüşme · kendi sunucumuzda, her kişiye ayrı bağlantı',
   'approvals.preview.title': 'Davet önizlemesi',
   'approvals.preview.subject': 'Konu: {subject}',
   'approvals.preview.loading': 'Önizleme yükleniyor…',

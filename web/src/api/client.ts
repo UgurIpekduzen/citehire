@@ -300,6 +300,9 @@ export interface Interview {
   location: string
   // The place is a room on our own meeting server.
   own_server: boolean
+  // When that room closes (ISO 8601): after it no link of the interview
+  // opens the room. Null or absent for any other place.
+  room_closes_at?: string | null
   state: 'scheduled' | 'cancelled'
   changes: number
   sent_at: string

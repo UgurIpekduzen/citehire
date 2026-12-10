@@ -6,9 +6,11 @@ import { addDays, CAL_PAD, dayKey, HOUR_PX, hourRange, layoutDay, minutesOf, sam
 import type { TextKey } from '../locales'
 
 // The page gives only the interviews that will take place: a cancelled one
-// is not drawn.
-function stateOf(interview: Interview): 'waiting' | 'scheduled' {
-  return interview.open_change ? 'waiting' : 'scheduled'
+// is not drawn. One whose time is over is done.
+function stateOf(interview: Interview, now: Date): 'waiting' | 'done' | 'scheduled' {
+  if (interview.open_change) return 'waiting'
+  const end = Date.parse(interview.starts_at) + interview.minutes * 60_000
+  return end < now.getTime() ? 'done' : 'scheduled'
 }
 
 // The vertical place of a stretch of the day, from minute `from` to `to`
@@ -212,7 +214,7 @@ export function WeekCalendar({
                       .filter((item) => item.lane < LANES_SHOWN)
                       .map((item) => {
                         const found = spans.find((s) => s.id === item.id)!.interview
-                        const state = stateOf(found)
+                        const state = stateOf(found, today)
                         const stateKey = `interviews.state.${state}` as TextKey
                         const range = t('approvals.time.value', {
                           from: clock.format(item.start),

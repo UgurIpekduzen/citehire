@@ -516,6 +516,10 @@ export class FakeApi implements Api {
           minutes: current.minutes,
           location: current.location,
           own_server: this.isOwn(current.location),
+          room_closes_at: this.isOwn(current.location)
+            ? (this.roomClosesAt ??
+              new Date(Date.parse(current.starts_at) + (current.minutes + 30) * 60_000).toISOString())
+            : null,
           state,
           changes,
           sent_at: first.completed_at ?? '',
@@ -544,6 +548,9 @@ export class FakeApi implements Api {
   // quarter of an hour before the start (`hostOpensAt` replaces that).
   hostLinkCalls: number[] = []
   hostOpensAt: string | null = null
+  // When the rooms close; by default half an hour after the meeting ends,
+  // as on the server (a time in the past shows a meeting that is over).
+  roomClosesAt: string | null = null
   async hostLink(id: number): Promise<HostLink> {
     this.guard()
     this.hostLinkCalls.push(id)

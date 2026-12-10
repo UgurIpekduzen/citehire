@@ -362,6 +362,24 @@ def test_the_api_says_which_rooms_are_on_our_server(tmp_path: Path) -> None:
     env.close()
 
 
+def test_the_api_says_when_a_room_closes(tmp_path: Path) -> None:
+    """An interview in a room of ours carries its closing time.
+
+    It is the end of the token window, so the interface can stop offering
+    the room once no link opens it.
+    """
+    env = Env(tmp_path)
+    with env.client:
+        number, _ = online_interview(env)
+        listed = env.client.get("/approvals/interviews", headers=AUTH).json()
+        closes = datetime.fromisoformat(listed[0]["room_closes_at"])
+        host = env.client.get(
+            f"/approvals/interviews/{number}/host-link", headers=AUTH
+        ).json()
+        assert closes == datetime.fromisoformat(host["closes_at"])
+    env.close()
+
+
 def test_no_list_of_the_api_carries_a_token(tmp_path: Path) -> None:
     env = Env(tmp_path)
     with env.client:

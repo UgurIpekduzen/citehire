@@ -1410,6 +1410,10 @@ mark {
 .cal-event:hover { background: color-mix(in srgb, var(--accent-soft) 80%, var(--accent) 20%); box-shadow: 0 3px 10px rgba(40, 30, 10, 0.18); z-index: 2; }
 .cal-event.waiting:hover { background: color-mix(in srgb, var(--warn-bg) 80%, var(--warn-text) 20%); }
 .cal-event.waiting { background: var(--warn-bg); border-left-color: var(--warn-text); color: var(--warn-text); }
+/* A meeting whose time is over steps back: grey, so the ones still to come
+   stand out. */
+.cal-event.done { background: var(--neutral-bg); border-left-color: var(--neutral-text); color: var(--neutral-text); }
+.cal-event.done:hover { background: color-mix(in srgb, var(--neutral-bg) 80%, var(--neutral-text) 20%); }
 .cal-event.selected { outline: 2px solid var(--focus); outline-offset: 1px; z-index: 1; }
 .cal-event:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; z-index: 1; }
 .cal-event { line-height: 1.15; font-size: 0.8rem; padding: 1px 6px; }
@@ -2955,6 +2959,9 @@ button.audit-finding {
 .peek-mark.short {
   background: var(--warn-mark);
   box-shadow: inset 0 0 0 1px var(--warn-text);
+}
+.peek-mark.done {
+  background: var(--neutral-text);
 }
 .peek-mark.holiday {
   background: var(--bad-bg);
