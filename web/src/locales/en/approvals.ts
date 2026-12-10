@@ -58,6 +58,8 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.preview.subject': 'Subject: {subject}',
   'approvals.preview.loading': 'Loading the preview…',
   'approvals.preview.failed': 'The preview could not be loaded.',
+  'approvals.preview.more': 'Open the whole text',
+  'approvals.preview.close': 'Close',
   'approvals.card.open': 'Open the card of {pseudonym}',
   'approvals.card.link': 'Open the card',
   'approvals.approve': 'Approve and send',

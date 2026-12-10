@@ -55,6 +55,8 @@ export const approvals = {
   'approvals.preview.subject': 'Konu: {subject}',
   'approvals.preview.loading': 'Önizleme yükleniyor…',
   'approvals.preview.failed': 'Önizleme alınamadı.',
+  'approvals.preview.more': 'Tam metni açın',
+  'approvals.preview.close': 'Kapatın',
   'approvals.card.open': '{pseudonym} kartını açın',
   'approvals.card.link': 'Kartı açın',
   'approvals.approve': 'Onaylayın ve gönderin',

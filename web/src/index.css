@@ -1883,6 +1883,51 @@ article[tabindex='-1']:focus {
   scrollbar-gutter: stable;
   padding-bottom: 0;
 }
+/* The parts of a request (warning, identity, meeting, letter) sat 12px
+   apart and read as one block (seen 2026-12-10). They get more air here
+   only; other cards keep the common gaps. */
+.stack.request {
+  gap: 20px;
+}
+.request .pair {
+  gap: 16px;
+}
+.request .box {
+  padding: 18px 20px;
+  gap: 8px;
+}
+/* A long letter shows its first lines here, fading out at the cut; the
+   whole text opens in a window of its own (LetterDialog). Scrolling it
+   inside the box kept it too narrow to read (seen 2026-12-10). */
+.letter.clipped {
+  max-height: 9.9em;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+/* The window of the whole letter: as wide as a comfortable line, as tall
+   as the text needs, and only its text scrolls. */
+.ask-panel.expanded.letter-dialog {
+  bottom: auto;
+  max-height: 88vh;
+  left: max(16px, calc((100vw - 760px) / 2));
+  right: max(16px, calc((100vw - 760px) / 2));
+}
+.letter-dialog .row.between {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.letter-dialog .row.between .icon-btn {
+  flex: none;
+}
+.letter-dialog .letter {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+}
 .steps-box > summary {
   cursor: pointer;
   width: fit-content;

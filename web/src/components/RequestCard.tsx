@@ -2,9 +2,10 @@
 // the time and place, the e-mail as it will be sent, for a change that waits
 // the steps of its interview so far, whether the interview was cancelled
 // since, and the decision. The candidate's
-// identity is never here: the box says only whether it was opened. The buttons
-// stay at the bottom of the pane however long the letter is.
-import { useEffect, useState } from 'react'
+// identity is never here: the box says only whether it was opened. A long
+// letter shows its first lines and opens whole in a window (LetterDialog);
+// the buttons stay at the bottom of the pane.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Api, Approval, Preview } from '../api/client'
 import { useI18n } from '../i18n/context'
@@ -13,6 +14,7 @@ import { eventText, type ApprovalEvent } from '../lib/events'
 import { stateOf } from '../lib/queue'
 import { INTERVIEW_KINDS } from '../lib/interviewKinds'
 import type { TextKey } from '../locales'
+import { LetterDialog } from './LetterDialog'
 import { PlaceLine } from './PlaceLine'
 import { RoleNote } from './RoleNote'
 
@@ -60,7 +62,30 @@ export function RequestCard({
 }) {
   const { t, lang, number } = useI18n()
   const [preview, setPreview] = useState<Preview | null | 'failed'>(null)
+  // The letter is longer than the lines the box shows: cut, with a way to
+  // the whole text.
+  const [long, setLong] = useState(false)
+  const [letterOpen, setLetterOpen] = useState(false)
+  const letter = useRef<HTMLParagraphElement | null>(null)
   const state = stateOf(approval)
+  const body = preview !== null && preview !== 'failed' ? preview.body : null
+
+  // Measured with the cut put on for a moment: the box's height against
+  // the text's. React puts it back for a long letter.
+  // It is measured again when the window changes width, as lines rewrap.
+  useLayoutEffect(() => {
+    const element = letter.current
+    if (element === null) return
+    const measure = () => {
+      element.classList.add('clipped')
+      const cut = element.scrollHeight > element.clientHeight + 1
+      element.classList.remove('clipped')
+      setLong(cut)
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [body])
 
   // The page gives each request a card of its own (a key), so the preview
   // of the one before is never shown here.
@@ -186,10 +211,32 @@ export function RequestCard({
             <strong className="box-text">
               {t('approvals.preview.subject', { subject: preview.subject })}
             </strong>
-            <p className="letter" lang={approval.language}>
+            <p
+              ref={letter}
+              className={long ? 'letter clipped' : 'letter'}
+              lang={approval.language}
+              onClick={long ? () => setLetterOpen(true) : undefined}
+            >
               {preview.body}
             </p>
-            <span className="chip neutral self-start">{preview.attachment}</span>
+            <div className="row">
+              <span className="chip neutral">{preview.attachment}</span>
+              {long && (
+                <button type="button" className="btn ghost small" onClick={() => setLetterOpen(true)}>
+                  {t('approvals.preview.more')}
+                </button>
+              )}
+            </div>
+            {letterOpen && (
+              <LetterDialog
+                title={t(approval.action === 'invitation' ? 'approvals.preview.title' : 'approvals.preview.titleChange')}
+                subject={t('approvals.preview.subject', { subject: preview.subject })}
+                body={preview.body}
+                attachment={preview.attachment}
+                language={approval.language}
+                onClose={() => setLetterOpen(false)}
+              />
+            )}
           </>
         )}
       </div>
