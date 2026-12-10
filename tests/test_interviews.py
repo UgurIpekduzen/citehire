@@ -395,3 +395,51 @@ def test_a_turkish_title_keeps_the_dotted_capital(world: World) -> None:
         world, other, 1, language="tr", reason="technical interview"
     )
     assert summary_of(other.messages[0]) == "Teknik görüşme"
+
+
+def test_an_erased_candidate_has_no_interview(world: World) -> None:
+    """Erasing the identity cancels the interview and its name.
+
+    The meeting will not take place and nobody can be told of a change,
+    so it leaves the calendar, gives no name and takes no change.
+    """
+    sink = Sink()
+    number = sent_invitation(world, sink)
+    world.service.erase_candidate(world.pseudonyms[0], "reviewer")
+    (found,) = world.service.interviews()
+    assert found.state == "cancelled"
+    assert world.service.interview(number).state == "cancelled"
+    assert world.service.shown_names("recruiter") == []
+    with pytest.raises(StateError, match="is cancelled"):
+        change(world, number, "cancel")
+
+
+def test_a_cv_erasure_keeps_the_interview(world: World) -> None:
+    """Erasing the CV alone keeps the identity, so the meeting stands."""
+    sink = Sink()
+    sent_invitation(world, sink)
+    world.service.erase_candidate(
+        world.pseudonyms[0], "reviewer", identity=False
+    )
+    (found,) = world.service.interviews()
+    assert found.state == "scheduled"
+
+
+def test_a_send_after_erasure_closes_the_request(world: World) -> None:
+    """A change approved for a candidate erased since is closed at send.
+
+    It could never be carried out: the send is refused and the request
+    no longer waits in the queue (the erasure closes only those that
+    were open when it ran).
+    """
+    sink = Sink()
+    number = sent_invitation(world, sink)
+    waiting = change(world, number, "cancel")
+    world.service.decide(waiting.id, "reviewer", True)
+    world.store.erase(world.pseudonyms[0], "reviewer", "cv and identity")
+    with pytest.raises(StateError, match="no longer exists"):
+        invitation.send_invitation(world.service, waiting.id, sink)
+    closed = world.service.get(waiting.id)
+    assert closed.status == "rejected"
+    assert closed.note == "the candidate was erased"
+    assert len(sink.messages) == 1

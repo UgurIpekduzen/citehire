@@ -823,19 +823,33 @@ class ApprovalService:
                 f"({other.pseudonym} {first:%H:%M}-{last:%H:%M})"
             )
 
-    def interview_of(self, chain: list[Request]) -> Interview | None:
+    def interview_of(
+        self, chain: list[Request], erased: frozenset[str] | None = None
+    ) -> Interview | None:
         """Work out an interview from an invitation and its changes.
 
         Returns None when there is no request, or the first is not an
         invitation that was sent: a meeting nobody was told about is not an
-        interview yet.
+        interview yet. An interview of a candidate whose identity was
+        erased is cancelled: nobody can be told of a change any more, and
+        the meeting will not take place (no e-mail is sent for it, the
+        address is gone).
+
+        Args:
+            chain: The invitation and its changes, oldest first.
+            erased: The pseudonyms whose identity was erased; read from
+                the store when not given.
         """
         if not chain:
             return None
         first = chain[0]
         if first.action != "invitation" or first.completed_at is None:
             return None
+        if erased is None:
+            erased = self.store.erased_identities()
         current, state, changes, open_change = first, "scheduled", 0, None
+        if first.pseudonym in erased:
+            state = "cancelled"
         for each in chain[1:]:
             if each.status == "rejected":
                 continue
@@ -867,7 +881,8 @@ class ApprovalService:
         groups: dict[int, list[Request]] = {}
         for each in self.log.all():
             groups.setdefault(each.parent_id or each.id, []).append(each)
-        found = [self.interview_of(chain) for chain in groups.values()]
+        erased = self.store.erased_identities()
+        found = [self.interview_of(chain, erased) for chain in groups.values()]
         return sorted(
             (i for i in found if i is not None),
             key=lambda i: datetime.fromisoformat(i.starts_at),
@@ -1204,6 +1219,12 @@ class ApprovalService:
             action(found, self.store.reveal(found.pseudonym, grant))
         except IdentityStoreError as error:
             self.log.release(request_id)
+            # The identity is gone for good: no open request of this
+            # candidate can ever be carried out, so all are closed, as an
+            # erasure closes them (one asked after the erasure was not).
+            self.log.close_open(
+                found.pseudonym, "system", "the candidate was erased"
+            )
             raise StateError(
                 f"the candidate of request {request_id} no longer exists",
                 "erased",

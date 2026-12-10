@@ -368,6 +368,19 @@ class IdentityStore:
             ).fetchall()
         return [tuple(row) for row in rows]
 
+    def erased_identities(self) -> frozenset[str]:
+        """Return the pseudonyms whose identity was erased.
+
+        An erasure of the CV alone keeps the identity, so its candidate
+        can still be told of a change and is not in the set.
+        """
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT DISTINCT pseudonym FROM erasure WHERE what = ?",
+                ("cv and identity",),
+            ).fetchall()
+        return frozenset(row[0] for row in rows)
+
     def audit_log(self) -> list[tuple[float, str, str, str]]:
         """List every opening: time, pseudonym, approver and reason.
 
