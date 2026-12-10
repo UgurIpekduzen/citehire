@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { locate, segments } from './highlight'
+import { asInCv, locate, segments } from './highlight'
 
 const CV = 'Backend developer.\nPython and SQL for 5 years.\nTrained models in PyTorch.'
 
@@ -56,5 +56,19 @@ describe('cutting a CV into marked stretches', () => {
   it('handles no quotes and no text', () => {
     expect(segments('text', [])).toEqual([{ text: 'text', marked: [] }])
     expect(segments('', ['x'])).toEqual([])
+  })
+})
+
+describe('asInCv', () => {
+  const CV = 'Experience\n- Builds Python services.\n- Works with Postgres.\nEducation'
+
+  it('gives a joined quote its CV lines back', () => {
+    expect(asInCv(CV, 'Builds Python services. - Works with Postgres.')).toBe(
+      'Builds Python services.\n- Works with Postgres.',
+    )
+  })
+
+  it('gives a quote it cannot find as it came', () => {
+    expect(asInCv(CV, 'Led a team of five')).toBe('Led a team of five')
   })
 })

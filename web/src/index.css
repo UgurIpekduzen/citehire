@@ -1003,6 +1003,11 @@ details summary {
 .quote::after {
   content: '”';
 }
+/* A quote over several lines of a CV keeps its lines, as the CV beside it
+   shows them. */
+.quote.lines {
+  white-space: pre-line;
+}
 mark {
   background: var(--mark-bg);
   color: var(--text);

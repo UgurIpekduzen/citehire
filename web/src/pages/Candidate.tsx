@@ -27,7 +27,7 @@ import { candidateReport } from '../lib/candidateReport'
 import { saveFile } from '../lib/report'
 import { shownDetail } from '../lib/detail'
 import { useAuth } from '../auth/context'
-import { segments } from '../lib/highlight'
+import { asInCv, segments } from '../lib/highlight'
 import { shownNotes, warnedYears } from '../lib/note'
 import { shownStatus } from '../lib/status'
 import { visible } from '../lib/visible'
@@ -562,8 +562,8 @@ export function Candidate({ api: given }: { api?: Api }) {
                                 : t('candidate.evidence.noInfo')}
                             </span>
                           ) : (
-                            <q className="quote mono" translate="no">
-                              <CvText text={item.quote} />
+                            <q className="quote mono lines" translate="no">
+                              <CvText text={asInCv(content, item.quote)} />
                             </q>
                           )}
                         </button>

@@ -43,6 +43,14 @@ export function locate(content: string, quote: string): [number, number] | null 
   return found ? [found.index, found.index + found[0].length] : null
 }
 
+// A quote as the CV writes it: the found stretch keeps the CV's own line
+// breaks, where the quote came back as one line. A quote that is not found
+// is given as it came.
+export function asInCv(content: string, quote: string): string {
+  const span = locate(content, quote)
+  return span ? content.slice(span[0], span[1]) : quote
+}
+
 // Cut the CV into stretches, each with the quotes that cover it. Quotes
 // that overlap share their stretch; quotes that are not found mark nothing.
 export function segments(content: string, quotes: readonly string[]): Segment[] {
