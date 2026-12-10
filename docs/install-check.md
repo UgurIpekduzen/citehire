@@ -163,3 +163,35 @@ clone, because the change was not committed yet.
   System page were not run in the container (only that `uv venv` works
   there). The sign-in link was opened in a browser on Windows only. WSL with
   mirrored networking keeps using `task start`.
+
+### With Docker alone, the limits tried later (2026-12-10)
+
+The same laptop, started from a clone made from a bundle of the branch (the
+head commit, a clean working tree) with the images already there.
+
+- **A clone:** the start took about a minute with the images cached. `.env`
+  and `data/api-token` belong to the user, mode 600, the API was healthy and
+  the interface's log held its sign-in link.
+- **A user number other than 1000:** a second clone was given to the number
+  1234 (through a container, the laptop has no second user) and started with
+  `WEB_UID=1234 WEB_GID=1234`. The API ran as 1234 and every file it made
+  in `data/` belongs to 1234. Without those two variables the container
+  would run as 1000 and could not write into such a folder.
+- **The name tagger from the System page:** the install ran in the API's
+  container (`uv` is in the image), 21 minutes from 05:34 to 05:55 for the
+  packages (about 6 GB) and the model, no failure. Switched on, the server
+  answered its probe (`running`) on the processor, the container has no
+  GPU. After a restart of the API the tagger was still on and the server
+  came back by itself.
+- **The measures of the System page:** a set started as a process of its own
+  in the container, reached the model and ended `failed` because the models
+  were not downloaded (the model server answered 404). A finished measure
+  was not run: the laptop's card is a GTX 1050. The page still offers the
+  button while the models are missing.
+- **The sign-in link on the laptop:** its two ports were forwarded through
+  SSH to another machine and the link opened in that machine's browser: the
+  application opened signed in.
+
+Still not tried: a new WSL distribution with the Docker-alone start, and the
+sign-in link opened on WSL. The folder of the clone was made from a bundle,
+not from a remote.
