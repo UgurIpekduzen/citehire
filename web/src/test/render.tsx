@@ -167,6 +167,8 @@ export class FakeApi implements Api {
     reason: null,
   }
   askFails = false
+  // Set to keep an answer back until the promise settles.
+  askHold: Promise<void> | null = null
   // The approval endpoints: what they do to a request, as the real ones do.
   readonly approvals: Approval[] = []
   readonly decisions: [number, boolean, string][] = []
@@ -352,6 +354,7 @@ export class FakeApi implements Api {
   async askQuestion(_id: string, pseudonym: string, question: string): Promise<Answer> {
     this.check()
     this.questions.push(question)
+    if (this.askHold) await this.askHold
     if (this.askFails) throw new ApiError(503, 'the model server did not answer')
     return { pseudonym, question, ...this.answer }
   }

@@ -12,6 +12,7 @@ import { ApiError, type Api, type Card, type Judgement, type Posting } from '../
 import { AskPanel, type Exchange } from '../components/AskPanel'
 import { TipChip } from '../components/TipChip'
 import { CATEGORIES } from '../lib/categories'
+import { examples } from '../lib/examples'
 import { InterviewStrip } from '../components/InterviewStrip'
 import { PendingCv } from '../components/PendingCv'
 import { ReserveDialog } from '../components/ReserveDialog'
@@ -85,6 +86,8 @@ export function Candidate({ api: given }: { api?: Api }) {
   const [error, setError] = useState<{ key: string; text: string } | null>(null)
   const [question, setQuestion] = useState('')
   const [asking, setAsking] = useState(false)
+  // The question on its way: shown in the talk, not left in the box.
+  const [pending, setPending] = useState<string | null>(null)
   const [askOpen, setAskOpen] = useState(false)
   const [asked, setAsked] = useState<{ key: string; list: Exchange[] }>({ key: '', list: [] })
   const [problem, setProblem] = useState<string | null>(null)
@@ -239,14 +242,17 @@ export function Candidate({ api: given }: { api?: Api }) {
     }
     setProblem(null)
     setAsking(true)
+    setPending(text)
+    setQuestion('')
     try {
       const answer = await api.askQuestion(postingId as string, pseudonym, text)
       setAsked((previous) => ({
         key,
         list: [...(previous.key === key ? previous.list : []), { question: text, answer }],
       }))
-      setQuestion('')
     } catch (failure) {
+      // The question goes back to the box, so it can be sent again.
+      setQuestion(text)
       setProblem(
         failure instanceof ApiError && failure.unreachable
           ? t('common.error.network')
@@ -256,6 +262,7 @@ export function Candidate({ api: given }: { api?: Api }) {
       )
     } finally {
       setAsking(false)
+      setPending(null)
     }
   }
 
@@ -659,6 +666,8 @@ export function Candidate({ api: given }: { api?: Api }) {
       {askOpen && (
         <AskPanel
           exchanges={exchanges}
+          examples={examples(card.items, posting.requirements)}
+          pending={pending}
           question={question}
           asking={asking}
           problem={problem}

@@ -17,6 +17,7 @@ export function Modal({
   labelledBy,
   onClose,
   variant,
+  className = '',
   children,
 }: {
   labelledBy: string
@@ -25,6 +26,8 @@ export function Modal({
   // 'small': a short question in the middle;
   // 'wide': a card with a form in the middle (an interview).
   variant: 'side' | 'small' | 'wide'
+  // A class of the window's own, for a layout of its content.
+  className?: string
   children: ReactNode
 }) {
   const panel = useRef<HTMLElement | null>(null)
@@ -101,7 +104,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className={`card stack ${variant === 'side' ? 'side-panel' : variant === 'small' ? 'small-dialog' : 'small-dialog wide-dialog'}`}
+        className={`card stack ${variant === 'side' ? 'side-panel' : variant === 'small' ? 'small-dialog' : 'small-dialog wide-dialog'} ${className}`.trim()}
       >
         {children}
       </section>

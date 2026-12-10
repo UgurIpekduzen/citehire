@@ -1,10 +1,11 @@
-// The questions about one candidate, in a panel from the right edge of the
-// card. Only this candidate's CV is used and every answer comes with a quote
+// The questions about one candidate, in a window over the middle of the
+// card: wide enough for a row of example questions above the talk. Only this candidate's CV is used and every answer comes with a quote
 // from it; the card keeps the exchanges, so they are there again when the
 // panel opens a second time, and their quotes are marked in the CV behind.
 import { useId, type FormEvent } from 'react'
 import type { Answer } from '../api/client'
 import { useI18n } from '../i18n/context'
+import type { Example } from '../lib/examples'
 import { shownReason } from '../lib/reason'
 import type { TextKey } from '../locales'
 import { Modal } from './Modal'
@@ -26,6 +27,8 @@ function Reason({ reason }: { reason: string | null }) {
 
 export function AskPanel({
   exchanges,
+  examples,
+  pending,
   question,
   asking,
   problem,
@@ -34,6 +37,10 @@ export function AskPanel({
   onClose,
 }: {
   exchanges: readonly Exchange[]
+  examples: readonly Example[]
+  // The question on its way to the model, shown at once with a sign that
+  // the answer is being written; null when nothing is asked.
+  pending: string | null
   question: string
   asking: boolean
   problem: string | null
@@ -43,8 +50,25 @@ export function AskPanel({
 }) {
   const { t } = useI18n()
   const titleId = useId()
+  const hintId = useId()
+  const asked = new Set(exchanges.map((exchange) => exchange.question))
+  const shown = examples
+    .map((example) =>
+      example.kind === 'fixed'
+        ? t(`candidate.ask.example.fixed${example.index}` as TextKey)
+        : example.kind === 'years'
+          ? t('candidate.ask.example.years', { skill: example.skill, years: example.years })
+          : t('candidate.ask.example.skill', { skill: example.skill }),
+    )
+    .filter((text) => !asked.has(text) && text !== pending)
+  // A click only writes the question: the person may change it, and nothing
+  // is asked before they send it.
+  function pick(text: string) {
+    onQuestion(text)
+    document.getElementById('ask-input')?.focus()
+  }
   return (
-    <Modal labelledBy={titleId} onClose={onClose} variant="side">
+    <Modal labelledBy={titleId} onClose={onClose} variant="wide" className="ask-dialog">
       <div className="ask-head">
         <div className="stack tight">
           <h2 id={titleId} className="h2">
@@ -74,6 +98,24 @@ export function AskPanel({
           </svg>
         </button>
       </div>
+      {shown.length > 0 && (
+        <div className="ask-examples" role="group" aria-label={t('candidate.ask.examples')} aria-describedby={hintId}>
+          <span className="muted small" id={hintId}>
+            {t('candidate.ask.examples')} · {t('candidate.ask.examples.hint')}
+          </span>
+          {shown.map((text) => (
+            <button
+              key={text}
+              type="button"
+              className="btn ghost small ask-example"
+              disabled={asking}
+              onClick={() => pick(text)}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="chat-scroll ask-chat">
         <ol className="chat" aria-live="polite">
           {exchanges.map((exchange, index) => (
@@ -94,6 +136,22 @@ export function AskPanel({
               </div>
             </li>
           ))}
+          {pending !== null && (
+            <li className="stack tight">
+              <div className="bubble you">
+                <span className="visually-hidden">{t('candidate.ask.you')}: </span>
+                {pending}
+              </div>
+              <div className="bubble agent thinking" role="status">
+                <span>{t('candidate.ask.thinking')}</span>
+                <span className="thinking-dots" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </div>
+            </li>
+          )}
         </ol>
       </div>
       <form className="add" onSubmit={onAsk}>

@@ -165,16 +165,17 @@ class Toolbox:
             raise ToolError(f"unknown candidate: {shown(pseudonym)}")
         requirements = list(self.requirements_of(posting_id).requirements)
         ranked = self.ranked_pool(posting_id)
-        position = next(
-            i for i, e in enumerate(ranked, 1) if e.pseudonym == pseudonym
-        )
+        # Numbered by people, as the API's card: a repeated CV has the
+        # place of the CV it repeats and does not count in the size.
+        places, people = ranking.people_places(ranked)
+        entry = next(e for e in ranked if e.pseudonym == pseudonym)
         return card.build_card(
             posting_id,
             self.requirements_of(posting_id).title,
             requirements,
-            ranked[position - 1],
-            position,
-            len(ranked),
+            entry,
+            places[pseudonym],
+            people,
         )
 
     def list_candidates(self) -> list[str]:
@@ -298,9 +299,11 @@ class Toolbox:
         Judges every candidate that has not been judged yet (a few
         seconds each), then computes the order in code: required
         requirements count double, "met" counts fully and "partial" half.
-        Equal scores keep the order of list_candidates. The answer is
-        short on purpose; call judge_candidate to see the quotes behind
-        one candidate.
+        Equal scores keep the order of list_candidates. A CV that repeats
+        another CV of the pool stands right after it and has the same
+        rank: two entries with one rank are one CV sent twice, or two CVs
+        written almost alike. The answer is short on purpose; call
+        judge_candidate to see the quotes behind one candidate.
 
         Args:
             posting_id: The id of the posting.
@@ -311,11 +314,12 @@ class Toolbox:
             how many requirements are met, partial, not_met and unknown.
         """
         ranked = self.ranked_pool(posting_id)
+        places, _ = ranking.people_places(ranked)
         return {
             "posting_id": posting_id,
             "ranking": [
                 {
-                    "rank": position,
+                    "rank": places[entry.pseudonym],
                     "pseudonym": entry.pseudonym,
                     "score": round(entry.score, 3),
                     "met": count(entry, "met"),
@@ -323,7 +327,7 @@ class Toolbox:
                     "not_met": count(entry, "not_met"),
                     "unknown": count(entry, "unknown"),
                 }
-                for position, entry in enumerate(ranked, start=1)
+                for entry in ranked
             ],
         }
 

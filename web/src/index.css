@@ -29,6 +29,8 @@
   --mark-bg: #f6e08a;
   --bad-bg: #f8e6da;
   --bad-text: #9b2c2c;
+  --locked-bg: #f8e6da;
+  --locked-label: #9b2c2c;
   --locked-text: #5c1f1f;
   --shadow: 0 4px 18px rgba(70, 55, 20, 0.08);
   --shadow-bar: 0 6px 24px rgba(70, 55, 20, 0.1);
@@ -72,7 +74,11 @@
   --mark-bg: #5a4a14;
   --bad-bg: #3a1a1a;
   --bad-text: #f6c9c9;
-  --locked-text: #f2b8b8;
+  /* A hidden identity is a fact, not a fault: the red of the light theme
+     read as an alarm on the dark ground. */
+  --locked-bg: #2a2522;
+  --locked-label: #e0b8a8;
+  --locked-text: #e8dcd4;
   --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
   --shadow-bar: 0 6px 24px rgba(0, 0, 0, 0.4);
   --focus: #3dd6a0;
@@ -1068,7 +1074,7 @@ mark {
   gap: 6px;
 }
 .box.locked-box {
-  background: var(--bad-bg);
+  background: var(--locked-bg);
   color: var(--locked-text);
 }
 .box-label {
@@ -1079,7 +1085,7 @@ mark {
   color: var(--muted);
 }
 .locked-box .box-label {
-  color: var(--bad-text);
+  color: var(--locked-label);
 }
 .box-text {
   font-size: 15px;
@@ -2498,6 +2504,77 @@ article[tabindex='-1']:focus {
 .ask-head > .stack {
   flex: 1 1 0;
   min-width: 0;
+}
+/* The question window: the examples above, the talk filling the middle,
+   the box at the foot. */
+.small-dialog.wide-dialog.ask-dialog {
+  height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ask-dialog .ask-chat {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+.ask-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ask-examples > .muted {
+  flex-basis: 100%;
+}
+/* Three dots that rise in turn while the model writes the answer. */
+.bubble.agent.thinking {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+.thinking-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.thinking-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: thinking-dot 1.2s ease-in-out infinite;
+}
+.thinking-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.thinking-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes thinking-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking-dots span {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+/* A question is a sentence: it wraps inside its button rather than run
+   past the panel's edge. */
+.btn.small.ask-example {
+  white-space: normal;
+  text-align: left;
+  height: auto;
+  padding-block: 6px;
 }
 .ask-chat {
   flex: 1;

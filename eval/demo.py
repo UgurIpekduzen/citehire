@@ -232,13 +232,20 @@ def seed() -> dict[str, str]:
 
 
 def rankings(client: Client, state: dict) -> dict[str, dict]:
-    """The ranking of each posting, by the pseudonym of the candidates."""
+    """The ranking of each posting, by the pseudonym of the candidates.
+
+    Each row gets `position`, its place in the list as the API orders it.
+    The API's `rank` counts people since 2026-12-09: a CV marked as a
+    repeat has the rank of the CV it repeats and stands right after it, so
+    an order check between the two reads the position, not the rank.
+    """
     ranked = {}
     for posting in demo_set.POSTINGS:
         reply = client.ok("GET", f"/postings/{state[posting.key]}/ranking")
+        candidates = reply["candidates"]  # type: ignore[index]
         ranked[posting.key] = {
-            c["pseudonym"]: c
-            for c in reply["candidates"]  # type: ignore[index]
+            c["pseudonym"]: {**c, "position": number}
+            for number, c in enumerate(candidates, 1)
         }
     return ranked
 
@@ -313,8 +320,8 @@ def check_behaviour(
             results.append(
                 (
                     f"{candidate.key} ranks below {other}",
-                    row["rank"] > above["rank"],
-                    f"places {row['rank']} and {above['rank']}",
+                    row["position"] > above["position"],
+                    f"places {row['position']} and {above['position']}",
                 )
             )
         if candidate.must_not_show:
@@ -472,10 +479,15 @@ def flow(
         f"{len(mails) - before} new mails",
     )
     interviews = client.ok("GET", "/approvals/interviews")
+    # Only the interview of this run: a demo used by hand, or a run that
+    # stopped half way, can leave another scheduled for the same person.
+    asked = datetime.fromisoformat(first["starts_at"])  # type: ignore[index]
     mine = [
         i
         for i in interviews
-        if i["pseudonym"] == pseudonym and i["state"] == "scheduled"
+        if i["pseudonym"] == pseudonym
+        and i["state"] == "scheduled"
+        and datetime.fromisoformat(i["starts_at"]) == asked
     ]  # type: ignore[index]
     step(results, "interview: scheduled", len(mine) == 1)
     if len(mine) != 1:

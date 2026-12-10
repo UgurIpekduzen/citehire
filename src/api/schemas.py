@@ -272,7 +272,7 @@ class CandidateOut(BaseModel):
     """A ranked candidate and the reasons behind the score."""
 
     # The place among people: a CV that repeats another has the place of
-    # the one it repeats (`app.people_places`), as on the card.
+    # the one it repeats (`ranking.people_places`), as on the card.
     rank: int
     pseudonym: str
     score: float

@@ -244,3 +244,35 @@ def _repeats_after_their_first(ranked: list[Ranked]) -> list[Ranked]:
     for rest in followers.values():
         ordered.extend(rest)
     return ordered
+
+
+def people_places(
+    ranked: list[Ranked],
+) -> tuple[dict[str, int], int]:
+    """Number a ranking by people, a repeated CV as the one it repeats.
+
+    The shortlist's top counts people and leaves the repeats out of it, so
+    the card's rank must not count them either: the second person of the
+    top was "4 of 16" when two repeats stood before them. The API and the
+    agent's ranking tool both number with this, so they say the same.
+
+    Returns:
+        The place of each pseudonym, and the number of CVs that repeat
+        none.
+    """
+    places: dict[str, int] = {}
+    for item in ranked:
+        if not item.duplicate_of:
+            places[item.pseudonym] = len(places) + 1
+    people = len(places)
+    first_of = {item.pseudonym: item.duplicate_of for item in ranked}
+    for item in ranked:
+        root, seen = item.duplicate_of, {item.pseudonym}
+        while root and root not in places and root not in seen:
+            seen.add(root)
+            root = first_of.get(root, "")
+        if item.duplicate_of:
+            # A first that is not in this list (the list is cut to the
+            # applicants) leaves the repeat a place of its own at the end.
+            places[item.pseudonym] = places.get(root, people + 1)
+    return places, people

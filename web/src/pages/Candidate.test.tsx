@@ -324,11 +324,11 @@ describe('the candidate card', () => {
     expect(await screen.findByText('Why: The quote does not settle the question.')).toBeInTheDocument()
   })
 
-  it('opens the questions in a side panel and closes it', async () => {
+  it('opens the questions in a window and closes it', async () => {
     const { user } = await setup()
     await openAsk(user)
     const panel = screen.getByRole('dialog', { name: 'Candidate Questions' })
-    expect(panel).toHaveClass('side-panel')
+    expect(panel).toHaveClass('wide-dialog', 'ask-dialog')
     expect(screen.getByLabelText('Question')).toHaveFocus()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -358,6 +358,33 @@ describe('the candidate card', () => {
     expect(await screen.findByText(/This question is not answered/)).toBeInTheDocument()
   })
 
+  it('writes an example question into the box without asking', async () => {
+    const { api, user } = await setup()
+    await openAsk(user)
+    const group = screen.getByRole('group', { name: 'Example questions' })
+    const offered = within(group).getAllByRole('button')
+    expect(offered.length).toBeGreaterThan(0)
+    await user.click(offered[0])
+    expect(screen.getByLabelText('Question')).toHaveValue(offered[0].textContent)
+    expect(api.questions).toHaveLength(0)
+  })
+
+  it('shows the question at once and a sign while waiting', async () => {
+    const { api, user } = await setup()
+    let release = () => {}
+    api.askHold = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await openAsk(user)
+    await user.type(screen.getByLabelText('Question'), 'Any Go?')
+    await user.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(await screen.findByText('Writing the answer')).toBeInTheDocument()
+    expect(screen.getByText('Any Go?', { selector: '.bubble.you' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Question')).toHaveValue('')
+    release()
+    await waitFor(() => expect(screen.queryByText('Writing the answer')).not.toBeInTheDocument())
+  })
+
   it('asks for a question before sending anything and reports a failure', async () => {
     const { api, user } = await setup()
     await openAsk(user)
@@ -368,6 +395,7 @@ describe('the candidate card', () => {
     await user.type(screen.getByLabelText('Question'), 'Anything?')
     await user.click(screen.getByRole('button', { name: 'Ask' }))
     expect(await screen.findByText(/the model server did not answer/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Question')).toHaveValue('Anything?')
   })
 
   it('goes back to the shortlist and on to the approvals', async () => {

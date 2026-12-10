@@ -163,6 +163,26 @@ def test_the_ranking_is_sorted_and_counts_the_statuses() -> None:
     assert ranking[0]["score"] > ranking[1]["score"] > ranking[2]["score"]
 
 
+def test_a_repeated_cv_shares_the_rank_of_its_first() -> None:
+    """The tool numbers people, as the interface: a CV sent twice holds
+    one place, and the card counts the pool without the repeat."""
+    long_cv = (
+        "Python developer for five years, building services and tests "
+        "for a payments team in a small company."
+    )
+    cvs = {"C-1": long_cv, "C-2": "Accountant, 8 years.", "C-3": long_cv}
+    workspace = Workspace({"P-1": POSTING}, cvs)
+    toolbox = Toolbox(workspace, FakeExtractor(), FakeJudge())
+    ranking = toolbox.rank_candidates("P-1")["ranking"]
+    assert [(r["pseudonym"], r["rank"]) for r in ranking] == [
+        ("C-1", 1),
+        ("C-3", 1),
+        ("C-2", 2),
+    ]
+    card = toolbox.candidate_card("P-1", "C-2")
+    assert (card["rank"], card["pool_size"]) == (2, 2)
+
+
 def test_the_ranking_does_not_judge_again_what_was_judged() -> None:
     toolbox, _, judge = box()
     toolbox.judge_candidate("P-1", "C-1")
