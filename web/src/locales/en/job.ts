@@ -40,6 +40,7 @@ export const job: Record<keyof typeof tr, string> = {
   'job.req.title': 'Extracted Requirements',
   'job.req.empty':
     'No requirements yet. Extract them from the job description or add them below.',
+  'job.req.weight': 'The weight is how much a requirement counts in the score. A required one counts {required}, a preferred one {preferred}.',
   'job.req.required': 'Required · {count} · weight {weight}',
   'job.req.preferred': 'Preferred · {count} · weight {weight}',
   'job.req.years': '{skill}, at least {years} years',

@@ -517,7 +517,7 @@ export function Status({ api: given }: { api?: Api }) {
         <h1 className="h1">{t('status.title')}</h1>
         {/* The whole width: under the 72 characters of the other pages the
             sentence left its last word alone on a line (2026-12-04). */}
-        <p className="lead lead-full">{t('status.intro')}</p>
+        <p className="lead">{t('status.intro')}</p>
       </div>
 
       {banner === null ? (

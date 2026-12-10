@@ -103,6 +103,27 @@ describe('the shortlist screen', () => {
     expect(line).toHaveClass('quote-line')
   })
 
+  it('shows the first line of a joined quote', async () => {
+    const joined = 'Builds Python services. - Works with Postgres daily.'
+    await setup([candidate(1, 0.5, [judgement('Python', 'required', 'met', joined)])])
+    const line = await findByTip(joined)
+    expect(line).toHaveTextContent('Builds Python services. …')
+    expect(line).not.toHaveTextContent('Postgres')
+  })
+
+  it('explains the count chips in their tips', async () => {
+    await setup([
+      candidate(1, 0.5, [
+        judgement('Python', 'required', 'met', 'Wrote Python.'),
+        judgement('SQL', 'required', 'unknown'),
+      ]),
+    ])
+    const met = await screen.findByText('Required 1/2')
+    expect(met.dataset.tip).toBe('1 of the 2 required requirements are met.')
+    expect(met).toHaveAttribute('tabindex', '0')
+    expect(screen.getByText('1 unclear').dataset.tip).toMatch(/^No evidence was found/)
+  })
+
   it('marks a CV that repeats another', async () => {
     await setup([
       candidate(1, 0.86, GOOD),

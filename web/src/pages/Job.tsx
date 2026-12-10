@@ -333,7 +333,15 @@ export function Job({ api: given }: { api?: Api }) {
     const heading = `req-head-${importance}`
     return (
       <div className="stack">
-        <span id={heading} className="label">
+        <span
+          id={heading}
+          className="label weight-label"
+          tabIndex={0}
+          data-tip={t('job.req.weight', {
+            required: number(weights.required),
+            preferred: number(weights.preferred),
+          })}
+        >
           {t(importance === 'required' ? 'job.req.required' : 'job.req.preferred', {
             count: number(units(rows).length),
             weight: number(weights[importance]),

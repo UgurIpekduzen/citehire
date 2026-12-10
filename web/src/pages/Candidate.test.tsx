@@ -662,11 +662,11 @@ describe('the reserve on the candidate card', () => {
     expect(api.reserves).toEqual([['C-1001', 'recruiter', 'No AWS yet']])
     expect(await screen.findByText('On reserve')).toHaveClass('chip', 'reserve')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    // Who and the note are behind the (i), not in the head.
+    // Who and the note are in the chip's tip, not in the head.
     expect(screen.queryByText(/Put on reserve by Recruiter ·/)).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Explanation: On reserve' }))
-    expect(screen.getByRole('note')).toHaveTextContent(/Put on reserve by Recruiter ·/)
-    expect(screen.getByRole('note')).toHaveTextContent('Note: No AWS yet')
+    const chip = screen.getByText('On reserve')
+    expect(chip).toHaveAttribute('tabindex', '0')
+    expect(chip.dataset.tip).toMatch(/^Put on reserve by Recruiter · .+\. Note: No AWS yet$/)
     expect(screen.getByRole('button', { name: 'Take off reserve' })).toBeInTheDocument()
   })
 
@@ -708,10 +708,8 @@ describe('the reserve on the candidate card', () => {
 
   it('is written in Turkish too', async () => {
     await setup('tr', [{ ...NONE_REQUIRED, reserve: { ...RESERVE } }])
-    expect(await screen.findByText('Yedekte')).toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Açıklama: Yedekte' }))
-    expect(screen.getByRole('note')).toHaveTextContent(/Ayşe yedeğe aldı ·/)
-    expect(screen.getByRole('note')).toHaveTextContent('Not: No AWS; look again later.')
+    const chip = await screen.findByText('Yedekte')
+    expect(chip.dataset.tip).toMatch(/^Ayşe yedeğe aldı · .+\. Not: No AWS; look again later\.$/)
     expect(screen.getByRole('button', { name: 'Yedekten çıkarın' })).toBeInTheDocument()
     // Set aside, proposing stays plain for one who meets no required one.
     expect(screen.getByRole('link', { name: 'Görüşme önerin' })).toHaveClass('ghost')
@@ -721,8 +719,8 @@ describe('the reserve on the candidate card', () => {
 
 describe('a met that rests on a list of skills', () => {
   // Expectations written before the chip was built: a met the server marks
-  // as list-only keeps its status and gets a chip beside it with an (i)
-  // that says where to look; nothing else is marked.
+  // as list-only keeps its status and gets a chip beside it whose tip
+  // says where to look; nothing else is marked.
   const LISTED: RankedCandidate = {
     ...RANKED,
     judgements: [
@@ -747,12 +745,21 @@ describe('a met that rests on a list of skills', () => {
     expect(screen.getAllByText('List only')).toHaveLength(1)
   })
 
-  it('explains the chip behind its (i)', async () => {
-    const { user } = await setup('tr', [LISTED])
+  it('explains the chip in its tip', async () => {
+    await setup('tr', [LISTED])
     await screen.findByRole('heading', { level: 1, name: 'C-1001' })
     expect(screen.queryByText(/Kanıt yalnızca bir beceri listesinde/)).not.toBeInTheDocument()
-    await user.click(within(row('Python')).getByRole('button', { name: /Yalnız listede/ }))
-    expect(screen.getByRole('note')).toHaveTextContent(/Kanıt yalnızca bir beceri listesinde geçiyor/)
+    const chip = within(row('Python')).getByText('Yalnız listede')
+    expect(chip).toHaveAttribute('tabindex', '0')
+    expect(chip.dataset.tip).toMatch(/^Kanıt yalnızca bir beceri listesinde geçiyor/)
+  })
+
+  it('explains the blind chip in its tip', async () => {
+    await setup('en', [LISTED])
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(screen.getByText('Identity hidden · blind evaluation').dataset.tip).toMatch(
+      /never reach the model/,
+    )
   })
 
   it('reads the status inside the row button', async () => {

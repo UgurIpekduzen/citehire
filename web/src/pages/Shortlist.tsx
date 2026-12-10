@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError, type Api, type RankedCandidate } from '../api/client'
 import { InfoTip } from '../components/InfoTip'
+import { TipChip } from '../components/TipChip'
+import { reserveTip } from '../lib/reserveTip'
+import { quotePart } from '../lib/quotePart'
 import { Waiting } from '../components/Waiting'
 import { ScoreRing } from '../components/ScoreRing'
 import { useApi } from '../api/context'
@@ -58,7 +61,7 @@ function allChecked(candidate: RankedCandidate) {
 export function Shortlist({ api: given }: { api?: Api }) {
   const injected = useApi()
   const api = given ?? injected
-  const { t, number } = useI18n()
+  const { t, number, lang } = useI18n()
   const { postingId, snapshots } = usePosting()
   // What this visit has read; the snapshot kept from an earlier visit fills
   // in until it arrives.
@@ -310,9 +313,15 @@ export function Shortlist({ api: given }: { api?: Api }) {
                   <div className="stack tight grow">
                     <div className="row">
                       <span className="mono strong">{candidate.pseudonym}</span>
-                      {candidate.applied && <span className="chip ok">{t('shortlist.applied')}</span>}
+                      {candidate.applied && (
+                        <TipChip kind="ok" tip={t('shortlist.applied.tip')}>
+                          {t('shortlist.applied')}
+                        </TipChip>
+                      )}
                       {candidate.reserve && view !== 'reserve' && (
-                        <span className="chip reserve">{t('shortlist.reserve')}</span>
+                        <TipChip kind="reserve" tip={reserveTip(t, lang, candidate.reserve)}>
+                          {t('shortlist.reserve')}
+                        </TipChip>
                       )}
                       {candidate.duplicate_of && (
                         <span
@@ -356,17 +365,23 @@ export function Shortlist({ api: given }: { api?: Api }) {
                         <span className="chip ok">{t('shortlist.check.done')}</span>
                       )}
                       {required.length > 0 && (
-                        <span className={metRequired === required.length ? 'chip ok' : 'chip warn'}>
+                        <TipChip
+                          kind={metRequired === required.length ? 'ok' : 'warn'}
+                          tip={t('shortlist.required.tip', {
+                            met: number(metRequired),
+                            total: number(required.length),
+                          })}
+                        >
                           {t('shortlist.required', {
                             met: number(metRequired),
                             total: number(required.length),
                           })}
-                        </span>
+                        </TipChip>
                       )}
                       {unknown > 0 && (
-                        <span className="chip warn">
+                        <TipChip kind="warn" tip={t('shortlist.unknown.tip')}>
                           {t('shortlist.unknown', { count: number(unknown) })}
-                        </span>
+                        </TipChip>
                       )}
                     </div>
                     <p className="line" translate="no">
@@ -378,7 +393,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
                     </p>
                     {quote && (
                       <p className="muted small quote-line" translate="no" data-tip={quote.quote}>
-                        {t('shortlist.quote', { quote: quote.quote, skill: quote.skill })}
+                        {t('shortlist.quote', { quote: quotePart(quote.quote), skill: quote.skill })}
                       </p>
                     )}
                   </div>

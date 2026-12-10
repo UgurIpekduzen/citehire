@@ -37,6 +37,7 @@ export const job = {
   'job.req.title': 'Çıkarılan Gereksinimler',
   'job.req.empty':
     'Henüz gereksinim yok. İş tanımından çıkarın ya da aşağıdan ekleyin.',
+  'job.req.weight': 'Ağırlık, bir gereksinimin skora etkisidir. Zorunlu bir gereksinim {required}, tercih edilen {preferred} sayılır.',
   'job.req.required': 'Zorunlu · {count} · ağırlık {weight}',
   'job.req.preferred': 'Tercih edilen · {count} · ağırlık {weight}',
   'job.req.years': '{skill}, en az {years} yıl',

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError, type Api, type Card, type Judgement, type Posting } from '../api/client'
 import { AskPanel, type Exchange } from '../components/AskPanel'
-import { InfoTip } from '../components/InfoTip'
+import { TipChip } from '../components/TipChip'
 import { InterviewStrip } from '../components/InterviewStrip'
 import { PendingCv } from '../components/PendingCv'
 import { ReserveDialog } from '../components/ReserveDialog'
@@ -18,7 +18,7 @@ import { RoleNote } from '../components/RoleNote'
 import { ScoreRing } from '../components/ScoreRing'
 import { Waiting } from '../components/Waiting'
 import { YearsCheck } from '../components/YearsCheck'
-import { actorName } from '../lib/actor'
+import { reserveTip } from '../lib/reserveTip'
 import { useRole } from '../role/context'
 import { useApi } from '../api/context'
 import { useI18n } from '../i18n/context'
@@ -292,7 +292,6 @@ export function Candidate({ api: given }: { api?: Api }) {
   // person decides either.
   const noneRequired = required.length > 0 && requiredMet === 0
   const leadReserve = card.reserve == null && noneRequired
-  const stamp = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23' })
 
   return (
     <div className="pool-page cand-page">
@@ -303,7 +302,9 @@ export function Candidate({ api: given }: { api?: Api }) {
         <div className="cand-id">
           <div className="row">
             <h1 className="h1 mono">{card.pseudonym}</h1>
-            <span className="chip neutral">{t('candidate.blind')}</span>
+            <TipChip kind="neutral" tip={t('candidate.blind.tip')}>
+              {t('candidate.blind')}
+            </TipChip>
             <span className="chip ok">
               {t('candidate.rank', { rank: number(card.rank), total: number(card.pool_size) })}
             </span>
@@ -317,27 +318,20 @@ export function Candidate({ api: given }: { api?: Api }) {
                 {t('candidate.duplicate', { pseudonym: card.duplicate_of })}
               </Link>
             )}
-            {card.dates_apart && <span className="chip warn">{t('candidate.apart.chip')}</span>}
-            {card.pending_cv && <span className="chip warn">{t('candidate.pending.chip')}</span>}
+            {card.dates_apart && (
+              <TipChip kind="warn" tip={t('candidate.apart.tip')}>
+                {t('candidate.apart.chip')}
+              </TipChip>
+            )}
+            {card.pending_cv && (
+              <TipChip kind="warn" tip={t('candidate.pending.tip')}>
+                {t('candidate.pending.chip')}
+              </TipChip>
+            )}
             {card.reserve && (
-              <span className="reserve-mark">
-                <span className="chip reserve">{t('candidate.reserve.chip')}</span>
-                {/* Who and why stay behind the (i): the head says only that
-                    the candidate is set aside. */}
-                <InfoTip label={t('candidate.reserve.chip')} title={t('candidate.reserve.chip')}>
-                  <ul className="info-points" translate="no">
-                    <li>
-                      {t('candidate.reserve.by', {
-                        name: actorName(t, card.reserve.reserved_by),
-                        when: stamp.format(new Date(card.reserve.reserved_at)),
-                      })}
-                    </li>
-                    {card.reserve.note !== '' && (
-                      <li>{t('candidate.reserve.noted', { note: card.reserve.note })}</li>
-                    )}
-                  </ul>
-                </InfoTip>
-              </span>
+              <TipChip kind="reserve" tip={reserveTip(t, lang, card.reserve)}>
+                {t('candidate.reserve.chip')}
+              </TipChip>
             )}
           </div>
           <span className="muted small">
@@ -573,14 +567,14 @@ export function Candidate({ api: given }: { api?: Api }) {
                             </q>
                           )}
                         </button>
-                        {/* Beside the button, not in it: the (i) is a button
-                            of its own. The status is read in the button too. */}
+                        {/* Beside the button, not in it: the chip takes the
+                            focus for its tip. The status is read in the
+                            button too. */}
                         <span className="evidence-side">
                           {listOnly && (
-                            <>
-                              <span className="chip warn">{t('candidate.listOnly.chip')}</span>
-                              <InfoTip label={t('candidate.listOnly.chip')}>{t('candidate.listOnly.note')}</InfoTip>
-                            </>
+                            <TipChip kind="warn" tip={t('candidate.listOnly.note')}>
+                              {t('candidate.listOnly.chip')}
+                            </TipChip>
                           )}
                           <span className={STATUS_CHIP[status]} aria-hidden="true">
                             {t(`candidate.status.${status}` as TextKey)}
