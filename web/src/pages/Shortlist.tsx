@@ -383,11 +383,11 @@ export function Shortlist({ api: given }: { api?: Api }) {
                     )}
                   </div>
                   <Link
-                    className="btn ghost small"
+                    className="btn card-open"
                     to={`/candidate/${encodeURIComponent(candidate.pseudonym)}${cardSuffix}`}
                     aria-label={t('shortlist.card.label', { pseudonym: candidate.pseudonym })}
                   >
-                    {t('shortlist.card')}
+                    {t('shortlist.card')} <span aria-hidden="true">→</span>
                   </Link>
                 </li>
               )
