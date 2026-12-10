@@ -43,3 +43,92 @@ it with the commands the README gives?
   is a separate set of steps and was not tried.
 - The tour, the model runs of the evaluation and the cloud calls were not run
   from the clean clone.
+
+## Later checks, December 2026
+
+Three more installs from a clean clone, each on a different system. They
+follow the same question as above: can a person with the repository start
+the application with the commands the README gives?
+
+### Windows 11 with Docker Desktop (2026-12-09)
+
+- **Environment:** the development PC (RTX 3060 12 GB), booted into Windows.
+  The Windows NVIDIA driver, Docker Desktop with the WSL2 backend and "WSL
+  integration" off, Git, uv and Task already installed (the winget line of
+  the README was not run), the repository on an NTFS disk.
+- **Steps:** several clean clones, `task start` in each. For one run every
+  Docker image and the model volume were deleted first and the two models
+  were downloaded again from the System page (34 minutes).
+- **Result:** one `docker-compose.yaml` serves Linux and Windows. The
+  interface opened, a posting and six CVs went through the pipeline and the
+  six were ranked in about 160 seconds, with the same scores on every run.
+  The unit tests passed: 3335 on Windows, 3372 on Linux.
+- **Findings:** after switching between Ubuntu and Windows the ports 1080,
+  1025, 6006 and 11434 stay busy for 25 to 60 seconds and `task start`
+  fails with "Only one usage of each socket address"; waiting and starting
+  again works. Under WSL mirrored networking a port published by Docker does
+  not reach a Windows browser, so the development WSL uses the host network
+  (two lines in `.env`, described in `.env.example`).
+
+### A new WSL distribution (2026-12-10)
+
+- **Environment:** a new Ubuntu 22.04 distribution on the same PC, imported
+  from the downloaded root file system (341 MB, checksum checked). Docker
+  29.10.1, Compose 5.8.1 and the NVIDIA Container Toolkit 1.20.2 were
+  installed with apt in 1 minute 41 seconds, uv 0.13.13 and Task 3.55.0
+  after them. A container saw the GPU (`nvidia-smi -L`). The clone came from
+  a bundle of the committed history, without a remote.
+- **Result:** not completed. `task start` installed the Python packages and
+  pulled the MailDev and Phoenix images, then the Ollama image failed after
+  about an hour and a half with `failed to copy: httpReadSeeker` (the big
+  layers came at about 10 MB a minute). The network of that distribution was
+  the cause, not the project, and the application did not start. The
+  distribution was deleted.
+- **Finding:** Docker started in a second distribution of the same WSL
+  machine reset the network rules of the first one (`DOCKER-ISOLATION-STAGE-1
+  does not exist`); restarting Docker in the first distribution repaired it.
+
+### An Ubuntu 22.04 laptop (2026-12-10)
+
+- **Environment:** a real second machine: GTX 1050 4 GB, 15 GB of memory,
+  Docker 29.10.1, Compose 5.8.1, Task 3.54.0 and Git 2.34.1 present, uv
+  missing, other projects' containers running. The NVIDIA driver showed
+  `Driver/library version mismatch` until the laptop was restarted. The
+  clone came from the same kind of bundle.
+- **Steps and times:** uv installed by its script (no `sudo`). `task start`
+  pulled four images in about 15 minutes. Both models were downloaded from
+  the System page together in 36 minutes. The health check then reported the
+  API, the model, the OCR model, the profiles, the tools, the mail server
+  and the traces ok and the identity store locked, as in an empty clone.
+- **Finding, fixed:** on a machine whose language is English the API stopped
+  while starting (`min() iterable argument is empty`). The `holidays`
+  package follows the system language when none is named, so the religious
+  holidays were not found by their Turkish names. The development machine
+  uses `C.UTF-8` and never showed it. The language is named now, with tests
+  that run under English and Turkish settings. The laptop ran the fixed file
+  copied into its clone, not the bundle's version.
+- **Not run:** the models were downloaded but not loaded, and no CV was
+  uploaded or ranked. The aim of this check was a start without errors and
+  the start screen.
+
+### What these checks add
+
+- A fresh Ubuntu had neither uv nor a working NVIDIA driver at first; both
+  are the person's to install and check.
+- The start without errors depends on the machine's language and on the
+  speed of the network to the image registry; the first was found and fixed,
+  the second is only reported.
+- A scan of the official days for every country the package knows found 32
+  of 251 whose holiday names are longer than the 60 characters the schedule
+  accepts. It is older than the language fix and is not part of this record.
+
+### Limits of the later checks
+
+- Two machines and one WSL distribution. The Windows runs share the
+  hardware of the development PC and started with the tools installed.
+- The Windows console's Ctrl+C was not tried, and the NTFS disk is the only
+  one used.
+- No repository was pushed: the clones came from a bundle, so the `git clone`
+  of a remote was not tried.
+- On the laptop the models were not run, so the speed on a 4 GB card is not
+  known.
