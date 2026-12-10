@@ -52,7 +52,7 @@ export const shortlist = {
   'shortlist.unquoted':
     'CV’den alıntısı olmayan iddia: {count}. Kartta bu gereksinimler bilinmiyor olarak gösterilir.',
   'shortlist.partial': 'Kısmen karşılanan: {skills}',
-  'shortlist.duplicate': '{pseudonym} ile aynı CV',
+  'shortlist.duplicate': '{pseudonym} ile neredeyse aynı CV',
   'shortlist.duplicate.note':
     'Bu CV’nin sözcükleri {pseudonym} ile neredeyse aynı: aynı kişinin iki biçimdeki CV’si olabilir. İkisini de kartında karşılaştırın.',
   'shortlist.view.label': 'Hangi adaylar gösterilsin',

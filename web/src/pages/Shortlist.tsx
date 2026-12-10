@@ -167,7 +167,10 @@ export function Shortlist({ api: given }: { api?: Api }) {
   // The shortlist itself is cut to the top; "all" and the reserves are lists
   // a person asked for whole.
   const cut = view === 'short' && !showAll
-  const shown = cut ? candidates.slice(0, TOP) : candidates
+  // A CV that repeats another stands right after it in the ranking; the top
+  // counts people, so a repeat is left out of it and shows in the whole list.
+  const top = candidates.filter((c) => !c.duplicate_of).slice(0, TOP)
+  const shown = cut ? top : candidates
   // The choice of view shows once anyone of the pool is set aside.
   const anyReserve = ranking.candidates.some((c) => c.reserve)
   // Every CV of the pool was read, also when the list is cut to the
@@ -191,7 +194,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
               ? t('shortlist.view.allTitle')
               : candidates.length === 0
                 ? t('shortlist.title')
-                : t('shortlist.top', { count: number(Math.min(TOP, candidates.length)) })}
+                : t('shortlist.top', { count: number(top.length) })}
         </h1>
         {/* A div, as the (i) note holds a list, which a paragraph may not. */}
         <div className="lead">
@@ -324,42 +327,24 @@ export function Shortlist({ api: given }: { api?: Api }) {
                         </TipChip>
                       )}
                       {candidate.duplicate_of && (
-                        <span
-                          className="chip warn"
-                          data-tip={t('shortlist.duplicate.note', { pseudonym: candidate.duplicate_of })}
-                          aria-description={t('shortlist.duplicate.note', {
-                            pseudonym: candidate.duplicate_of,
-                          })}
-                        >
+                        <TipChip kind="warn" tip={t('shortlist.duplicate.note', { pseudonym: candidate.duplicate_of })}>
                           {t('shortlist.duplicate', { pseudonym: candidate.duplicate_of })}
-                        </span>
+                        </TipChip>
                       )}
                       {candidate.partly_read && (
-                        <span
-                          className="chip warn"
-                          data-tip={t('shortlist.partly.note')}
-                          aria-label={t('shortlist.partly.note')}
-                        >
+                        <TipChip kind="warn" tip={t('shortlist.partly.note')}>
                           {t('shortlist.partly.chip')}
-                        </span>
+                        </TipChip>
                       )}
                       {candidate.dates_apart && (
-                        <span
-                          className="chip warn"
-                          data-tip={t('shortlist.apart.note')}
-                          aria-label={t('shortlist.apart.note')}
-                        >
+                        <TipChip kind="warn" tip={t('shortlist.apart.note')}>
                           {t('shortlist.apart.chip')}
-                        </span>
+                        </TipChip>
                       )}
                       {check.length > 0 && (
-                        <span
-                          className="chip warn"
-                          data-tip={t('shortlist.check.note')}
-                          aria-description={t('shortlist.check.note')}
-                        >
+                        <TipChip kind="warn" tip={t('shortlist.check.note')}>
                           {t('shortlist.check.chip', { skills: check.join(', ') })}
-                        </span>
+                        </TipChip>
                       )}
                       {allChecked(candidate) && (
                         <span className="chip ok">{t('shortlist.check.done')}</span>
@@ -408,7 +393,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
               )
             })}
           </ol>
-          {view === 'short' && candidates.length > TOP && (
+          {view === 'short' && candidates.length > top.length && (
             <button
               type="button"
               className="btn ghost self-start"

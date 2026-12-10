@@ -501,7 +501,7 @@ describe('the candidate card', () => {
 
   it('names the CV this one repeats', async () => {
     await setup('en', [{ ...RANKED, duplicate_of: 'C-0999' }])
-    const chip = await screen.findByRole('link', { name: 'Same CV as C-0999' })
+    const chip = await screen.findByRole('link', { name: 'Nearly the same CV as C-0999' })
     expect(chip).toHaveAttribute('href', '/candidate/C-0999')
     expect(chip).toHaveAttribute('data-tip', expect.stringContaining('nearly the same as those of C-0999'))
   })
@@ -509,7 +509,7 @@ describe('the candidate card', () => {
   it('shows no repeat mark on an ordinary card', async () => {
     await setup()
     await screen.findByRole('heading', { level: 1, name: 'C-1001' })
-    expect(screen.queryByText(/Same CV as/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/same CV as/)).not.toBeInTheDocument()
   })
 
   it('says when no interview was proposed', async () => {

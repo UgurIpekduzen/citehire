@@ -182,8 +182,12 @@ def rank_pool(
 
     Returns:
         The candidates sorted by score, highest first; equal scores keep
-        the given order. Each entry carries its judgements, so the quote
-        behind every point is at hand.
+        the given order. A CV that repeats an earlier one
+        (`duplicate_of`) stands right after the CV it repeats, whatever its
+        score, so the two are seen side by side and one person does not
+        hold two places at the top; its score is unchanged.
+        Each entry carries its judgements, so the quote behind every
+        point is at hand.
     """
     weights = weights or DEFAULT_WEIGHTS
     contents = [judged_text(posting, c.content) for c in candidates]
@@ -209,4 +213,34 @@ def rank_pool(
                 else "",
             )
         )
-    return sorted(ranked, key=lambda r: -r.score)
+    return _repeats_after_their_first(sorted(ranked, key=lambda r: -r.score))
+
+
+def _repeats_after_their_first(ranked: list[Ranked]) -> list[Ranked]:
+    """Move each repeated CV to right after the CV it repeats.
+
+    The two may be one person or two people whose CVs were written alike
+    (a shared template), so a repeat keeps a place beside its first and is
+    not sent to the end. A repeat of a repeat follows the first of the
+    chain; repeats of one CV keep their order by score.
+    """
+    first_of = {r.pseudonym: r.duplicate_of for r in ranked}
+    followers: dict[str, list[Ranked]] = {}
+    for r in ranked:
+        if r.duplicate_of:
+            root = r.duplicate_of
+            seen = {r.pseudonym}
+            while first_of.get(root) and root not in seen:
+                seen.add(root)
+                root = first_of[root]
+            followers.setdefault(root, []).append(r)
+    ordered = []
+    for r in ranked:
+        if not r.duplicate_of:
+            ordered.append(r)
+            ordered.extend(followers.pop(r.pseudonym, []))
+    # A repeat whose first is not in the list (never in practice) keeps
+    # its place at the end rather than being lost.
+    for rest in followers.values():
+        ordered.extend(rest)
+    return ordered

@@ -74,7 +74,7 @@ describe('the CV pool screen', () => {
 
   it('says the identity is kept apart from the agent', async () => {
     setup()
-    expect(await screen.findByText(/the agent sees only the anonymous content/)).toBeInTheDocument()
+    expect(await screen.findByText(/the agent sees only the anonymous text/)).toBeInTheDocument()
   })
 
   it('leads on to the shortlist, the next step', async () => {

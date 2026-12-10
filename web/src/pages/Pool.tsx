@@ -286,16 +286,15 @@ export function Pool({ api: given }: { api?: Api }) {
                                   })
                                 : t('pool.table.fromRecruiterNote')
                               return (
-                                <span
+                                <TipChip
                                   key={`${origin.source}/${origin.posting_id}`}
-                                  className={applicant ? 'chip ok' : 'chip neutral'}
-                                  data-tip={note}
-                                  aria-label={note}
+                                  kind={applicant ? 'ok' : 'neutral'}
+                                  tip={note}
                                 >
                                   {applicant
                                     ? t('pool.table.fromApplicant')
                                     : t('pool.table.fromRecruiter')}
-                                </span>
+                                </TipChip>
                               )
                             })}
                           </span>
@@ -315,31 +314,19 @@ export function Pool({ api: given }: { api?: Api }) {
                               {t(`pool.identity.state.${cv.identity ?? 'guessed'}`)}
                             </TipChip>
                             {cv.partly_read && (
-                              <span
-                                className="chip warn"
-                                data-tip={t('pool.partly.note')}
-                                aria-label={t('pool.partly.note')}
-                              >
+                              <TipChip kind="warn" tip={t('pool.partly.note')}>
                                 {t('pool.partly.chip')}
-                              </span>
+                              </TipChip>
                             )}
                             {cv.dates_apart && (
-                              <span
-                                className="chip warn"
-                                data-tip={t('pool.apart.note')}
-                                aria-label={t('pool.apart.note')}
-                              >
+                              <TipChip kind="warn" tip={t('pool.apart.note')}>
                                 {t('pool.apart.chip')}
-                              </span>
+                              </TipChip>
                             )}
                             {cv.pending_cv && (
-                              <span
-                                className="chip warn"
-                                data-tip={t('pool.pending.note')}
-                                aria-label={t('pool.pending.note')}
-                              >
+                              <TipChip kind="warn" tip={t('pool.pending.note')}>
                                 {t('pool.pending.chip')}
-                              </span>
+                              </TipChip>
                             )}
                             {cv.identity !== 'confirmed' && (
                               <button

@@ -237,6 +237,14 @@ export function Job({ api: given }: { api?: Api }) {
     }
   }
 
+  // A list approved and unchanged needs no second approval: approving it
+  // again would throw its judgements away and judge every CV once more.
+  function openShortlist() {
+    if (posting === null) return
+    setPostingId(posting.posting_id)
+    navigate('/shortlist')
+  }
+
   const weights = posting?.weights ?? { required: 2, preferred: 1 }
   const label = (item: RequirementInput) =>
     item.min_years ? t('job.req.years', { skill: item.skill, years: number(item.min_years) }) : item.skill
@@ -629,16 +637,16 @@ export function Job({ api: given }: { api?: Api }) {
                 ? t('job.footer.empty')
                 : t('job.footer.pool', { count: number(poolCount ?? 0) })}
             </strong>
-            <span className="muted small">{t('job.footer.note')}</span>
+            <span className="muted small">{t(approved ? 'job.footer.approved' : 'job.footer.note')}</span>
           </div>
           <button
             type="button"
             className="btn primary"
             disabled={posting === null || items.length === 0 || busy !== null}
             data-tip={items.length === 0 && posting !== null ? t('job.approve.none') : undefined}
-            onClick={() => void approve()}
+            onClick={approved ? openShortlist : () => void approve()}
           >
-            {busy === 'approve' ? t('job.approve.busy') : t('job.approve')}
+            {busy === 'approve' ? t('job.approve.busy') : approved ? t('job.open') : t('job.approve')}
           </button>
         </div>
       </section>

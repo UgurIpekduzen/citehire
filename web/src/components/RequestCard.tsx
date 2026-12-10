@@ -127,6 +127,15 @@ export function RequestCard({
   const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' })
   const stamp = new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23' })
   const reason = INTERVIEW_KINDS.find(([code]) => code === approval.reason)
+  // A letter already sent is no preview any more.
+  const letterTitle =
+    approval.action === 'invitation'
+      ? state === 'sent'
+        ? 'approvals.preview.titleSent'
+        : 'approvals.preview.title'
+      : state === 'sent'
+        ? 'approvals.preview.titleChangeSent'
+        : 'approvals.preview.titleChange'
 
   return (
     <article
@@ -242,7 +251,7 @@ export function RequestCard({
 
       <div className="box letter-box">
         <span className="box-label">
-          {t(approval.action === 'invitation' ? 'approvals.preview.title' : 'approvals.preview.titleChange')}
+          {t(letterTitle)}
         </span>
         {preview === null ? (
           <span className="muted small">{t('approvals.preview.loading')}</span>
@@ -271,7 +280,7 @@ export function RequestCard({
             </div>
             {letterOpen && (
               <LetterDialog
-                title={t(approval.action === 'invitation' ? 'approvals.preview.title' : 'approvals.preview.titleChange')}
+                title={t(letterTitle)}
                 subject={t('approvals.preview.subject', { subject: preview.subject })}
                 body={preview.body}
                 attachment={preview.attachment}

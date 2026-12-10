@@ -54,7 +54,7 @@ export const shortlist: Record<keyof typeof tr, string> = {
   'shortlist.unquoted':
     'Claims with no quote from the CV: {count}. The card shows these requirements as unknown.',
   'shortlist.partial': 'Partly met: {skills}',
-  'shortlist.duplicate': 'Same CV as {pseudonym}',
+  'shortlist.duplicate': 'Nearly the same CV as {pseudonym}',
   'shortlist.duplicate.note':
     'The words of this CV are nearly the same as those of {pseudonym}: it may be one person’s CV in two forms. Compare the two on their cards.',
   'shortlist.view.label': 'Which candidates to show',

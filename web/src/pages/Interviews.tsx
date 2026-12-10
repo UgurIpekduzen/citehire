@@ -18,6 +18,7 @@ import { Modal } from '../components/Modal'
 import { OnlineChoice } from '../components/OnlineChoice'
 import { PlaceLine } from '../components/PlaceLine'
 import { Popover } from '../components/Popover'
+import { TipChip } from '../components/TipChip'
 import { HoursForm, ScheduleSummary } from '../components/ScheduleEditor'
 import { SpecialDayForm, SpecialDayPeek } from '../components/SpecialDays'
 import { SlotSuggestion } from '../components/SlotSuggestion'
@@ -335,9 +336,9 @@ function InterviewPeek({
       </div>
       <div className="row peek-chips">
         {interview.name && (
-          <span className="chip neutral mono" data-tip={t('interviews.code', { pseudonym: interview.pseudonym })}>
+          <TipChip kind="neutral" mono tip={t('interviews.code', { pseudonym: interview.pseudonym })}>
             {interview.pseudonym}
-          </span>
+          </TipChip>
         )}
         <span className="chip neutral">{t('interviews.number', { id: number(interview.id) })}</span>
         <span className={waiting ? 'chip warn' : over ? 'chip neutral' : 'chip ok'}>

@@ -4,7 +4,7 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.role.note': "Adding CVs and erasing a candidate are the recruiter's. You can change the role in the top bar.",
   'pool.title': 'CV Pool',
   'pool.intro':
-    'Each CV is read once. Identity details are stored in a separate, locked area, and the agent sees only the anonymous content.',
+    'Each CV is read once. Identity details are stored in a separate, locked area, and the agent sees only the anonymous text.',
   'pool.add.title': 'Add CVs',
   'pool.add.hint':
     'Files are processed on your computer.',

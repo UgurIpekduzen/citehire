@@ -42,7 +42,7 @@ export const interviews = {
   'interviews.hours.days': 'Çalışma Günleri',
   'interviews.days.title': 'Tatiller ve Kısa Günler',
   'interviews.days.holiday': 'Tatil',
-  'interviews.days.short': "Kısa gün: {time}'e kadar",
+  'interviews.days.short': 'Kısa gün: bitiş {time}',
   'interviews.days.shortKind': 'Kısa gün',
   'interviews.days.remove': '{name} gününü silin',
   'interviews.days.removeShort': 'Silin',

@@ -71,9 +71,11 @@ export const job = {
   'job.dropped.summary': 'Doğrulanamadığı için çıkarılan {count} öğe',
   'job.dropped.item': '{skill}: {reason}',
   'job.footer.pool': 'Havuzda {count} aday var',
+  'job.footer.approved': 'Liste onaylı. Bir gereksinimi değiştirirseniz her aday yeniden değerlendirilir.',
   'job.footer.note':
     'Onayladığınız gereksinimlerle her aday yeniden değerlendirilir.',
   'job.footer.empty': 'Havuz boş: önce CV ekleyin.',
+  'job.open': 'Kısa listeyi açın',
   'job.approve': 'Onaylayın ve kısa listeyi oluşturun',
   'job.approve.busy': 'Onaylanıyor…',
   'job.approve.none': 'En az bir gereksinim olmalı.',

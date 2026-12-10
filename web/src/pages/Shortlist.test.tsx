@@ -129,10 +129,12 @@ describe('the shortlist screen', () => {
       candidate(1, 0.86, GOOD),
       { ...candidate(2, 0.86, GOOD), duplicate_of: 'C-1001' },
     ])
-    const chip = await screen.findByText('Same CV as C-1001')
+    // The top counts people: the repeat shows in the whole list.
+    await userEvent.click(await screen.findByRole('button', { name: 'Show all (2)' }))
+    const chip = await screen.findByText('Nearly the same CV as C-1001')
     expect(chip).toHaveClass('chip', 'warn')
     expect(chip).toHaveAttribute('data-tip', expect.stringContaining('nearly the same'))
-    expect(screen.getAllByText(/^Same CV as/)).toHaveLength(1)
+    expect(screen.getAllByText(/^Nearly the same CV as/)).toHaveLength(1)
   })
 
   it('shows the top five and the rest on request', async () => {
@@ -147,6 +149,22 @@ describe('the shortlist screen', () => {
     await user.click(screen.getByRole('button', { name: 'Show only the top 5 candidates' }))
     expect(screen.getAllByText(/^C-100\d$/)).toHaveLength(TOP)
     expect(screen.getByRole('heading', { level: 1, name: `Top ${TOP} Candidates` })).toBeInTheDocument()
+  })
+
+  it('counts people in the top, not repeated CVs', async () => {
+    const many = Array.from({ length: 6 }, (_, i) => candidate(i + 1, 0.9 - i * 0.1, GOOD))
+    many[1] = { ...many[1], duplicate_of: 'C-1001' }
+    const { user } = await setup(many)
+    await screen.findByText(`Top ${TOP} Candidates`)
+    expect(screen.getAllByText(/^C-100\d$/).map((e) => e.textContent)).toEqual([
+      'C-1001',
+      'C-1003',
+      'C-1004',
+      'C-1005',
+      'C-1006',
+    ])
+    await user.click(screen.getByRole('button', { name: 'Show all (6)' }))
+    expect(screen.getAllByText(/^C-100\d$/)[1]).toHaveTextContent('C-1002')
   })
 
   it('says the data stayed on the computer', async () => {

@@ -74,9 +74,11 @@ export const job: Record<keyof typeof tr, string> = {
   'job.dropped.summary': '{count} items dropped because they could not be verified',
   'job.dropped.item': '{skill}: {reason}',
   'job.footer.pool': '{count} candidates in the pool',
+  'job.footer.approved': 'The list is approved. If you change a requirement, every candidate is assessed again.',
   'job.footer.note':
     'With the requirements you approve, every candidate is evaluated again.',
   'job.footer.empty': 'The pool is empty: add CVs first.',
+  'job.open': 'Open the shortlist',
   'job.approve': 'Approve and create the shortlist',
   'job.approve.busy': 'Approving…',
   'job.approve.none': 'There must be at least one requirement.',

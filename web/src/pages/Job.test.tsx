@@ -223,6 +223,24 @@ describe('the job screen', () => {
     expect(screen.getByText('Approved')).toBeInTheDocument()
   })
 
+  it('opens the shortlist of an approved list without approving again', async () => {
+    const api = new FakeApi()
+    await api.uploadPosting('an earlier posting')
+    await api.confirmRequirements('P-1', [{ skill: 'Go', importance: 'required', min_years: null }])
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/" element={<Job api={api} />} />
+        <Route path="/shortlist" element={<p>the shortlist</p>} />
+      </Routes>,
+    )
+    await user.selectOptions(await screen.findByLabelText('Earlier jobs'), 'P-1')
+    await list().findByText('Go')
+    await user.click(screen.getByRole('button', { name: 'Open the shortlist' }))
+    expect(await screen.findByText('the shortlist')).toBeInTheDocument()
+    expect(api.confirmed).toHaveLength(1)
+  })
+
   it('marks the requirements in the text and lights the one pointed at', async () => {
     const { user } = setup()
     await extract(user)

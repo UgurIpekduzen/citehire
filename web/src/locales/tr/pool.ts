@@ -2,7 +2,7 @@ export const pool = {
   'pool.role.note': 'CV ekleme ve aday silme işe alım uzmanına aittir. Rolü üst çubuktan değiştirebilirsiniz.',
   'pool.title': 'CV Havuzu',
   'pool.intro':
-    'Her CV bir kez okunur. Kimlik bilgileri ayrı ve kilitli bir alanda saklanır, agent yalnızca anonim içeriği görür.',
+    'Her CV bir kez okunur. Kimlik bilgileri ayrı ve kilitli bir alanda saklanır, agent yalnızca anonim metni görür.',
   'pool.add.title': 'CV Ekleyin',
   'pool.add.hint':
     'Dosyalar bilgisayarınızda işlenir.',

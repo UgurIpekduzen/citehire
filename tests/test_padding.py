@@ -140,3 +140,28 @@ def test_the_pool_marks_the_repeat() -> None:
         "C-1": "",
         "C-2": "C-1",
     }
+
+
+def judge_docker(reqs: list, cv: str) -> requirement_match.CvResult:
+    status = "met" if "Docker" in cv else "not_met"
+    found = requirement_match.Judgement("Docker", status, "Docker")
+    return requirement_match.CvResult((found,), 0, 0, 0, 0.0)
+
+
+def test_a_repeat_stands_after_its_first() -> None:
+    """A repeat follows the CV it repeats, before any other, score kept."""
+    cv = (
+        "Backend Developer at Acme built REST APIs in Python, stored data "
+        "in PostgreSQL and packaged services with Docker and Git daily"
+    )
+    other = "Platform engineer running Docker images in Python services"
+    pool = [
+        ranking.Candidate("C-1", cv.replace(" with Docker", "")),
+        ranking.Candidate("C-2", other),
+        ranking.Candidate("C-3", "Curriculum vitae. " + cv),
+    ]
+    out = ranking.rank_pool(POSTING, [REQ], pool, judge=judge_docker)
+    scores = {r.pseudonym: r.score for r in out}
+    assert {r.pseudonym: r.duplicate_of for r in out}["C-3"] == "C-1"
+    assert scores["C-3"] > scores["C-1"]
+    assert [r.pseudonym for r in out] == ["C-2", "C-1", "C-3"]

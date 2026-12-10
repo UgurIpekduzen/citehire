@@ -90,7 +90,7 @@ export const candidate: Record<keyof typeof tr, string> = {
   'candidate.decision.invite': 'Propose an interview',
   'candidate.decision.note':
     'The proposal goes to the approval queue. No invitation is sent until you approve it.',
-  'candidate.duplicate': 'Same CV as {pseudonym}',
+  'candidate.duplicate': 'Nearly the same CV as {pseudonym}',
   'candidate.duplicate.note':
     'The words of this CV are nearly the same as those of {pseudonym}: it may be one person’s CV in two forms. Click the chip to compare it with the other card.',
   'candidate.head.required': 'required requirements met: {met} of {total}',

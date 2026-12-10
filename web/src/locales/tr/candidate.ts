@@ -88,7 +88,7 @@ export const candidate = {
   'candidate.decision.invite': 'Görüşme önerin',
   'candidate.decision.note':
     'Öneri onay kuyruğuna düşer. Siz onaylamadan hiçbir davet gönderilmez.',
-  'candidate.duplicate': '{pseudonym} ile aynı CV',
+  'candidate.duplicate': '{pseudonym} ile neredeyse aynı CV',
   'candidate.duplicate.note':
     'Bu CV’nin sözcükleri {pseudonym} ile neredeyse aynı: aynı kişinin iki biçimdeki CV’si olabilir. Rozete tıklayıp öbür kartla karşılaştırın.',
   'candidate.head.required': 'karşılanan zorunlu gereksinim {met} / {total}',

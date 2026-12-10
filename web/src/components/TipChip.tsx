@@ -6,14 +6,16 @@ import type { ReactNode } from 'react'
 export function TipChip({
   kind,
   tip,
+  mono = false,
   children,
 }: {
   kind: 'ok' | 'warn' | 'neutral' | 'reserve'
   tip: string
+  mono?: boolean
   children: ReactNode
 }) {
   return (
-    <span className={`chip ${kind}`} tabIndex={0} data-tip={tip} aria-description={tip}>
+    <span className={mono ? `chip ${kind} mono` : `chip ${kind}`} tabIndex={0} data-tip={tip} aria-description={tip}>
       {children}
     </span>
   )
