@@ -419,6 +419,15 @@ body {
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* The dark accent is a bright mint: faded by opacity alone on the dark
+   ground a disabled primary button still read as one to press (seen
+   2026-12-10). It takes a dim mix of the accent and the muted text. */
+:root[data-theme='dark'] .btn.primary:disabled,
+:root[data-theme='dark'] .btn.primary[aria-disabled='true'] {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  color: var(--muted);
+  opacity: 1;
+}
 
 .field {
   display: flex;
