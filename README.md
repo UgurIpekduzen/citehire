@@ -73,6 +73,32 @@ from their lines on the System page of the interface; the interface names no
 command. Task is installed once, from its
 [installation page](https://taskfile.dev/installation/).
 
+### With Docker alone
+
+Nothing else has to be installed, not Python, uv, Task or Node: the API and
+the interface run in containers too. On Linux the three NVIDIA steps below
+("On Linux", 1 to 3) are still yours, on Windows Docker Desktop and the driver
+are enough ("On Windows", 1 and 2). Then, in the folder of the clone:
+
+```bash
+docker compose --profile app up -d
+docker compose --profile app logs web   # the sign-in link, open it once
+```
+
+The first start builds the image of the API and installs the interface's
+packages, a few minutes after the images are pulled. It makes `.env` and the
+identity key (keep a copy of `.env`, a lost key cannot be recovered). The log
+of `web` ends with the sign-in link (`http://127.0.0.1:5173/#signin=…`): open
+it once for each browser, then the plain address is enough. The two models
+are downloaded from the System page as before. `docker compose --profile app
+down` stops everything and keeps the data.
+
+The files the containers write belong to user 1000, the first user of most
+Linux machines. For another user start with `WEB_UID=$(id -u)
+WEB_GID=$(id -g) docker compose --profile app up -d`. If `.env` sets
+`CITEHIRE_NETWORK=host` (WSL with mirrored networking, see `.env.example`),
+use `task start`.
+
 ### On Linux
 
 Install, once, what the application does not bring (the images do the rest):

@@ -123,14 +123,37 @@ def npm_problems(lock: dict) -> tuple[int, list[str]]:
     return len(entries), problems
 
 
-def image_problems(compose: dict) -> tuple[int, list[str]]:
-    """Check that every image of a compose file has a tag and a digest."""
+def build_bases(compose: dict, root: Path) -> list[str]:
+    """Return the base images of the Dockerfiles the compose file builds."""
+    bases = []
+    for service in compose.get("services", {}).values():
+        build = service.get("build")
+        if not build:
+            continue
+        context = root / (
+            build if isinstance(build, str) else build["context"]
+        )
+        name = "Dockerfile" if isinstance(build, str) else build["dockerfile"]
+        text = (context / name).read_text(encoding="utf-8")
+        bases += re.findall(r"^FROM\s+(\S+)", text, re.MULTILINE)
+    return bases
+
+
+def image_problems(
+    compose: dict, root: Path | None = None
+) -> tuple[int, list[str]]:
+    """Check that every image of a compose file has a tag and a digest.
+
+    An image the file builds is named `:local` and is not pulled: its base
+    image, the FROM line of its Dockerfile, is the one checked.
+    """
     problems = []
     images = [
         s["image"]
         for s in compose.get("services", {}).values()
-        if "image" in s
+        if "image" in s and "build" not in s
     ]
+    images += build_bases(compose, root or ROOT)
     for image in images:
         if not DIGEST.search(image):
             problems.append(f"{image}: no digest")

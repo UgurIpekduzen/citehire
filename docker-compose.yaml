@@ -74,15 +74,17 @@ services:
     # Catches the invitation emails so nothing is ever sent for real.
     image: maildev/maildev:2.2.1@sha256:180ef51f65eefebb0e7122d8308813c1fd7bff164bc440ce5a3c2feee167a810
     restart: unless-stopped
-    # A network of its own with the ports published on the loopback: this
-    # is what Docker Desktop on Windows passes on to the browser, and it
-    # needs nothing set up. Under WSL's mirrored networking a published port
+    # The network of the project (`name` above) with the ports published on
+    # the loopback: this is what Docker Desktop on Windows passes on to the
+    # browser, and it needs nothing set up. It joins the network by name, so
+    # the API's container finds it by its container name (config.service_host)
+    # and not by the service name. Under WSL's mirrored networking a published port
     # did not reach a Windows browser (measured), so there .env sets
     # CITEHIRE_NETWORK=host and CITEHIRE_BIND=127.0.0.1 (see .env.example):
     # the ports below are then ignored and both addresses name the loopback.
     # Inside a container of its own it listens on every address, which is
     # what lets Docker pass the port on; a test checks the published side.
-    network_mode: ${CITEHIRE_NETWORK:-bridge}
+    network_mode: ${CITEHIRE_NETWORK:-citehire_default}
     ports:
       - "127.0.0.1:1080:1080"
       - "127.0.0.1:1025:1025"
@@ -95,12 +97,65 @@ services:
       timeout: 3s
       retries: 3
 
+  api:
+    # The API in a container of its own, so a machine with nothing but Docker
+    # runs the whole application: `docker compose --profile app up` (the
+    # profile `app` also holds the interface, see `web`). The image holds
+    # Python and the locked packages only; the folder of the clone is mounted
+    # at /app, so the code, `.env` and `data/` stay the person's own and are
+    # written as the person (WEB_UID, WEB_GID; 1000 when unset, which is the
+    # first user of most Linux machines). On the machine itself `task api`
+    # still runs it without Docker, and `task start` is for that.
+    #
+    # It needs the bridge network (the default): it reaches Ollama, Phoenix
+    # and MailDev by their names there. With CITEHIRE_NETWORK=host (the WSL
+    # case in `.env.example`) keep using `task start`.
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    image: citehire-api:local
+    restart: unless-stopped
+    user: "${WEB_UID:-1000}:${WEB_GID:-1000}"
+    working_dir: /app
+    command: ["python", "-m", "src.container_start"]
+    volumes:
+      - ./:/app
+    ports:
+      # The page calls the API on the loopback of the machine
+      # (config.API_ALLOWED_ORIGINS), so the port is published there only.
+      - "127.0.0.1:8000:8000"
+    environment:
+      HOME: /tmp
+      CITEHIRE_IN_CONTAINER: "1"
+    depends_on:
+      ollama:
+        condition: service_healthy
+      phoenix:
+        condition: service_healthy
+      maildev:
+        condition: service_healthy
+    healthcheck:
+      # /health answers 200 whatever it reports; this checks the process.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
+      interval: 10s
+      timeout: 6s
+      retries: 6
+      start_period: 20s
+
   web:
     # The React interface's tools (node, npm, the Vite dev server) run here
     # so nothing is installed on the machine, and the Node version is the
-    # same on every clone. Not started by `task up`: use `task web`.
+    # same on every clone. Not started by `task up`: use `task web`, or
+    # `docker compose --profile app up` with the API (see `api`), where it
+    # reads the API's token from the file the API made (DEV_API_TOKEN_FILE)
+    # and prints the sign-in link in its log (`docker compose logs web`).
     image: node:24.22.2-alpine@sha256:a34ab6d7f6f4813f4d0c5469d74685604b962fbdbf5793a7bc7b4998ecb867c8
-    profiles: [web]
+    profiles: [web, app]
     # Same network choice as MailDev (CITEHIRE_NETWORK, CITEHIRE_BIND); the
     # dev server listens on DEV_HOST (see web/vite.config.ts).
     network_mode: ${CITEHIRE_NETWORK:-bridge}
@@ -111,11 +166,26 @@ services:
     working_dir: /app
     volumes:
       - ./web:/app
+      # Read only: the token file is the API's.
+      - ./data:/data:ro
     environment:
       HOME: /tmp
       DEV_HOST: ${CITEHIRE_BIND:-0.0.0.0}
+      DEV_API_TOKEN_FILE: /data/api-token
       npm_config_cache: /tmp/.npm
-    command: ["npm", "run", "dev"]
+    # The packages are installed on the first start, without the secrets the
+    # server is given (the script of a package may read its environment);
+    # `task web` runs the same words (src/web_run.py).
+    command:
+      - sh
+      - -c
+      - "[ -d node_modules ] || env -u DEV_API_TOKEN -u DEV_SIGNIN_CODE npm install; npm run dev"
+    depends_on:
+      # Only where the API is part of the same start (profile app); `task
+      # web` runs the interface with the API on the machine.
+      api:
+        condition: service_healthy
+        required: false
 
   # --- Jitsi Meet of our own ---------------------------------------------
   # Four containers (web, prosody, jicofo, jvb), not started by `task up`:

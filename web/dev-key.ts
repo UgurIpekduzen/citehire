@@ -1,4 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import type { IncomingHttpHeaders } from 'node:http'
 import type { Plugin } from 'vite'
 
@@ -45,8 +46,26 @@ export function answer(
   return { status: 200, body: key }
 }
 
+// Where the key comes from: DEV_API_TOKEN, else the file named by
+// DEV_API_TOKEN_FILE, read at each request. The file is for the start with
+// Docker alone (docker-compose.yaml, profile app): the API makes its token
+// after this server may have started, and the server must not hold a copy
+// of a token the API replaces.
+export function keyFrom(env: NodeJS.ProcessEnv = process.env): () => string | undefined {
+  return () => {
+    const direct = env.DEV_API_TOKEN?.trim()
+    if (direct) return direct
+    if (!env.DEV_API_TOKEN_FILE) return undefined
+    try {
+      return readFileSync(env.DEV_API_TOKEN_FILE, 'utf8').trim() || undefined
+    } catch {
+      return undefined
+    }
+  }
+}
+
 export function devKey(
-  key: string | undefined = process.env.DEV_API_TOKEN,
+  key: () => string | undefined = keyFrom(),
   // `task start` makes the code itself, to open the browser with it.
   code: string = process.env.DEV_SIGNIN_CODE || randomBytes(24).toString('base64url'),
 ): Plugin {
@@ -55,13 +74,14 @@ export function devKey(
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use(DEV_KEY_PATH, (req, res) => {
-        const { status, body } = answer(req.headers, req.method, key?.trim(), code)
+        const { status, body } = answer(req.headers, req.method, key()?.trim(), code)
         res.statusCode = status
         res.setHeader('Cache-Control', 'no-store')
         res.setHeader('Content-Type', 'text/plain; charset=utf-8')
         res.end(body)
       })
-      if (!key?.trim()) return
+      // No key and no file named: nothing to hand out, no link to print.
+      if (!key()?.trim() && !process.env.DEV_API_TOKEN_FILE) return
       // After Vite's own lines, so the link is the last thing on the screen.
       server.httpServer?.once('listening', () => {
         setTimeout(() => {

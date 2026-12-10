@@ -57,9 +57,15 @@ def test_maildev_and_web_publish_on_the_loopback() -> None:
     Both ports are published on 127.0.0.1 only, so listening on every
     address inside the container opens nothing to the machine's network.
     """
-    for name in ("maildev", "web"):
+    # MailDev joins the project's network by name, the interface the
+    # default bridge; both can be moved to the host network in `.env`.
+    expected = {
+        "maildev": "${CITEHIRE_NETWORK:-citehire_default}",
+        "web": "${CITEHIRE_NETWORK:-bridge}",
+    }
+    for name, network in expected.items():
         service = services()[name]
-        assert service["network_mode"] == "${CITEHIRE_NETWORK:-bridge}"
+        assert service["network_mode"] == network
         assert service["ports"], name
         assert all(str(p).startswith("127.0.0.1:") for p in service["ports"])
 
@@ -98,12 +104,15 @@ def test_the_web_container_is_a_profile_on_the_loopback() -> None:
     # `task up` must not start it, and Vite on the host network binds every
     # interface unless the config says otherwise.
     web = services()["web"]
-    assert web["profiles"] == ["web"]
+    assert web["profiles"] == ["web", "app"]
     assert web["image"].startswith("node:") and "latest" not in web["image"]
     # The API key must not sit in the container for every command (npm
     # install runs package scripts there): only `task web` passes it, to the
-    # dev server alone.
-    assert not any("TOKEN" in key for key in web.get("environment", {}))
+    # dev server alone. The name of the API's own token file is no key, and
+    # the file is mounted read only.
+    names = [k for k in web.get("environment", {}) if "TOKEN" in k]
+    assert names == ["DEV_API_TOKEN_FILE"]
+    assert "./data:/data:ro" in web["volumes"]
     config_text = (COMPOSE.parent / "web" / "vite.config.ts").read_text()
     for section in ("server", "preview"):
         block = config_text.split(f"{section}: {{", 1)[1].split("}", 1)[0]
@@ -173,3 +182,60 @@ def test_the_jitsi_page_is_https_on_the_loopback() -> None:
     web = services()["jitsi-web"]
     assert web["ports"] == ["127.0.0.1:8443:8443"]
     assert jitsi_environment("jitsi-web")["DISABLE_HTTPS"] == "0"
+
+
+def test_the_api_service_is_a_profile_on_the_loopback() -> None:
+    """`docker compose --profile app up` starts the API with the rest.
+
+    `task up` must not start it (the API runs on the machine there), and the
+    page calls it on the loopback (config.API_ALLOWED_ORIGINS).
+    """
+    api = services()["api"]
+    assert api["profiles"] == ["app"]
+    assert api["ports"] == ["127.0.0.1:8000:8000"]
+    assert api["environment"]["CITEHIRE_IN_CONTAINER"] == "1"
+    assert api["command"] == ["python", "-m", "src.container_start"]
+    assert "./:/app" in api["volumes"]
+
+
+def test_the_api_container_holds_no_secret() -> None:
+    """The keys are read from the clone's `.env`, never set by Compose."""
+    environment = services()["api"]["environment"]
+    for name in environment:
+        assert not any(
+            word in name for word in ("KEY", "TOKEN", "PASSWORD", "SECRET")
+        ), name
+
+
+def test_the_api_image_is_pinned_by_tag_and_digest() -> None:
+    dockerfile = (COMPOSE.parent / "docker" / "api.Dockerfile").read_text()
+    base = re.search(r"^FROM\s+(\S+)", dockerfile, re.MULTILINE)
+    assert base and re.search(r":[\w.\-]+@sha256:[0-9a-f]{64}$", base.group(1))
+    assert "latest" not in base.group(1)
+
+
+def test_the_build_context_holds_only_the_packages() -> None:
+    """The folder of the clone has the databases; none may enter a build."""
+    ignore = (COMPOSE.parent / ".dockerignore").read_text().splitlines()
+    rules = [line for line in ignore if line and not line.startswith("#")]
+    assert rules[0] == "*"
+    assert set(rules[1:]) == {
+        "!pyproject.toml",
+        "!uv.lock",
+        "!.python-version",
+    }
+
+
+def test_the_names_the_api_uses_are_the_ones_compose_gives() -> None:
+    """Inside the container MailDev is found by its container name.
+
+    It joins the project's network by `network_mode`, which gives it no
+    alias of its service name: Compose names its container
+    `<project>-<service>-1` and the network `<project>_default`.
+    """
+    compose = yaml.safe_load(compose_text())
+    project = compose["name"]
+    assert "container_name" not in compose["services"]["maildev"]
+    assert config.CONTAINER_NAMES["maildev"] == f"{project}-maildev-1"
+    default = compose["services"]["maildev"]["network_mode"]
+    assert default == "${CITEHIRE_NETWORK:-" + f"{project}_default" + "}"

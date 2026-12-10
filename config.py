@@ -24,13 +24,47 @@ DATA_MODES = ("demo", "real")
 # mode stops the program instead of falling back to either one.
 DEFAULT_DATA_MODE = "real"
 
+# --- Where the services are ----------------------------------------------
+
+# 1 when the API runs in its own container (docker-compose.yaml, profile
+# `app`): the services are then reached by the names Compose gives them on
+# the network of the project, not on the machine's loopback. Everywhere else
+# (`task api`, the tests, the evaluation) it is unset and the addresses
+# below are the loopback ones, which Docker publishes.
+IN_CONTAINER_VARIABLE = "CITEHIRE_IN_CONTAINER"
+
+
+def in_container() -> bool:
+    """Whether the API runs in the container of the `app` profile."""
+    return os.environ.get(IN_CONTAINER_VARIABLE, "").strip() == "1"
+
+
+# MailDev joins the project's network with `network_mode` (so that a
+# setting in `.env` can put it on the host network instead), which gives it
+# no alias of its service name, only its container name; a test keeps this
+# equal to what Compose names it.
+CONTAINER_NAMES = {"maildev": "citehire-maildev-1"}
+
+
+def service_host(name: str) -> str:
+    """Return the address of a service of docker-compose.yaml.
+
+    The loopback address when the API runs on the machine, the service's
+    name (MailDev's container name) when it runs in a container of the same
+    project.
+    """
+    if not in_container():
+        return "127.0.0.1"
+    return CONTAINER_NAMES.get(name, name)
+
+
 # --- Local model --------------------------------------------------------
 
 # The address, not the name "localhost": Windows tries the IPv6 address of the
 # name first, where nothing listens (Docker publishes the IPv4 loopback), and
 # the refusal takes seconds there, which made /health take six (measured on
 # 2026-12-09).
-OLLAMA_URL = "http://127.0.0.1:11434"
+OLLAMA_URL = f"http://{service_host('ollama')}:11434"
 
 # The Ollama version and the context window are set in docker-compose.yaml;
 # these copies are what the start-up check compares the running server
@@ -157,7 +191,7 @@ def legal_profile() -> str:
 TRACING_VARIABLE = "CITEHIRE_TRACING"
 # Phoenix's OpenTelemetry port (gRPC), published on 127.0.0.1 only by
 # docker-compose.yaml.
-TRACE_ENDPOINT = "127.0.0.1:4317"
+TRACE_ENDPOINT = f"{service_host('phoenix')}:4317"
 # The Phoenix project the agent's spans are filed under.
 TRACE_PROJECT = "citehire"
 
@@ -172,8 +206,8 @@ def tracing_enabled() -> bool:
 
 # The address of Phoenix's own health check (the one docker-compose.yaml
 # uses) and of MailDev's web page, and how long /health waits for each.
-PHOENIX_HEALTH_URL = "http://127.0.0.1:6006/healthz"
-MAILDEV_HEALTH_URL = "http://127.0.0.1:1080/healthz"
+PHOENIX_HEALTH_URL = f"http://{service_host('phoenix')}:6006/healthz"
+MAILDEV_HEALTH_URL = f"http://{service_host('maildev')}:1080/healthz"
 # A service that does not answer in this time is reported as down: /health
 # must itself answer quickly, and a probe runs in parallel with the others,
 # so the whole check takes about this long at worst.
@@ -300,7 +334,7 @@ SIGNAL_LONG_WORDS = 4
 # Development sends to MailDev (docker-compose.yaml), which catches every
 # message and delivers none, so a test run can never mail a real person.
 # A real server is a deliberate change of these two variables.
-DEFAULT_SMTP_HOST = "127.0.0.1"
+DEFAULT_SMTP_HOST = service_host("maildev")
 DEFAULT_SMTP_PORT = 1025
 SMTP_HOST_VARIABLE = "SMTP_HOST"
 SMTP_PORT_VARIABLE = "SMTP_PORT"

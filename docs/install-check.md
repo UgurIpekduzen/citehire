@@ -132,3 +132,34 @@ the application with the commands the README gives?
   of a remote was not tried.
 - On the laptop the models were not run, so the speed on a 4 GB card is not
   known.
+
+### With Docker alone (2026-12-10)
+
+The same question for `docker compose --profile app up -d`, which runs the
+API and the interface in containers: nothing but Docker is installed, no
+uv, Python, Task or Node. The folder was a copy of the working tree, not a
+clone, because the change was not committed yet.
+
+- **Windows 11 with Docker Desktop:** the images and the model volume were
+  there from the earlier runs. The start, with the image of the API built,
+  took 1 minute 56 seconds. The health check reported every part ok. The
+  sign-in link of the interface's log opened the application in Chrome and
+  the System page said everything runs.
+- **The Ubuntu laptop, from nothing:** the project's images, the model
+  volume, the earlier folders and the API image were deleted first. The
+  start (images pulled, image of the API built, five containers healthy)
+  took 15 minutes (04:17 to 04:32). The two models were downloaded from the
+  System page's API together in 36 minutes (04:32 to 05:09). Before the
+  models the health check showed the model and the OCR model down and the
+  rest ok, after them every part ok.
+- **Checked on both:** `.env` and the identity key are made inside the
+  container (mode 600, nothing printed), the API makes its token, the
+  interface's server hands that token only to the page opened by the link
+  of its log (a wrong code gets a 404), the API answers 200 with the token
+  and 401 without, and every port is bound to 127.0.0.1.
+- **Limits:** the Docker build cache of the laptop may still have held the
+  layers of the packages. The folder was not a clone. A user number other
+  than 1000 was not tried. The name tagger's install and the measures of the
+  System page were not run in the container (only that `uv venv` works
+  there). The sign-in link was opened in a browser on Windows only. WSL with
+  mirrored networking keeps using `task start`.

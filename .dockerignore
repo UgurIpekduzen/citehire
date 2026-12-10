@@ -1,0 +1,7 @@
+# The image of the API needs the files that decide its packages and nothing
+# else: the folder of the clone is mounted when it runs, and `data/` holds
+# the databases, which must never go into a build.
+*
+!pyproject.toml
+!uv.lock
+!.python-version

@@ -76,3 +76,25 @@ def test_an_npm_package_without_integrity_is_found() -> None:
 
 def test_the_report_names_the_limits() -> None:
     assert "Limits" in chain.report()
+
+
+def test_a_built_image_is_checked_by_its_base(tmp_path: Path) -> None:
+    """The image the file builds is local; its FROM line must be pinned."""
+    (tmp_path / "Dockerfile").write_text(
+        "FROM python:3.12\n", encoding="utf-8"
+    )
+    compose = {
+        "services": {
+            "a": {
+                "image": "a:local",
+                "build": {"context": ".", "dockerfile": "Dockerfile"},
+            }
+        }
+    }
+    assert chain.image_problems(compose, tmp_path)[1] == [
+        "python:3.12: no digest"
+    ]
+    (tmp_path / "Dockerfile").write_text(
+        f"FROM python:3.12@{DIGEST}\n", encoding="utf-8"
+    )
+    assert chain.image_problems(compose, tmp_path) == (1, [])
