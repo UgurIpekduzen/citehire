@@ -740,6 +740,7 @@ export class FakeApi implements Api {
     sets: [],
     checks: [],
     noise: 0.02,
+    model_ready: true,
   }
   measuresStarted: MeasureName[] = []
   measureRefusal: string | null = null

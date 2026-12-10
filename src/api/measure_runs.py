@@ -34,12 +34,14 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 import config
 from src import model_busy, system
+from src.api import health
 
 ROOT = Path(config.__file__).resolve().parent
 
@@ -124,8 +126,27 @@ CHECKS = {
 EVERY = Spec("all", ("-m", "eval.measure_all"))
 
 
+def model_ready() -> bool:
+    """Say whether the language model is downloaded and the server answers.
+
+    A measure calls the model from its first posting: without it the
+    process starts, gets a 404 and ends `failed` with no reason on the page
+    (seen on 2026-12-10 on a new installation). Only the language model is
+    asked for: no measure reads a page, so the OCR model is not needed.
+    """
+    try:
+        tags = health.get_json("/api/tags")
+    except (OSError, ValueError, urllib.error.URLError):
+        return False
+    names = {m.get("name") for m in tags.get("models", [])}
+    return config.LLM_MODEL in names
+
+
 class NotStartedError(Exception):
-    """A measure was refused; `code` says why (`running` or `busy`)."""
+    """A measure was refused; `code` says why.
+
+    `running`, `busy`, `model` (not downloaded) or `missing` (no file).
+    """
 
     def __init__(self, code: str) -> None:
         """Keep the reason code for the route."""
@@ -301,12 +322,19 @@ class Measurer:
         environ: dict[str, str] | None = None,
         activity: Activity | None = None,
         lock: Lock | None = None,
+        ready: Callable[[], bool] | None = None,
     ) -> None:
-        """Give the files and the launcher; tests give stand-ins."""
+        """Give the files and the launcher; tests give stand-ins.
+
+        `ready` says whether the model can be asked. It is none (always
+        ready) unless the real application sets `model_ready`, so a test
+        or a measure of its own never asks a model server.
+        """
         self.history = history or config.MEASURE_HISTORY_PATH
         self.log = log or self.history.with_name("measure-run.txt")
         self.check_history = self.history.with_name("check-history.jsonl")
         self.launch = launch
+        self.ready = ready or (lambda: True)
         self.environ = environ
         self.activity = activity or Activity()
         self.claim = lock or Lock(self.history.with_name("measure-run.lock"))
@@ -328,8 +356,9 @@ class Measurer:
         Raises:
             KeyError: For a name that is not a set.
             NotStartedError: With `running` while a measure goes on, `busy`
-                while a request uses the model, `missing` when the set's
-                file is not there.
+                while a request uses the model, `model` while the language
+                model is not downloaded, `missing` when the set's file is
+                not there.
         """
         history = self.history
         if name == EVERY.name:
@@ -350,6 +379,8 @@ class Measurer:
                 raise NotStartedError("running")
             if self.activity.busy():
                 raise NotStartedError("busy")
+            if not self.ready():
+                raise NotStartedError("model")
             if spec.needs is not None and not spec.needs.exists():
                 raise NotStartedError("missing")
             argv = [
@@ -483,4 +514,6 @@ class Measurer:
             "sets": sets,
             "checks": checks,
             "noise": config.MEASURE_NOISE,
+            # Asked only while nothing runs: a run proves the model is there.
+            "model_ready": run["state"] == "running" or self.ready(),
         }

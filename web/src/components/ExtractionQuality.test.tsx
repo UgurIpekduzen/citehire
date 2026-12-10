@@ -72,6 +72,26 @@ describe('the extraction quality block', () => {
     expect(await screen.findByText(/busy with a ranking or a CV read/)).toBeInTheDocument()
   })
 
+  it('says why no measure starts without the model', async () => {
+    const api = new FakeApi()
+    api.health = HEALTHY
+    api.measures.sets = [REAL]
+    api.measures.model_ready = false
+    renderWithProviders(<Status api={api} />, { lang: 'en', token: 'key' })
+    const block = await screen.findByRole('region', { name: 'Extraction quality' })
+    expect(within(block).getByText(/needs the language model/)).toBeInTheDocument()
+    expect(within(block).getByRole('button', { name: 'Measure again' })).toBeDisabled()
+    expect(within(block).getByRole('button', { name: 'Measure all again' })).toBeDisabled()
+  })
+
+  it('says the model is missing when the server refuses', async () => {
+    const { api, user } = await show([REAL])
+    api.measureRefusal = 'model'
+    const block = await screen.findByRole('region', { name: 'Extraction quality' })
+    await user.click(within(block).getByRole('button', { name: 'Measure again' }))
+    expect(await screen.findByText(/language model is not downloaded yet/)).toBeInTheDocument()
+  })
+
   it('says nothing without the key', async () => {
     await show([REAL], false)
     await screen.findByText('Everything is running')

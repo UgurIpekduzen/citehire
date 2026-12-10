@@ -80,6 +80,8 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
   // A stop was pressed and waits for a yes: a run takes up to half an hour.
   const [stopping, setStopping] = useState(false)
   const running = measures?.run.state === 'running'
+  // Older answers have no field: those servers cannot say, so it is open.
+  const ready = measures?.model_ready !== false
 
   useEffect(() => {
     onRunning?.(running)
@@ -133,7 +135,7 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status === 401) forget()
         const code = error instanceof ApiError && error.status === 409 ? error.message : 'other'
-        setRefusal(['running', 'busy', 'missing'].includes(code) ? code : 'other')
+        setRefusal(['running', 'busy', 'model', 'missing'].includes(code) ? code : 'other')
       })
   }
 
@@ -203,7 +205,7 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
               {t('status.quality.stop')}
             </button>
           ) : set.startable ? (
-            <button type="button" className="btn ghost compact" disabled={running} onClick={() => start(set.name as MeasureName)}>
+            <button type="button" className="btn ghost compact" disabled={running || !ready} onClick={() => start(set.name as MeasureName)}>
               {t(last ? 'status.quality.again' : 'status.quality.start')}
             </button>
           ) : (
@@ -298,7 +300,7 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
             </InfoTip>
           </div>
           <div className="quality-actions">
-            <button type="button" className="btn ghost compact" disabled={running} onClick={() => start('all')}>
+            <button type="button" className="btn ghost compact" disabled={running || !ready} onClick={() => start('all')}>
               {t('status.quality.measureAll')}
             </button>
             <button type="button" className="btn ghost compact" onClick={download}>
@@ -315,6 +317,11 @@ export function ExtractionQuality({ api, onRunning }: { api: Api; onRunning?: (r
         {refusal !== null && (
           <p className="notice bad" role="alert">
             {t(`status.quality.refused.${refusal}` as TextKey)}
+          </p>
+        )}
+        {!ready && !running && (
+          <p className="notice" role="status">
+            {t('status.quality.nomodel')}
           </p>
         )}
         {outside && (

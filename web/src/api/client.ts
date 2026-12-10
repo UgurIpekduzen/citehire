@@ -455,6 +455,8 @@ export interface Measures {
   sets: MeasureSet[]
   checks: Check[]
   noise: number
+  // False while the language model is not downloaded.
+  model_ready: boolean
 }
 
 // How the latest uploaded postings were read (`GET /reading-signals`): sums

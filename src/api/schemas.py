@@ -926,6 +926,8 @@ class MeasuresOut(BaseModel):
     sets: list[MeasureSetOut]
     checks: list[CheckOut] = []
     noise: float
+    # False while the language model is not downloaded: no measure can run.
+    model_ready: bool = True
 
 
 class ReaderSignalsOut(BaseModel):

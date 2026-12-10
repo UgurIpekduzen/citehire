@@ -204,6 +204,8 @@ export const status = {
   'status.quality.failed': 'Son ölçüm tamamlanamadı. Model sunucusunun çalıştığından emin olup yeniden deneyin.',
   'status.quality.refused.running': 'Başka bir ölçüm sürüyor, bitmesini bekleyin.',
   'status.quality.refused.busy': 'Model şu an bir sıralama ya da CV okumasıyla meşgul. Bitince yeniden deneyin.',
+  'status.quality.refused.model': 'Dil modeli henüz indirilmedi. Önce bu sayfanın modeller bölümünden indirin.',
+  'status.quality.nomodel': 'Ölçüm için dil modeli gerekir ve henüz indirilmedi. Önce bu sayfanın modeller bölümünden indirin.',
   'status.quality.refused.missing': 'Bu kümenin dosyası bu bilgisayarda yok.',
   'status.quality.refused.other': 'Ölçüm başlatılamadı.',
   'status.quality.missing': 'Bu bilgisayarda yok',

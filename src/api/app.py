@@ -827,8 +827,9 @@ def start_measure(
     them one after the other, or the ranking or fairness measure of
     `measure_runs.CHECKS`, never an argument. 409 with `running` while a
     measure goes on, `busy` while a ranking or a CV read uses the model,
-    `missing` when the set's file is not there (the run of all skips such a
-    set). The measure never carries a cloud key.
+    `model` while the language model is not downloaded, `missing` when the
+    set's file is not there (the run of all skips such a set). The measure
+    never carries a cloud key.
     """
     try:
         services.measures.start(name)
@@ -2462,6 +2463,8 @@ def create_default_app() -> FastAPI:
     )
     # A tagger that is on starts with the application.
     app.state.services.tagger.resume()
+    # Only the real application asks the model server before a measure.
+    app.state.services.measures.ready = measure_runs.model_ready
     app.state.services.owned = [identities, repository]
     # The official days of the chosen country are written at every start and
     # are locked; the days a person adds stay beside them.

@@ -205,6 +205,8 @@ export const status: Record<keyof typeof tr, string> = {
   'status.quality.failed': 'The last measure did not finish. Make sure the model server is running and try again.',
   'status.quality.refused.running': 'Another measure is running, wait for it to end.',
   'status.quality.refused.busy': 'The model is busy with a ranking or a CV read. Try again when it ends.',
+  'status.quality.refused.model': 'The language model is not downloaded yet. Download it in the models part of this page first.',
+  'status.quality.nomodel': 'A measure needs the language model, which is not downloaded yet. Download it in the models part of this page first.',
   'status.quality.refused.missing': 'The file of this set is not on this computer.',
   'status.quality.refused.other': 'The measure could not be started.',
   'status.quality.missing': 'Not on this computer',

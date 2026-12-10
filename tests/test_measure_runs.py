@@ -114,6 +114,56 @@ def test_a_ranking_in_progress_refuses_a_start(tmp_path: Path) -> None:
     assert launcher.calls == []
 
 
+def test_no_model_refuses_a_start(tmp_path: Path) -> None:
+    """A measure does not start while the language model is not there."""
+    launcher = Launcher()
+    runner = measurer(tmp_path, launcher)
+    runner.ready = lambda: False
+    with pytest.raises(mr.NotStartedError) as refused:
+        runner.start("dev")
+    assert refused.value.code == "model"
+    assert launcher.calls == []
+    assert runner.state()["model_ready"] is False
+    runner.ready = lambda: True
+    runner.start("dev")
+    assert len(launcher.calls) == 1
+
+
+def test_a_running_measure_does_not_ask_the_model(tmp_path: Path) -> None:
+    """While a run goes on the model is known to be there."""
+    runner = measurer(tmp_path, Launcher())
+    runner.start("dev")
+    runner.ready = lambda: False
+    assert runner.state()["model_ready"] is True
+
+
+@pytest.mark.parametrize(
+    ("tags", "answer"),
+    [
+        ({"models": [{"name": config.LLM_MODEL}]}, True),
+        ({"models": [{"name": "other:1b"}]}, False),
+        ({"models": []}, False),
+    ],
+)
+def test_the_model_is_ready_when_it_is_listed(
+    monkeypatch, tags: dict, answer: bool
+) -> None:
+    """The language model counts only when the server lists it."""
+    monkeypatch.setattr(mr.health, "get_json", lambda path: tags)
+    assert mr.model_ready() is answer
+
+
+def silent_server(path: str) -> dict:
+    """Stand in for a model server that does not answer."""
+    raise OSError("no answer")
+
+
+def test_a_silent_model_server_is_not_ready(monkeypatch) -> None:
+    """A server that does not answer is a model that is not there."""
+    monkeypatch.setattr(mr.health, "get_json", silent_server)
+    assert mr.model_ready() is False
+
+
 def test_a_set_with_no_file_is_missing(tmp_path: Path, monkeypatch) -> None:
     """The real postings are not there on a machine that lacks them."""
     spec = mr.Spec("real", ("-m", "x"), tmp_path / "none.jsonl")
