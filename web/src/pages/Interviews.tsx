@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import {
   ApiError,
   type Api,
@@ -13,8 +13,8 @@ import { useApi } from '../api/context'
 import { useSchedule } from '../api/useSchedule'
 import { useAuth } from '../auth/context'
 import { useRole } from '../role/context'
-import { RoleNote } from '../components/RoleNote'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { Modal } from '../components/Modal'
 import { OnlineChoice } from '../components/OnlineChoice'
 import { PlaceLine } from '../components/PlaceLine'
 import { Popover } from '../components/Popover'
@@ -61,42 +61,35 @@ function roleOf(interview: Interview, t: Translate, lang: string): string | null
   })
 }
 
-// What the full card opens on: its summary, the new-time form or the
-// cancel question.
-type Panel = 'none' | 'time' | 'cancel'
+// The change a person starts from the box beside the calendar: a new time
+// or a cancel. The box shows the interview itself; these show only the
+// change being made (until 2026-12-10 a full card of the interview opened
+// as well, below the calendar and then over it, and said the box again).
+type Panel = 'time' | 'cancel'
 
-function InterviewCard({
+function InterviewChange({
   api,
   interview,
   schedule,
   busy,
+  panel,
   onReschedule,
   onCancel,
-  onOpenRoom,
-  initialPanel = 'none',
+  onClose,
 }: {
   api: Api
   interview: Interview
   schedule: Schedule | null
   busy: boolean
+  panel: Panel
   onReschedule: (input: RescheduleInput) => Promise<boolean>
   onCancel: () => Promise<boolean>
-  onOpenRoom: () => Promise<void>
-  // The step the box beside the calendar asked for: the card opens on it.
-  initialPanel?: Panel
+  onClose: () => void
 }) {
   const { t, lang, number } = useI18n()
-  const recruits = useRole().role === 'recruiter'
   // Online meetings are on when our own meeting server is set (loading: yes).
   const online = schedule?.online_meetings !== false
-  // One panel is open at a time: the new-time form or the cancel question.
-  const [panel, setPanel] = useState<Panel>(initialPanel)
-  // The card opens under a tall calendar, out of sight: it is brought into
-  // view (jsdom has no scrolling, hence the check).
-  const card = useRef<HTMLElement>(null)
-  useEffect(() => {
-    card.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
-  }, [])
+  const titleId = useId()
   // Counts the refusals of the form, so it asks for a free time by itself.
   const [refused, setRefused] = useState(0)
   const [form, setForm] = useState({
@@ -108,17 +101,25 @@ function InterviewCard({
     online: true,
   })
 
+  if (panel === 'cancel') {
+    return (
+      <ConfirmDialog
+        title={t('interviews.cancel.title')}
+        text={t('interviews.cancel.question', { pseudonym: whoOf(interview) })}
+        confirm={busy ? t('approvals.new.busy') : t('interviews.cancel.confirm')}
+        cancel={t('interviews.cancel.back')}
+        busy={busy}
+        // The window closes either way: what went wrong is said on the page.
+        onConfirm={() => void onCancel().then(onClose)}
+        onClose={onClose}
+      />
+    )
+  }
+
   const start = new Date(interview.starts_at)
   const end = new Date(start.getTime() + interview.minutes * 60_000)
-  // The day only: the hours come right after it as a range, and a start time
-  // here would show the start twice.
   const day = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' })
   const clock = new Intl.DateTimeFormat(lang, { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' })
-  const reason = REASONS.find(([code]) => code === interview.reason)
-  const role = roleOf(interview, t, lang)
-  const waiting = interview.open_change
-  const chip = waiting ? 'chip warn' : 'chip ok'
-  const stateKey: TextKey = waiting ? 'interviews.state.waiting' : 'interviews.state.scheduled'
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -128,144 +129,99 @@ function InterviewCard({
       location: form.location,
       online: form.online && online,
     })
-    if (done) setPanel('none')
+    // Put in the queue: the window closes and the page says so. Refused:
+    // it stays with what was typed, and the next free time is offered.
+    if (done) onClose()
     else setRefused((n) => n + 1)
   }
 
   return (
-    <article ref={card} className="card stack" aria-label={whoOf(interview)}>
-      <div className="row">
-        <span className={interview.name ? 'interview-name' : 'mono big'}>{whoOf(interview)}</span>
-        {interview.name && (
-          <span className="chip neutral mono" data-tip={t('interviews.code', { pseudonym: interview.pseudonym })}>
-            {interview.pseudonym}
-          </span>
-        )}
-        <span className="chip neutral">{t('interviews.number', { id: number(interview.id) })}</span>
-        <span className={chip}>{t(stateKey)}</span>
-        {reason && !role && <span className="chip neutral">{t(`approvals.reason.${reason[1]}` as TextKey)}</span>}
-        <Link
-          className="btn ghost compact push-right"
-          to={`/candidate/${encodeURIComponent(interview.pseudonym)}`}
-          aria-label={t('approvals.card.open', { pseudonym: interview.pseudonym })}
-        >
-          {t('approvals.card.link')}
-        </Link>
-      </div>
-      {role && <p className="interview-role">{role}</p>}
-
-      <div className="box">
-        <span className="box-label">{t('interviews.time.title')}</span>
-        <span className="box-text strong">
-          {day.format(start)}
-          {' · '}
-          {t('approvals.time.value', { from: clock.format(start), to: clock.format(end) })}
-        </span>
-        <span className="box-text">{t('interviews.length', { minutes: number(interview.minutes) })}</span>
-        <PlaceLine place={interview.location} ownServer={interview.own_server} note />
-        {interview.own_server && (
-          <div>
-            <button type="button" className="btn primary compact" disabled={busy} onClick={() => void onOpenRoom()}>
-              {busy ? t('interviews.room.opening') : t('interviews.room.open')}
-            </button>
-          </div>
-        )}
-        {interview.changes > 0 && (
-          <span className="muted small">{t('interviews.changes', { count: number(interview.changes) })}</span>
-        )}
-      </div>
-
-      {waiting && (
-        <p className="notice" role="status">
-          {t(waiting.action === 'cancel' ? 'interviews.waiting.cancel' : 'interviews.waiting.reschedule')}{' '}
-          <Link className="btn ghost compact" to="/approvals">
-            {t('interviews.waiting.open')}
-          </Link>
-        </p>
-      )}
-
-      {recruits && panel === 'time' && (
-        <form className="stack rule-top" onSubmit={(event) => void submit(event)} aria-labelledby={`time-${interview.id}`}>
-          <h2 id={`time-${interview.id}`} className="h2">
+    <Modal labelledBy={titleId} onClose={busy ? null : onClose} variant="wide">
+      <form className="stack" onSubmit={(event) => void submit(event)} aria-labelledby={titleId}>
+        <div className="row between window-head">
+          <h2 id={titleId} className="h2">
             {t('interviews.form.title', { pseudonym: whoOf(interview) })}
           </h2>
-          <ScheduleHint schedule={schedule} />
-          <SlotSuggestion
-            api={api}
-            start={form.start}
-            minutes={form.minutes}
-            interviewId={interview.id}
-            retry={refused}
-            onUse={(local) => setForm({ ...form, start: local })}
-          />
-          <div className="grid-form">
-            <DateTimeField
-              label={t('approvals.new.start')}
-              value={form.start}
-              required
-              onChange={(start) => setForm({ ...form, start })}
-            />
-            <label className="field">
-              <span className="field-label">{t('approvals.new.minutes')}</span>
-              <input
-                className="text-input"
-                type="number"
-                min={15}
-                max={240}
-                step={5}
-                value={form.minutes}
-                required
-                onChange={(event) => setForm({ ...form, minutes: Number(event.target.value) })}
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">{t('approvals.new.location')}</span>
-              <input
-                className="text-input"
-                type="text"
-                maxLength={120}
-                value={form.location}
-                onChange={(event) => setForm({ ...form, location: event.target.value })}
-              />
-            </label>
-          </div>
-          <OnlineChoice checked={form.online} onChange={(value) => setForm({ ...form, online: value })} available={online} />
-          <div className="row">
-            <button type="submit" className="btn primary" disabled={busy}>
-              {busy ? t('approvals.new.busy') : t('interviews.form.submit')}
-            </button>
-            <button type="button" className="btn ghost" disabled={busy} onClick={() => setPanel('none')}>
-              {t('interviews.form.back')}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {recruits && panel === 'cancel' && (
-        <ConfirmDialog
-          title={t('interviews.cancel.title')}
-          text={t('interviews.cancel.question', { pseudonym: whoOf(interview) })}
-          confirm={busy ? t('approvals.new.busy') : t('interviews.cancel.confirm')}
-          cancel={t('interviews.cancel.back')}
-          busy={busy}
-          // The window closes either way: what went wrong is said on the page.
-          onConfirm={() => void onCancel().then(() => setPanel('none'))}
-          onClose={() => setPanel('none')}
-        />
-      )}
-
-      {!waiting && !recruits && <RoleNote needs="recruiter" />}
-      {!waiting && recruits && panel !== 'time' && (
-        <div className="row">
-          <button type="button" className="btn primary compact" onClick={() => setPanel('time')}>
-            {t('interviews.reschedule')}
-          </button>
-          <button type="button" className="btn ghost compact" onClick={() => setPanel('cancel')}>
-            {t('interviews.cancel')}
+          <button
+            type="button"
+            className="icon-btn small window-tools"
+            disabled={busy}
+            aria-label={t('pool.dialog.close')}
+            data-tip={t('pool.dialog.close')}
+            onClick={onClose}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </div>
-      )}
-    </article>
+        <p className="muted small">
+          {t('interviews.form.now', {
+            when: `${day.format(start)} · ${t('approvals.time.value', { from: clock.format(start), to: clock.format(end) })}`,
+            minutes: number(interview.minutes),
+          })}
+        </p>
+        <ScheduleHint schedule={schedule} />
+        <SlotSuggestion
+          api={api}
+          start={form.start}
+          minutes={form.minutes}
+          interviewId={interview.id}
+          retry={refused}
+          onUse={(local) => setForm({ ...form, start: local })}
+        />
+        <div className="grid-form">
+          <DateTimeField
+            label={t('approvals.new.start')}
+            value={form.start}
+            required
+            onChange={(start) => setForm({ ...form, start })}
+          />
+          <label className="field">
+            <span className="field-label">{t('approvals.new.minutes')}</span>
+            <input
+              className="text-input"
+              type="number"
+              min={15}
+              max={240}
+              step={5}
+              value={form.minutes}
+              required
+              onChange={(event) => setForm({ ...form, minutes: Number(event.target.value) })}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">{t('approvals.new.location')}</span>
+            <input
+              className="text-input"
+              type="text"
+              maxLength={120}
+              value={form.location}
+              onChange={(event) => setForm({ ...form, location: event.target.value })}
+            />
+          </label>
+        </div>
+        <OnlineChoice checked={form.online} onChange={(value) => setForm({ ...form, online: value })} available={online} />
+        <div className="row">
+          <button type="submit" className="btn primary" disabled={busy}>
+            {busy ? t('approvals.new.busy') : t('interviews.form.submit')}
+          </button>
+          <button type="button" className="btn ghost" disabled={busy} onClick={onClose}>
+            {t('interviews.form.back')}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
@@ -313,8 +269,8 @@ const CLOSE_ICON = (
 
 // The box that opens beside a meeting picked in the calendar: who, when,
 // where, the invitation, and the actions. A new time and a cancellation are
-// asked on the full card below the calendar (the form does not fit a box);
-// the room opens from here.
+// asked in a window of their own (InterviewChange: the form does not fit a
+// box); the room opens from here.
 function InterviewPeek({
   interview,
   busy,
@@ -444,6 +400,11 @@ export function Interviews({ api: given }: { api?: Api }) {
   // Names are shown to the role of the tab, and a change is asked in it.
   const asker = useRole().role ?? undefined
   const [interviews, setInterviews] = useState<Interview[] | null>(null)
+  // An interview asked for in the address (?open=, from a sent invitation
+  // in the approval queue): its week opens and its box beside it, once.
+  const [params] = useSearchParams()
+  const asked = Number(params.get('open')) || null
+  const shownAsked = useRef(false)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [notice, setNotice] = useState<Notice>(null)
   const [gateMessage, setGateMessage] = useState<TextKey | null>(null)
@@ -457,7 +418,7 @@ export function Interviews({ api: given }: { api?: Api }) {
   // opens beside it.
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  // The meeting whose full card is open below the calendar, and on what.
+  // The interview a change is being made to, and which change.
   const [full, setFull] = useState<{ id: number; panel: Panel } | null>(null)
   // The date (YYYY-MM-DD) of the special day picked on the calendar.
   const [pickedDay, setPickedDay] = useState<string | null>(null)
@@ -467,6 +428,7 @@ export function Interviews({ api: given }: { api?: Api }) {
   // role asks again (and is written down again).
   const [names, setNames] = useState<{ asker: string; byId: Map<number, string> } | null>(null)
   const closePeek = useCallback(() => setSelectedId(null), [])
+  const closeFull = useCallback(() => setFull(null), [])
   const closeDay = useCallback(() => setPickedDay(null), [])
 
   // What a refusal looks like on this screen: a wrong or missing key sends
@@ -508,7 +470,8 @@ export function Interviews({ api: given }: { api?: Api }) {
         const kept = list.filter((i) => i.state !== 'cancelled')
         const upcoming = kept.filter((i) => Date.parse(i.starts_at) >= now).sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))
         const past = kept.sort((a, b) => (a.starts_at < b.starts_at ? 1 : -1))
-        const target = upcoming[0] ?? past[0]
+        const wanted = kept.find((i) => i.id === asked)
+        const target = wanted ?? upcoming[0] ?? past[0]
         setWeek(startOfWeek(target ? new Date(target.starts_at) : new Date()))
       })
       .catch((error: unknown) => {
@@ -521,7 +484,7 @@ export function Interviews({ api: given }: { api?: Api }) {
     return () => {
       current = false
     }
-  }, [api, hasToken, failed])
+  }, [api, hasToken, failed, asked])
 
   // The names are asked for again when the list changes (a move or a
   // cancel) or another person is picked. A refusal leaves the codes on
@@ -632,6 +595,21 @@ export function Interviews({ api: given }: { api?: Api }) {
   const live =
     interviews?.filter((i) => i.state !== 'cancelled').map((i) => ({ ...i, name: byId?.get(i.id) })) ?? null
   const selected = live?.find((i) => i.id === selectedId) ?? null
+
+  // The box of the interview the address asks for opens beside its meeting
+  // once the calendar has drawn it on its week: after the drawing, which is
+  // why it waits for the next turn of the page.
+  useEffect(() => {
+    if (asked === null || shownAsked.current || live === null || week === null) return
+    const turn = window.setTimeout(() => {
+      const drawn = document.querySelector<HTMLElement>(`[data-interview="${asked}"]`)
+      if (drawn === null) return
+      shownAsked.current = true
+      setAnchor(drawn)
+      setSelectedId(asked)
+    })
+    return () => window.clearTimeout(turn)
+  }, [asked, live, week])
   const opened = live?.find((i) => i.id === full?.id) ?? null
   const pickedSpecial = schedule?.special_days.find((d) => d.day === pickedDay) ?? null
 
@@ -764,14 +742,14 @@ export function Interviews({ api: given }: { api?: Api }) {
                   />
                 </Popover>
               )}
-              {opened && (
-                <InterviewCard
+              {opened && full && (
+                <InterviewChange
                   api={api}
-                  key={`${opened.id}-${full?.panel}`}
+                  key={`${opened.id}-${full.panel}`}
                   interview={opened}
                   schedule={schedule}
                   busy={busyId === opened.id}
-                  initialPanel={full?.panel}
+                  panel={full.panel}
                   onReschedule={(input) =>
                     change(
                       opened,
@@ -782,7 +760,7 @@ export function Interviews({ api: given }: { api?: Api }) {
                   onCancel={() =>
                     change(opened, () => api.requestCancel(opened.id, asker), 'interviews.done.cancel')
                   }
-                  onOpenRoom={() => openRoom(opened)}
+                  onClose={closeFull}
                 />
               )}
             </>

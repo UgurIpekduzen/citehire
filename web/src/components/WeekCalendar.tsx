@@ -235,6 +235,7 @@ export function WeekCalendar({
                             }}
                             data-tip={t('interviews.cal.tip', { who: whoOf(found), range })}
                             aria-pressed={selectedId === item.id}
+                            data-interview={item.id}
                             aria-label={t('interviews.cal.event', {
                               who: whoOf(found),
                               range,

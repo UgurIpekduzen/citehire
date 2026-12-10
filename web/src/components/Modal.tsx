@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-// A window over the page: the side panel that adds CVs and the small window
-// that asks before an erasure. The page behind is dimmed and does not
+// A window over the page: the side panel that adds CVs, the small window
+// that asks before an erasure and the card of an interview. The page behind is dimmed and does not
 // scroll, Tab goes round inside the window, the focus goes in when it opens
 // and back to what opened it when it closes. Escape and a click on the
 // dimmed page close it only when `onClose` is given: a window busy with
@@ -22,8 +22,9 @@ export function Modal({
   labelledBy: string
   onClose: (() => void) | null
   // 'side': a panel from the right edge (full screen on a phone);
-  // 'small': a short question in the middle.
-  variant: 'side' | 'small'
+  // 'small': a short question in the middle;
+  // 'wide': a card with a form in the middle (an interview).
+  variant: 'side' | 'small' | 'wide'
   children: ReactNode
 }) {
   const panel = useRef<HTMLElement | null>(null)
@@ -57,6 +58,10 @@ export function Modal({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // A window opened from this one (a question before a cancel) is on
+      // top: the keys are its own.
+      const windows = document.querySelectorAll('[role="dialog"][aria-modal="true"]')
+      if (windows[windows.length - 1] !== panel.current) return
       if (event.key === 'Escape') {
         if (close.current) {
           event.preventDefault()
@@ -96,7 +101,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className={variant === 'side' ? 'card stack side-panel' : 'card stack small-dialog'}
+        className={`card stack ${variant === 'side' ? 'side-panel' : variant === 'small' ? 'small-dialog' : 'small-dialog wide-dialog'}`}
       >
         {children}
       </section>

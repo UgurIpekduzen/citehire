@@ -62,6 +62,8 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.preview.close': 'Close',
   'approvals.card.open': 'Open the card of {pseudonym}',
   'approvals.card.link': 'Open the card',
+  'approvals.interviews.link': 'Open in Interviews',
+  'approvals.interviews.tip': "The candidate's name is shown on the Interviews screen.",
   'approvals.approve': 'Approve and send',
   'approvals.approve.busy': 'Sending…',
   'approvals.resend': 'Send again',

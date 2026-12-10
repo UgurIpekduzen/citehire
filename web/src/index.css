@@ -1898,13 +1898,15 @@ article[tabindex='-1']:focus {
 }
 /* A long letter shows its first lines here, fading out at the cut; the
    whole text opens in a window of its own (LetterDialog). Scrolling it
-   inside the box kept it too narrow to read (seen 2026-12-10). */
+   inside the box kept it too narrow to read (seen 2026-12-10). Four lines:
+   with six the box ran 22px under the buttons at the bottom of the pane on
+   a 911px high window, the same day. */
 .letter.clipped {
-  max-height: 9.9em;
+  max-height: 6.6em;
   overflow: hidden;
   cursor: pointer;
-  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
-  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
 }
 /* The window of the whole letter: as wide as a comfortable line, as tall
    as the text needs, and only its text scrolls. */
@@ -2000,6 +2002,33 @@ article[tabindex='-1']:focus {
   max-height: calc(100vh - 32px);
   overflow-y: auto;
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+}
+/* The card of an interview over the calendar: wide enough for the form of
+   a new time, as tall as it needs up to the screen. Placed without a
+   transform: a transform would make the question it opens before a cancel
+   (a window inside it) take its place from this one, not the screen. */
+.small-dialog.wide-dialog {
+  top: 6vh;
+  left: max(16px, calc((100vw - 760px) / 2));
+  right: max(16px, calc((100vw - 760px) / 2));
+  width: auto;
+  max-height: 88vh;
+  transform: none;
+}
+/* The name and its chips wrap on their own; the card link and the close
+   button stay together at the top right (the close button fell to a line
+   of its own, 2026-12-10). */
+.window-head {
+  align-items: flex-start;
+  flex-wrap: nowrap;
+}
+.window-head > .row:first-child {
+  min-width: 0;
+}
+.window-tools {
+  flex: none;
+  flex-wrap: nowrap;
+  align-self: flex-start;
 }
 .side-panel:focus,
 .small-dialog:focus {

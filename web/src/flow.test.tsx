@@ -132,14 +132,16 @@ async function journey(lang: Lang) {
   expect(thumb()).toBe('4')
   // The calendar opens on the week of the meeting; picking it opens a box.
   await user.click(await screen.findByRole('button', { name: new RegExp(`^${best},`) }))
-  // The meeting opens in a box beside it; a new time is asked on the full
-  // card below the calendar.
+  // The meeting opens in a box beside it; a new time is asked in a window
+  // of its own, which closes once the change is in the queue.
   const box = await screen.findByRole('dialog', { name: best })
   await user.click(within(box).getByRole('button', { name: t('interviews.reschedule') }))
-  const interview = await screen.findByRole('article', { name: best })
-  await user.click(within(interview).getByRole('button', { name: t('interviews.form.submit') }))
+  const change = await screen.findByRole('dialog', { name: t('interviews.form.title', { pseudonym: best }) })
+  await user.click(within(change).getByRole('button', { name: t('interviews.form.submit') }))
   expect(await screen.findByText(t('interviews.done.reschedule', { pseudonym: best }))).toBeInTheDocument()
-  expect(within(interview).getByText(t('interviews.state.waiting'))).toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: new RegExp(`^${best},`) }))
+  const again = await screen.findByRole('dialog', { name: best })
+  expect(within(again).getByText(t('interviews.state.waiting'))).toBeInTheDocument()
   expect(api.approvals.map((a) => a.action)).toEqual(['invitation', 'reschedule'])
   expectClean()
 

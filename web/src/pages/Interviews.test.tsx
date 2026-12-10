@@ -22,12 +22,14 @@ async function pick(user: ReturnType<typeof userEvent.setup>, pseudonym: string)
   return screen.findByRole('dialog', { name: pseudonym })
 }
 
-// Picks a meeting, presses a button of its box and gives back the full card
-// that opens below the calendar.
+// Picks a meeting, presses a button of its box and gives back the window of
+// the change that opens in its place (the new-time form or the question
+// before a cancel).
 async function openFull(user: ReturnType<typeof userEvent.setup>, pseudonym: string, button: string) {
   const box = await pick(user, pseudonym)
   await user.click(within(box).getByRole('button', { name: button }))
-  return screen.findByRole('article', { name: pseudonym })
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: pseudonym })).not.toBeInTheDocument())
+  return screen.findByRole('dialog')
 }
 
 // An invitation that was sent: asked, approved and sent through the fake API.
@@ -777,11 +779,13 @@ describe('moving an interview', () => {
     expect(await screen.findByText('The new time for C-1001 is in the approval queue.')).toBeInTheDocument()
     const sent = api.approvals[1]
     expect(sent).toMatchObject({ action: 'reschedule', parent_id: 1, minutes: 30, status: 'pending' })
-    expect(within(card).getByText('Change waiting')).toBeInTheDocument()
-    expect(within(card).getByText(/A new time is waiting in the approval queue/)).toBeInTheDocument()
-    expect(within(card).getByRole('link', { name: 'Open the approval queue' })).toHaveAttribute('href', '/approvals')
+    // The window closed; the box of the meeting says the change waits.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const box = await pick(user, 'C-1001')
+    expect(within(box).getByText('Change waiting')).toBeInTheDocument()
+    expect(within(box).getByText(/A new time is waiting in the approval queue/)).toBeInTheDocument()
     // While a change waits, no second one can be started.
-    expect(within(card).queryByRole('button', { name: 'Reschedule' })).not.toBeInTheDocument()
+    expect(within(box).queryByRole('button', { name: 'Reschedule' })).not.toBeInTheDocument()
     // The interview itself did not move: it is the approval that sends it.
     expect(api.sends).toEqual([1])
   })
@@ -790,7 +794,7 @@ describe('moving an interview', () => {
     const { api, user } = await setup((a) => sentInvitation(a, 'C-1001', SOON))
     const card = await openFull(user, 'C-1001', 'Reschedule')
     await user.click(within(card).getByRole('button', { name: 'Back' }))
-    expect(within(card).getByRole('button', { name: 'Reschedule' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(api.approvals).toHaveLength(1)
   })
 })
@@ -802,7 +806,7 @@ describe('cancelling an interview', () => {
     expect(within(card).getByText(/Cancel the interview with C-1001\?/)).toBeInTheDocument()
     await user.click(within(card).getByRole('button', { name: 'Keep it' }))
     expect(api.approvals).toHaveLength(1)
-    expect(within(card).getByRole('button', { name: 'Propose cancellation' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('adds a cancel to the approval queue after the question', async () => {
@@ -811,7 +815,8 @@ describe('cancelling an interview', () => {
     await user.click(within(card).getByRole('button', { name: 'Yes, propose cancellation' }))
     expect(await screen.findByText('The cancellation for C-1001 is in the approval queue.')).toBeInTheDocument()
     expect(api.approvals[1]).toMatchObject({ action: 'cancel', parent_id: 1, status: 'pending' })
-    expect(within(card).getByText(/A cancellation is waiting in the approval queue/)).toBeInTheDocument()
+    const box = await pick(user, 'C-1001')
+    expect(within(box).getByText(/A cancellation is waiting in the approval queue/)).toBeInTheDocument()
   })
 
   it('leaves a cancelled interview off the calendar', async () => {

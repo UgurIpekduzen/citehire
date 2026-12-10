@@ -59,6 +59,8 @@ export const approvals = {
   'approvals.preview.close': 'Kapatın',
   'approvals.card.open': '{pseudonym} kartını açın',
   'approvals.card.link': 'Kartı açın',
+  'approvals.interviews.link': "Görüşmeler'de açın",
+  'approvals.interviews.tip': 'Adayın adı Görüşmeler ekranında görünür.',
   'approvals.approve': 'Onaylayın ve gönderin',
   'approvals.approve.busy': 'Gönderiliyor…',
   'approvals.resend': 'Yeniden gönderin',

@@ -265,6 +265,18 @@ export function RequestCard({
           >
             {t('approvals.card.link')}
           </Link>
+          {/* The name is not shown here: the queue decides blind. A sent
+              invitation leads to its meeting, where the name is shown and
+              written down (the interviews screen). */}
+          {approval.action === 'invitation' && state === 'sent' && cancelledAt === null && (
+            <Link
+              className="btn ghost"
+              to={`/interviews?open=${approval.id}`}
+              data-tip={t('approvals.interviews.tip')}
+            >
+              {t('approvals.interviews.link')}
+            </Link>
+          )}
         </div>
         {!decides && (state === 'pending' || state === 'approved') && <RoleNote needs="manager" />}
       </div>
