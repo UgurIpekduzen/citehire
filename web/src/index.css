@@ -1128,6 +1128,12 @@ mark {
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 14px;
 }
+/* A note in a form takes the whole row: in a cell of its own it stood as a
+   narrow column beside the candidate's box (2026-12-10). */
+.grid-form > .notice {
+  grid-column: 1 / -1;
+  margin: 0;
+}
 .rule-top {
   padding-top: 12px;
   border-top: 1px solid var(--hover);
@@ -2094,6 +2100,72 @@ article[tabindex='-1']:focus {
   flex: none;
   flex-wrap: nowrap;
   align-self: flex-start;
+}
+/* A long window in three parts: the title and the close button at the
+   top, the form scrolling in the middle, the buttons at the foot. Only the
+   middle scrolls, so its bar stays inside the box (on the whole window it
+   ran past the rounded corners) and no line is cut at the window's edge
+   (a phone showed the window ending in a box cut in half, 2026-12-10). */
+.small-dialog.window-split {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.window-split > form {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.window-top {
+  flex: none;
+  flex-wrap: nowrap;
+  padding: 14px 12px 12px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.window-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 24px;
+}
+/* A thin bar in the theme's colours, without the arrow buttons Chrome
+   draws on Windows. Chrome drops these rules when the standard
+   scrollbar-width or scrollbar-color is set, so those are given only to a
+   browser without them (Firefox). */
+.window-body::-webkit-scrollbar {
+  width: 8px;
+}
+.window-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.window-body::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 8px;
+}
+.window-body::-webkit-scrollbar-button {
+  display: none;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .window-body {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+.window-foot {
+  flex: none;
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--border);
+  /* On a narrow phone the two buttons do not fit on one line: each takes
+     a whole line, the main one on top. */
+  flex-wrap: wrap-reverse;
+}
+@media (max-width: 480px) {
+  .window-foot > .btn {
+    flex: 1 1 auto;
+  }
 }
 .side-panel:focus,
 .small-dialog:focus {
@@ -3365,6 +3437,13 @@ input[type='checkbox'] {
 .check-line {
   font-size: 14px;
   cursor: pointer;
+  /* The box stays beside its words on a narrow screen; the words wrap. */
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.check-line > input {
+  flex: none;
+  margin-top: 2px;
 }
 /* The clear mark of a search box: the browser drew a blue cross. */
 input[type='search']::-webkit-search-cancel-button {
@@ -3777,6 +3856,13 @@ progress:indeterminate::-moz-progress-bar {
 }
 .grid-form > .field:has(> .date-time) {
   grid-column: 1 / -1;
+}
+/* On the narrowest phones the day no longer fits beside the time (cut to
+   "14.1" at 277 px): the time goes under it. */
+@media (max-width: 340px) {
+  .date-time {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .date-field .text-input {
   width: 100%;

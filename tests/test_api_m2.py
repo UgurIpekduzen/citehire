@@ -263,6 +263,21 @@ def test_a_repeat_takes_the_rank_of_its_first(env: Env) -> None:
     assert one["pool_size"] == two["pool_size"] == 1
 
 
+def test_the_same_cvs_are_listed_both_ways(env: Env) -> None:
+    """A CV and its near copy name each other; another CV names none."""
+    cv = "Backend developer building REST APIs in Python and Docker daily"
+    other = "Accountant keeping the books of a small firm for eight years"
+    _, (first, second, third) = env.fill(
+        [cv, "Curriculum vitae. " + cv, other]
+    )
+    same = {
+        p: env.client.get(f"/cvs/{p}/same").json()["same_as"]
+        for p in (first, second, third)
+    }
+    assert same == {first: [second], second: [first], third: []}
+    assert env.client.get("/cvs/C-00000000/same").status_code == 404
+
+
 def test_the_card_marks_a_line_left_out(env: Env) -> None:
     """A protected line is named by place and category, not judged."""
     line = "Marital status: married"

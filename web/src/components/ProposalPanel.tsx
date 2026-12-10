@@ -1,9 +1,9 @@
-// The side panel of a new interview proposal: a candidate code, the kind
-// of interview, a time, a length, a place or an online meeting, and the
-// language of the letter. It only adds a proposal to the queue; nothing is
-// sent before the hiring manager approves it there. The panel asks the
-// server for a free time once each time it opens (once the hours are
-// known).
+// The window of a new interview proposal, over the middle of the page: a
+// candidate code, the kind of interview, a time, a length, a place or an
+// online meeting, and the language of the letter. It only adds a proposal
+// to the queue; nothing is sent before the hiring manager approves it
+// there. The window asks the server for a free time once each time it
+// opens (once the hours are known).
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import type { Api, Approval, CvSummary, Schedule } from '../api/client'
 import { useI18n } from '../i18n/context'
@@ -80,6 +80,26 @@ export function ProposalPanel({
   const [refused, setRefused] = useState(0)
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The near copies of the chosen CV in the pool, read when the choice
+  // changes: one person may stand there twice, and so be invited twice.
+  const [same, setSame] = useState<{ pseudonym: string; codes: string[] }>({ pseudonym: '', codes: [] })
+
+  useEffect(() => {
+    if (form.pseudonym === '') return
+    let current = true
+    const chosen = form.pseudonym
+    api
+      .readSameCvs(chosen)
+      .then((found) => {
+        if (current) setSame({ pseudonym: chosen, codes: found.same_as })
+      })
+      // Without the answer the form only lacks the note.
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+  }, [api, form.pseudonym])
+  const sameCodes = same.pseudonym === form.pseudonym ? same.codes : []
 
   // A new proposal gets a suggested time by itself: at least the notice
   // ahead, inside the working hours, clear of the lunch break, the holidays
@@ -138,9 +158,9 @@ export function ProposalPanel({
   }
 
   return (
-    <Modal labelledBy={titleId} onClose={adding ? null : onClose} variant="side">
+    <Modal labelledBy={titleId} onClose={adding ? null : onClose} variant="wide" className="window-split">
       <form className="stack" onSubmit={(event) => void add(event)} aria-labelledby={titleId}>
-        <div className="row between">
+        <div className="row between window-top">
           <h2 id={titleId} className="h2">
             {t('approvals.new.title')}
           </h2>
@@ -168,103 +188,119 @@ export function ProposalPanel({
             </svg>
           </button>
         </div>
-        <p className="muted small">{t('approvals.new.hint')}</p>
-        <ScheduleHint schedule={schedule} />
-        <SlotSuggestion
-          api={api}
-          start={form.start}
-          minutes={Number(form.minutes)}
-          minDays={noticeDays}
-          retry={refused}
-          onUse={(local) => setForm({ ...form, start: local })}
-        />
-        {auto !== null && form.start === auto && (
-          <p className="muted small">{t('approvals.new.auto', { days: number(noticeDays) })}</p>
-        )}
-        {pool.length === 0 ? (
-          <p className="muted small">{t('approvals.new.noPool')}</p>
-        ) : (
-          <div className="grid-form">
-            {pool.some((cv) => cv.pseudonym === form.pseudonym && cv.identity === 'uncertain') && (
-              <p className="notice bad" role="alert">
-                {t('approvals.new.uncertain')}
-              </p>
-            )}
-            <label className="field">
-              <span className="field-label">{t('approvals.new.candidate')}</span>
-              <select
-                value={form.pseudonym}
-                onChange={(event) => setForm({ ...form, pseudonym: event.target.value })}
-                required
-              >
-                <option value="" />
-                {pool.map((cv) => (
-                  <option key={cv.pseudonym} value={cv.pseudonym}>
-                    {cv.pseudonym}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span className="field-label">{t('approvals.new.reason')}</span>
-              <select value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })}>
-                {INTERVIEW_KINDS.map(([code, key]) => (
-                  <option key={code} value={code}>
-                    {t(`approvals.reason.${key}` as TextKey)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <DateTimeField
-              label={t('approvals.new.start')}
-              value={form.start}
-              required
-              onChange={(start) => setForm({ ...form, start })}
-            />
-            <label className="field">
-              <span className="field-label">{t('approvals.new.minutes')}</span>
-              <input
-                className="text-input"
-                type="number"
-                min={15}
-                max={240}
-                value={form.minutes}
-                onChange={(event) => setForm({ ...form, minutes: Number(event.target.value) })}
-                required
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">{t('approvals.new.location')}</span>
-              <input
-                className="text-input"
-                type="text"
-                maxLength={120}
-                value={form.location}
-                onChange={(event) => setForm({ ...form, location: event.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">{t('approvals.new.language')}</span>
-              <select value={form.language} onChange={(event) => setForm({ ...form, language: event.target.value })}>
-                <option value="tr">{t('approvals.lang.tr')}</option>
-                <option value="en">{t('approvals.lang.en')}</option>
-              </select>
-            </label>
-          </div>
-        )}
-        {pool.length > 0 && (
-          <OnlineChoice
-            checked={form.online}
-            onChange={(value) => setForm({ ...form, online: value })}
-            available={online}
+        <div className="window-body stack">
+          <p className="muted small">{t('approvals.new.hint')}</p>
+          <ScheduleHint schedule={schedule} />
+          <SlotSuggestion
+            api={api}
+            start={form.start}
+            minutes={Number(form.minutes)}
+            minDays={noticeDays}
+            retry={refused}
+            onUse={(local) => setForm({ ...form, start: local })}
           />
-        )}
-        {error !== null && (
-          <p className="notice bad" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="row end">
+          {auto !== null && form.start === auto && (
+            <p className="muted small">{t('approvals.new.auto', { days: number(noticeDays) })}</p>
+          )}
+          {pool.length === 0 ? (
+            <p className="muted small">{t('approvals.new.noPool')}</p>
+          ) : (
+            <div className="grid-form">
+              {pool.some((cv) => cv.pseudonym === form.pseudonym && cv.identity === 'uncertain') && (
+                <p className="notice bad" role="alert">
+                  {t('approvals.new.uncertain')}
+                </p>
+              )}
+              {sameCodes.length > 0 && (
+                // The codes stand apart from the sentence, each whole: in the
+                // text a code broke in two at its hyphen.
+                <div className="notice warn stack tight" role="status">
+                  <span>{t('approvals.new.same')}</span>
+                  <span className="row tight">
+                    {sameCodes.map((code) => (
+                      <span key={code} className="chip neutral mono">
+                        {code}
+                      </span>
+                    ))}
+                  </span>
+                </div>
+              )}
+              <label className="field">
+                <span className="field-label">{t('approvals.new.candidate')}</span>
+                <select
+                  value={form.pseudonym}
+                  onChange={(event) => setForm({ ...form, pseudonym: event.target.value })}
+                  required
+                >
+                  <option value="" />
+                  {pool.map((cv) => (
+                    <option key={cv.pseudonym} value={cv.pseudonym}>
+                      {cv.pseudonym}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span className="field-label">{t('approvals.new.reason')}</span>
+                <select value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })}>
+                  {INTERVIEW_KINDS.map(([code, key]) => (
+                    <option key={code} value={code}>
+                      {t(`approvals.reason.${key}` as TextKey)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <DateTimeField
+                label={t('approvals.new.start')}
+                value={form.start}
+                required
+                onChange={(start) => setForm({ ...form, start })}
+              />
+              <label className="field">
+                <span className="field-label">{t('approvals.new.minutes')}</span>
+                <input
+                  className="text-input"
+                  type="number"
+                  min={15}
+                  max={240}
+                  value={form.minutes}
+                  onChange={(event) => setForm({ ...form, minutes: Number(event.target.value) })}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">{t('approvals.new.location')}</span>
+                <input
+                  className="text-input"
+                  type="text"
+                  maxLength={120}
+                  value={form.location}
+                  onChange={(event) => setForm({ ...form, location: event.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">{t('approvals.new.language')}</span>
+                <select value={form.language} onChange={(event) => setForm({ ...form, language: event.target.value })}>
+                  <option value="tr">{t('approvals.lang.tr')}</option>
+                  <option value="en">{t('approvals.lang.en')}</option>
+                </select>
+              </label>
+            </div>
+          )}
+          {pool.length > 0 && (
+            <OnlineChoice
+              checked={form.online}
+              onChange={(value) => setForm({ ...form, online: value })}
+              available={online}
+            />
+          )}
+          {error !== null && (
+            <p className="notice bad" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+        <div className="row end window-foot">
           <button type="button" className="btn ghost compact" disabled={adding} onClick={onClose}>
             {t('pool.identity.cancel')}
           </button>

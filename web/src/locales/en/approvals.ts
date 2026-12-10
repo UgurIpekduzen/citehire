@@ -18,6 +18,8 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.new.candidate': 'Candidate',
   'approvals.new.uncertain':
     'The identity of this candidate is uncertain: the stored name may be wrong. Confirm it on the CV pool screen before an invitation.',
+  'approvals.new.same':
+    'A nearly identical CV is in the pool. It may be the same person. Look in the approval queue whether they were proposed for an interview too.',
   'approvals.new.reason': 'Kind of interview',
   'approvals.new.start': 'Start',
   'approvals.new.auto': 'This time was suggested: at least {days} days ahead, inside the working hours and free. Change it if you want.',

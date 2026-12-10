@@ -145,6 +145,7 @@ from src.knowledge import (
     left_out,
     ocr,
     ollama,
+    padding,
     ranking,
     requirement_match,
     years_check,
@@ -1425,6 +1426,32 @@ def read_cv(pseudonym: str, services: ServicesDep) -> schemas.CvContentOut:
     if content is None:
         raise HTTPException(404, "no CV with this pseudonym")
     return schemas.CvContentOut(pseudonym=pseudonym, content=content)
+
+
+@router.get(
+    "/cvs/{pseudonym}/same",
+    response_model=schemas.SameCvsOut,
+    tags=[CANDIDATE_DATA],
+)
+def read_same_cvs(pseudonym: str, services: ServicesDep) -> schemas.SameCvsOut:
+    """List the other CVs of the pool whose text nearly matches this one.
+
+    The same rule as the ranking's repeat mark (`padding.duplicates`), read
+    on the whole CV and not on the part a posting judges, so it needs no
+    posting: the proposal form says so before a second invitation goes to
+    one person. One CV against the pool, as a pass over every pair took
+    about a second on a full pool of 500 (2026-12-10).
+    """
+    pool = services.repository.all_cvs()
+    content = pool.get(pseudonym)
+    if content is None:
+        raise HTTPException(404, "no CV with this pseudonym")
+    same = [
+        other
+        for other, text in pool.items()
+        if other != pseudonym and padding.duplicates([text, content])
+    ]
+    return schemas.SameCvsOut(pseudonym=pseudonym, same_as=same)
 
 
 @router.post(

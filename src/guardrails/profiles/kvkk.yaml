@@ -59,6 +59,8 @@ fields:
     # places in the text and category names; no value.
     - left_out
     - left_out_categories
+    # The CVs of the pool whose text nearly matches one CV: pseudonyms.
+    - same_as
     # A newer CV waits for a person, and what was decided; the newer text
     # is identity-free like `content`.
     - pending_cv

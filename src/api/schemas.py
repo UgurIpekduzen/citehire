@@ -396,6 +396,14 @@ class CvSummary(BaseModel):
     pending_cv: bool = False
 
 
+class SameCvsOut(BaseModel):
+    """The CVs of the pool whose text nearly matches one CV."""
+
+    pseudonym: str
+    # Pseudonyms only: the CVs that repeat this one or that it repeats.
+    same_as: list[str] = []
+
+
 class PendingCvOut(BaseModel):
     """A newer CV next to the kept one, both identity-free."""
 

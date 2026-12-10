@@ -79,6 +79,12 @@ export interface CvContent {
   content: string
 }
 
+// The other CVs of the pool whose text nearly matches one CV.
+export interface SameCvs {
+  pseudonym: string
+  same_as: string[]
+}
+
 // "added": a new person; "unchanged": the same person with the same CV was
 // already in the pool; "updated": the same person, the new text replaced the
 // old one. The API also answers "kept" to an application, which this
@@ -881,6 +887,8 @@ export const api = {
   listCvs: () => request<CvSummary[]>('/cvs'),
   readCv: (pseudonym: string) =>
     request<CvContent>(`/cvs/${encodeURIComponent(pseudonym)}`),
+  readSameCvs: (pseudonym: string) =>
+    request<SameCvs>(`/cvs/${encodeURIComponent(pseudonym)}/same`),
   // The body is the file itself, sent with its type: a page of another site
   // cannot send that without asking first.
   uploadCvFile: (file: File, identity?: IdentityInput) =>

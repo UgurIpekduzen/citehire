@@ -22,6 +22,7 @@ import {
   type CvCreated,
   type Health,
   type CvContent,
+  type SameCvs,
   type PendingCv,
   type CvSummary,
   type Erasure,
@@ -180,6 +181,8 @@ export class FakeApi implements Api {
   failFrom: number | null = null
   unreachable = false
   private readonly cvs = new Map<string, string>()
+  // The near copies each CV has in the pool, as GET /cvs/{pseudonym}/same.
+  readonly sameCvs = new Map<string, string[]>()
 
   private check() {
     if (this.unreachable) throw new ApiError(0, 'network')
@@ -884,6 +887,11 @@ export class FakeApi implements Api {
     this.statuses.delete(pseudonym)
     this.erasures.push([pseudonym, erasedBy])
     return { pseudonym, cv_removed: true, identity_removed: true, requests_closed: 0 }
+  }
+
+  async readSameCvs(pseudonym: string): Promise<SameCvs> {
+    this.check()
+    return { pseudonym, same_as: this.sameCvs.get(pseudonym) ?? [] }
   }
 
   async readCv(pseudonym: string): Promise<CvContent> {

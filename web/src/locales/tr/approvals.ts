@@ -15,6 +15,8 @@ export const approvals = {
   'approvals.new.candidate': 'Aday',
   'approvals.new.uncertain':
     'Bu adayın kimlik bilgisi belirsiz: kayıtlı ad yanlış olabilir. Davetten önce CV havuzu ekranında kimlik doğrulaması yapın.',
+  'approvals.new.same':
+    'Bu CV’nin neredeyse aynısı havuzda var. Aynı kişi olabilir. Ona da görüşme önerilip önerilmediğine onay kuyruğunda bakın.',
   'approvals.new.reason': 'Görüşme türü',
   'approvals.new.auto': 'En az {days} gün sonrasında, çalışma saatleri içinde boş bir zaman önerildi. İsterseniz değiştirin.',
   'approvals.new.start': 'Başlangıç',
