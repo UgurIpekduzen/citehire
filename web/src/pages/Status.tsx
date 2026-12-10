@@ -52,6 +52,27 @@ function readOpen(): Fold[] {
 // One part: a heading that opens and closes it, with what it holds said in
 // a few words and a chip; under it its lines, or only the lines that need
 // a look while it is folded.
+// The arrow of a part that opens and closes: down when open, turned to the
+// right by the stylesheet when closed.
+function Chevron() {
+  return (
+    <svg
+      className="fold-chev"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  )
+}
+
 function Part({
   title,
   summary,
@@ -72,20 +93,7 @@ function Part({
     <section className={open ? 'card fold' : 'card fold closed'} aria-labelledby={`${id}-name`}>
       <h2 className="fold-title">
         <button type="button" className="fold-head" aria-expanded={open} aria-controls={id} onClick={onToggle}>
-          <svg
-            className="fold-chev"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M6 9l6 6 6-6" />
-          </svg>
+          <Chevron />
           <span id={`${id}-name`} className="fold-name">
             {title}
           </span>
@@ -601,9 +609,11 @@ export function Status({ api: given }: { api?: Api }) {
 
       {/* What only a developer reads, closed at first (2026-12-08). */}
       <details className="developer">
-        <summary className="card">
-          <span className="h2">{t('status.developer.title')}</span>
-          <span className="small muted">{t(measuring ? 'status.developer.running' : 'status.developer.text')}</span>
+        {/* Drawn like the parts above it: the same arrow, name and line. */}
+        <summary className="card fold-head">
+          <Chevron />
+          <span className="fold-name">{t('status.developer.title')}</span>
+          <span className="fold-sum">{t(measuring ? 'status.developer.running' : 'status.developer.text')}</span>
         </summary>
         <div className="stack">
           {failed.length === 0 && startupPart}

@@ -120,7 +120,8 @@ function ListItem({
         : approval.location || null
   const asked = t('approvals.list.asked', {
     who: actorName(t, approval.requested_by),
-    when: stamp.format(new Date(approval.requested_at)),
+    // The date and the hour stay on one line: a narrow list broke them.
+    when: stamp.format(new Date(approval.requested_at)).replace(/ /g, '\u00a0'),
   })
 
   return (

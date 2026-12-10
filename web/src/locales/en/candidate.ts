@@ -48,6 +48,7 @@ export const candidate: Record<keyof typeof tr, string> = {
   'candidate.note.apartSeen': 'The years were not stated in a sentence about the thing. Shown with it: {have} years, asked: {asked}.',
   'candidate.note.short': 'The CV shows {have} years, {asked} are asked.',
   'candidate.note.yearsLine': 'The quote was replaced with the line the years were counted from.',
+  'candidate.note.completed': 'The program added the lines in between.',
   'candidate.note.limited': 'The quote was limited to one of its pieces.',
   'candidate.note.notInCv': 'The model’s quote was not found in the CV, so its answer was not used.',
   'candidate.note.noQuote': 'The model gave no quote, so its answer was not used.',

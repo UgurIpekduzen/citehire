@@ -29,7 +29,7 @@ async function addCv(user: ReturnType<typeof userEvent.setup>, text = CV) {
 
 async function inspect(user: ReturnType<typeof userEvent.setup>, pseudonym: string) {
   await user.click(
-    screen.getByRole('button', { name: `Inspect the output of candidate ${pseudonym}` }),
+    screen.getByRole('button', { name: `Inspect the anonymous text of candidate ${pseudonym}` }),
   )
 }
 
@@ -44,7 +44,7 @@ describe('the CV pool screen', () => {
     await addCv(user)
     expect(await screen.findByText('1 CVs added.')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Inspect the output of candidate C-1000' }),
+      screen.getByRole('button', { name: 'Inspect the anonymous text of candidate C-1000' }),
     ).toBeInTheDocument()
   })
 
@@ -88,7 +88,7 @@ describe('the CV pool screen', () => {
     await addFiles(user, sampleFiles())
     expect(await screen.findByText('6 CVs added.')).toBeInTheDocument()
     expect(api.uploads).toHaveLength(6)
-    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(6)
+    expect(screen.getAllByRole('button', { name: /Inspect the anonymous text of candidate C-/ })).toHaveLength(6)
   })
 
   it('does not add the same six files twice', async () => {
@@ -100,7 +100,7 @@ describe('the CV pool screen', () => {
       await screen.findByText('6 CVs were already in the pool and were not added again.'),
     ).toBeInTheDocument()
     expect(screen.queryByText(/CVs added/)).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(6)
+    expect(screen.getAllByRole('button', { name: /Inspect the anonymous text of candidate C-/ })).toHaveLength(6)
   })
 
   it('tells new, updated and known CVs apart in one report', async () => {
@@ -117,7 +117,7 @@ describe('the CV pool screen', () => {
         '1 CVs added. 1 CVs updated. 1 CVs were already in the pool and were not added again.',
       ),
     ).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /Inspect the anonymous text of candidate C-/ })).toHaveLength(2)
   })
 
   it('reports what went in when some CVs fail', async () => {
@@ -125,7 +125,7 @@ describe('the CV pool screen', () => {
     api.failFrom = 3
     await addFiles(user, sampleFiles())
     expect(await screen.findByText('2 CVs added, 4 could not be added.')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /Inspect the anonymous text of candidate C-/ })).toHaveLength(2)
   })
 
   it('says so when the API cannot be reached', async () => {
@@ -144,7 +144,7 @@ describe('the CV pool screen', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Candidate', 'Added▼', 'Size▲▼', 'Source▲▼', 'Identity▲▼', 'Output', 'Erase'])
+    ).toEqual(['Candidate', 'Added▼', 'Size▲▼', 'Source▲▼', 'Identity▲▼', 'Anonymous text', 'Erase'])
     expect(within(table).getByText(/characters/)).toBeInTheDocument()
   })
 
@@ -174,7 +174,7 @@ describe('the CV pool screen', () => {
     const { user } = setup()
     await addCv(user)
     await screen.findByText('1 CVs added.')
-    const opener = screen.getByRole('button', { name: 'Inspect the output of candidate C-1000' })
+    const opener = screen.getByRole('button', { name: 'Inspect the anonymous text of candidate C-1000' })
     await user.click(opener)
     await screen.findByRole('dialog')
     await user.click(screen.getByRole('button', { name: 'Close' }))
@@ -385,7 +385,7 @@ describe('adding many CVs at once', () => {
     expect(await screen.findByText('3 CVs added.')).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Add CVs' })).not.toBeInTheDocument()
     expect(api.fileUploads).toEqual(['cv-1.pdf', 'cv-2.pdf', 'cv-3.pdf'])
-    expect(screen.getAllByRole('button', { name: /Inspect the output of candidate C-/ })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: /Inspect the anonymous text of candidate C-/ })).toHaveLength(3)
   })
 
   it('keeps the list of a batch with a failure in a box that scrolls', async () => {

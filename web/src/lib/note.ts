@@ -18,6 +18,7 @@ const KNOWN: [RegExp, TextKey, string[]?][] = [
   [/^a person counted the years as partly met$/, 'candidate.note.lowered'],
   [/^the quote was replaced with the line the years come from$/, 'candidate.note.yearsLine'],
   [/^the quote was limited to one of its pieces$/, 'candidate.note.limited'],
+  [/^the quote was completed from its own pieces$/, 'candidate.note.completed'],
   [/^(?:met|partial|not_met): quote not in CV$/, 'candidate.note.notInCv'],
   [/^(?:met|partial|not_met) without a quote$/, 'candidate.note.noQuote'],
   [/^(?:met|partial|not_met): the quote does not (?:mention|show) the requirement$/, 'candidate.note.notShown'],

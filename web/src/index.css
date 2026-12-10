@@ -3889,13 +3889,16 @@ progress:indeterminate::-moz-progress-bar {
    another. */
 .developer > summary {
   cursor: pointer;
+  list-style: none;
+}
+.developer > summary::-webkit-details-marker {
+  display: none;
+}
+.developer:not([open]) > summary .fold-chev {
+  transform: rotate(-90deg);
 }
 .developer > .stack {
   margin-top: 14px;
-}
-.developer > summary > .small {
-  display: block;
-  margin-top: 4px;
 }
 .quality-actions {
   display: flex;

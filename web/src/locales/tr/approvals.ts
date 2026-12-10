@@ -18,6 +18,7 @@ export const approvals = {
   'approvals.new.reason': 'Görüşme türü',
   'approvals.new.auto': 'En az {days} gün sonrasında, çalışma saatleri içinde boş bir zaman önerildi. İsterseniz değiştirin.',
   'approvals.new.start': 'Başlangıç',
+  'approvals.time.length': 'Süre: {minutes} dakika',
   'approvals.new.minutes': 'Süre (dakika)',
   'approvals.new.location': 'Yer (isteğe bağlı)',
   'approvals.new.online': 'Çevrimiçi görüşme: adres otomatik üretilir',

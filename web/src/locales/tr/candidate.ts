@@ -46,6 +46,7 @@ export const candidate = {
   'candidate.note.apartSeen': 'Bu yıl, konunun geçtiği cümlede söylenmemişti. Konuyla birlikte görünen: {have} yıl, istenen: {asked}.',
   'candidate.note.short': 'CV {have} yıl gösteriyor, istenen {asked} yıl.',
   'candidate.note.yearsLine': 'Alıntı, yılların sayıldığı satırla değiştirildi.',
+  'candidate.note.completed': 'Aradaki satırları program ekledi.',
   'candidate.note.limited': 'Alıntı, parçalarından biriyle sınırlandı.',
   'candidate.note.notInCv': 'Modelin alıntısı CV’de bulunamadığı için cevabı kullanılmadı.',
   'candidate.note.noQuote': 'Model alıntı vermediği için cevabı kullanılmadı.',

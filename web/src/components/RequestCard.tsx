@@ -203,7 +203,7 @@ export function RequestCard({
           </span>
           {/* A cancel carries no place: the meeting is not taking place. */}
           {approval.action !== 'cancel' && <PlaceLine place={approval.location} ownServer={approval.own_server} />}
-          <span className="muted small">{t('approvals.new.minutes')}: {number(approval.minutes)}</span>
+          <span className="muted small">{t('approvals.time.length', { minutes: number(approval.minutes) })}</span>
           {/* The time, length and place are what an edit changes: the
               button stands with them. */}
           {onEdit && approval.action === 'invitation' && state === 'pending' && (

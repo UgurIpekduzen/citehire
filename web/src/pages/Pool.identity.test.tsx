@@ -85,7 +85,9 @@ describe('the identity of a CV on the pool screen', () => {
   it('marks an uncertain CV and counts it as not ranked', async () => {
     const { user } = setup({ uncertain: true })
     await add(user, picture('Developer'))
-    expect(await screen.findByText('Uncertain')).toBeInTheDocument()
+    const chip = await screen.findByText('Uncertain')
+    expect(chip.dataset.tip).toMatch(/^No name could be taken from the CV/)
+    expect(chip).toHaveAttribute('tabindex', '0')
     expect(screen.getByText(/1 CVs wait for their identity/)).toBeInTheDocument()
   })
 

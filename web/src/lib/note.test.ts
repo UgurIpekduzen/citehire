@@ -13,6 +13,12 @@ describe('the notes of a judgement', () => {
     expect(got.map((n) => ('key' in n ? n.key : n.raw))).toEqual(['candidate.note.short', 'candidate.note.yearsLine'])
   })
 
+  it('reads a quote completed from its pieces', () => {
+    expect(shownNotes('the quote was completed from its own pieces')).toMatchObject([
+      { key: 'candidate.note.completed' },
+    ])
+  })
+
   it('shows a note it does not know as it came', () => {
     expect(shownNotes('something new')).toEqual([{ raw: 'something new' }])
   })

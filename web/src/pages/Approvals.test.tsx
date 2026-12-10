@@ -79,6 +79,7 @@ describe('the approval queue', () => {
     expect(within(card).getByText('Waiting for approval')).toBeInTheDocument()
     expect(within(card).getByText('First interview')).toBeInTheDocument()
     expect(within(card).getByText('Place: Room 4')).toBeInTheDocument()
+    expect(within(card).getByText('Length: 45 minutes')).toBeInTheDocument()
     expect(await within(card).findByText('Subject: Invitation to a first interview')).toBeInTheDocument()
     expect(within(card).getByText(/Hello \[candidate name\]/)).toBeInTheDocument()
     expect(within(card).getByText('invitation.ics')).toBeInTheDocument()

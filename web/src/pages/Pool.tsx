@@ -13,6 +13,7 @@ import { EraseDialog } from '../components/EraseDialog'
 import { RoleNote } from '../components/RoleNote'
 import { useRole } from '../role/context'
 import { Coded } from '../components/Coded'
+import { TipChip } from '../components/TipChip'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -301,17 +302,18 @@ export function Pool({ api: given }: { api?: Api }) {
                         </td>
                         <td>
                           <span className="row">
-                            <span
-                              className={
+                            <TipChip
+                              kind={
                                 cv.identity === 'confirmed'
-                                  ? 'chip ok'
+                                  ? 'ok'
                                   : cv.identity === 'uncertain'
-                                    ? 'chip warn'
-                                    : 'chip neutral'
+                                    ? 'warn'
+                                    : 'neutral'
                               }
+                              tip={t(`pool.identity.tip.${cv.identity ?? 'guessed'}`)}
                             >
                               {t(`pool.identity.state.${cv.identity ?? 'guessed'}`)}
-                            </span>
+                            </TipChip>
                             {cv.partly_read && (
                               <span
                                 className="chip warn"
