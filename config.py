@@ -46,14 +46,25 @@ def in_container() -> bool:
 CONTAINER_NAMES = {"maildev": "citehire-maildev-1"}
 
 
+# Set to `host` in `.env` under WSL with mirrored networking: a port Docker
+# publishes does not reach a Windows browser there, a process on the host
+# network does (measured on 2026-12-10). See .env.example.
+NETWORK_VARIABLE = "CITEHIRE_NETWORK"
+
+
+def on_host_network() -> bool:
+    """Whether the services run on the host network (`CITEHIRE_NETWORK`)."""
+    return os.environ.get(NETWORK_VARIABLE, "").strip() == "host"
+
+
 def service_host(name: str) -> str:
     """Return the address of a service of docker-compose.yaml.
 
-    The loopback address when the API runs on the machine, the service's
-    name (MailDev's container name) when it runs in a container of the same
-    project.
+    The loopback address when the API runs on the machine or on the host
+    network, the service's name (MailDev's container name) when it runs in
+    a container on the network of the same project.
     """
-    if not in_container():
+    if not in_container() or on_host_network():
         return "127.0.0.1"
     return CONTAINER_NAMES.get(name, name)
 

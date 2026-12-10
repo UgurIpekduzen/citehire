@@ -192,6 +192,8 @@ def test_the_api_service_is_a_profile_on_the_loopback() -> None:
     """
     api = services()["api"]
     assert api["profiles"] == ["app"]
+    assert api["network_mode"] == "${CITEHIRE_NETWORK:-citehire_default}"
+    assert api["environment"]["CITEHIRE_NETWORK"] == "${CITEHIRE_NETWORK:-}"
     assert api["ports"] == ["127.0.0.1:8000:8000"]
     assert api["environment"]["CITEHIRE_IN_CONTAINER"] == "1"
     assert api["command"] == ["python", "-m", "src.container_start"]

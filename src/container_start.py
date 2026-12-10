@@ -11,6 +11,9 @@ the environment sets none.
 It loads `.env` into the environment of the API, as `task` does with its
 `dotenv` setting: a variable that Compose already set wins over the file.
 
+On the host network (`CITEHIRE_NETWORK=host`, WSL with mirrored networking)
+it listens on the loopback only.
+
 What it does not do: start the interface or the models (other services of the
 same Compose project), or open a browser (a container cannot; the interface
 prints the sign-in link).
@@ -21,6 +24,7 @@ import sys
 from collections.abc import MutableMapping
 from pathlib import Path
 
+import config
 from src import env_file
 from src.identity import make_key
 
@@ -68,6 +72,20 @@ def prepare(root: Path = ROOT) -> None:
         raise SystemExit(1)
 
 
+def bind_address(environ: MutableMapping[str, str]) -> str:
+    """Return the address the API listens on in its container.
+
+    On a network of its own it listens on every address, for Docker to pass
+    the port on (the port is published on the machine's loopback only). On
+    the host network it would then listen on every interface of the
+    machine, which WSL's mirrored networking puts on the LAN, so there it is
+    the loopback whatever else is set.
+    """
+    if environ.get(config.NETWORK_VARIABLE, "").strip() == "host":
+        return "127.0.0.1"
+    return "0.0.0.0"
+
+
 def main() -> int:
     """Prepare the settings, then replace this process with the API."""
     prepare()
@@ -79,10 +97,7 @@ def main() -> int:
             "src.api.app:create_default_app",
             "--factory",
             "--host",
-            # Inside a container of its own the API must listen on every
-            # address for Docker to pass the port on; the port is published
-            # on the machine's loopback only (docker-compose.yaml).
-            "0.0.0.0",
+            bind_address(os.environ),
             "--port",
             PORT,
         ],

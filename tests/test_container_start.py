@@ -2,6 +2,8 @@
 
 import stat
 
+import pytest
+
 import config
 from src import container_start
 
@@ -50,8 +52,34 @@ def test_prepare_keeps_a_key_that_is_there(tmp_path) -> None:
 def test_the_services_are_found_by_name_only_in_the_container(
     monkeypatch,
 ) -> None:
+    # A development `.env` may set the host network (task loads it).
+    monkeypatch.delenv(config.NETWORK_VARIABLE, raising=False)
     monkeypatch.delenv(config.IN_CONTAINER_VARIABLE, raising=False)
     assert config.service_host("ollama") == "127.0.0.1"
     monkeypatch.setenv(config.IN_CONTAINER_VARIABLE, "1")
     assert config.service_host("ollama") == "ollama"
     assert config.service_host("maildev") == "citehire-maildev-1"
+
+
+def test_the_host_network_finds_services_on_loopback(monkeypatch) -> None:
+    """On the host network every service is on the machine's loopback."""
+    monkeypatch.setenv(config.IN_CONTAINER_VARIABLE, "1")
+    monkeypatch.setenv(config.NETWORK_VARIABLE, "host")
+    assert config.service_host("ollama") == "127.0.0.1"
+    assert config.service_host("maildev") == "127.0.0.1"
+
+
+@pytest.mark.parametrize(
+    ("network", "address"),
+    [("host", "127.0.0.1"), (" host ", "127.0.0.1"), ("", "0.0.0.0")],
+)
+def test_the_api_binds_loopback_on_the_host_network(
+    network: str, address: str
+) -> None:
+    """On the host network every address would put the API on the LAN.
+
+    WSL's mirrored networking gives the interfaces of the machine to the
+    host network, so the API listens on the loopback there.
+    """
+    environ = {config.NETWORK_VARIABLE: network} if network else {}
+    assert container_start.bind_address(environ) == address

@@ -107,10 +107,14 @@ services:
     # first user of most Linux machines). On the machine itself `task api`
     # still runs it without Docker, and `task start` is for that.
     #
-    # It needs the bridge network (the default): it reaches Ollama, Phoenix
-    # and MailDev by their names there. With CITEHIRE_NETWORK=host (the WSL
-    # case in `.env.example`) keep using `task start`.
+    # Same network choice as MailDev: the project's network by default, where
+    # it finds Ollama, Phoenix and MailDev by their names; with
+    # CITEHIRE_NETWORK=host (WSL with mirrored networking, `.env.example`)
+    # the host network, where they are on the loopback and the API listens on
+    # the loopback only (src/container_start.py). The port below is then
+    # ignored.
     profiles: [app]
+    network_mode: ${CITEHIRE_NETWORK:-citehire_default}
     build:
       context: .
       dockerfile: docker/api.Dockerfile
@@ -128,6 +132,7 @@ services:
     environment:
       HOME: /tmp
       CITEHIRE_IN_CONTAINER: "1"
+      CITEHIRE_NETWORK: ${CITEHIRE_NETWORK:-}
     depends_on:
       ollama:
         condition: service_healthy

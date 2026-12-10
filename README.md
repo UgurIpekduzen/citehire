@@ -95,9 +95,11 @@ down` stops everything and keeps the data.
 
 The files the containers write belong to user 1000, the first user of most
 Linux machines. For another user start with `WEB_UID=$(id -u)
-WEB_GID=$(id -g) docker compose --profile app up -d`. If `.env` sets
-`CITEHIRE_NETWORK=host` (WSL with mirrored networking, see `.env.example`),
-use `task start`.
+WEB_GID=$(id -g) docker compose --profile app up -d`. Under WSL with
+mirrored networking a port Docker publishes does not reach a Windows
+browser: set the two lines at the end of `.env.example` in `.env` first
+(`CITEHIRE_NETWORK=host`, `CITEHIRE_BIND=127.0.0.1`), and the API and the
+interface run on the host network.
 
 ### On Linux
 

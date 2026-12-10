@@ -213,3 +213,30 @@ and the development settings were put back afterwards.
   there `task start` with `CITEHIRE_NETWORK=host` stays the way in.
 - Not tried: a new WSL distribution, and WSL with the default (NAT)
   networking.
+
+### WSL with mirrored networking on the host network (2026-12-10)
+
+Why the published ports did not reach Windows, and the change that followed.
+Small containers serving a page, started three ways in the same WSL: on the
+host network listening on 127.0.0.1, with a port published on 127.0.0.1,
+and with a port published on 0.0.0.0. From inside WSL all three answered.
+From Windows only the one on the host network did; publishing on 0.0.0.0
+did not help (nor did the machine's LAN address). A plain process of the
+machine answered Windows on 127.0.0.1 too. The rules of Docker's firewall
+were not read (that needs `sudo`), so which rule stops the traffic is not
+known.
+
+The API's container now takes the same network choice as MailDev and the
+interface (`CITEHIRE_NETWORK`). On the host network it finds the services
+on the loopback and listens on 127.0.0.1 whatever else is set. With the two
+lines of `.env.example` in `.env`, `docker compose --profile app up -d api
+web` in the development folder started both on the host network in 17
+seconds, each listening on 127.0.0.1 only. From Windows the interface and
+the API answered 200, the API on the machine's LAN address did not, the
+health check reported every part ok and the sign-in link opened the
+application in Chrome on Windows (the role choice, the code gone from the
+address). The services that were running were not started again.
+
+Not tried: a new WSL distribution. With `CITEHIRE_NETWORK=host` set and
+`CITEHIRE_BIND` left out the interface listens on every address; the two
+lines are meant to be set together.
