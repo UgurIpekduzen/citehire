@@ -1668,6 +1668,12 @@ span.cal-dayname { cursor: default; text-decoration: none; }
   display: flex;
   flex-direction: column;
 }
+/* An empty pool is one line: the card shrinks to it instead of filling the
+   page. */
+.pool-card.bare {
+  flex: none;
+  min-height: 0;
+}
 .pool-tools {
   padding: 8px 14px 10px;
 }

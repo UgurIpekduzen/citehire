@@ -204,7 +204,10 @@ export function Pool({ api: given }: { api?: Api }) {
         <p className="notice bad">{t('pool.apart.notice', { count: number(apart) })}</p>
       )}
 
-      <section className="card flush pool-card" aria-label={t('pool.table.label')}>
+      <section
+        className={cvs !== null && cvs.length === 0 ? 'card flush pool-card bare' : 'card flush pool-card'}
+        aria-label={t('pool.table.label')}
+      >
         {cvs === null ? (
           <p className="muted pad">{t('common.loading')}</p>
         ) : cvs.length === 0 ? (
