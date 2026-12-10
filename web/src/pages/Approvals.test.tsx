@@ -115,6 +115,9 @@ describe('the approval queue', () => {
     expect(
       within(card).getByText('The identity was opened at this step and the invitation was sent. The value is not shown on screen.'),
     ).toBeInTheDocument()
+    // Sent, the time is the interview's, no longer a proposal.
+    expect(within(card).getByText('Interview time')).toBeInTheDocument()
+    expect(within(card).queryByText('Proposed time')).not.toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: 'Approve and send' })).not.toBeInTheDocument()
   })
 

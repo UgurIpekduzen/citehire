@@ -142,8 +142,11 @@ describe('the shortlist screen', () => {
     expect(screen.getAllByText(/^C-100\d$/)).toHaveLength(TOP)
     await user.click(screen.getByRole('button', { name: 'Show all (8)' }))
     expect(screen.getAllByText(/^C-100\d$/)).toHaveLength(8)
+    // The heading says the whole list is shown, not the top five.
+    expect(screen.getByRole('heading', { level: 1, name: 'All Candidates' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Show only the top 5 candidates' }))
     expect(screen.getAllByText(/^C-100\d$/)).toHaveLength(TOP)
+    expect(screen.getByRole('heading', { level: 1, name: `Top ${TOP} Candidates` })).toBeInTheDocument()
   })
 
   it('says the data stayed on the computer', async () => {

@@ -67,9 +67,9 @@ export const common = {
   'common.lang.label': 'Dil seçimi',
   'common.lang.tr': 'TR',
   'common.lang.en': 'EN',
-  'common.theme.toLight': 'Açık temaya geç',
-  'common.theme.toDark': 'Koyu temaya geç',
-  'common.skip': 'İçeriğe geç',
+  'common.theme.toLight': 'Açık temaya geçin',
+  'common.theme.toDark': 'Koyu temaya geçin',
+  'common.skip': 'İçeriğe geçin',
   'common.loading': 'Yükleniyor…',
   'common.error.network':
     'API’ye ulaşılamadı: uygulamanın sunucusu yanıt vermiyor. Biraz sonra yeniden deneyin.',

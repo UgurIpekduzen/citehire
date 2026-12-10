@@ -57,7 +57,7 @@ export const job = {
   'job.excluded.text':
     '“{quote}” cümlesi korunan özellikler ({categories}) içeriyor. Skorlamaya ve filtrelere dahil edilmez. Bu kural sistemin kodunda uygulanır.',
   'job.excluded.add':
-    'Aynı kural elle eklediğiniz gereksinimler için de geçerlidir.',
+    'Yaş ya da cinsiyet gibi korunan bir özellik içeren gereksinim, elle eklense de skora girmez.',
   'job.category.gender': 'cinsiyet',
   'job.category.age': 'yaş',
   'job.category.military_service': 'askerlik durumu',

@@ -60,7 +60,7 @@ export const job: Record<keyof typeof tr, string> = {
   'job.excluded.text':
     '“{quote}” contains protected attributes ({categories}). It is excluded from scoring and filters. This rule is enforced in the system’s code.',
   'job.excluded.add':
-    'The same rule applies to requirements you add by hand.',
+    'A requirement that names a protected attribute, such as age or gender, stays out of scoring even when added by hand.',
   'job.category.gender': 'gender',
   'job.category.age': 'age',
   'job.category.military_service': 'military service status',

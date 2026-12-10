@@ -193,7 +193,9 @@ export function RequestCard({
                 ? 'approvals.time.titleCancel'
                 : approval.action === 'reschedule'
                   ? 'approvals.time.titleChange'
-                  : 'approvals.time.title',
+                  : state === 'sent'
+                    ? 'approvals.time.titleSent'
+                    : 'approvals.time.title',
             )}
           </span>
           <span className="box-text strong">

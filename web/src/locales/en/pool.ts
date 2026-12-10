@@ -44,7 +44,7 @@ export const pool: Record<keyof typeof tr, string> = {
   'pool.table.inspect': 'Inspect',
   'pool.table.inspectLabel': 'Inspect the anonymous text of candidate {pseudonym}',
   'pool.empty': 'The pool is empty. Add a CV file.',
-  'pool.agent.title': 'Agent View',
+  'pool.agent.title': 'Anonymous Text',
   'pool.agent.hint':
     'Marks such as “name hidden” and “e-mail hidden” stand where the identity was. The agent and the scoring see only this text. The CV text stays in its own language.',
   'pool.dialog.close': 'Close',

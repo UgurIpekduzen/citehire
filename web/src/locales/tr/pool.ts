@@ -42,7 +42,7 @@ export const pool = {
   'pool.table.inspect': 'İnceleyin',
   'pool.table.inspectLabel': '{pseudonym} adayının anonim metnini inceleyin',
   'pool.empty': 'Havuz boş. Bir CV dosyası ekleyin.',
-  'pool.agent.title': 'Agent Görünümü',
+  'pool.agent.title': 'Anonim Metin',
   'pool.agent.hint':
     'Kimlik bilgilerinin yerinde “ad gizli”, “e-posta gizli” gibi işaretler görünür. Agent ve skorlama yalnızca bu metni görür. CV metni özgün dilinde kalır.',
   'pool.dialog.close': 'Kapatın',

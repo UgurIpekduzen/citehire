@@ -187,7 +187,7 @@ export function Shortlist({ api: given }: { api?: Api }) {
         <h1 className="h1">
           {view === 'reserve'
             ? t('shortlist.view.reserveTitle')
-            : view === 'all'
+            : view === 'all' || showAll
               ? t('shortlist.view.allTitle')
               : candidates.length === 0
                 ? t('shortlist.title')

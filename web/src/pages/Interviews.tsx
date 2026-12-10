@@ -27,6 +27,7 @@ import { WeekCalendar } from '../components/WeekCalendar'
 import { useI18n } from '../i18n/context'
 import { shownDetail } from '../lib/detail'
 import { isAddress } from '../lib/place'
+import { languageName } from '../lib/languageName'
 import { localInput, specialName, startOfWeek } from '../lib/week'
 import { whoOf } from '../lib/who'
 import type { TextKey } from '../locales'
@@ -304,9 +305,9 @@ function InterviewPeek({
   // A meeting whose time is over is done: it is neither moved nor cancelled
   // from here any more.
   const over = end.getTime() < openedAt
-  // The language of the invitation; a code with no name is shown as it is.
-  const known = interview.language === 'tr' || interview.language === 'en'
-  const language = known ? t(`approvals.lang.${interview.language}` as TextKey) : interview.language
+  // The language of the invitation, named in the screen's language (the
+  // picker names each in its own); a code with no name is shown as it is.
+  const language = languageName(interview.language, lang)
 
   return (
     <div className="peek">

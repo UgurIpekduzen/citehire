@@ -50,6 +50,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.identity.sent':
     'The identity was opened at this step and the invitation was sent. The value is not shown on screen.',
   'approvals.identity.rejected': 'Rejected: the identity was not opened.',
+  'approvals.time.titleSent': 'Interview time',
   'approvals.time.title': 'Proposed time',
   'approvals.time.value': '{from}–{to}',
   'approvals.time.where': 'Place: {place}',

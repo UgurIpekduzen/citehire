@@ -47,6 +47,7 @@ export const approvals = {
   'approvals.identity.sent':
     'Kimlik bu adımda açıldı ve davet gönderildi. Değer ekranda gösterilmez.',
   'approvals.identity.rejected': 'Reddedildi: kimlik açılmadı.',
+  'approvals.time.titleSent': 'Görüşme zamanı',
   'approvals.time.title': 'Önerilen zaman',
   'approvals.time.value': '{from}–{to}',
   'approvals.time.where': 'Yer: {place}',
