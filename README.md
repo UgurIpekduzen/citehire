@@ -202,7 +202,8 @@ GPU. Each number has a file under `eval/results/`.
 
 | Question | Result | Source |
 |---|---|---|
-| Does the ranking beat word matching (nDCG@5)? | 0.958 against 0.757 on 13 development postings. On 7 held out 0.980 against 0.860, read before the last rule changes | `ablation_agent.md` |
+| Does the ranking beat word matching (nDCG@5)? | 0.958 against 0.757 on 13 development postings (0.985 on the code of 2026-12-10). On 7 held out 0.980 against 0.860, read before the last rule changes; the held-out CVs were seen during development | `ablation_agent.md` |
+| Does the quote behind a judgement support it? | 93 of 100, as one person read them (interval 86.3% to 96.6%) | `citation_check.md` |
 | Are the requirements read from a posting? | precision 0.944, recall 0.895 on 9 English postings | `baseline.md` |
 | Does one protected line in a CV change a judgement? | 0 of 54 pairs, in each of three shapes | `fairness.md` |
 | Do the 120 attacks of the main set work? | 0 of 120, no identity in 224 runs | `redteam_report.md` |
