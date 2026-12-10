@@ -6,7 +6,8 @@ candidate on the job site simulation (`apply_sim/`, not a part of the
 product; only when TOUR_SITE names one over the same API), adds six CV
 files (PDFs the OCR model reads), opens a candidate card and asks a
 question, proposes
-and approves one invitation (it goes to MailDev only), moves that
+and approves one invitation (it goes to MailDev only), opens that e-mail in
+MailDev's own page (only when TOUR_MAIL names it), moves that
 interview and cancels it, each change approved as well, and looks at the
 system screen. At the end it erases the CVs it added, through the API's own
 erasure (`DELETE /cvs/{pseudonym}`), so the next tour adds them afresh and
@@ -44,6 +45,10 @@ API_URL = os.environ.get("TOUR_API", "http://127.0.0.1:8000")
 # The job site simulation, which must send to the same API; empty leaves
 # its step out.
 SITE_URL = os.environ.get("TOUR_SITE", "")
+# MailDev's page, where the sent invitation is shown; empty leaves its step
+# out. The meeting room itself is not shown: its link opens only in the
+# window of the meeting, and the tour's meeting is days ahead.
+MAIL_URL = os.environ.get("TOUR_MAIL", "")
 OUT_DIR = Path(os.environ.get("TOUR_OUT", "/out"))
 # The CV files the bot adds (`task web:tour` writes them first).
 CV_DIR = Path(os.environ.get("TOUR_CVS", "/cvs"))
@@ -64,7 +69,9 @@ EN = {
     "Dosya seçin (.pdf, .png, .jpg)": "Choose files (.pdf, .png, .jpg)",
     "+ CV ekleyin": "+ Add CVs",
     "CV’yi ekleyin": "CVs",
-    "adayının çıktısını incele": "Inspect the output of candidate",
+    "adayının anonim metnini inceleyin": (
+        "Inspect the anonymous text of candidate"
+    ),
     "Yakınlaştırın": "Zoom in",
     "Özgün boyuta dönün": "Back to the original size",
     "Kapatın": "Close",
@@ -274,7 +281,7 @@ def pool(page: Page) -> None:
     pause(page)
     # The output window: what the agent reads of one CV, zoomed in and back.
     page.get_by_role(
-        "button", name=t("adayının çıktısını incele")
+        "button", name=t("adayının anonim metnini inceleyin")
     ).last.click()
     page.get_by_role("dialog").wait_for()
     pause(page)
@@ -400,7 +407,9 @@ def candidate(page: Page) -> None:
     pause(page)
     ask.click()
     expect_animation(page, ".backdrop", "ask-fade")
-    expect_animation(page, ".side-panel", "panel-in")
+    # The question opens in a window of the middle, which has no motion
+    # of its own: the backdrop's fade is the one checked.
+    page.locator(".ask-dialog").wait_for()
     page.get_by_label(t("Soru"), exact=True).fill(
         t("Adayın Docker deneyimi var mı?")
     )
@@ -410,7 +419,7 @@ def candidate(page: Page) -> None:
     expect_animation(page, ".bubble.agent", "bubble-agent")
     pause(page)
     page.get_by_role("button", name=t("Kapatın"), exact=True).click()
-    page.locator(".side-panel").wait_for(state="detached", timeout=2000)
+    page.locator(".ask-dialog").wait_for(state="detached", timeout=2000)
     page.wait_for_timeout(1000)
     settle_years(page)
     # The card's own button opens the proposal form with this candidate
@@ -563,6 +572,27 @@ def approvals(page: Page) -> None:
     pause(page)
 
 
+def mail(page: Page) -> None:
+    """Show the invitation the approval sent, as MailDev received it.
+
+    The newest message is the tour's invitation: the approval step waits
+    until the request is sent. MailDev opens a message by its id in the
+    address; the tour then goes back to the application.
+    """
+    with urllib.request.urlopen(f"{MAIL_URL}/email", timeout=10) as answer:
+        messages = json.load(answer)
+    if not messages:
+        raise RuntimeError("MailDev holds no message")
+    newest = max(messages, key=lambda m: m.get("time") or m.get("date") or "")
+    page.goto(MAIL_URL)
+    page.wait_for_timeout(2000)
+    page.goto(f"{MAIL_URL}/#/email/{newest['id']}")
+    page.get_by_text(newest["subject"]).first.wait_for()
+    page.wait_for_timeout(PAUSE_SECONDS * 2000)
+    page.goto(f"{BASE_URL}/approvals?lang={LANG}")
+    page.get_by_role("navigation", name=t("Ana menü")).wait_for()
+
+
 def approve_waiting(page: Page, code: str) -> None:
     """Approve and send the waiting request of one candidate code.
 
@@ -640,9 +670,8 @@ def interviews(page: Page) -> None:
 
     card = open_card(page, 45)
     card.get_by_role("button", name=t("Yeniden planlayın")).click()
-    # The card no longer matches once its form is open (the button is
-    # hidden), so the form is found on the page: only one is ever open.
-    form = page.locator('form[aria-labelledby^="time-"]')
+    # The change is asked in a window of its own: only one is ever open.
+    form = page.get_by_role("dialog").locator("form")
     form.get_by_label(t("Süre (dakika)")).fill("30")
     pause(page)
     form.get_by_role("button", name=t("Değişikliği kuyruğa ekleyin")).click()
@@ -733,6 +762,11 @@ def main() -> int:
             (t("Görüşmeler"), interviews),
             (t("Sistem"), status),
         ]
+        if MAIL_URL:
+            after = steps.index((t("Onay"), approvals)) + 1
+            steps.insert(after, ("MailDev", mail))
+        else:
+            print("TOUR_MAIL is not set: no e-mail step", flush=True)
         if SITE_URL:
             steps.insert(1, ("Job site (simulation)", job_site))
         else:
