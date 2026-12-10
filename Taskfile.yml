@@ -513,7 +513,7 @@ tasks:
       - uv run python -m eval.run_card {{.CLI_ARGS}}
 
   follow:
-    desc: "Watch a long evaluation run live (processes, processor load and, where a sensor exists, temperature, GPU, model in memory, what it writes): finds the running one by itself, from its output file or, for a run in a terminal, the progress lines it keeps in memory; with nothing running no file is shown; `-- path/to/output.txt` follows one file"
+    desc: "Watch a long evaluation or test run live (processes, processor load and, where a sensor exists, temperature, GPU, model in memory, what it writes): finds the running one by itself, from its output file or, for a run in a terminal, the progress lines it keeps in memory; with nothing running no file is shown; `-- path/to/output.txt` follows one file"
     cmds:
       - uv run python -m eval.follow {{.CLI_ARGS}}
 
@@ -595,7 +595,7 @@ tasks:
       - docker compose --profile web run --rm --no-deps -T web npm {{.CLI_ARGS}}
 
   web:check:
-    desc: Check the React project in Docker - lint, types and tests (not part of `task check`, which needs no Docker)
+    desc: Check the React project in Docker - lint, types and tests (not part of `task check`, which needs no Docker); installs the packages first when they are missing
     env:
       # Docker Desktop on Windows has no user numbers: the compose file's
       # default (1000) is used there.
@@ -604,7 +604,9 @@ tasks:
       WEB_GID:
         sh: '{{if eq OS "windows"}}echo 1000{{else}}id -g{{end}}'
     cmds:
-      - docker compose --profile web run --rm --no-deps -T web sh -c "npm run lint && npm run typecheck && npm test"
+      # A fresh clone has no packages yet: they are installed first, as
+      # `task web` does (lint stopped with "oxlint: not found", 2026-12-10).
+      - docker compose --profile web run --rm --no-deps -T web sh -c "([ -d node_modules ] || env -u DEV_API_TOKEN -u DEV_SIGNIN_CODE npm ci) && npm run lint && npm run typecheck && npm test"
 
   mcp-server:
     desc: Run the MCP server over stdio for one workspace file (`-- --workspace path/to/workspace.json`); the agent's client normally starts it itself

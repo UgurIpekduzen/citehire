@@ -238,3 +238,10 @@ def test_nothing_running_shows_no_file(
 def test_the_program_is_left_off_the_shown_command() -> None:
     shown = follow.arguments("/x/.venv/bin/python3 -m eval.fairness --x")
     assert shown == "-m eval.fairness --x"
+
+
+def test_a_test_suite_run_is_watched() -> None:
+    """A pytest run is followed; the shell that started it is not."""
+    assert follow.is_watched("/w/.venv/bin/python /w/.venv/bin/pytest -q")
+    assert follow.is_watched("python -m pytest tests/")
+    assert not follow.is_watched("uv run pytest -q")

@@ -18,7 +18,8 @@ It only reads: process list, load and /proc/stat, the sensors of /sys,
 `nvidia-smi`, Ollama's `/api/ps` and one output file. It starts and stops
 nothing and changes no file.
 
-What a run writes is found by itself, the newest process first: the file its
+A run of the test suite counts as a run too. What a run writes is found
+by itself, the newest process first: the file its
 output goes to, whatever its name, or, for a run in a terminal, the progress
 lines it keeps in memory (`eval/progress.py`). The text of a terminal itself
 cannot be read, so such a run shows its progress lines only. With nothing
@@ -51,8 +52,16 @@ PROC_STAT = Path("/proc/stat")
 HWMON = Path("/sys/class/hwmon")
 # The kernel's names for a processor's own temperature sensor.
 CPU_SENSORS = ("coretemp", "k10temp", "zenpower", "cpu_thermal")
-# Commands that are runs worth following: every module of the evaluation.
-WATCHED = ("-m eval.", "trial_predict", "src.mcp_server")
+# Commands that are runs worth following: every module of the evaluation,
+# and a run of the test suite (`task check`, several minutes; it was not
+# found by itself until 2026-12-10).
+WATCHED = (
+    "-m eval.",
+    "trial_predict",
+    "src.mcp_server",
+    "bin/pytest",
+    "-m pytest",
+)
 # Lines of the FastMCP banner and server logs say nothing about progress.
 NOISE = (
     "INFO",

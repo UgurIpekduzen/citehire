@@ -240,3 +240,20 @@ address). The services that were running were not started again.
 Not tried: a new WSL distribution. With `CITEHIRE_NETWORK=host` set and
 `CITEHIRE_BIND` left out the interface listens on every address; the two
 lines are meant to be set together.
+
+### A fresh clone with the checks alone (2026-12-10)
+
+A clone of the branch at `8ac941c` in a new folder, with no `.env`, no
+`data/` contents and no `web/node_modules`, run under `LANG=en_US.UTF-8`
+(the setting that stopped the API on the laptop): `task setup`, then
+`task check:offline`, then `task web:check`, on the development machine.
+
+- `task check:offline`: Ruff clean, 3416 passed and 2 skipped in 138 s.
+- `task web:check` stopped at once with `oxlint: not found`: unlike
+  `task web` it did not install the packages of a folder that has none.
+  It now installs them first when they are missing (`npm ci`); run again
+  in the same clone, the packages went in in 19 s and lint, types and the
+  675 tests passed.
+
+Not tried here: `task start` (the services and models of the development
+machine were already running), and another machine.
