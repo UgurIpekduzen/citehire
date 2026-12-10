@@ -136,7 +136,13 @@ locked); every dependency of `pyproject.toml` is locked; every npm package
 has an integrity hash (174); every container image is pinned by tag and
 digest (8; none was before 2026-11-22); every GitHub action is pinned to a
 commit (3; none was); the model digest is fixed in `config.py` and checked by
-`task preflight`. `task audit` (pip-audit) found no known vulnerability. A
+`task preflight`. `task audit` (pip-audit) found no known vulnerability
+until 2026-12-11. That day it found 30 advisories in filelock (a dependency
+of pip-audit only; raised to 4.5.0) and four in orjson 3.13.0, for which no
+fixed version exists. The four are passed over in `task audit` with the
+reason beside them: our code never calls orjson, and it comes only with
+LangSmith tracing, which is off, and the remote LangGraph client, which is
+not used; the API still loads it. They are taken out when a fix is out. A
 changed package (a wrong hash) is refused by the installer. `tests/
 test_supply_chain.py` fails if a file loses a hash, a package comes from git,
 an image loses its digest or an action is pinned by tag.

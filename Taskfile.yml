@@ -661,11 +661,17 @@ tasks:
       # The lock file is exported to pinned requirements so pip-audit audits
       # exactly what `uv sync` installs, dev tools included, and does not
       # resolve anything itself (--no-deps, --disable-pip).
+      # Four orjson advisories are passed over (2026-12-11): no fixed version
+      # exists (3.13.0, the latest, is affected), our code never calls
+      # orjson, and only LangSmith tracing (off) and the remote LangGraph
+      # client (unused) bring it. Remove the four flags when a fix is out.
       - |
         requirements=$(mktemp)
         trap 'rm -f "$requirements"' EXIT
         uv export --frozen --no-hashes --no-emit-project -o "$requirements" >/dev/null
-        uv run pip-audit -r "$requirements" --no-deps --disable-pip
+        uv run pip-audit -r "$requirements" --no-deps --disable-pip \
+          --ignore-vuln PYSEC-2026-4403 --ignore-vuln PYSEC-2026-4404 \
+          --ignore-vuln PYSEC-2026-4405 --ignore-vuln PYSEC-2026-4406
 
   quality:
     internal: true
