@@ -176,6 +176,9 @@ services:
     environment:
       HOME: /tmp
       DEV_HOST: ${CITEHIRE_BIND:-0.0.0.0}
+      # On the host network the server listens on the loopback whatever
+      # DEV_HOST says (web/dev-host.ts).
+      CITEHIRE_NETWORK: ${CITEHIRE_NETWORK:-}
       DEV_API_TOKEN_FILE: /data/api-token
       npm_config_cache: /tmp/.npm
     # The packages are installed on the first start, without the secrets the

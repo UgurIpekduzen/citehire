@@ -1,17 +1,17 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { devHost } from './dev-host.ts'
 import { devKey } from './dev-key.ts'
 
 // The dev server runs in a container (docker-compose.yaml, service "web").
-// DEV_HOST is the address it listens on: 0.0.0.0 inside a container of its
-// own, where Docker publishes the port on the loopback of the machine only,
-// and 127.0.0.1 on the host network, where it would otherwise take every
-// interface. strictPort stops Vite from quietly moving to another port,
+// The address it listens on is chosen in dev-host.ts: 0.0.0.0 inside a
+// container of its own, where Docker publishes the port on the loopback of
+// the machine only, and 127.0.0.1 on the host network. strictPort stops Vite from quietly moving to another port,
 // which the API (config.API_ALLOWED_ORIGINS) would then refuse.
 export default defineConfig({
   plugins: [react(), devKey()],
   server: {
-    host: process.env.DEV_HOST ?? '127.0.0.1',
+    host: devHost(),
     port: 5173,
     strictPort: true,
   },

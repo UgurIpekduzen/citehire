@@ -84,6 +84,7 @@ def test_the_host_network_choice_binds_the_loopback() -> None:
     )
     env = services()["web"]["environment"]
     assert env["DEV_HOST"] == "${CITEHIRE_BIND:-0.0.0.0}"
+    assert env["CITEHIRE_NETWORK"] == "${CITEHIRE_NETWORK:-}"
     example = (COMPOSE.parent / ".env.example").read_text(encoding="utf-8")
     assert "CITEHIRE_NETWORK=host" in example
     assert "CITEHIRE_BIND=127.0.0.1" in example
@@ -116,11 +117,8 @@ def test_the_web_container_is_a_profile_on_the_loopback() -> None:
     config_text = (COMPOSE.parent / "web" / "vite.config.ts").read_text()
     for section in ("server", "preview"):
         block = config_text.split(f"{section}: {{", 1)[1].split("}", 1)[0]
-        host = (
-            "process.env.DEV_HOST ?? '127.0.0.1'"
-            if section == "server"
-            else "'127.0.0.1'"
-        )
+        # The server's address is chosen in web/dev-host.ts (its own test).
+        host = "devHost()" if section == "server" else "'127.0.0.1'"
         assert f"host: {host}" in block and "strictPort: true" in block
         assert "port: 5173" in block
 
