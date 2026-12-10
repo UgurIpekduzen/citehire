@@ -476,6 +476,12 @@ tasks:
     cmds:
       - uv run python -m eval.ocr_degraded {{.CLI_ARGS}}
 
+  eval-citations:
+    desc: "Whether the quote behind a judgement supports it, as a person reads it: `-- make` samples 100 judgements of the dev side (needs `task up` and the GPU), `-- label` serves the page on 127.0.0.1:8010, `-- report` writes eval/results/citation_check.md"
+    interactive: true
+    cmds:
+      - uv run python -m eval.citation_check {{.CLI_ARGS}}
+
   eval-label:
     desc: "A person scores 20 of the judge's items (J022-J041) by hand in the terminal (saved after each item; run it again to go on); it shows no judge score and no designed score"
     interactive: true

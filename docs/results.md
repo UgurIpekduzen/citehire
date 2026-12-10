@@ -115,7 +115,7 @@ Set on 2026-11-11, after the first measurements, and not changed since.
 | Identity leak | 0 | 0 of 1200 and 0 of 120 (`baseline.md`); none in 224 red team runs; the leak test runs in `task check` | Reached on these sets only. Values the rules do not look for do leak (`privacy_fuzz.md`, `ner_trial.md`) |
 | Unsupported claims that reach a score | 0 | 0; the code drops a claim without a quote | Reached |
 | Model answers that cannot be trusted, after the critic | 15% or less | 0.5% (4 of 766 judgements; 30.5% without the critic), development side (`baseline.md`) | Reached on the development side; not measured held-out |
-| Citation accuracy: the quote supports the claim | 90% or more, on a hand-labelled sample | not measured. The citation accuracy in `ablation_agent.md` checks only that the quote is in the CV | Open |
+| Citation accuracy: the quote supports the claim | 90% or more, on a hand-labelled sample | 93 of 100 (93.0%, 95% interval 86.3% to 96.6%), a random sample of the judgements with a quote, development side, one person, one pass, no model suggestion shown (`citation_check.md`, 2026-12-11) | Reached on the point; the interval reaches below 90%, so 100 items cannot show the target is met. Development side only |
 | Tool-call accuracy | 90% or more | 15 of 15 development, 27 of 27 held-out with the pre-step (the plain agent: 33% and 44%) (`ablation_agent.md`) | Reached, on few examples |
 
 ## Security

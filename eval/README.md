@@ -26,6 +26,7 @@ headline numbers are in [docs/results.md](../docs/results.md).
 | The same, with the CVs drawn as PDF files | `task eval-format-pdf` | [format_pdf](results/format_pdf.md), [format_pdf_before](results/format_pdf_before.md) |
 | Why did the failed cases fail? | `task eval-errors` | [error_analysis](results/error_analysis.md) |
 | Does the demo scenario still behave as written beforehand? | `task demo-check` | [demo_check](results/demo_check.md) |
+| Does the quote behind a judgement support it, as a person reads it? | `task eval-citations` | [citation_check](results/citation_check.md) |
 | How much does a running measure slow a ranking? | `task eval-measure-load` | [measure_load](results/measure_load.md), [measure_load_before](results/measure_load_before.md) |
 
 ## Reading job postings

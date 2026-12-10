@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alıntı kontrolü</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px; color: #1d2420; background: #f4efe4; }
+  .card { background: #fff; border-radius: 12px; padding: 18px 20px; margin: 14px 0; }
+  .muted { color: #667; font-size: 14px; }
+  .quote { border-left: 4px solid #0b7a53; padding-left: 12px; white-space: pre-wrap; font-size: 18px; }
+  .claim { font-size: 20px; font-weight: 600; margin: 4px 0; }
+  .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+  button { font: inherit; padding: 10px 18px; border-radius: 999px; border: 1px solid #bbb; background: #fff; cursor: pointer; }
+  button.on { background: #0b7a53; border-color: #0b7a53; color: #fff; }
+  pre { white-space: pre-wrap; font-size: 13px; }
+  mark { background: #ffe58a; }
+  progress { width: 100%; }
+</style>
+<h1>Alıntı bu yargıyı destekliyor mu?</h1>
+<p class="muted">
+  Yalnızca alıntıya bakarak karar verin. CV, alıntının neyi anlattığını görmek içindir.
+  Yıl şartında alıntı sayılan işlerden birinin satırıdır: alıntı doğru işi gösteriyorsa
+  ve CV'deki toplam süre yargıyla uyuşuyorsa "Destekliyor" deyin.
+  Kısayollar: 1, 2, 3 ve ok tuşları.
+</p>
+<progress id="bar" max="1" value="0"></progress>
+<p id="count" class="muted"></p>
+<div class="card">
+  <div class="muted" id="kind"></div>
+  <div class="muted" id="asked"></div>
+  <div class="claim" id="claim"></div>
+  <p class="quote" id="quote"></p>
+  <div class="buttons">
+    <button data-answer="yes">1 · Destekliyor</button>
+    <button data-answer="no">2 · Desteklemiyor</button>
+    <button data-answer="unsure">3 · Kararsızım</button>
+  </div>
+</div>
+<div class="buttons">
+  <button id="back">← Önceki</button>
+  <button id="next">Sonraki →</button>
+  <button id="open">İlk işaretlenmemiş</button>
+</div>
+<details class="card"><summary>CV'yi göster</summary><pre id="cv"></pre></details>
+<details class="card"><summary>İlanı göster</summary><pre id="posting"></pre></details>
+<p id="error" role="alert"></p>
+<script>
+const CLAIMS = { met: 'Aday bu şartı karşılıyor', partial: 'Aday bu şartı kısmen karşılıyor', not_met: 'Aday bu şartı karşılamıyor' }
+let items = [], labels = {}, at = 0
+const el = (id) => document.getElementById(id)
+
+function show() {
+  const item = items[at]
+  el('kind').textContent = `${item.id} · ${item.required ? 'Zorunlu' : 'Tercih edilen'} şart: ${item.requirement}` +
+    (item.years ? ` · en az ${item.years} yıl` : '')
+  // The extracted name can be a single word, so the posting's own sentence stands by it.
+  const asked = item.posting.split(/(?<=[.;!?])\s+|\n/)
+    .find((line) => line.toLowerCase().includes(item.requirement.toLowerCase()))
+  el('asked').textContent = asked ? `İlandaki cümle: ${asked.trim()}` : ''
+  el('claim').textContent = CLAIMS[item.status]
+  el('quote').textContent = item.quote
+  const cv = el('cv')
+  cv.textContent = ''
+  const start = item.cv.indexOf(item.quote)
+  if (start < 0) cv.textContent = item.cv
+  else {
+    const mark = document.createElement('mark')
+    mark.textContent = item.quote
+    cv.append(item.cv.slice(0, start), mark, item.cv.slice(start + item.quote.length))
+  }
+  el('posting').textContent = item.posting
+  for (const button of document.querySelectorAll('[data-answer]'))
+    button.classList.toggle('on', labels[item.id] === button.dataset.answer)
+  const done = Object.keys(labels).length
+  el('bar').value = done / items.length
+  el('count').textContent = `${at + 1} / ${items.length} · işaretlenen ${done}` +
+    (done === items.length ? ' · Hepsi tamam, teşekkürler' : '')
+}
+
+function move(by) {
+  at = Math.min(items.length - 1, Math.max(0, at + by))
+  show()
+}
+
+async function answer(value) {
+  const id = items[at].id
+  const reply = await fetch('/label', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, answer: value }) })
+    .catch(() => null)
+  if (!reply || !reply.ok) {
+    el('error').textContent = 'İşaret kaydedilemedi. Sayfayı yenileyip yeniden deneyin.'
+    return
+  }
+  el('error').textContent = ''
+  labels[id] = value
+  move(1)
+}
+
+function firstOpen() {
+  const found = items.findIndex((item) => !labels[item.id])
+  at = found < 0 ? items.length - 1 : found
+  show()
+}
+
+for (const button of document.querySelectorAll('[data-answer]'))
+  button.onclick = () => answer(button.dataset.answer)
+el('back').onclick = () => move(-1)
+el('next').onclick = () => move(1)
+el('open').onclick = firstOpen
+document.onkeydown = (event) => {
+  const value = { 1: 'yes', 2: 'no', 3: 'unsure' }[event.key]
+  if (value && !event.repeat) answer(value)
+  if (event.key === 'ArrowLeft') move(-1)
+  if (event.key === 'ArrowRight') move(1)
+}
+fetch('/items').then((reply) => reply.json()).then((state) => {
+  items = state.items
+  labels = state.labels
+  firstOpen()
+})
+</script>
+</html>
