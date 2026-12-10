@@ -324,9 +324,9 @@ task apply-sim   # optional: the made-up job site, on 127.0.0.1:8004
 | M0 Environment | Project skeleton, services, golden set, preflight checks | Done |
 | M1 Simplest end-to-end version | Intake, requirement judgement, ranking, BM25 baseline | Done |
 | M2 Target scope | Agent levels, identity separation, approval flow, API and interface, interviews | Done |
-| M3 Evaluation and delivery | Ablations, judge, fairness, red team, install checks, citation check, README | `██████████` 98% (94 of 96) |
+| M3 Evaluation and delivery | Ablations, judge, fairness, red team, install checks, citation check, README | Done |
 
-Progress is the share of closed tracker tasks of each milestone on 11 December 2026, one of them closed as not done. The two left in M3 are the release tag and the delivery task that holds it, both waiting for the repository to go public.
+M3 was closed on 11 December 2026 with all 96 of its tracker tasks closed, one of them as not done. The release tag is made when the repository goes public.
 
 Contributing: synthetic data only, no credentials in git, Conventional Commits, Ruff at 79 columns, a docstring for every module and public function, and `task check` before a commit.
 
