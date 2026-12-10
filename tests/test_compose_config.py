@@ -1,6 +1,9 @@
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 import config
@@ -77,17 +80,64 @@ def test_the_host_network_choice_binds_the_loopback() -> None:
     otherwise, and WSL's mirrored networking puts those on the LAN, so the
     setting that chooses that network (see .env.example) names the loopback.
     """
-    command = services()["maildev"]["command"]
-    assert command[command.index("--ip") + 1] == "${CITEHIRE_BIND:-0.0.0.0}"
-    assert command[command.index("--web-ip") + 1] == (
-        "${CITEHIRE_BIND:-0.0.0.0}"
-    )
+    maildev = services()["maildev"]
+    assert maildev["environment"] == {
+        "CITEHIRE_NETWORK": "${CITEHIRE_NETWORK:-}",
+        "CITEHIRE_BIND": "${CITEHIRE_BIND:-}",
+    }
     env = services()["web"]["environment"]
     assert env["DEV_HOST"] == "${CITEHIRE_BIND:-0.0.0.0}"
     assert env["CITEHIRE_NETWORK"] == "${CITEHIRE_NETWORK:-}"
     example = (COMPOSE.parent / ".env.example").read_text(encoding="utf-8")
     assert "CITEHIRE_NETWORK=host" in example
     assert "CITEHIRE_BIND=127.0.0.1" in example
+
+
+def maildev_address(tmp_path: Path, environ: dict[str, str]) -> list[str]:
+    """Run MailDev's entry point with a stand-in and return its arguments."""
+    script = services()["maildev"]["entrypoint"][-1].replace("$$", "$")
+    stand_in = tmp_path / "bin" / "maildev"
+    stand_in.parent.mkdir(exist_ok=True)
+    stand_in.write_text('#!/bin/sh\necho "$@"\n')
+    stand_in.chmod(0o755)
+    done = subprocess.run(
+        ["sh", "-c", script],
+        cwd=tmp_path,
+        env={"PATH": "/usr/bin:/bin", **environ},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return done.stdout.split()
+
+
+@pytest.mark.skipif(shutil.which("sh") is None, reason="needs a POSIX shell")
+@pytest.mark.parametrize(
+    ("environ", "address"),
+    [
+        ({"CITEHIRE_NETWORK": "host", "CITEHIRE_BIND": ""}, "127.0.0.1"),
+        (
+            {"CITEHIRE_NETWORK": "host", "CITEHIRE_BIND": "0.0.0.0"},
+            "127.0.0.1",
+        ),
+        ({"CITEHIRE_NETWORK": "", "CITEHIRE_BIND": ""}, "0.0.0.0"),
+        ({"CITEHIRE_NETWORK": "", "CITEHIRE_BIND": "127.0.0.1"}, "127.0.0.1"),
+    ],
+)
+def test_maildev_is_on_loopback_on_the_host_network(
+    tmp_path: Path, environ: dict[str, str], address: str
+) -> None:
+    """On the host network MailDev listens on the loopback only.
+
+    Its own network keeps every address, which Docker needs to pass the
+    port on (published on the loopback only).
+    """
+    assert maildev_address(tmp_path, environ) == [
+        "--ip",
+        address,
+        "--web-ip",
+        address,
+    ]
 
 
 def test_maildev_checks_the_loopback_address() -> None:

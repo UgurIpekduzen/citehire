@@ -88,7 +88,17 @@ services:
     ports:
       - "127.0.0.1:1080:1080"
       - "127.0.0.1:1025:1025"
-    command: ["--ip", "${CITEHIRE_BIND:-0.0.0.0}", "--web-ip", "${CITEHIRE_BIND:-0.0.0.0}"]
+    # The address it listens on: CITEHIRE_BIND, but on the host network the
+    # loopback whatever that says (every address there is every interface
+    # of the machine, which WSL's mirrored networking puts on the LAN). The
+    # image's own entry point is called with the address.
+    entrypoint:
+      - sh
+      - -c
+      - 'a="$${CITEHIRE_BIND:-0.0.0.0}"; [ "$$CITEHIRE_NETWORK" = host ] && a=127.0.0.1; exec bin/maildev --ip "$$a" --web-ip "$$a"'
+    environment:
+      CITEHIRE_NETWORK: ${CITEHIRE_NETWORK:-}
+      CITEHIRE_BIND: ${CITEHIRE_BIND:-}
     healthcheck:
       test:
         - CMD-SHELL
