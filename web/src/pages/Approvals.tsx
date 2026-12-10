@@ -49,8 +49,8 @@ const NO_PAGE: ApprovalPage = {
   items: [],
   related: [],
   linked: null,
-  counts: { pending: 0, approved: 0, sent: 0, rejected: 0 },
-  groups: { pending: 0, approved: 0, sent: 0, rejected: 0 },
+  counts: { pending: 0, approved: 0, sent: 0, rejected: 0, edited: 0 },
+  groups: { pending: 0, approved: 0, sent: 0, rejected: 0, edited: 0 },
   total: 0,
   hidden: 0,
   hidden_days: 30,
@@ -434,7 +434,8 @@ export function Approvals({ api: given }: { api?: Api }) {
   // Every request the page brought: the steps of a request and the
   // "cancelled later" mark read them.
   const known = merged(shownPage.related, [...shownPage.items, ...(shownPage.linked ? [shownPage.linked] : [])])
-  const nothing = count.pending + count.approved + count.sent + count.rejected + shownPage.hidden === 0
+  const every = count.pending + count.approved + count.sent + count.rejected + count.edited
+  const nothing = every + shownPage.hidden === 0
   // The request picked, even when the filter no longer lists it (one just
   // decided); else the first of the list. A new filter or search drops the
   // pick, so the request open is always one the list shows then.
@@ -465,6 +466,8 @@ export function Approvals({ api: given }: { api?: Api }) {
     ...(count.approved > 0 || filter === 'approved' ? (['approved'] as const) : []),
     'sent',
     'rejected',
+    // Edited requests show only when there are some.
+    ...(count.edited > 0 || filter === 'edited' ? (['edited'] as const) : []),
     'all',
   ]
 
@@ -545,7 +548,7 @@ export function Approvals({ api: given }: { api?: Api }) {
                     >
                       {t(`approvals.filter.${key}` as TextKey)}{' '}
                       <span className="queue-count">
-                        {number(key === 'all' ? count.pending + count.approved + count.sent + count.rejected : count[key])}
+                        {number(key === 'all' ? every : count[key])}
                       </span>
                     </button>
                   ))}

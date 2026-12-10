@@ -71,6 +71,24 @@ describe('editing an invitation that waits', () => {
     expect(made.minutes).toBe(90)
   })
 
+  it('lists the edited request under a filter of its own', async () => {
+    const api = new FakeApi()
+    const old = await invitation(api)
+    await api.reviseRequest(old.id, {
+      starts_at: old.starts_at,
+      minutes: 90,
+      location: 'Room 4',
+      online: false,
+      requested_by: 'recruiter',
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<Approvals api={api} />, { api, route: '/', role: 'recruiter' })
+    const filters = await screen.findByRole('group', { name: 'Filter the requests by state' })
+    expect(within(filters).getByRole('button', { name: /^Rejected/ })).toHaveTextContent('0')
+    await user.click(within(filters).getByRole('button', { name: /^Edited/ }))
+    expect(await screen.findByRole('article', { name: 'C-1001' })).toHaveTextContent('Edited')
+  })
+
   it('keeps the window open when the server refuses', async () => {
     const api = new FakeApi()
     await invitation(api)

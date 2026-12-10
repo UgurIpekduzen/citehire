@@ -10,10 +10,12 @@ export type State = ApprovalState
 export type Filter = ApprovalFilter
 
 // The groups of the list, the ones a person still has to act on first.
-export const STATES: readonly State[] = ['pending', 'approved', 'sent', 'rejected']
+export const STATES: readonly State[] = ['pending', 'approved', 'sent', 'rejected', 'edited']
 
 export function stateOf(approval: Approval): State {
   if (approval.sent) return 'sent'
+  // Closed by an edit, not turned down: a group of its own, as on the server.
+  if (approval.status === 'rejected' && approval.replaced_by != null) return 'edited'
   return approval.status
 }
 

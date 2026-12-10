@@ -10,7 +10,7 @@ export const KEEP_CANCELLED_DAYS = 30
 const PAGE_SIZE = 30
 
 function counted(approvals: readonly Approval[]): Record<ApprovalState, number> {
-  const out: Record<ApprovalState, number> = { pending: 0, approved: 0, sent: 0, rejected: 0 }
+  const out: Record<ApprovalState, number> = { pending: 0, approved: 0, sent: 0, rejected: 0, edited: 0 }
   for (const approval of approvals) out[stateOf(approval)] += 1
   return out
 }

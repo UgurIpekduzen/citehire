@@ -23,6 +23,7 @@ const CHIP = {
   approved: 'chip warn',
   sent: 'chip ok',
   rejected: 'chip bad',
+  edited: 'chip neutral',
 } as const
 
 export function RequestCard({

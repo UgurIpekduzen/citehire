@@ -1399,10 +1399,15 @@ mark {
 .cal-grid { position: relative; }
 .cal-empty { position: absolute; grid-column: 2 / -1; grid-row: 2; left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; padding: 8px 16px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 90%, transparent); font-size: 14px; text-align: center; white-space: nowrap; pointer-events: none; }
 .cal-count { margin-left: 2px; }
-/* A phone sees only the first days of the scrolled grid: the line starts at
-   the first day and wraps within the screen. */
+/* While the grid scrolls, only its first days are in view: the line starts
+   at the first day and wraps within what the screen shows of the grid (the
+   hours' column and the paddings of the page and the card taken off; it ran
+   past the edge at 390 and 768 px, 2026-12-10). */
+@media (max-width: 1000px) {
+  .cal-empty { left: 8px; transform: none; white-space: normal; width: max-content; max-width: calc(100vw - 13.5rem); text-align: left; }
+}
 @media (max-width: 720px) {
-  .cal-empty { left: 8px; transform: none; white-space: normal; width: max-content; max-width: calc(100vw - 7.5rem); text-align: left; }
+  .cal-empty { max-width: calc(100vw - 10.5rem); }
 }
 .cal-head { display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); border-left: 1px solid var(--border); }
 .cal-head.cal-corner { border-left: 0; }
@@ -2581,7 +2586,10 @@ article[tabindex='-1']:focus {
   max-height: none;
   min-height: 0;
 }
-@media (max-width: 720px) {
+/* The buttons go under the candidate's line before they crowd it: at 768
+   px they stood over the posting's line and the code broke in two
+   (2026-12-10). */
+@media (max-width: 1000px) {
   .cand-head {
     flex-wrap: wrap;
   }
@@ -2593,6 +2601,8 @@ article[tabindex='-1']:focus {
     flex: 1 1 auto;
     justify-content: center;
   }
+}
+@media (max-width: 720px) {
   .cand-grid {
     grid-template-columns: 1fr;
     grid-template-rows: none;
@@ -2814,6 +2824,31 @@ article[tabindex='-1']:focus {
     min-height: 40px;
     padding: 0 12px;
     white-space: nowrap;
+  }
+}
+
+/* Between a phone and a wide screen the bar does not fit on one row: it
+   wrapped item by item and left the tools alone at the left of a second
+   row (seen at 768 to 1024 pixels, 2026-12-10). Brand and tools take the
+   first row at its two ends, the screens the second, centred. One row fits
+   from about 1025 pixels with the recruiter's name; the limit leaves room
+   for the manager's longer one. */
+@media (min-width: 721px) and (max-width: 1080px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    border-radius: 28px;
+    row-gap: 6px;
+  }
+  .tools {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .nav-list {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: center;
   }
 }
 

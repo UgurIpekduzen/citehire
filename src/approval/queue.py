@@ -15,10 +15,13 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from src.approval.log import Request
+from src.approval.service import replaced_by
 
 # The groups of the list in the order a person meets them: what is still
-# to be done first.
-STATES = ("pending", "approved", "sent", "rejected")
+# to be done first. "edited" holds the invitations closed because a person
+# edited them (a new request took their place); they were counted as
+# rejected until 2026-12-10, though nobody turned them down.
+STATES = ("pending", "approved", "sent", "rejected", "edited")
 FILTERS = (*STATES, "all")
 
 # How long the requests of a cancelled interview stay in the list after the
@@ -36,8 +39,15 @@ MAX_PAGE = 300
 
 
 def state_of(request: Request) -> str:
-    """Return the group of a request: sent once carried out, else status."""
-    return "sent" if request.completed_at is not None else request.status
+    """Return the group of a request: sent once carried out, else status.
+
+    A request closed by an edit is "edited", not "rejected".
+    """
+    if request.completed_at is not None:
+        return "sent"
+    if request.status == "rejected" and replaced_by(request) is not None:
+        return "edited"
+    return request.status
 
 
 def root_of(request: Request) -> int:

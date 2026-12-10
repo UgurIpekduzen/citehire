@@ -209,7 +209,8 @@ export interface Approval {
 
 // The groups of the approval list, the ones a person still has to act on
 // first.
-export type ApprovalState = 'pending' | 'approved' | 'sent' | 'rejected'
+// 'edited': closed because a person edited it, a new request took its place.
+export type ApprovalState = 'pending' | 'approved' | 'sent' | 'rejected' | 'edited'
 export type ApprovalFilter = ApprovalState | 'all'
 
 // One page of the approval list, filtered and counted on the server

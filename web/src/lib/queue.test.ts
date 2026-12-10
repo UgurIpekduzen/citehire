@@ -50,6 +50,15 @@ describe('the groups of the approval queue', () => {
     expect(ids(grouped(list, 'sent', ''))).toEqual([['sent', [4, 1]]])
   })
 
+  it('puts a request closed by an edit in a group of its own', () => {
+    const list = [make(1, { status: 'rejected', replaced_by: 2 }), make(2), make(3, { status: 'rejected' })]
+    expect(ids(grouped(list, 'all', ''))).toEqual([
+      ['pending', [2]],
+      ['rejected', [3]],
+      ['edited', [1]],
+    ])
+  })
+
   it('matches the code in any case and drops empty groups', () => {
     expect(ids(grouped(list, 'all', 'c-1004'))).toEqual([['sent', [4]]])
     expect(grouped(list, 'all', 'zz')).toEqual([])

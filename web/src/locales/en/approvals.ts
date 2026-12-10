@@ -44,6 +44,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.state.approved': 'Approved · not sent',
   'approvals.state.sent': 'Sent',
   'approvals.state.rejected': 'Rejected',
+  'approvals.state.edited': 'Edited',
   'approvals.identity.title': 'Identity hidden',
   'approvals.identity.pending':
     'The identity is opened only when the invitation is sent, and is never shown on screen.',
@@ -125,6 +126,7 @@ export const approvals: Record<keyof typeof tr, string> = {
   'approvals.filter.approved': 'Not sent yet',
   'approvals.filter.sent': 'Sent',
   'approvals.filter.rejected': 'Rejected',
+  'approvals.filter.edited': 'Edited',
   'approvals.filter.all': 'All',
   'approvals.list.cancelled': 'Cancelled later',
   'approvals.cancelledOn':

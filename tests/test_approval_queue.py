@@ -1,5 +1,6 @@
 """The approval list in pages: filters, counts, chains and old cancels."""
 
+import dataclasses
 import time
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import pytest
 
 from src.approval import queue
 from src.approval.log import Request
+from src.approval.service import EDITED_NOTE
 from tests.test_api_m2 import AUTH, Env
 
 DAY = 86_400
@@ -71,6 +73,7 @@ def test_opens_on_waiting_requests() -> None:
         "approved": 0,
         "sent": 1,
         "rejected": 1,
+        "edited": 0,
     }
 
 
@@ -87,7 +90,8 @@ def test_opens_on_everything_when_nothing_waits() -> None:
         ("approved", [4]),
         ("sent", [1]),
         ("rejected", [3]),
-        ("all", [2, 4, 1, 3]),
+        ("edited", [5]),
+        ("all", [2, 4, 1, 3, 5]),
     ],
 )
 def test_each_filter_keeps_its_group(state: str, ids: list[int]) -> None:
@@ -97,10 +101,21 @@ def test_each_filter_keeps_its_group(state: str, ids: list[int]) -> None:
         made(2),
         made(3, "rejected"),
         made(4, "approved"),
+        dataclasses.replace(made(5, "rejected"), note=EDITED_NOTE.format(6)),
     ]
     page = queue.page(requests, NOW, state=state)
     assert [r.id for _, r in page.entries] == ids
     assert page.total == len(ids)
+
+
+def test_an_edited_request_is_not_counted_rejected() -> None:
+    """A request closed by an edit has a group of its own: nobody turned
+    it down, a new request took its place."""
+    edited = dataclasses.replace(
+        made(1, "rejected"), note=EDITED_NOTE.format(2)
+    )
+    page = queue.page([edited, made(2), made(3, "rejected")], NOW)
+    assert (page.counts["edited"], page.counts["rejected"]) == (1, 1)
 
 
 def test_waiting_by_meeting_done_by_newest() -> None:
@@ -262,6 +277,7 @@ def test_the_page_route_gives_a_page(env: Env) -> None:
         "approved": 0,
         "sent": 0,
         "rejected": 5,
+        "edited": 0,
     }
     assert body["hidden_days"] == queue.KEEP_CANCELLED_DAYS
 

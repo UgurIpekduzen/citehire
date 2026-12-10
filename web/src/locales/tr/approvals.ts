@@ -41,6 +41,7 @@ export const approvals = {
   'approvals.state.approved': 'Onaylandı · gönderilmedi',
   'approvals.state.sent': 'Gönderildi',
   'approvals.state.rejected': 'Reddedildi',
+  'approvals.state.edited': 'Düzenlendi',
   'approvals.identity.title': 'Kimlik gizli',
   'approvals.identity.pending':
     'Kimlik yalnızca davet gönderilirken açılır ve ekranda gösterilmez.',
@@ -122,6 +123,7 @@ export const approvals = {
   'approvals.filter.approved': 'Gönderilmeyen',
   'approvals.filter.sent': 'Gönderilen',
   'approvals.filter.rejected': 'Reddedilen',
+  'approvals.filter.edited': 'Düzenlenen',
   'approvals.filter.all': 'Hepsi',
   'approvals.list.cancelled': 'Sonradan iptal edildi',
   'approvals.cancelledOn':

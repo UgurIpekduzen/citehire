@@ -590,6 +590,8 @@ class ApprovalCountsOut(BaseModel):
     approved: int
     sent: int
     rejected: int
+    # Closed because a person edited them; a new request took their place.
+    edited: int
 
 
 class ApprovalPageOut(BaseModel):

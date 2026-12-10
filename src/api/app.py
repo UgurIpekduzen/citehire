@@ -2043,7 +2043,7 @@ def list_approvals(
 )
 def page_approvals(
     services: ServicesDep,
-    state: Literal["pending", "approved", "sent", "rejected", "all"]
+    state: Literal["pending", "approved", "sent", "rejected", "edited", "all"]
     | None = None,
     candidate: Annotated[str, Query(max_length=40)] = "",
     old_cancels: bool = False,
