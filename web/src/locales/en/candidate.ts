@@ -69,6 +69,9 @@ export const candidate: Record<keyof typeof tr, string> = {
   'candidate.cv.title': 'CV (Identity-free)',
   'candidate.cv.hint': 'The highlights show where the evidence and the answers come from.',
   'candidate.cv.mark': 'Quote from the CV',
+  'candidate.leftOut.note':
+    'What the CV says about {categories} is a protected characteristic, so it was left out of the assessment. These lines are shown faded in the text.',
+  'candidate.leftOut.tip': 'A protected characteristic: left out of the assessment',
   'candidate.ask.title': 'Candidate Questions',
   'candidate.ask.hint': 'Only this candidate’s CV is used, and every answer comes with a quote from it.',
   'candidate.ask.label': 'Question',

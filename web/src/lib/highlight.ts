@@ -10,6 +10,8 @@ export interface Segment {
   // The quotes (their numbers) this stretch of the CV belongs to; empty
   // for text no quote touches.
   marked: readonly number[]
+  // The stretch states a protected category the judge did not read.
+  left: boolean
 }
 
 const QUOTE_MARKS: Record<string, string> = {
@@ -53,14 +55,20 @@ export function asInCv(content: string, quote: string): string {
 
 // Cut the CV into stretches, each with the quotes that cover it. Quotes
 // that overlap share their stretch; quotes that are not found mark nothing.
-export function segments(content: string, quotes: readonly string[]): Segment[] {
+export function segments(
+  content: string,
+  quotes: readonly string[],
+  leftOut: readonly (readonly [number, number])[] = [],
+): Segment[] {
   const spans = quotes.flatMap((quote, number) => {
     const span = locate(content, quote)
     return span ? [{ span, number }] : []
   })
   const cuts = [
-    ...new Set([0, content.length, ...spans.flatMap(({ span }) => span)]),
-  ].sort((a, b) => a - b)
+    ...new Set([0, content.length, ...spans.flatMap(({ span }) => span), ...leftOut.flat()]),
+  ]
+    .filter((at) => at >= 0 && at <= content.length)
+    .sort((a, b) => a - b)
   const out: Segment[] = []
   for (let i = 0; i + 1 < cuts.length; i += 1) {
     const [from, to] = [cuts[i], cuts[i + 1]]
@@ -68,7 +76,8 @@ export function segments(content: string, quotes: readonly string[]): Segment[] 
     const marked = spans
       .filter(({ span }) => span[0] <= from && to <= span[1])
       .map(({ number }) => number)
-    out.push({ text: content.slice(from, to), marked })
+    const left = leftOut.some(([start, end]) => start <= from && to <= end)
+    out.push({ text: content.slice(from, to), marked, left })
   }
   return out
 }

@@ -41,7 +41,7 @@ describe('cutting a CV into marked stretches', () => {
 
   it('marks nothing for quotes that are not found', () => {
     const parts = segments(CV, ['Kubernetes'])
-    expect(parts).toEqual([{ text: CV, marked: [] }])
+    expect(parts).toEqual([{ text: CV, marked: [], left: false }])
   })
 
   it('lets overlapping quotes share a stretch', () => {
@@ -53,8 +53,18 @@ describe('cutting a CV into marked stretches', () => {
     ])
   })
 
+  it('marks the stretches the judge did not read', () => {
+    const parts = segments('ab\nMarital status\ncd', ['cd'], [[3, 17]])
+    expect(parts.map((p) => [p.text, p.left, [...p.marked]])).toEqual([
+      ['ab\n', false, []],
+      ['Marital status', true, []],
+      ['\n', false, []],
+      ['cd', false, [0]],
+    ])
+  })
+
   it('handles no quotes and no text', () => {
-    expect(segments('text', [])).toEqual([{ text: 'text', marked: [] }])
+    expect(segments('text', [])).toEqual([{ text: 'text', marked: [], left: false }])
     expect(segments('', ['x'])).toEqual([])
   })
 })

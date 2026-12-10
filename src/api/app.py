@@ -142,6 +142,7 @@ from src.identity import intake, tagger
 from src.knowledge import (
     job_posting,
     judgement_stamp,
+    left_out,
     ocr,
     ollama,
     ranking,
@@ -1702,12 +1703,13 @@ def read_ranking(
     partly = services.repository.partly_read()
     apart = services.repository.dates_apart()
     reserves = services.repository.reserves(posting_id)
+    places, _ = people_places(ranked)
     return schemas.RankingOut(
         posting_id=posting_id,
         applicants=len(applied),
         candidates=[
             schemas.CandidateOut(
-                rank=place,
+                rank=places[item.pseudonym],
                 pseudonym=item.pseudonym,
                 score=item.score,
                 coverage=item.coverage,
@@ -1722,9 +1724,40 @@ def read_ranking(
                     for r, j in zip(requirements, item.judgements, strict=True)
                 ],
             )
-            for place, item in enumerate(ranked, start=1)
+            for item in ranked
         ],
     )
+
+
+def people_places(
+    ranked: list[ranking.Ranked],
+) -> tuple[dict[str, int], int]:
+    """Number a ranking by people, a repeated CV as the one it repeats.
+
+    The shortlist's top counts people and leaves the repeats out of it, so
+    the card's rank must not count them either: the second person of the
+    top was "4 of 16" when two repeats stood before them.
+
+    Returns:
+        The place of each pseudonym, and the number of CVs that repeat
+        none.
+    """
+    places: dict[str, int] = {}
+    for item in ranked:
+        if not item.duplicate_of:
+            places[item.pseudonym] = len(places) + 1
+    people = len(places)
+    first_of = {item.pseudonym: item.duplicate_of for item in ranked}
+    for item in ranked:
+        root, seen = item.duplicate_of, {item.pseudonym}
+        while root and root not in places and root not in seen:
+            seen.add(root)
+            root = first_of.get(root, "")
+        if item.duplicate_of:
+            # A first that is not in this list (the list is cut to the
+            # applicants) leaves the repeat a place of its own at the end.
+            places[item.pseudonym] = places.get(root, people + 1)
+    return places, people
 
 
 @router.get(
@@ -1741,24 +1774,27 @@ def read_card(
     """Return the card of one candidate: why the score is what it is.
 
     The rank on the card is the place in the same list the shortlist shows:
-    with `applicants_only=true`, among the people who applied.
+    with `applicants_only=true`, among the people who applied. It counts
+    people: a CV that repeats another takes the place of the one it
+    repeats, and the size is the number of CVs that repeat none.
     """
     stored, requirements, ranked = ranked_pool(
         posting_id, services, applicants_only
     )
-    for place, item in enumerate(ranked, start=1):
+    places, people = people_places(ranked)
+    for item in ranked:
         if item.pseudonym == pseudonym:
             built = card.build_card(
                 posting_id,
                 stored.extraction.title,
                 requirements,
                 item,
-                place,
-                len(ranked),
+                places[pseudonym],
+                people,
             )
-            judged = ranking.judged_text(
-                stored.text, services.repository.cvs()[pseudonym]
-            )
+            content = services.repository.cvs()[pseudonym]
+            judged = ranking.judged_text(stored.text, content)
+            stretches, categories = left_out.spans(content)
             marks = list_only_marks(requirements, item, judged)
             items = [
                 schemas.JudgementOut(**each, list_only=mark)
@@ -1769,6 +1805,8 @@ def read_card(
                 dates_apart=pseudonym in services.repository.dates_apart(),
                 pending_cv=pseudonym in services.repository.pending(),
                 duplicate_of=item.duplicate_of,
+                left_out=stretches,
+                left_out_categories=list(categories),
                 reserve=reserve_out(
                     services.repository.reserves(posting_id).get(pseudonym)
                 ),

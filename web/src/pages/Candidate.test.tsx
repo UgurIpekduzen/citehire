@@ -507,6 +507,26 @@ describe('the candidate card', () => {
     expect(chip).toHaveAttribute('data-tip', expect.stringContaining('nearly the same as those of C-0999'))
   })
 
+  it('shows a protected line faded, with what it states', async () => {
+    const at = CV.indexOf('Backend')
+    await setup('en', [RANKED], '/candidate/C-1001', (api) =>
+      api.leftOut.set('C-1001', { left_out: [[at, at + 7]], left_out_categories: ['marital_status', 'x'] }),
+    )
+    expect(
+      await screen.findByText(/^What the CV says about marital status, x is a protected characteristic/),
+    ).toBeInTheDocument()
+    const faded = document.querySelector('.cv-text .left-out') as HTMLElement
+    expect(faded).toHaveTextContent('Backend')
+    expect(faded).toHaveAttribute('data-tip', expect.stringContaining('left out of the assessment'))
+  })
+
+  it('says nothing is left out when nothing is', async () => {
+    await setup()
+    await screen.findByRole('heading', { level: 1, name: 'C-1001' })
+    expect(screen.queryByText(/protected characteristic/)).not.toBeInTheDocument()
+    expect(document.querySelector('.cv-text .left-out')).toBeNull()
+  })
+
   it('shows no repeat mark on an ordinary card', async () => {
     await setup()
     await screen.findByRole('heading', { level: 1, name: 'C-1001' })

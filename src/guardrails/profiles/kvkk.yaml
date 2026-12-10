@@ -55,6 +55,10 @@ fields:
     - partly_read
     # A range of dates stands apart from every job; no value.
     - dates_apart
+    # Where the CV states a protected category the judge did not read:
+    # places in the text and category names; no value.
+    - left_out
+    - left_out_categories
     # A newer CV waits for a person, and what was decided; the newer text
     # is identity-free like `content`.
     - pending_cv

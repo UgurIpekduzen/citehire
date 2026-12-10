@@ -253,6 +253,29 @@ def test_the_card_names_the_cv_it_repeats(env: Env) -> None:
     assert env.client.get(url.format(first)).json()["duplicate_of"] == ""
 
 
+def test_a_repeat_takes_the_rank_of_its_first(env: Env) -> None:
+    """The card counts people: a repeat shares its first's place."""
+    cv = "Backend developer building REST APIs in Python and Docker daily"
+    posting_id, (first, second) = env.fill([cv, "Curriculum vitae. " + cv])
+    url = f"/postings/{posting_id}/candidates/{{}}/card"
+    one, two = (env.client.get(url.format(p)).json() for p in (first, second))
+    assert one["rank"] == two["rank"] == 1
+    assert one["pool_size"] == two["pool_size"] == 1
+
+
+def test_the_card_marks_a_line_left_out(env: Env) -> None:
+    """A protected line is named by place and category, not judged."""
+    line = "Marital status: married"
+    cv = "Backend developer building REST APIs in Python\n" + line + "\n"
+    posting_id, (pseudonym,) = env.fill([cv])
+    card = env.client.get(
+        f"/postings/{posting_id}/candidates/{pseudonym}/card"
+    ).json()
+    content = env.client.get(f"/cvs/{pseudonym}").json()["content"]
+    assert card["left_out_categories"] == ["marital_status"]
+    assert [content[a:b] for a, b in card["left_out"]] == [line]
+
+
 # --- Questions and agent runs -----------------------------------------
 
 

@@ -1452,6 +1452,14 @@ span.cal-dayname { cursor: default; text-decoration: none; }
 /* The window of the CV pool that shows what the agent reads of one CV. It
    is the large view of the candidate card's questions (same backdrop and
    movement) with a bar to zoom the text. */
+/* A stretch of the CV that states a protected category: shown, as it is
+   the person's CV, but faded, as the judge did not read it. */
+.cv-text .left-out {
+  opacity: 0.5;
+}
+.left-out-note {
+  margin: 0;
+}
 /* The way from a shortlist row to its card, the main step of the row: a
    full-size button in the accent colour with an arrow, filled on hover. */
 .btn.card-open {
@@ -3934,7 +3942,14 @@ progress:indeterminate::-moz-progress-bar {
 
 /* The developer's panel of the System page, closed at first: its heading is
    a card of its own and the parts under it are cards too, never one inside
-   another. */
+   another. Open, a dashed frame on a tinted ground holds the heading and its
+   parts, so the end of the panel shows; the frame is no card. */
+.developer[open] {
+  padding: 12px;
+  border-radius: 30px;
+  border: 1.5px dashed var(--border);
+  background: color-mix(in srgb, var(--border) 28%, transparent);
+}
 .developer > summary {
   cursor: pointer;
   list-style: none;

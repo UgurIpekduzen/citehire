@@ -271,6 +271,8 @@ class ReserveRemovedOut(BaseModel):
 class CandidateOut(BaseModel):
     """A ranked candidate and the reasons behind the score."""
 
+    # The place among people: a CV that repeats another has the place of
+    # the one it repeats (`app.people_places`), as on the card.
     rank: int
     pseudonym: str
     score: float
@@ -461,6 +463,12 @@ class CardOut(BaseModel):
     # The pseudonym of the CV this one repeats (`CandidateOut.duplicate_of`),
     # so the card says what the shortlist knows; empty when it repeats none.
     duplicate_of: str = ""
+    # The stretches of the CV text (start and end, in characters) that
+    # state a protected category and so were left out of what the model
+    # judged (`left_out.spans`), and those categories. The text is the one
+    # `GET /cvs/{pseudonym}` gives, so the card can mark them.
+    left_out: list[tuple[int, int]] = []
+    left_out_categories: list[str] = []
     # Set when the candidate is on this posting's reserves
     # (`CandidateOut.reserve`).
     reserve: ReserveOut | None = None

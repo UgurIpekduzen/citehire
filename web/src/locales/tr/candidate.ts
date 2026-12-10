@@ -67,6 +67,9 @@ export const candidate = {
   'candidate.cv.title': 'CV (Kimliksiz)',
   'candidate.cv.hint': 'Vurgular, kanıtların ve cevapların CV’deki yerini gösterir.',
   'candidate.cv.mark': 'CV’den alıntı',
+  'candidate.leftOut.note':
+    'CV’deki {categories} bilgisi korunan bir özellik olduğu için değerlendirmeye girmedi. Bu satırlar metinde soluk gösterilir.',
+  'candidate.leftOut.tip': 'Korunan bir özellik: değerlendirmeye girmedi',
   'candidate.ask.title': 'Bu Aday Hakkında Sorular',
   'candidate.ask.hint': 'Yalnızca bu adayın CV’si kullanılır ve her cevap CV’den bir alıntıyla gelir.',
   'candidate.ask.label': 'Soru',

@@ -11,6 +11,7 @@ import {
   type RequirementInput,
 } from '../api/client'
 import { useApi } from '../api/context'
+import { CATEGORIES } from '../lib/categories'
 import { useI18n } from '../i18n/context'
 import type { TextKey } from '../locales'
 import { usePosting } from '../posting/context'
@@ -29,19 +30,6 @@ type Notice = { kind: 'ok' | 'error'; text: string } | null
 // Each one is a question of its own for every CV, two when it is not met:
 // about 25 seconds a CV at this length (2026-12-08, one RTX 3060).
 const LONG_LIST = 25
-
-const CATEGORIES = [
-  'gender',
-  'age',
-  'military_service',
-  'marital_status',
-  'family',
-  'religion',
-  'disability',
-  'ethnicity',
-  'health',
-  'national_origin',
-] as const
 
 function toInputs(requirements: readonly Requirement[]): RequirementInput[] {
   return requirements.map((r) => ({

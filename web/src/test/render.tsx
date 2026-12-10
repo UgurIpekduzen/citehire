@@ -315,6 +315,8 @@ export class FakeApi implements Api {
 
   // Whether each read of a card was in the list cut to the applicants.
   readonly cardReads: boolean[] = []
+  // What the card says the judge did not read, by pseudonym.
+  readonly leftOut = new Map<string, Pick<Card, 'left_out' | 'left_out_categories'>>()
 
   async readCard(id: string, pseudonym: string, applicantsOnly = false): Promise<Card> {
     this.check()
@@ -342,6 +344,7 @@ export class FakeApi implements Api {
       dates_apart: found.dates_apart ?? false,
       pending_cv: this.pending.has(pseudonym),
       duplicate_of: found.duplicate_of ?? '',
+      ...this.leftOut.get(pseudonym),
       reserve: found.reserve ?? null,
     }
   }

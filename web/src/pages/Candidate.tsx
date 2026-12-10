@@ -6,11 +6,12 @@
 // with the identity taken out, as tall as the window, so a requirement picked
 // on the left shows its quote in the CV on the right. Nothing here shows an
 // identity value, and nothing claimed is shown without its quote.
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError, type Api, type Card, type Judgement, type Posting } from '../api/client'
 import { AskPanel, type Exchange } from '../components/AskPanel'
 import { TipChip } from '../components/TipChip'
+import { CATEGORIES } from '../lib/categories'
 import { InterviewStrip } from '../components/InterviewStrip'
 import { PendingCv } from '../components/PendingCv'
 import { ReserveDialog } from '../components/ReserveDialog'
@@ -207,7 +208,12 @@ export function Candidate({ api: given }: { api?: Api }) {
     ...card.items.map((i, index) => (statuses[index] !== 'unknown' ? i.quote : '')),
     ...exchanges.filter((e) => e.answer.evidence !== '').map((e) => e.answer.evidence),
   ]
-  const parts = segments(content, quotes)
+  const parts = segments(content, quotes, card.left_out ?? [])
+  // The protected categories the CV states and the judge did not read, by
+  // name, so the person knows such a line played no part.
+  const leftOutNames = (card.left_out_categories ?? [])
+    .map((c) => ((CATEGORIES as readonly string[]).includes(c) ? t(`job.category.${c}` as TextKey) : c))
+    .join(', ')
   const nowhere = shownPick !== null && statuses[shownPick] === 'unknown'
 
   function choose(index: number) {
@@ -622,20 +628,30 @@ export function Candidate({ api: given }: { api?: Api }) {
             <span className="muted small">{t('candidate.cv.hint')}</span>
           </div>
           {nowhere && <p className="small cv-nowhere">{t('candidate.cv.nowhere')}</p>}
+          {leftOutNames !== '' && (
+            <p className="small muted left-out-note">{t('candidate.leftOut.note', { categories: leftOutNames })}</p>
+          )}
           <pre ref={cvBox} className="content cv-text" translate="no">
-            {parts.map((part, index) =>
-              part.marked.length > 0 ? (
-                <mark
-                  key={index}
-                  data-tip={t('candidate.cv.mark')}
-                  className={shownPick !== null && part.marked.includes(shownPick) ? 'current' : undefined}
-                >
+            {parts.map((part, index) => {
+              const text =
+                part.marked.length > 0 ? (
+                  <mark
+                    data-tip={t('candidate.cv.mark')}
+                    className={shownPick !== null && part.marked.includes(shownPick) ? 'current' : undefined}
+                  >
+                    <CvText text={part.text} />
+                  </mark>
+                ) : (
                   <CvText text={part.text} />
-                </mark>
+                )
+              return part.left ? (
+                <span key={index} className="left-out" data-tip={t('candidate.leftOut.tip')}>
+                  {text}
+                </span>
               ) : (
-                <CvText key={index} text={part.text} />
-              ),
-            )}
+                <Fragment key={index}>{text}</Fragment>
+              )
+            })}
           </pre>
         </section>
       </div>

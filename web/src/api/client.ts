@@ -612,6 +612,10 @@ export interface Card {
   pending_cv?: boolean
   // The pseudonym of the CV this one repeats; empty when it repeats none.
   duplicate_of?: string
+  // Where the CV states a protected category the judge did not read: start
+  // and end in characters of the CV text, and the categories.
+  left_out?: [number, number][]
+  left_out_categories?: string[]
   // Set when the candidate is on this posting's reserves.
   reserve?: Reserve | null
 }
