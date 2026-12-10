@@ -192,6 +192,24 @@ head commit, a clean working tree) with the images already there.
   SSH to another machine and the link opened in that machine's browser: the
   application opened signed in.
 
-Still not tried: a new WSL distribution with the Docker-alone start, and the
-sign-in link opened on WSL. The folder of the clone was made from a bundle,
-not from a remote.
+The folder of the clone was made from a bundle, not from a remote.
+
+### With Docker alone on WSL with mirrored networking (2026-12-10)
+
+The WSL distribution of this machine (Ubuntu 22.04, `networkingMode=mirrored`),
+not a new one, with a `git clone` of the branch next to the development
+folder. Both use the project name `citehire`, so the clone's start took
+over the running services for the trial (the models stayed in their volume)
+and the development settings were put back afterwards.
+
+- **The start:** 23 seconds with the images and models there. `.env` and
+  `data/api-token` belong to the user, mode 600. The health check reported
+  every part ok, the identity store locked as expected. The interface
+  answered after 50 seconds and its log held the sign-in link.
+- **The sign-in link:** it did not open in Chrome on Windows. From Windows
+  the published ports of the interface (5173), the API (8000) and the model
+  server (11434) gave no answer, from inside WSL each answered 200. This is
+  the behaviour the README describes for mirrored networking, now tried:
+  there `task start` with `CITEHIRE_NETWORK=host` stays the way in.
+- Not tried: a new WSL distribution, and WSL with the default (NAT)
+  networking.
