@@ -2599,6 +2599,27 @@ article[tabindex='-1']:focus {
   /* The row's older rule centres its children. */
   align-self: stretch;
 }
+/* The status chips stand beside the name only: the quote under it takes the
+   row's whole width, as a column kept for the chips squeezed it. The name
+   leaves room for the chips (wider with the list-only chip too). */
+.evidence-top > .evidence-pick {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.evidence-top > .evidence-side {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+}
+.evidence-pick > .strong {
+  padding-right: 9rem;
+}
+.evidence-top:has(.evidence-side .chip.warn) .evidence-pick > .strong {
+  padding-right: 16rem;
+}
+.quote.lines {
+  line-height: 1.6;
+}
 .evidence-side {
   display: inline-flex;
   align-items: center;
@@ -2614,6 +2635,15 @@ article[tabindex='-1']:focus {
   .evidence-top {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+  }
+  .evidence-top > .evidence-pick,
+  .evidence-top > .evidence-side {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .evidence-pick > .strong,
+  .evidence-top:has(.evidence-side .chip.warn) .evidence-pick > .strong {
+    padding-right: 0;
   }
   .evidence-side {
     padding: 0 8px 8px;
