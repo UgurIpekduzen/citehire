@@ -98,7 +98,10 @@ def turkey(years: tuple[int, ...]) -> tuple[SpecialDay, ...]:
     given: dict[date, str] = {}
     given_en: dict[date, str] = {}
     for year in years:
-        given.update(package.country_holidays("TR", years=year))
+        # The language is named: without it the package follows the
+        # system's language and an English machine gets English names,
+        # which the religious holidays below are not found in.
+        given.update(package.country_holidays("TR", years=year, language="tr"))
         given_en.update(
             package.country_holidays("TR", years=year, language="en_US")
         )
@@ -135,12 +138,18 @@ def other(country: str, years: tuple[int, ...]) -> tuple[SpecialDay, ...]:
     name is added when the package has one (or the language already is
     English), else it stays empty and the screens show the own name.
     """
-    languages = package.country_holidays(country).supported_languages
+    own = package.country_holidays(country)
+    languages = own.supported_languages
     english = "en_US" in languages
+    # Named for the same reason as in turkey(): the system's language
+    # must not choose the names.
+    language = own.default_language
     days: dict[date, str] = {}
     days_en: dict[date, str] = {}
     for year in years:
-        days.update(package.country_holidays(country, years=year))
+        days.update(
+            package.country_holidays(country, years=year, language=language)
+        )
         if english:
             days_en.update(
                 package.country_holidays(country, years=year, language="en_US")
