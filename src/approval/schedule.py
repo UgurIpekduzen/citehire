@@ -26,6 +26,11 @@ DEFAULT_WORK_DAYS = (1, 2, 3, 4, 5)
 DEFAULT_COUNTRY = "TR"
 KINDS = ("holiday", "short")
 MAX_NAME = 60
+# A name the `holidays` package gives is not typed by a person: 43 of its
+# 251 countries have a name past 60 characters (a day that is two holidays
+# is one name joined with "; ", the longest 164 characters on 2026-12-10).
+# Room is left over that for a later year.
+MAX_OFFICIAL_NAME = 300
 
 # The names of months and weekdays an e-mail writes a day with, in its own
 # language. Written out, not taken from the machine's locale: the server's
@@ -125,8 +130,9 @@ class SpecialDay:
         """Refuse a day that says nothing or says it twice."""
         if not self.name.strip():
             raise ScheduleError("a special day needs a name")
-        if len(self.name) > MAX_NAME:
-            raise ScheduleError(f"name is longer than {MAX_NAME} characters")
+        longest = MAX_OFFICIAL_NAME if self.official else MAX_NAME
+        if len(self.name) > longest:
+            raise ScheduleError(f"name is longer than {longest} characters")
         if self.kind not in KINDS:
             raise ScheduleError("a special day is a holiday or a short day")
         if self.kind == "short" and self.ends_at is None:

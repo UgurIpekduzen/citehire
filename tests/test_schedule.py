@@ -356,6 +356,16 @@ def test_a_short_day_ends_earlier_and_a_meeting_must_end_by_then() -> None:
     )
 
 
+def test_an_official_name_may_pass_the_typed_limit() -> None:
+    """A name from the package is long, a name a person types is not."""
+    long = "x" * 100
+    assert SpecialDay(date(2026, 12, 1), long, "holiday", official=True)
+    with pytest.raises(ScheduleError, match="longer than 60"):
+        SpecialDay(date(2026, 12, 1), long, "holiday")
+    with pytest.raises(ScheduleError, match="longer than 300"):
+        SpecialDay(date(2026, 12, 1), "x" * 301, "holiday", official=True)
+
+
 def test_a_holiday_on_a_weekday_wins_over_everything_else() -> None:
     day = SpecialDay(date(2026, 12, 1), "Tatil", "holiday")
     assert "holiday" in (plan_with(day).problem(at(12, 30), 30) or "")
