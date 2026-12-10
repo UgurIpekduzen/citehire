@@ -8,7 +8,7 @@ CiteHire ranks a pool of candidates against a job posting and backs every score 
 
 *A recorded tour (sped up, synthetic data). The job board in it, where a candidate applies, is a simulation in `apply_sim/` and not a part of CiteHire. The sent invitation is shown in MailDev, the local mail catcher, so no e-mail leaves the machine. The tour shows that the steps work, it is not a measurement.*
 
-> **Status:** the system, its evaluation and the documentation are finished. The release tag waits for the repository to go public. See [Project status](#project-status).
+> **Status:** the system, its evaluation and the documentation are finished.
 
 **Contents**
 
@@ -26,7 +26,7 @@ CiteHire ranks a pool of candidates against a job posting and backs every score 
 - [Demo notes](#demo-notes)
 - [Known limitations and roadmap](#known-limitations-and-roadmap)
 - [Data and licence](#data-and-licence)
-- [Project status](#project-status)
+- [Contributing](#contributing)
 - [Contact](#contact)
 
 ## Architecture
@@ -317,18 +317,9 @@ task apply-sim   # optional: the made-up job site, on 127.0.0.1:8004
 - **Data:** two public Kaggle resume datasets ([`hadikp/resume-data-pdf`](https://www.kaggle.com/datasets/hadikp/resume-data-pdf) and [`suriyaganesh/resume-dataset-structured`](https://www.kaggle.com/datasets/suriyaganesh/resume-dataset-structured)), declared MIT by their uploaders. That line is the uploader's own and was not checked against a source. `task download-data` fetches them into `data/raw`, which is git-ignored, and nothing of them is committed.
 - **Cloud:** the application never sends a CV to a cloud model. The evaluation and the red team send generated text only (written by hand or made with Faker) and, to compare models, published job postings. The golden set's own examples never leave the machine.
 
-## Project status
+## Contributing
 
-| Milestone | Scope | Progress |
-|---|---|---|
-| M0 Environment | Project skeleton, services, golden set, preflight checks | Done |
-| M1 Simplest end-to-end version | Intake, requirement judgement, ranking, BM25 baseline | Done |
-| M2 Target scope | Agent levels, identity separation, approval flow, API and interface, interviews | Done |
-| M3 Evaluation and delivery | Ablations, judge, fairness, red team, install checks, citation check, README | Done |
-
-M3 was closed on 11 December 2026 with all 96 of its tracker tasks closed, one of them as not done. The release tag is made when the repository goes public.
-
-Contributing: synthetic data only, no credentials in git, Conventional Commits, Ruff at 79 columns, a docstring for every module and public function, and `task check` before a commit.
+Synthetic data only, no credentials in git, Conventional Commits, Ruff at 79 columns, a docstring for every module and public function, and `task check` before a commit.
 
 ## Contact
 
