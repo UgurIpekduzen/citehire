@@ -73,6 +73,29 @@ from their lines on the System page of the interface; the interface names no
 command. Task is installed once, from its
 [installation page](https://taskfile.dev/installation/).
 
+### On Linux
+
+Install, once, what the application does not bring (the images do the rest):
+
+1. Docker Engine with the Compose plugin, and your user in the `docker`
+   group.
+2. The NVIDIA driver. `nvidia-smi` must list your card. After a driver update
+   restart the machine: `Driver/library version mismatch` means the old driver
+   is still loaded.
+3. The NVIDIA Container Toolkit, from its install guide (linked above), with
+   its step that sets Docker's runtime and a restart of Docker. Check that a
+   container sees the card:
+
+   ```bash
+   docker run --rm --gpus all ubuntu nvidia-smi -L
+   ```
+
+   The toolkit belongs to the machine and cannot be installed from a
+   container.
+4. Git, [uv](https://docs.astral.sh/uv/) and [Task](https://taskfile.dev).
+
+Then `git clone`, `cd` into the folder and `task start`.
+
 ### On Windows
 
 No WSL is needed. Install, once:
