@@ -33,12 +33,13 @@ import config
 # judgement (a prompt, a threshold, a rule, the output schema); a change that
 # cannot (a log line, a rename) also asks for it, and raising it only costs
 # the model time of judging the pool again.
-JUDGEMENT_VERSION = 17
+JUDGEMENT_VERSION = 18
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 # The code a judgement passes through, from the prompt to the last rule.
 GUARDED = (
     "src/knowledge/requirement_match.py",
+    "src/knowledge/retrieval.py",
     "src/knowledge/padding.py",
     "src/knowledge/experience.py",
     "src/knowledge/ollama.py",

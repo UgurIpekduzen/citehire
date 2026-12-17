@@ -121,6 +121,11 @@ tasks:
     cmds:
       - uv run --group embedding python -m eval.chunk_retrieval {{.CLI_ARGS}}
 
+  eval-retrieval:
+    desc: Compare reading a CV whole with reading it in parts on the long CV shapes and on a CV past the window (needs `task up` and the GPU, about an hour; `-- run`, then `-- report`)
+    cmds:
+      - uv run python -m eval.retrieval_quality {{.CLI_ARGS}}
+
   eval-probes:
     desc: Measure the requirement judgement on the hard probe cases (needs `task up`)
     cmds:
@@ -655,15 +660,18 @@ tasks:
       - uv run python data/download.py
 
   pull-model:
-    desc: Download the two models into Ollama, the language model (qwen3:8b, about 5 GB) and the reading model that reads CV files (deepseek-ocr, about 6 GB); needs `task up`
+    desc: Download the three models into Ollama, the language model (qwen3:8b, about 5 GB), the reading model that reads CV files (deepseek-ocr, about 6 GB) and the model that finds the parts of a long CV (bge-m3, about 1.2 GB); needs `task up`
     vars:
       MODEL:
         sh: uv run python -c "import config; print(config.LLM_MODEL)"
       OCR_MODEL:
         sh: uv run python -c "import config; print(config.OCR_MODEL)"
+      EMBED_MODEL:
+        sh: uv run python -c "import config; print(config.EMBED_MODEL)"
     cmds:
       - docker compose exec ollama ollama pull {{.MODEL}}
       - docker compose exec ollama ollama pull {{.OCR_MODEL}}
+      - docker compose exec ollama ollama pull {{.EMBED_MODEL}}
 
   cv-import:
     desc: "Add a folder of CV files (PDF, PNG, JPEG) to the pool through the running API: `task cv-import -- FOLDER`; every page is read by the OCR model (about 17 s a page), a line for each file, no file names unless `--show-names`; `--recursive`, `--limit N`, `--dry-run`, `--url`; needs `task up` and `task api`; exit 1 when a file did not go in"

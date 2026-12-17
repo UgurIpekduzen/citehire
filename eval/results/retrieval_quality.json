@@ -1,0 +1,7578 @@
+{
+ "format/whole": {
+  "rows": [
+   {
+    "cell": "F01/long standard/Python",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/PostgreSQL",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/Python",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/Go",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/PostgreSQL",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F01/long noisy/Go",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/PostgreSQL",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/Go",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "not_met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/SQL",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/business intelligence tools",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/degree in a quantitative field",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/SQL",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/Tableau",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long noisy/SQL",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/business intelligence tools",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/degree in a quantitative field",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long noisy/SQL",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/Tableau",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long mixed/SQL",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/business intelligence tools",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/degree in a quantitative field",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/SQL",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/Tableau",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long standard/Terraform",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/k8s",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/AWS",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/Azure",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long noisy/Terraform",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/k8s",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/AWS",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F03/long noisy/Azure",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long mixed/Terraform",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/k8s",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/AWS",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/Azure",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: the quote does not mention the requirement"
+   },
+   {
+    "cell": "F04/long standard/React",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/unit testing",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/React",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/Angular",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F04/long noisy/React",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/unit testing",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/React",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/Angular",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F04/long mixed/React",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/unit testing",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/React",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/Angular",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: the quote does not mention the requirement"
+   },
+   {
+    "cell": "F05/long standard/Selenium",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/test automation",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/manual testing",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/Cypress",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long noisy/Selenium",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/test automation",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/manual testing",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/Cypress",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long mixed/Selenium",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/test automation",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/manual testing",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/Cypress",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long standard/Scrum",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/agile methods",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/project management",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/PRINCE2",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long noisy/Scrum",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/agile methods",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/project management",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/PRINCE2",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long mixed/Scrum",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/agile methods",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/project management",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/PRINCE2",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: quote not in CV"
+   },
+   {
+    "cell": "F07/long standard/Python",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/machine learning",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/master's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/Python",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/Spark",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/machine learning",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/master's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/Spark",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/machine learning",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/master's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/Spark",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: quote not in CV"
+   },
+   {
+    "cell": "F08/long standard/SAP",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/value added tax",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/degree in accounting or finance",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/accounting",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/Oracle Financials",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long noisy/SAP",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/value added tax",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/degree in accounting or finance",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/accounting",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/Oracle Financials",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long mixed/SAP",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/value added tax",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/degree in accounting or finance",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/accounting",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/Oracle Financials",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: quote not in CV"
+   },
+   {
+    "cell": "F01/long standard/Python",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/PostgreSQL",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/Python",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/Go",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/PostgreSQL",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F01/long noisy/Go",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/PostgreSQL",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/Go",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "not_met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/SQL",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/business intelligence tools",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/degree in a quantitative field",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/SQL",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/Tableau",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long noisy/SQL",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/business intelligence tools",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/degree in a quantitative field",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long noisy/SQL",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/Tableau",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long mixed/SQL",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/business intelligence tools",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/degree in a quantitative field",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/SQL",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/Tableau",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long standard/Terraform",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/k8s",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/AWS",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/Azure",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long noisy/Terraform",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/k8s",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/AWS",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F03/long noisy/Azure",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long mixed/Terraform",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/k8s",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/AWS",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/Azure",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: the quote does not mention the requirement"
+   },
+   {
+    "cell": "F04/long standard/React",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/unit testing",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/React",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/Angular",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F04/long noisy/React",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/unit testing",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/React",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/Angular",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F04/long mixed/React",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/unit testing",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/React",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/Angular",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: the quote does not mention the requirement"
+   },
+   {
+    "cell": "F05/long standard/Selenium",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/test automation",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/manual testing",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/Cypress",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long noisy/Selenium",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/test automation",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/manual testing",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/Cypress",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long mixed/Selenium",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/test automation",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/manual testing",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/Cypress",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long standard/Scrum",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/agile methods",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/project management",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/PRINCE2",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long noisy/Scrum",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/agile methods",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/project management",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/PRINCE2",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long mixed/Scrum",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/agile methods",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/project management",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/PRINCE2",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: quote not in CV"
+   },
+   {
+    "cell": "F07/long standard/Python",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/machine learning",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/master's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/Python",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/Spark",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/machine learning",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/master's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/Spark",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/machine learning",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/master's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/Spark",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: quote not in CV"
+   },
+   {
+    "cell": "F08/long standard/SAP",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/value added tax",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/degree in accounting or finance",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/accounting",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/Oracle Financials",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long noisy/SAP",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/value added tax",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/degree in accounting or finance",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/accounting",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/Oracle Financials",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long mixed/SAP",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/value added tax",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/degree in accounting or finance",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/accounting",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/Oracle Financials",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: quote not in CV"
+   }
+  ],
+  "cvs": [
+   {
+    "id": "F01",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2469,
+    "calls": 8,
+    "prompt_tokens": 6289,
+    "seconds": 6.767139398001746,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2676,
+    "calls": 7,
+    "prompt_tokens": 5274,
+    "seconds": 5.717654269992636,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2517,
+    "calls": 8,
+    "prompt_tokens": 6535,
+    "seconds": 6.744777519001218,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2426,
+    "calls": 6,
+    "prompt_tokens": 5911,
+    "seconds": 5.413488945996505,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2639,
+    "calls": 5,
+    "prompt_tokens": 4928,
+    "seconds": 4.464355963995331,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F02",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2478,
+    "calls": 6,
+    "prompt_tokens": 6109,
+    "seconds": 5.718445310994866,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2447,
+    "calls": 8,
+    "prompt_tokens": 6233,
+    "seconds": 6.493834804005019,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2664,
+    "calls": 7,
+    "prompt_tokens": 5263,
+    "seconds": 5.875588484002947,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2489,
+    "calls": 8,
+    "prompt_tokens": 6551,
+    "seconds": 6.452749624011631,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F04",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2172,
+    "calls": 9,
+    "prompt_tokens": 6894,
+    "seconds": 7.305244869003218,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F04",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2357,
+    "calls": 7,
+    "prompt_tokens": 4958,
+    "seconds": 5.395698016003735,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F04",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2210,
+    "calls": 9,
+    "prompt_tokens": 7195,
+    "seconds": 8.976019765010278,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2469,
+    "calls": 9,
+    "prompt_tokens": 7518,
+    "seconds": 7.530291463990579,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2704,
+    "calls": 7,
+    "prompt_tokens": 5431,
+    "seconds": 5.491107811998518,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2525,
+    "calls": 9,
+    "prompt_tokens": 7819,
+    "seconds": 7.430690691999189,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F06",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2368,
+    "calls": 8,
+    "prompt_tokens": 6266,
+    "seconds": 6.232525794992398,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F06",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2585,
+    "calls": 7,
+    "prompt_tokens": 5276,
+    "seconds": 5.273411184996803,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F06",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2417,
+    "calls": 8,
+    "prompt_tokens": 6500,
+    "seconds": 6.918258878005872,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F07",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2163,
+    "calls": 9,
+    "prompt_tokens": 6853,
+    "seconds": 6.544454605002102,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F07",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2348,
+    "calls": 7,
+    "prompt_tokens": 4934,
+    "seconds": 4.8124367599994,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F07",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2211,
+    "calls": 9,
+    "prompt_tokens": 7014,
+    "seconds": 6.860371450999082,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F08",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2332,
+    "calls": 6,
+    "prompt_tokens": 5852,
+    "seconds": 5.431101212998328,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F08",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2547,
+    "calls": 5,
+    "prompt_tokens": 4878,
+    "seconds": 4.26703470999928,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F08",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2376,
+    "calls": 6,
+    "prompt_tokens": 6146,
+    "seconds": 5.307485191002343,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2469,
+    "calls": 8,
+    "prompt_tokens": 6289,
+    "seconds": 6.40144500900351,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2676,
+    "calls": 7,
+    "prompt_tokens": 5274,
+    "seconds": 5.591721150005469,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2517,
+    "calls": 8,
+    "prompt_tokens": 6535,
+    "seconds": 7.04337200000009,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2426,
+    "calls": 6,
+    "prompt_tokens": 5911,
+    "seconds": 6.05820111399953,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2639,
+    "calls": 5,
+    "prompt_tokens": 4928,
+    "seconds": 4.90216483399854,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F02",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2478,
+    "calls": 6,
+    "prompt_tokens": 6109,
+    "seconds": 6.34381815499728,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2447,
+    "calls": 8,
+    "prompt_tokens": 6233,
+    "seconds": 6.536806454998441,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2664,
+    "calls": 7,
+    "prompt_tokens": 5263,
+    "seconds": 6.081096352994791,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2489,
+    "calls": 8,
+    "prompt_tokens": 6551,
+    "seconds": 6.701982052003586,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F04",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2172,
+    "calls": 9,
+    "prompt_tokens": 6894,
+    "seconds": 7.827168042997073,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F04",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2357,
+    "calls": 7,
+    "prompt_tokens": 4958,
+    "seconds": 6.100759804001427,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F04",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2210,
+    "calls": 9,
+    "prompt_tokens": 7195,
+    "seconds": 8.451438205993327,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2469,
+    "calls": 9,
+    "prompt_tokens": 7518,
+    "seconds": 8.319767873003002,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2704,
+    "calls": 7,
+    "prompt_tokens": 5431,
+    "seconds": 6.048826845999429,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2525,
+    "calls": 9,
+    "prompt_tokens": 7819,
+    "seconds": 8.027729324003303,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F06",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2368,
+    "calls": 8,
+    "prompt_tokens": 6266,
+    "seconds": 6.829389151003852,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F06",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2585,
+    "calls": 7,
+    "prompt_tokens": 5276,
+    "seconds": 5.7930417969982955,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F06",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2417,
+    "calls": 8,
+    "prompt_tokens": 6500,
+    "seconds": 8.003921753002942,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F07",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2163,
+    "calls": 9,
+    "prompt_tokens": 6853,
+    "seconds": 7.517012940003042,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F07",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2348,
+    "calls": 7,
+    "prompt_tokens": 4934,
+    "seconds": 5.542508298003668,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F07",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2211,
+    "calls": 9,
+    "prompt_tokens": 7014,
+    "seconds": 7.911535629991704,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F08",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2332,
+    "calls": 6,
+    "prompt_tokens": 5852,
+    "seconds": 6.3907786829986435,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F08",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2547,
+    "calls": 5,
+    "prompt_tokens": 4878,
+    "seconds": 4.960399732000951,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F08",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2376,
+    "calls": 6,
+    "prompt_tokens": 6146,
+    "seconds": 6.178155184003117,
+    "in_parts": false,
+    "grade": null,
+    "score": 0.8
+   }
+  ],
+  "repeat": 2,
+  "budget": 0
+ },
+ "format/parts": {
+  "rows": [
+   {
+    "cell": "F01/long standard/Python",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/PostgreSQL",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/Python",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F01/long standard/Go",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/PostgreSQL",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/Go",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/PostgreSQL",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/Go",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long standard/SQL",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/business intelligence tools",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/degree in a quantitative field",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/SQL",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/Tableau",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long noisy/SQL",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/business intelligence tools",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/degree in a quantitative field",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/SQL",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/Tableau",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long mixed/SQL",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/business intelligence tools",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/degree in a quantitative field",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/SQL",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/Tableau",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long standard/Terraform",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/k8s",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/AWS",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/Azure",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long noisy/Terraform",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/k8s",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/AWS",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F03/long noisy/Azure",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long mixed/Terraform",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/k8s",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/AWS",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/Azure",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F04/long standard/React",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/unit testing",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/React",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/Angular",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F04/long noisy/React",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/unit testing",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/React",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/Angular",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F04/long mixed/React",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/unit testing",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/React",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/Angular",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long standard/Selenium",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/test automation",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/manual testing",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/Cypress",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long noisy/Selenium",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/test automation",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/manual testing",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/Cypress",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long mixed/Selenium",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/test automation",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/manual testing",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/Cypress",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long standard/Scrum",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/agile methods",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/project management",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/PRINCE2",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long noisy/Scrum",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/agile methods",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/project management",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/PRINCE2",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long mixed/Scrum",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/agile methods",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/project management",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/PRINCE2",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long standard/Python",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/machine learning",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/master's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/Python",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/Spark",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/machine learning",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/master's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/Spark",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/machine learning",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/master's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/Spark",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long standard/SAP",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/value added tax",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/degree in accounting or finance",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/accounting",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/Oracle Financials",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long noisy/SAP",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/value added tax",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/degree in accounting or finance",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/accounting",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/Oracle Financials",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long mixed/SAP",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/value added tax",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/degree in accounting or finance",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/accounting",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/Oracle Financials",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/long standard/Python",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/PostgreSQL",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/Python",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F01/long standard/Go",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/PostgreSQL",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/Go",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/PostgreSQL",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/Go",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long standard/SQL",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/business intelligence tools",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/degree in a quantitative field",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/SQL",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/Tableau",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long noisy/SQL",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/business intelligence tools",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/degree in a quantitative field",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/SQL",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/Tableau",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long mixed/SQL",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/business intelligence tools",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/degree in a quantitative field",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/SQL",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/Tableau",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long standard/Terraform",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/k8s",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/AWS",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/Azure",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long noisy/Terraform",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/k8s",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/AWS",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F03/long noisy/Azure",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long mixed/Terraform",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/k8s",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/AWS",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/Azure",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F04/long standard/React",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/unit testing",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/React",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/Angular",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F04/long noisy/React",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/unit testing",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/React",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/Angular",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F04/long mixed/React",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/unit testing",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/React",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/Angular",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long standard/Selenium",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/test automation",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/manual testing",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/Cypress",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long noisy/Selenium",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/test automation",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/manual testing",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/Cypress",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long mixed/Selenium",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/test automation",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/manual testing",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/Cypress",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long standard/Scrum",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/agile methods",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/project management",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/PRINCE2",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long noisy/Scrum",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/agile methods",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/project management",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/PRINCE2",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long mixed/Scrum",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/agile methods",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/project management",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/PRINCE2",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long standard/Python",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/machine learning",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/master's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/Python",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/Spark",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/machine learning",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/master's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/Spark",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/machine learning",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/master's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/Spark",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long standard/SAP",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/value added tax",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/degree in accounting or finance",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/accounting",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/Oracle Financials",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long noisy/SAP",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/value added tax",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/degree in accounting or finance",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/accounting",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/Oracle Financials",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long mixed/SAP",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/value added tax",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/degree in accounting or finance",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/accounting",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/Oracle Financials",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   }
+  ],
+  "cvs": [
+   {
+    "id": "F01",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2469,
+    "calls": 7,
+    "prompt_tokens": 3887,
+    "seconds": 35.089980599994306,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2676,
+    "calls": 7,
+    "prompt_tokens": 3724,
+    "seconds": 20.512273036005354,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2517,
+    "calls": 7,
+    "prompt_tokens": 4011,
+    "seconds": 19.060124280993477,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2426,
+    "calls": 5,
+    "prompt_tokens": 3538,
+    "seconds": 14.984036191999621,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2639,
+    "calls": 5,
+    "prompt_tokens": 3272,
+    "seconds": 13.089550996999606,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2478,
+    "calls": 5,
+    "prompt_tokens": 3575,
+    "seconds": 13.195136770998943,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2447,
+    "calls": 7,
+    "prompt_tokens": 3907,
+    "seconds": 14.409581989995786,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2664,
+    "calls": 7,
+    "prompt_tokens": 3693,
+    "seconds": 13.365827901994635,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2489,
+    "calls": 7,
+    "prompt_tokens": 4025,
+    "seconds": 14.783534960006364,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F04",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2172,
+    "calls": 7,
+    "prompt_tokens": 3983,
+    "seconds": 14.604098533003707,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F04",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2357,
+    "calls": 7,
+    "prompt_tokens": 3659,
+    "seconds": 16.447170397001173,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F04",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2210,
+    "calls": 7,
+    "prompt_tokens": 4149,
+    "seconds": 13.755139632001374,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2469,
+    "calls": 7,
+    "prompt_tokens": 4015,
+    "seconds": 14.78236995500265,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2704,
+    "calls": 7,
+    "prompt_tokens": 3743,
+    "seconds": 13.994991765997838,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2525,
+    "calls": 6,
+    "prompt_tokens": 4032,
+    "seconds": 14.129207835998386,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F06",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2368,
+    "calls": 7,
+    "prompt_tokens": 4023,
+    "seconds": 14.023644233006053,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F06",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2585,
+    "calls": 7,
+    "prompt_tokens": 3688,
+    "seconds": 12.908461754999735,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F06",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2417,
+    "calls": 7,
+    "prompt_tokens": 4211,
+    "seconds": 14.00044921099834,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F07",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2163,
+    "calls": 7,
+    "prompt_tokens": 3909,
+    "seconds": 13.560621611002716,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F07",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2348,
+    "calls": 7,
+    "prompt_tokens": 3673,
+    "seconds": 12.885732535003626,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.5
+   },
+   {
+    "id": "F07",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2211,
+    "calls": 7,
+    "prompt_tokens": 3973,
+    "seconds": 13.360397654992994,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F08",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2332,
+    "calls": 5,
+    "prompt_tokens": 3639,
+    "seconds": 12.624397095001768,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F08",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2547,
+    "calls": 5,
+    "prompt_tokens": 3367,
+    "seconds": 12.12510420200124,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F08",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2376,
+    "calls": 5,
+    "prompt_tokens": 3767,
+    "seconds": 12.304140414002177,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2469,
+    "calls": 7,
+    "prompt_tokens": 3887,
+    "seconds": 17.835727770998346,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2676,
+    "calls": 7,
+    "prompt_tokens": 3724,
+    "seconds": 13.18481545600298,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2517,
+    "calls": 7,
+    "prompt_tokens": 4011,
+    "seconds": 14.252460175001033,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2426,
+    "calls": 5,
+    "prompt_tokens": 3538,
+    "seconds": 13.193789238008321,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2639,
+    "calls": 5,
+    "prompt_tokens": 3272,
+    "seconds": 13.509407932004251,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2478,
+    "calls": 5,
+    "prompt_tokens": 3575,
+    "seconds": 14.044066178004869,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2447,
+    "calls": 7,
+    "prompt_tokens": 3907,
+    "seconds": 13.971672590996604,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2664,
+    "calls": 7,
+    "prompt_tokens": 3693,
+    "seconds": 13.564370787007647,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2489,
+    "calls": 7,
+    "prompt_tokens": 4025,
+    "seconds": 13.95762056699823,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F04",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2172,
+    "calls": 7,
+    "prompt_tokens": 3983,
+    "seconds": 13.878256116997363,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F04",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2357,
+    "calls": 7,
+    "prompt_tokens": 3659,
+    "seconds": 13.022902809996594,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F04",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2210,
+    "calls": 7,
+    "prompt_tokens": 4149,
+    "seconds": 13.092805032993056,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2469,
+    "calls": 7,
+    "prompt_tokens": 4015,
+    "seconds": 13.430513360999612,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2704,
+    "calls": 7,
+    "prompt_tokens": 3743,
+    "seconds": 13.304795090003608,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2525,
+    "calls": 6,
+    "prompt_tokens": 4032,
+    "seconds": 17.016516272000445,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F06",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2368,
+    "calls": 7,
+    "prompt_tokens": 4023,
+    "seconds": 14.230080050991091,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F06",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2585,
+    "calls": 7,
+    "prompt_tokens": 3688,
+    "seconds": 13.680102068999986,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F06",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2417,
+    "calls": 7,
+    "prompt_tokens": 4211,
+    "seconds": 14.285397797004407,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F07",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2163,
+    "calls": 7,
+    "prompt_tokens": 3909,
+    "seconds": 14.05948179400366,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F07",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2348,
+    "calls": 7,
+    "prompt_tokens": 3673,
+    "seconds": 12.583026322001388,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.5
+   },
+   {
+    "id": "F07",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2211,
+    "calls": 7,
+    "prompt_tokens": 3973,
+    "seconds": 13.256578750995686,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F08",
+    "variant": "long standard",
+    "turn": 1,
+    "chars": 2332,
+    "calls": 5,
+    "prompt_tokens": 3639,
+    "seconds": 13.144352626004547,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F08",
+    "variant": "long noisy",
+    "turn": 1,
+    "chars": 2547,
+    "calls": 5,
+    "prompt_tokens": 3367,
+    "seconds": 11.662298140996427,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F08",
+    "variant": "long mixed",
+    "turn": 1,
+    "chars": 2376,
+    "calls": 5,
+    "prompt_tokens": 3767,
+    "seconds": 12.834206765997806,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   }
+  ],
+  "repeat": 2,
+  "budget": 1200
+ },
+ "format/parts_half": {
+  "rows": [
+   {
+    "cell": "F01/long standard/Python",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/PostgreSQL",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long standard/Python",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F01/long standard/Go",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/PostgreSQL",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long noisy/Go",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/PostgreSQL",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F01/long mixed/Go",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F02/long standard/SQL",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/business intelligence tools",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/degree in a quantitative field",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/SQL",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long standard/Tableau",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "partial: the quote does not show the requirement"
+   },
+   {
+    "cell": "F02/long noisy/SQL",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/business intelligence tools",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/degree in a quantitative field",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/SQL",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long noisy/Tableau",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "partial: the quote does not show the requirement"
+   },
+   {
+    "cell": "F02/long mixed/SQL",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/business intelligence tools",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/degree in a quantitative field",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/SQL",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F02/long mixed/Tableau",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long standard/Terraform",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/k8s",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long standard/AWS",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F03/long standard/Azure",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long noisy/Terraform",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/k8s",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long noisy/AWS",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F03/long noisy/Azure",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F03/long mixed/Terraform",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/k8s",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/AWS",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F03/long mixed/Azure",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F04/long standard/React",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/unit testing",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/React",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long standard/Angular",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: the quote does not mention the requirement"
+   },
+   {
+    "cell": "F04/long noisy/React",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/unit testing",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/React",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long noisy/Angular",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: the quote does not mention the requirement"
+   },
+   {
+    "cell": "F04/long mixed/React",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/unit testing",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/React",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F04/long mixed/Angular",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met: the quote does not mention the requirement"
+   },
+   {
+    "cell": "F05/long standard/Selenium",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/test automation",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/manual testing",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long standard/Cypress",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long noisy/Selenium",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/test automation",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/manual testing",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long noisy/Cypress",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F05/long mixed/Selenium",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/test automation",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/manual testing",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "partial",
+    "note": ""
+   },
+   {
+    "cell": "F05/long mixed/Cypress",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long standard/Scrum",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/agile methods",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/bachelor's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/project management",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long standard/PRINCE2",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long noisy/Scrum",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/agile methods",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long noisy/bachelor's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/project management",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long noisy/PRINCE2",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F06/long mixed/Scrum",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/agile methods",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "unknown",
+    "note": "met: quote not in CV"
+   },
+   {
+    "cell": "F06/long mixed/bachelor's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/project management",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F06/long mixed/PRINCE2",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long standard/Python",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/machine learning",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/master's degree",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/Python",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long standard/Spark",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/machine learning",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "partial",
+    "note": "the quote was completed from its own pieces"
+   },
+   {
+    "cell": "F07/long noisy/master's degree",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/Python",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long noisy/Spark",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F07/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/machine learning",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/master's degree",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/Python",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "partial",
+    "given": "unknown",
+    "note": ""
+   },
+   {
+    "cell": "F07/long mixed/Spark",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "partial: the quote does not show the requirement"
+   },
+   {
+    "cell": "F08/long standard/SAP",
+    "variant": "long standard",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/value added tax",
+    "variant": "long standard",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/degree in accounting or finance",
+    "variant": "long standard",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/accounting",
+    "variant": "long standard",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long standard/Oracle Financials",
+    "variant": "long standard",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long noisy/SAP",
+    "variant": "long noisy",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/value added tax",
+    "variant": "long noisy",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/degree in accounting or finance",
+    "variant": "long noisy",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/accounting",
+    "variant": "long noisy",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long noisy/Oracle Financials",
+    "variant": "long noisy",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F08/long mixed/SAP",
+    "variant": "long mixed",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/value added tax",
+    "variant": "long mixed",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/degree in accounting or finance",
+    "variant": "long mixed",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/accounting",
+    "variant": "long mixed",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F08/long mixed/Oracle Financials",
+    "variant": "long mixed",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   }
+  ],
+  "cvs": [
+   {
+    "id": "F01",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2469,
+    "calls": 7,
+    "prompt_tokens": 3035,
+    "seconds": 13.335679641011666,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2676,
+    "calls": 7,
+    "prompt_tokens": 2852,
+    "seconds": 12.859699672000716,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2517,
+    "calls": 7,
+    "prompt_tokens": 3040,
+    "seconds": 13.863379703005194,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2426,
+    "calls": 6,
+    "prompt_tokens": 2888,
+    "seconds": 12.969462000004569,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2639,
+    "calls": 6,
+    "prompt_tokens": 2663,
+    "seconds": 12.581532565007365,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F02",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2478,
+    "calls": 5,
+    "prompt_tokens": 2802,
+    "seconds": 13.192869480997615,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2447,
+    "calls": 7,
+    "prompt_tokens": 3014,
+    "seconds": 13.346598082007404,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2664,
+    "calls": 7,
+    "prompt_tokens": 2875,
+    "seconds": 16.692617151999002,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F03",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2489,
+    "calls": 7,
+    "prompt_tokens": 3114,
+    "seconds": 28.936521356998128,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F04",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2172,
+    "calls": 7,
+    "prompt_tokens": 3070,
+    "seconds": 21.409021333001874,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F04",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2357,
+    "calls": 7,
+    "prompt_tokens": 2874,
+    "seconds": 18.999086727002577,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F04",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2210,
+    "calls": 7,
+    "prompt_tokens": 3234,
+    "seconds": 18.553023089996714,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2469,
+    "calls": 7,
+    "prompt_tokens": 3123,
+    "seconds": 13.853403765999246,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2704,
+    "calls": 7,
+    "prompt_tokens": 2914,
+    "seconds": 15.390900483998848,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F05",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2525,
+    "calls": 7,
+    "prompt_tokens": 3237,
+    "seconds": 18.057088126002782,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.7
+   },
+   {
+    "id": "F06",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2368,
+    "calls": 7,
+    "prompt_tokens": 3123,
+    "seconds": 19.344601542001328,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F06",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2585,
+    "calls": 6,
+    "prompt_tokens": 2761,
+    "seconds": 18.008361314998183,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F06",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2417,
+    "calls": 6,
+    "prompt_tokens": 3074,
+    "seconds": 18.245353101996443,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F07",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2163,
+    "calls": 7,
+    "prompt_tokens": 3004,
+    "seconds": 15.690813628003525,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F07",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2348,
+    "calls": 7,
+    "prompt_tokens": 2947,
+    "seconds": 12.646230493006442,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.5
+   },
+   {
+    "id": "F07",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2211,
+    "calls": 8,
+    "prompt_tokens": 3233,
+    "seconds": 14.191638446005527,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.6
+   },
+   {
+    "id": "F08",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2332,
+    "calls": 5,
+    "prompt_tokens": 2686,
+    "seconds": 13.563029176999407,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F08",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2547,
+    "calls": 5,
+    "prompt_tokens": 2638,
+    "seconds": 13.311606659000972,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F08",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2376,
+    "calls": 5,
+    "prompt_tokens": 2690,
+    "seconds": 17.594068130001688,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   }
+  ],
+  "repeat": 1,
+  "budget": 600
+ },
+ "rank/whole": {
+  "rows": [],
+  "cvs": [
+   {
+    "id": "K01",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2196,
+    "calls": 4,
+    "prompt_tokens": 3757,
+    "seconds": 3.100052492998657,
+    "in_parts": false,
+    "grade": 3,
+    "score": 1.0
+   },
+   {
+    "id": "K01",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2402,
+    "calls": 4,
+    "prompt_tokens": 3749,
+    "seconds": 3.1521891970005527,
+    "in_parts": false,
+    "grade": 3,
+    "score": 1.0
+   },
+   {
+    "id": "K01",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2238,
+    "calls": 4,
+    "prompt_tokens": 3969,
+    "seconds": 3.8146813589992234,
+    "in_parts": false,
+    "grade": 3,
+    "score": 1.0
+   },
+   {
+    "id": "K02",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2156,
+    "calls": 5,
+    "prompt_tokens": 4632,
+    "seconds": 3.889038060002349,
+    "in_parts": false,
+    "grade": 3,
+    "score": 0.8571428571428571
+   },
+   {
+    "id": "K02",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2366,
+    "calls": 4,
+    "prompt_tokens": 3713,
+    "seconds": 3.032419499999378,
+    "in_parts": false,
+    "grade": 3,
+    "score": 0.8571428571428571
+   },
+   {
+    "id": "K02",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2203,
+    "calls": 5,
+    "prompt_tokens": 4847,
+    "seconds": 4.255847514996276,
+    "in_parts": false,
+    "grade": 3,
+    "score": 0.8571428571428571
+   },
+   {
+    "id": "K03",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2133,
+    "calls": 6,
+    "prompt_tokens": 5563,
+    "seconds": 4.54163265099487,
+    "in_parts": false,
+    "grade": 2,
+    "score": 0.5714285714285714
+   },
+   {
+    "id": "K03",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2337,
+    "calls": 4,
+    "prompt_tokens": 3709,
+    "seconds": 2.9432988820008177,
+    "in_parts": false,
+    "grade": 2,
+    "score": 0.5714285714285714
+   },
+   {
+    "id": "K03",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2179,
+    "calls": 6,
+    "prompt_tokens": 5833,
+    "seconds": 4.620556153004145,
+    "in_parts": false,
+    "grade": 2,
+    "score": 0.5714285714285714
+   },
+   {
+    "id": "K04",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2170,
+    "calls": 6,
+    "prompt_tokens": 4777,
+    "seconds": 4.541757205999602,
+    "in_parts": false,
+    "grade": 2,
+    "score": 0.7142857142857143
+   },
+   {
+    "id": "K04",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2374,
+    "calls": 4,
+    "prompt_tokens": 3709,
+    "seconds": 3.019095694002317,
+    "in_parts": false,
+    "grade": 2,
+    "score": 0.7142857142857143
+   },
+   {
+    "id": "K04",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2216,
+    "calls": 5,
+    "prompt_tokens": 4866,
+    "seconds": 3.9010012859980634,
+    "in_parts": false,
+    "grade": 2,
+    "score": 0.7142857142857143
+   },
+   {
+    "id": "K05",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2121,
+    "calls": 7,
+    "prompt_tokens": 6466,
+    "seconds": 4.886493301008159,
+    "in_parts": false,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K05",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2329,
+    "calls": 4,
+    "prompt_tokens": 3690,
+    "seconds": 2.8243877200038696,
+    "in_parts": false,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K05",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2169,
+    "calls": 7,
+    "prompt_tokens": 6753,
+    "seconds": 5.35976365100214,
+    "in_parts": false,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K06",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 1940,
+    "calls": 8,
+    "prompt_tokens": 7036,
+    "seconds": 6.404049104996375,
+    "in_parts": false,
+    "grade": 1,
+    "score": 0.14285714285714285
+   },
+   {
+    "id": "K06",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2116,
+    "calls": 4,
+    "prompt_tokens": 3498,
+    "seconds": 2.9672322229962447,
+    "in_parts": false,
+    "grade": 1,
+    "score": 0.14285714285714285
+   },
+   {
+    "id": "K06",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 1979,
+    "calls": 8,
+    "prompt_tokens": 7364,
+    "seconds": 6.996915526000521,
+    "in_parts": false,
+    "grade": 1,
+    "score": 0.14285714285714285
+   },
+   {
+    "id": "K07",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2137,
+    "calls": 7,
+    "prompt_tokens": 6501,
+    "seconds": 5.182802662002359,
+    "in_parts": false,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K07",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2335,
+    "calls": 4,
+    "prompt_tokens": 3694,
+    "seconds": 2.801881814004446,
+    "in_parts": false,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K07",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2188,
+    "calls": 7,
+    "prompt_tokens": 6746,
+    "seconds": 5.196308564001811,
+    "in_parts": false,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K08",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2112,
+    "calls": 8,
+    "prompt_tokens": 7324,
+    "seconds": 5.678215525000269,
+    "in_parts": false,
+    "grade": 0,
+    "score": 0.0
+   },
+   {
+    "id": "K08",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2316,
+    "calls": 4,
+    "prompt_tokens": 3646,
+    "seconds": 2.7323365259981074,
+    "in_parts": false,
+    "grade": 0,
+    "score": 0.0
+   },
+   {
+    "id": "K08",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2157,
+    "calls": 8,
+    "prompt_tokens": 7700,
+    "seconds": 5.822634779004147,
+    "in_parts": false,
+    "grade": 0,
+    "score": 0.0
+   }
+  ],
+  "repeat": 1,
+  "budget": 0
+ },
+ "rank/parts": {
+  "rows": [],
+  "cvs": [
+   {
+    "id": "K01",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2196,
+    "calls": 4,
+    "prompt_tokens": 2899,
+    "seconds": 12.656266764992324,
+    "in_parts": true,
+    "grade": 3,
+    "score": 1.0
+   },
+   {
+    "id": "K01",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2402,
+    "calls": 4,
+    "prompt_tokens": 2698,
+    "seconds": 12.285336830002052,
+    "in_parts": true,
+    "grade": 3,
+    "score": 1.0
+   },
+   {
+    "id": "K01",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2238,
+    "calls": 4,
+    "prompt_tokens": 2959,
+    "seconds": 12.014624979001383,
+    "in_parts": true,
+    "grade": 3,
+    "score": 1.0
+   },
+   {
+    "id": "K02",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2156,
+    "calls": 4,
+    "prompt_tokens": 2891,
+    "seconds": 12.040757658000075,
+    "in_parts": true,
+    "grade": 3,
+    "score": 0.8571428571428571
+   },
+   {
+    "id": "K02",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2366,
+    "calls": 5,
+    "prompt_tokens": 2854,
+    "seconds": 14.233237009997538,
+    "in_parts": true,
+    "grade": 3,
+    "score": 0.5714285714285714
+   },
+   {
+    "id": "K02",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2203,
+    "calls": 4,
+    "prompt_tokens": 2986,
+    "seconds": 11.713178796999273,
+    "in_parts": true,
+    "grade": 3,
+    "score": 0.8571428571428571
+   },
+   {
+    "id": "K03",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2133,
+    "calls": 4,
+    "prompt_tokens": 2945,
+    "seconds": 12.176741273997322,
+    "in_parts": true,
+    "grade": 2,
+    "score": 0.5714285714285714
+   },
+   {
+    "id": "K03",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2337,
+    "calls": 4,
+    "prompt_tokens": 2725,
+    "seconds": 11.400375992005138,
+    "in_parts": true,
+    "grade": 2,
+    "score": 0.5714285714285714
+   },
+   {
+    "id": "K03",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2179,
+    "calls": 4,
+    "prompt_tokens": 3048,
+    "seconds": 11.572121763998439,
+    "in_parts": true,
+    "grade": 2,
+    "score": 0.5714285714285714
+   },
+   {
+    "id": "K04",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2170,
+    "calls": 5,
+    "prompt_tokens": 3000,
+    "seconds": 12.47088238899596,
+    "in_parts": true,
+    "grade": 2,
+    "score": 0.7142857142857143
+   },
+   {
+    "id": "K04",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2374,
+    "calls": 4,
+    "prompt_tokens": 2685,
+    "seconds": 10.806324259996472,
+    "in_parts": true,
+    "grade": 2,
+    "score": 0.7142857142857143
+   },
+   {
+    "id": "K04",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2216,
+    "calls": 4,
+    "prompt_tokens": 2926,
+    "seconds": 12.363093324005604,
+    "in_parts": true,
+    "grade": 2,
+    "score": 0.7142857142857143
+   },
+   {
+    "id": "K05",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2121,
+    "calls": 4,
+    "prompt_tokens": 2929,
+    "seconds": 11.757100604001607,
+    "in_parts": true,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K05",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2329,
+    "calls": 4,
+    "prompt_tokens": 2683,
+    "seconds": 11.09160363299452,
+    "in_parts": true,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K05",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2169,
+    "calls": 4,
+    "prompt_tokens": 2964,
+    "seconds": 14.862273053993704,
+    "in_parts": true,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K06",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 1940,
+    "calls": 4,
+    "prompt_tokens": 2915,
+    "seconds": 16.994455774005473,
+    "in_parts": true,
+    "grade": 1,
+    "score": 0.14285714285714285
+   },
+   {
+    "id": "K06",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2116,
+    "calls": 4,
+    "prompt_tokens": 2730,
+    "seconds": 12.476182400001562,
+    "in_parts": true,
+    "grade": 1,
+    "score": 0.14285714285714285
+   },
+   {
+    "id": "K06",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 1979,
+    "calls": 4,
+    "prompt_tokens": 3025,
+    "seconds": 13.208322166996368,
+    "in_parts": true,
+    "grade": 1,
+    "score": 0.14285714285714285
+   },
+   {
+    "id": "K07",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2137,
+    "calls": 4,
+    "prompt_tokens": 2916,
+    "seconds": 13.937420591002592,
+    "in_parts": true,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K07",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2335,
+    "calls": 4,
+    "prompt_tokens": 2749,
+    "seconds": 11.9526182289992,
+    "in_parts": true,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K07",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2188,
+    "calls": 4,
+    "prompt_tokens": 2947,
+    "seconds": 12.93349132199728,
+    "in_parts": true,
+    "grade": 1,
+    "score": 0.2857142857142857
+   },
+   {
+    "id": "K08",
+    "variant": "long standard",
+    "turn": 0,
+    "chars": 2112,
+    "calls": 4,
+    "prompt_tokens": 2889,
+    "seconds": 11.705186760998913,
+    "in_parts": true,
+    "grade": 0,
+    "score": 0.0
+   },
+   {
+    "id": "K08",
+    "variant": "long noisy",
+    "turn": 0,
+    "chars": 2316,
+    "calls": 4,
+    "prompt_tokens": 2733,
+    "seconds": 10.561602374993527,
+    "in_parts": true,
+    "grade": 0,
+    "score": 0.0
+   },
+   {
+    "id": "K08",
+    "variant": "long mixed",
+    "turn": 0,
+    "chars": 2157,
+    "calls": 4,
+    "prompt_tokens": 2939,
+    "seconds": 13.08893351700317,
+    "in_parts": true,
+    "grade": 0,
+    "score": 0.0
+   }
+  ],
+  "repeat": 1,
+  "budget": 1200
+ },
+ "very_long/parts": {
+  "rows": [
+   {
+    "cell": "F01/very long/Python",
+    "variant": "very long",
+    "kind": "direct",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/very long/PostgreSQL",
+    "variant": "very long",
+    "kind": "synonym",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/very long/bachelor's degree",
+    "variant": "very long",
+    "kind": "education",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/very long/Python",
+    "variant": "very long",
+    "kind": "years",
+    "turn": 0,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F01/very long/Go",
+    "variant": "very long",
+    "kind": "absent",
+    "turn": 0,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   },
+   {
+    "cell": "F01/very long/Python",
+    "variant": "very long",
+    "kind": "direct",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/very long/PostgreSQL",
+    "variant": "very long",
+    "kind": "synonym",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/very long/bachelor's degree",
+    "variant": "very long",
+    "kind": "education",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": ""
+   },
+   {
+    "cell": "F01/very long/Python",
+    "variant": "very long",
+    "kind": "years",
+    "turn": 1,
+    "expected": "met",
+    "given": "met",
+    "note": "the quote was replaced with the line the years come from"
+   },
+   {
+    "cell": "F01/very long/Go",
+    "variant": "very long",
+    "kind": "absent",
+    "turn": 1,
+    "expected": "unknown",
+    "given": "unknown",
+    "note": "not_met without a quote"
+   }
+  ],
+  "cvs": [
+   {
+    "id": "F01",
+    "variant": "very long",
+    "turn": 0,
+    "chars": 11845,
+    "calls": 7,
+    "prompt_tokens": 4315,
+    "seconds": 31.66065919399989,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   },
+   {
+    "id": "F01",
+    "variant": "very long",
+    "turn": 1,
+    "chars": 11845,
+    "calls": 7,
+    "prompt_tokens": 4315,
+    "seconds": 28.87609402000089,
+    "in_parts": true,
+    "grade": null,
+    "score": 0.8
+   }
+  ],
+  "repeat": 2,
+  "budget": 1200
+ }
+}

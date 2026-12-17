@@ -91,6 +91,24 @@ LLM_MODEL_DIGEST = (
     "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
 )
 
+# The model that finds the parts of a CV too long for the window that bear on
+# a requirement (`src/knowledge/retrieval.py`), through the same server. It
+# runs on the processor: on the GPU it returned NaN for some short texts
+# (2026-11-19). Chosen on `eval/results/chunk_retrieval.md` (2026-12-17):
+# lines of a CV with their job's heading found 0.96 of the evidence in 500
+# characters with it, 0.99 with multilingual-e5-small, which needs packages
+# and a download from outside the server.
+EMBED_MODEL = "bge-m3"
+EMBED_MODEL_DIGEST = (
+    "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab"
+)
+# How many characters of a long CV one judgement may read: the best lines
+# for the requirement are taken until this many are held. About twice what
+# the best strategy needed to hold nearly all the evidence (550), so a
+# line next to a found one still comes along. A CV that fits the window is
+# read whole, as before.
+RETRIEVAL_BUDGET_CHARS = 1200
+
 # --- CV reading (OCR) ---------------------------------------------------
 
 # Run through Ollama like the language model, so there is one server to

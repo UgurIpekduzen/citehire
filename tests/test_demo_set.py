@@ -151,10 +151,8 @@ def test_the_padded_cv_must_stay_below_the_strong_one() -> None:
     assert "S04 ranks below S01" not in demo_set.ACCEPTED_CHECKS
 
 
-def test_the_too_long_cv_is_too_long_for_the_model() -> None:
-    from src.knowledge import requirement_match
+def test_the_refused_cv_is_past_the_ceiling() -> None:
+    from src.api import schemas
 
-    long_cv = next(c for c in demo_set.CANDIDATES if c.refused)
-    text = demo.cv_text(long_cv)
-    assert requirement_match.too_long(text) != ""
-    assert len(text) < 20_000
+    long_cv = next(c for c in demo_set.CANDIDATES if c.refused == 422)
+    assert len(demo.cv_text(long_cv)) > schemas.MAX_TEXT_CHARS

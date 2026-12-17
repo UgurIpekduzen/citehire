@@ -130,7 +130,7 @@ def test_the_api_pulls_only_with_the_token(tmp_path: Path) -> None:
     env.store.close()
     assert started.status_code == 200
     assert started.json()["name"] == config.OCR_MODEL
-    assert set(read.json()) == {"model", "ocr"}
+    assert set(read.json()) == {"model", "ocr", "embedding"}
 
 
 def test_the_api_takes_no_model_name(tmp_path: Path) -> None:

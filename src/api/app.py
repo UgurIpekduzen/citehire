@@ -787,10 +787,12 @@ def read_pulls(services: ServicesDep) -> dict:
     response_model=schemas.PullOut,
     dependencies=[Approver],
 )
-def start_pull(role: Literal["model", "ocr"], services: ServicesDep) -> dict:
-    """Start downloading the language model or the reading model.
+def start_pull(
+    role: Literal["model", "ocr", "embedding"], services: ServicesDep
+) -> dict:
+    """Start downloading the language, reading or embedding model.
 
-    The role names one of the two models of the configuration, never a
+    The role names one of the models of the configuration, never a
     name a caller chose. Needs the token: a download of gigabytes is not
     started by any page that can reach the API.
     """
@@ -1181,9 +1183,8 @@ def add_cv_text(
         raise HTTPException(503, str(error)) from error
     except intake.IdentityLeftError as error:
         raise HTTPException(422, str(error)) from error
-    reason = requirement_match.too_long(prepared.content)
-    if reason:
-        raise HTTPException(413, f"this CV is too long to be read: {reason}")
+    # A CV past the window is kept: the judgement reads the lines of it that
+    # bear on each requirement (`retrieval`). Only the ceiling above refuses.
     if len(services.repository.all_cvs()) >= config.MAX_POOL_CVS:
         raise HTTPException(
             409, f"the pool holds at most {config.MAX_POOL_CVS} CVs"

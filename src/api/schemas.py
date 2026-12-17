@@ -856,10 +856,11 @@ class PullOut(BaseModel):
 
 
 class PullsOut(BaseModel):
-    """The downloads of the language model and the reading model."""
+    """The downloads of the language, reading and embedding models."""
 
     model: PullOut
     ocr: PullOut
+    embedding: PullOut
 
 
 class MeasureGroupOut(BaseModel):

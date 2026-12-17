@@ -1,4 +1,4 @@
-"""Download the application's two models into the model server.
+"""Download the application's models into the model server.
 
 A model that is not on the model server was named on the System page with
 the command that downloads it; a person now starts the download there
@@ -6,10 +6,10 @@ the command that downloads it; a person now starts the download there
 API asks Ollama to pull the model (`POST /api/pull`, streamed) in a thread
 of its own and keeps how far it got, which the page reads.
 
-Only the two models of `config` can be pulled: the route takes the role
-(`model` or `ocr`), never a name, so a caller cannot make the server fetch
-anything else. One pull at a time for each role; a second start while one
-runs answers the running one.
+Only the models of `config` can be pulled: the route takes the role
+(`model`, `ocr` or `embedding`), never a name, so a caller cannot make the
+server fetch anything else. One pull at a time for each role; a second
+start while one runs answers the running one.
 
 What it does not do: check the digest of what came (the start-up check on
 the System page does that and says when the registry gave another build),
@@ -26,7 +26,11 @@ from dataclasses import dataclass, field
 import config
 
 # The roles a page may ask for, each with the model it means.
-ROLES = {"model": config.LLM_MODEL, "ocr": config.OCR_MODEL}
+ROLES = {
+    "model": config.LLM_MODEL,
+    "ocr": config.OCR_MODEL,
+    "embedding": config.EMBED_MODEL,
+}
 
 # A stream of the pull's progress lines (Ollama's JSON objects).
 Stream = Callable[[str], Iterator[dict]]
@@ -92,7 +96,7 @@ class Puller:
         """Start pulling a role's model unless it is already being pulled.
 
         Args:
-            role: `model` or `ocr`.
+            role: `model`, `ocr` or `embedding`.
             wait: Run in this thread (tests) instead of a new one.
 
         Raises:

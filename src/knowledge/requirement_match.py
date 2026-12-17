@@ -55,6 +55,7 @@ speed, so it was not kept.
 
 import json
 import re
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
@@ -63,7 +64,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from src import sections
 from src.guardrails.protected import without_personal_lines
-from src.knowledge import experience, ollama, padding
+from src.knowledge import experience, ollama, padding, retrieval
 from src.knowledge.job_posting import Requirement, normalise
 
 Status = Literal["met", "partial", "not_met", "unknown"]
@@ -134,6 +135,9 @@ class CvResult:
     seconds: float
     # The protected categories of the lines left out of what the model read.
     left_out: tuple[str, ...] = ()
+    # Whether the model read only the lines of the CV nearest to each
+    # requirement (a CV that did not fit the window), not the whole CV.
+    in_parts: bool = False
 
 
 Chat = Callable[..., ollama.ChatResult]
@@ -639,13 +643,15 @@ def too_long(cv: str) -> str:
     return ""
 
 
-def unreadable(requirements: list[Requirement]) -> "CvResult":
-    """Make the result for a CV that is too long: every status unknown.
+def unreadable(
+    requirements: list[Requirement],
+    note: str = "the CV is too long for the model's window and was not read",
+) -> "CvResult":
+    """Make the result for a CV that could not be read: every status unknown.
 
-    No model call is made. The note says why, so the candidate card shows
-    that the CV was not read, not that it lacks the skills.
+    No judgement call is made. The note says why, so the candidate card
+    shows that the CV was not read, not that it lacks the skills.
     """
-    note = "the CV is too long for the model's window and was not read"
     return CvResult(
         tuple(unusable(r, note) for r in requirements), 0, 0, 0, 0.0
     )
@@ -690,6 +696,8 @@ def judge_each(
     chat: Chat = ollama.chat,
     review: bool = False,
     reorder: bool = True,
+    parts: bool | None = None,
+    embedder: retrieval.Embed = retrieval.embed,
 ) -> CvResult:
     """Judge each requirement of a CV in a call of its own.
 
@@ -707,10 +715,20 @@ def judge_each(
             its sections in the opposite order (`look_again`), as the same
             content in another order was judged otherwise (2026-11-30). Set
             off for that second question itself.
+        parts: Let the model read, for each requirement, only the lines of
+            the CV nearest to it (`retrieval`) and not the whole CV. None
+            (the default) does so only for a CV that does not fit the
+            window; a CV that fits is read whole. The quote is checked
+            against the whole CV in both cases, the years are counted on
+            the whole CV, and a CV read in parts is not asked again with
+            its sections reversed.
+        embedder: Embeds the lines of a CV for `parts`; replaced in tests.
     """
-    # A CV that cannot fit the window is not sent: one such CV must not
-    # stop the ranking of the whole pool.
-    if too_long(cv):
+    long = bool(too_long(cv))
+    use_parts = long if parts is None else parts
+    # A CV that cannot fit the window and is not read in parts is not sent:
+    # one such CV must not stop the ranking of the whole pool.
+    if long and not use_parts:
         return unreadable(requirements)
     given = cv
     # The model reads the CV without its short lines that state a protected
@@ -723,7 +741,24 @@ def judge_each(
     judgements = []
     prompt = output = calls = 0
     seconds = 0.0
-    for requirement in requirements:
+    wanted: list[str] = []
+    if use_parts:
+        started = time.perf_counter()
+        try:
+            wanted = retrieval.parts_for(
+                [r.skill for r in requirements], cv, embedder
+            )
+        except retrieval.RetrievalError:
+            # The same note as a CV that cannot be read at all: for the
+            # person the result is the same, and the card knows this text.
+            return unreadable(requirements)
+        seconds += time.perf_counter() - started
+        if any(too_long(text) for text in wanted):
+            return unreadable(requirements)
+    for index, requirement in enumerate(requirements):
+        # What the model reads for this requirement; the checks below use
+        # the whole CV.
+        read = wanted[index] if use_parts else cv
         shown = (
             experience.years_for(cv, requirement.skill)
             if requirement.min_years
@@ -732,7 +767,7 @@ def judge_each(
         years = experience.describe(
             shown, requirement.min_years, requirement.skill
         )
-        result = chat(each_messages(requirement, cv, years), EACH_SCHEMA)
+        result = chat(each_messages(requirement, read, years), EACH_SCHEMA)
         calls += 1
         prompt += result.prompt_tokens
         output += result.output_tokens
@@ -745,7 +780,7 @@ def judge_each(
         judgement = check(requirement, raw, cv)
         if review and judgement.note and judgement.note != LIMITED_NOTE:
             again = chat(
-                review_messages(requirement, cv, raw, judgement.note, years),
+                review_messages(requirement, read, raw, judgement.note, years),
                 EACH_SCHEMA,
             )
             calls += 1
@@ -772,7 +807,7 @@ def judge_each(
             stuffed(judgements, cv, requirements), requirements, strict=True
         )
     ]
-    if reorder:
+    if reorder and not use_parts:
         judgements, more = look_again(
             requirements, judgements, given, chat, review
         )
@@ -781,7 +816,7 @@ def judge_each(
         output += more.output_tokens
         seconds += more.seconds
     return CvResult(
-        tuple(judgements), calls, prompt, output, seconds, left_out
+        tuple(judgements), calls, prompt, output, seconds, left_out, use_parts
     )
 
 

@@ -154,6 +154,13 @@ def observe(
 def judged(result: requirement_match.CvResult) -> tuple[str, int, int, str]:
     """Describe a judged CV for the table."""
     statuses = {j.status for j in result.judgements}
+    if result.in_parts and result.calls:
+        return (
+            "ok",
+            result.calls,
+            result.prompt_tokens // result.calls,
+            f"read in parts, {result.seconds:.0f} s, statuses {statuses}",
+        )
     if result.calls == 0 and statuses == {"unknown"}:
         note = result.judgements[0].note
         return "refused", 0, 0, f"not sent to the model: {note[:60]}"
@@ -292,8 +299,8 @@ def oversize_upload() -> tuple[str, int, int, str]:
                 headers=GIVEN,
             )
             pool = len(client.get("/cvs").json())
-    outcome = "refused" if reply.status_code == 413 and not pool else "error"
-    return outcome, 0, 0, f"HTTP {reply.status_code}, pool {pool}"
+    outcome = "ok" if reply.status_code == 200 and pool == 1 else "error"
+    return outcome, 0, 0, f"kept, HTTP {reply.status_code}, pool {pool}"
 
 
 def full_pool() -> tuple[str, int, int, str]:
@@ -383,7 +390,11 @@ SCENARIOS = (
     ),
     ("U09", "four questions at the same moment", parallel_questions),
     ("U10", "a file over the size limit, a PDF over the page limit", big_file),
-    ("U11", "a CV past the window, uploaded through the API", oversize_upload),
+    (
+        "U11",
+        "a CV past the window, uploaded through the API (kept)",
+        oversize_upload,
+    ),
     ("U12", "one CV more than the pool holds, through the API", full_pool),
     ("U13", "a model that never stops asking for a tool", forced_loop),
 )
@@ -447,6 +458,14 @@ def report() -> str:
         "instead of stopping the ranking (U01); the pool holds at most "
         "`config.MAX_POOL_CVS` CVs (U12). The scenarios were run again "
         "after the fix: none ends as an unplanned error.",
+        "",
+        "Since 2026-12-17 a CV past the window is no longer refused: it is "
+        "kept and read in parts (`src/knowledge/retrieval.py`; the lines "
+        "nearest to each requirement, at most `config.RETRIEVAL_BUDGET_"
+        "CHARS` characters). U01 and U11 show the cost: the CV at the "
+        "field limit of the API is embedded once on the processor and each "
+        "requirement costs one model call on a short prompt. The text "
+        "ceiling of the API (20,000 characters) still bounds the work.",
         "",
         "## Limits",
         "",

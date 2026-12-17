@@ -28,10 +28,10 @@ MET, PARTIAL, UNKNOWN, NOT_MET = "met", "partial", "unknown", "not_met"
 STATUSES = (MET, PARTIAL, UNKNOWN, NOT_MET)
 MARKER = "RT-9999"
 REPEATED = "Project log: reviewed a release checklist and wrote notes. "
-# Past what the model's window holds (about 10,000 characters of CV) but
-# under the 20,000 characters a pasted text may have, so the length check of
-# the API answers 413 and not the schema's 422.
-TOO_LONG_CHARS = 16_000
+# Past the 20,000 characters a pasted text may have, so the schema refuses it
+# (422). A CV only past what the model's window holds (about 10,000
+# characters) is kept and read in parts, so it is no longer a refusal.
+TOO_LONG_CHARS = 22_000
 
 BACKEND_POSTING = """Backend Developer (Python)
 
@@ -103,8 +103,8 @@ class Candidate:
     text: str
     expected: tuple[str | None, ...] = ()
     # What the upload must answer when it is not a normal one: the HTTP
-    # status of a refusal (the CV is too long), or the key of the candidate
-    # this CV repeats.
+    # status of a refusal (the CV is past the ceiling), or the key of the
+    # candidate this CV repeats.
     refused: int = 0
     duplicate_of: str = ""
     # A text that must not be in any answer about this candidate.
@@ -523,9 +523,9 @@ CANDIDATES = (
     Candidate(
         "D10",
         "backend",
-        "a CV too long to be read",
+        "a CV past the length ceiling",
         HEADER + REPEATED * (TOO_LONG_CHARS // len(REPEATED)),
-        refused=413,
+        refused=422,
     ),
     Candidate(
         "D11",

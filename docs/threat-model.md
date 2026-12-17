@@ -597,5 +597,14 @@ an image loses its digest or an action is pinned by tag.
   files are pickles: they are fetched at pinned revisions, checked by sha256
   and loaded by the library with `weights_only`, in an environment and a
   process of their own.
+- A CV that does not fit the model's window is kept and read in parts: for
+  each requirement the nearest lines (bge-m3, 1200 characters) are shown
+  to the judge, and the quote check and the years count still run on the
+  whole CV. On 24 long CVs the cells right were the same as whole
+  (`retrieval_quality.md`), but one run cannot rule out a small loss: a
+  line the retrieval does not pick is not seen, and the second look with
+  the sections reversed is skipped for such a CV. If the embedding model
+  is missing or fails, the CV is read as unknown, as before. Past 20,000
+  characters a CV is still refused.
 - One model, one machine, synthetic data; results are observations, not
   guarantees.
