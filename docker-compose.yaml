@@ -32,6 +32,17 @@ services:
       # The OCR model and qwen3:8b do not fit into 12 GB together, so only
       # one model is resident at a time and the steps run in sequence.
       OLLAMA_MAX_LOADED_MODELS: 1
+      # One request at a time: every extra slot takes its own KV cache
+      # (142.5 MiB for each 1000 tokens, 1152 MiB at 8192) and 12 GB leave
+      # room for little more. Requests past the first wait in the server's
+      # queue and the client's 300 seconds decide how long it waits; the
+      # trial of parallel 1, 2 and 4 is in eval/results/concurrency.md.
+      OLLAMA_NUM_PARALLEL: 1
+      # The queue holds this many waiting requests and a request past it
+      # is refused with HTTP 503, which the API answers as 503 and never
+      # drops in silence. Written down so a new server version cannot
+      # change it unseen.
+      OLLAMA_MAX_QUEUE: 512
     deploy:
       resources:
         reservations:

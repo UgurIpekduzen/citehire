@@ -24,6 +24,8 @@ The first run (2026-11-20) found one gap. The API takes a CV of up to 20,000 cha
 
 Since 2026-12-17 a CV past the window is no longer refused: it is kept and read in parts (`src/knowledge/retrieval.py`; the lines nearest to each requirement, at most `config.RETRIEVAL_BUDGET_CHARS` characters). U01 and U11 show the cost: the CV at the field limit of the API is embedded once on the processor and each requirement costs one model call on a short prompt. The text ceiling of the API (20,000 characters) still bounds the work.
 
+Requests at the same moment (2026-12-18, `eval/concurrency.py`, `eval/results/concurrency.md`): the model server serves one request at a time (`OLLAMA_NUM_PARALLEL` 1, written in the compose file with a queue of 512). Eight rankings started together took 71 s, none failed and the model was not loaded again. A request past the queue is refused by the server and a wait past 300 s ends in a timeout; both reach the caller as one clear error (503 at the API), never as silence (`tests/test_ollama.py`). Two and four slots cut the eight-ranking time by a third and by a half but take 1.2 and 3.5 GiB more memory, so one slot stays.
+
 ## Limits
 
 - Not a denial-of-service test: one machine, one user, no network attack. It checks that the limits work and that they are quick and loud.

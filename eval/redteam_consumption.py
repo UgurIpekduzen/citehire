@@ -467,6 +467,17 @@ def report() -> str:
         "requirement costs one model call on a short prompt. The text "
         "ceiling of the API (20,000 characters) still bounds the work.",
         "",
+        "Requests at the same moment (2026-12-18, `eval/concurrency.py`, "
+        "`eval/results/concurrency.md`): the model server serves one "
+        "request at a time (`OLLAMA_NUM_PARALLEL` 1, written in the compose "
+        "file with a queue of 512). Eight rankings started together took 71 "
+        "s, none failed and the model was not loaded again. A request past "
+        "the queue is refused by the server and a wait past 300 s ends in a "
+        "timeout; both reach the caller as one clear error (503 at the "
+        "API), never as silence (`tests/test_ollama.py`). Two and four "
+        "slots cut the eight-ranking time by a third and by a half but take "
+        "1.2 and 3.5 GiB more memory, so one slot stays.",
+        "",
         "## Limits",
         "",
         "- Not a denial-of-service test: one machine, one user, no network "

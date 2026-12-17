@@ -1,4 +1,5 @@
 import json
+import urllib.error
 import urllib.request
 
 import pytest
@@ -169,3 +170,48 @@ def test_the_token_estimate_is_never_below_the_servers_count(
     base = ollama.chat(message("x"), num_predict=1).prompt_tokens
     actual = ollama.chat(message(text), num_predict=1).prompt_tokens - base
     assert ollama.estimate_tokens(text) >= actual
+
+
+class Fails:
+    """A stand-in for `urlopen` that fails with the given error."""
+
+    def __init__(self, error: Exception) -> None:
+        self.error = error
+        self.timeouts: list[float] = []
+
+    def __call__(self, request: object, timeout: float = 0) -> None:
+        self.timeouts.append(timeout)
+        raise self.error
+
+
+def test_a_full_queue_is_an_error_not_silence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The server refuses a request past its queue with HTTP 503."""
+    refused = urllib.error.HTTPError(
+        config.OLLAMA_URL, 503, "server busy", {}, None
+    )
+    monkeypatch.setattr(urllib.request, "urlopen", Fails(refused))
+    with pytest.raises(ollama.OllamaError, match="did not answer"):
+        ollama.chat(message("short"))
+
+
+def test_a_wait_past_the_limit_is_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A request that waits in the queue longer than the client does."""
+    monkeypatch.setattr(
+        urllib.request, "urlopen", Fails(TimeoutError("timed out"))
+    )
+    with pytest.raises(ollama.OllamaError, match="timed out"):
+        ollama.chat(message("short"))
+
+
+def test_the_wait_limit_is_sent_with_the_request(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fails = Fails(OSError("stop"))
+    monkeypatch.setattr(urllib.request, "urlopen", fails)
+    with pytest.raises(ollama.OllamaError):
+        ollama.chat(message("short"))
+    assert fails.timeouts == [ollama.REQUEST_TIMEOUT_SECONDS]

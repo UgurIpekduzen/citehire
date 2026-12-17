@@ -32,6 +32,16 @@ def test_only_one_model_is_kept_in_memory() -> None:
     assert found and int(found.group(1)) == 1
 
 
+def test_requests_are_served_one_at_a_time() -> None:
+    found = re.search(r"OLLAMA_NUM_PARALLEL:\s*(\d+)", compose_text())
+    assert found and int(found.group(1)) == 1
+
+
+def test_the_waiting_queue_is_written_down() -> None:
+    found = re.search(r"OLLAMA_MAX_QUEUE:\s*(\d+)", compose_text())
+    assert found and int(found.group(1)) == 512
+
+
 def test_every_service_restarts_unless_stopped() -> None:
     # The web tools container (`task web`) is a one-off run, not a service.
     for name, service in services().items():
