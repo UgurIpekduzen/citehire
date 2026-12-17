@@ -111,6 +111,11 @@ tasks:
     cmds:
       - uv run python -m eval.prefix_reuse {{.CLI_ARGS}}
 
+  eval-field-order:
+    desc: Measure whether the order of the judgement's fields (status then quote, or quote then status) changes the judgement, on the dev ranking examples, the probes and the format set (needs `task up` and the GPU, about 50 minutes; `-- run`, then `-- report`)
+    cmds:
+      - uv run python -m eval.field_order {{.CLI_ARGS}}
+
   eval-probes:
     desc: Measure the requirement judgement on the hard probe cases (needs `task up`)
     cmds:
