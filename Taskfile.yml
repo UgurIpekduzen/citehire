@@ -126,6 +126,11 @@ tasks:
     cmds:
       - uv run python -m eval.retrieval_quality {{.CLI_ARGS}}
 
+  eval-kv-cache:
+    desc: Compare the KV cache type and flash attention of the model server on memory, speed, OCR reading and judgement quality (`-- run --setting default|fa_f16|fa_q8` after restarting the server with that setting, then `-- report`; needs `task up` and the GPU, about 40 minutes a setting)
+    cmds:
+      - uv run python -m eval.kv_cache {{.CLI_ARGS}}
+
   eval-probes:
     desc: Measure the requirement judgement on the hard probe cases (needs `task up`)
     cmds:

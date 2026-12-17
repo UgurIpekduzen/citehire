@@ -35,4 +35,3 @@ def test_every_example_is_on_the_dev_side() -> None:
     """No group falls on the held-out side."""
     for example in ranking_extra.make():
         assert example.split == golden.split_for(example.group) == "dev"
-
