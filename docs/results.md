@@ -7,7 +7,9 @@ with its question and its command in the [evaluation index](../eval/README.md).
 
 Every number has its sample size and a file under `eval/results/` that holds
 it. The model is `qwen3:8b` (Q4_K_M) on an RTX 3060 12 GB with Ollama 0.24.0.
-nDCG@5 is the main ranking metric. A range is a 95% bootstrap interval when a
+nDCG@5 is the main ranking metric; precision and recall at k = 3, 5 and 10
+are reported beside it (a candidate of grade 2 or more is relevant) and read
+only which candidates stand in the first k, not their order. A range is a 95% bootstrap interval when a
 side has ten or more postings and the lowest and highest value otherwise.
 
 **The golden set** (`eval/golden_set.jsonl`, `task golden`): 42 labeled examples,

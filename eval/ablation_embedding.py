@@ -266,13 +266,31 @@ def coverage_table(examples: list[golden.RankingExample]) -> dict[str, float]:
 
 def per_posting(
     ranker: run_eval.Ranker, examples: list[golden.RankingExample]
-) -> list[float]:
-    """Mean nDCG@5 of a ranker over shuffles, one value per posting."""
-    values: dict[str, list[float]] = {e.id: [] for e in examples}
+) -> dict[str, dict[str, float]]:
+    """Mean of each metric over shuffles, one value per posting.
+
+    The keys are `ndcg` and `P@k` and `R@k` for each cut-off of
+    `run_eval.CUTOFFS`; the grade that counts as relevant is
+    `metrics.RELEVANT_GRADE`.
+    """
+    found: dict[str, dict[str, list[float]]] = {}
     for seed in range(SHUFFLES):
         for result in run_eval.evaluate(ranker, examples, seed):
-            values[result.example_id].append(result.ndcg)
-    return run_eval.per_posting(values)
+            row = {"ndcg": result.ndcg}
+            for k in run_eval.CUTOFFS:
+                row[f"P@{k}"] = result.precision_at[k]
+                row[f"R@{k}"] = result.recall_at[k]
+            for name, value in row.items():
+                found.setdefault(name, {}).setdefault(
+                    result.example_id, []
+                ).append(value)
+    return {
+        name: {
+            example: statistics.mean(values)
+            for example, values in by_example.items()
+        }
+        for name, by_example in found.items()
+    }
 
 
 def search_seconds(size: int, dimension: int = 1024) -> float:
@@ -351,10 +369,16 @@ def run_all() -> int:
     results = {}
     for setting in settings():
         ranker = build_ranker(setting, vectors, table)
-        values = per_posting(ranker, examples)
+        measured = per_posting(ranker, examples)
+        values = measured["ndcg"]
         results[setting.name] = {
-            "values": dict(zip([e.id for e in examples], values, strict=True)),
-            "mean": statistics.mean(values),
+            "values": values,
+            "mean": statistics.mean(values.values()),
+            "at_k": {
+                name: found
+                for name, found in measured.items()
+                if name != "ndcg"
+            },
         }
         print(f"  {setting.name}: {results[setting.name]['mean']:.3f}")
     record = {
@@ -367,6 +391,10 @@ def run_all() -> int:
         },
         "search": {str(n): search_seconds(n) for n in POOL_SIZES},
         "pool_sizes": [len(e.candidates) for e in examples],
+        "relevant": [
+            sum(c.relevance >= metrics.RELEVANT_GRADE for c in e.candidates)
+            for e in examples
+        ],
     }
     RUNS_PATH.write_text(json.dumps(record, indent=1) + "\n", "utf-8")
     return 0
@@ -377,6 +405,100 @@ def summary_of(values: dict[str, float]) -> str:
     s = metrics.summarize(list(values.values()))
     label = "95% CI" if s.kind == "ci" else "range"
     return f"{s.mean:.3f} (n={s.n}, {label} {s.low:.3f}-{s.high:.3f})"
+
+
+def cell_of(values: dict[str, float]) -> str:
+    """Write the mean of per-posting values with its spread, no n."""
+    s = metrics.summarize(list(values.values()))
+    return f"{s.mean:.3f} ({s.low:.3f}-{s.high:.3f})"
+
+
+def cutoff_tables(record: dict) -> list[str]:
+    """Write the precision and recall tables and the order of the rankers.
+
+    The rankers are ordered by each metric (1 is best) so that a metric
+    that decides differently from nDCG@5 is visible without reading
+    every cell. Empty when the saved run has no cut-off values.
+    """
+    found = record["settings"]
+    first = next(iter(found.values()))
+    if "at_k" not in first:
+        return []
+    cuts = run_eval.CUTOFFS
+    n = len(first["values"])
+    lines = [
+        "",
+        "## Precision and recall at k",
+        "",
+        f"Relevant means grade {metrics.RELEVANT_GRADE} or more (3 meets "
+        "every required skill, 2 misses one). Each cell is the mean over "
+        f"the postings (n={n}) and, in brackets, its "
+        f"{'95% interval' if n >= metrics.MIN_FOR_INTERVAL else 'range'}. "
+        "Precision is divided by k even when the pool is smaller, so a "
+        "short pool cannot score higher than a long one; recall is 1 for "
+        "every ranker when k is not smaller than the pool.",
+        "",
+        "| Ranker | "
+        + " | ".join(f"P@{k}" for k in cuts)
+        + " | "
+        + " | ".join(f"R@{k}" for k in cuts)
+        + " |",
+        "|---|" + "---|" * (2 * len(cuts)),
+    ]
+    for name, row in found.items():
+        cells = [cell_of(row["at_k"][f"P@{k}"]) for k in cuts]
+        cells += [cell_of(row["at_k"][f"R@{k}"]) for k in cuts]
+        lines.append(f"| {name} | " + " | ".join(cells) + " |")
+    sizes, relevant = record["pool_sizes"], record["relevant"]
+    for k in cuts:
+        short = sum(size <= k for size in sizes)
+        lines.append("")
+        lines.append(
+            f"- At k={k} the pool is not larger than k in {short} of "
+            f"{len(sizes)} postings"
+            + (", where recall is 1 by construction." if short else ".")
+        )
+    lines.append(
+        f"- Relevant candidates per pool: {min(relevant)} to {max(relevant)}."
+    )
+    for k in cuts:
+        best_p = statistics.mean(min(r, k) / k for r in relevant)
+        best_r = statistics.mean(min(r, k) / r for r in relevant)
+        lines.append(
+            f"- The best possible order gives P@{k} {best_p:.3f} and "
+            f"R@{k} {best_r:.3f}."
+        )
+    names = ["nDCG@5"] + [f"P@{k}" for k in cuts] + [f"R@{k}" for k in cuts]
+    means = {
+        name: {
+            "nDCG@5": row["mean"],
+            **{m: statistics.mean(v.values()) for m, v in row["at_k"].items()},
+        }
+        for name, row in found.items()
+    }
+    lines += [
+        "",
+        "Rank of each ranker by metric (1 is best; rankers within "
+        f"{MARGIN / 4:.3f} of each other share a rank):",
+        "",
+        "| Ranker | " + " | ".join(names) + " |",
+        "|---|" + "---|" * len(names),
+    ]
+    ranks: dict[str, dict[str, int]] = {name: {} for name in found}
+    for metric in names:
+        for name in found:
+            ahead = sum(
+                means[other][metric] > means[name][metric] + MARGIN / 4
+                for other in found
+            )
+            ranks[name][metric] = ahead + 1
+    for name in found:
+        lines.append(
+            f"| {name} | "
+            + " | ".join(str(ranks[name][m]) for m in names)
+            + " |"
+        )
+    return lines
 
 
 def wins(a: dict[str, float], b: dict[str, float]) -> str:
@@ -439,6 +561,7 @@ def report() -> str:
             f"{'' if name == 'BM25' else wins(row['values'], base)} | "
             f"{'' if name == 'coverage' else wins(row['values'], plain)} |"
         )
+    lines += cutoff_tables(record)
     lines += ["", "## Time", ""]
     for model, info in record["embedding"].items():
         lines.append(
@@ -489,6 +612,32 @@ def report() -> str:
         "0.982-1.000). The rule therefore says the embeddings fall; the "
         "direction is consistent, the size is not shown to be real at "
         "n=13 with the tool this close to its ceiling.",
+        "- Precision and recall at k say the same as nDCG@5 about BM25 "
+        "(last on every metric) and almost nothing about the rest: every "
+        "interval of the non-BM25 rankers overlaps, at n=13 and at k=3, 5 "
+        "and 10. The best possible order scores only P@5 0.877 and P@10 "
+        "0.615 here, because pools hold 3 to 9 relevant candidates and "
+        "five of 13 are not larger than 10; at those cut-offs the "
+        "embeddings and the coverage plus embedding rows sit at that "
+        "ceiling, so there is nothing left to tell them apart.",
+        "- Where the metrics decide differently from nDCG@5: the embedding "
+        "alone reaches the ceiling on P@5 and R@5 (0.877 and 0.779) while "
+        "coverage stays under it (0.857 and 0.761), yet the embedding is "
+        "eighth on nDCG@5 (0.879 against 0.979). It finds the set of "
+        "relevant candidates but puts grade 3 behind grade 2 more often, "
+        "and coverage misses a relevant candidate from the top five in "
+        "some pool but orders the grades better. P@k and R@k count a "
+        "candidate as relevant or not, so they cannot see the order "
+        "inside the set. The RRF rows at k=3 (rank 1 on P@3, tenth on "
+        "nDCG@5) are the same effect. P@k and R@k at one k order the "
+        "rankers alike, because the number of relevant candidates in a "
+        "pool does not depend on the ranker.",
+        "- So the decision stays on nDCG@5, as fixed before the first "
+        "run: it is the only one of the three that reads the order and "
+        "the grades, and the only one in which the two embeddings fall "
+        "behind coverage. The decision does not change with the new "
+        "metrics (coverage + 0.25 bge-m3 is at the ceiling or first on "
+        "every one, by less than the intervals).",
         "- A vector store is not needed: a brute-force search over 100,000 "
         "vectors takes 0.05 s, and a pool is far smaller.",
         "- Mixing BM25 into coverage stays worse than coverage alone (0.964 "

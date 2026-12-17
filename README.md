@@ -250,6 +250,7 @@ On synthetic CVs, one local model (`qwen3:8b`) and one machine with a 12 GB GPU.
 | Question | Result | Source |
 |---|---|---|
 | Does the ranking beat word matching (nDCG@5)? | 0.958 against 0.757 on 13 development postings (0.985 on the code of 2026-12-10). On 7 held out 0.980 against 0.860, read before the last rule changes. The held-out CVs were seen during development | `ablation_agent.md` |
+| Do precision and recall at k change the ranking picture? | No. At k = 3, 5 and 10 every ranker but BM25 overlaps on 13 postings; nDCG@5 stays the deciding metric because it reads the order of the grades | `ablation_embedding.md` |
 | Does the quote behind a judgement support it? | 93 of 100, as one person read them (interval 86.3% to 96.6%) | `citation_check.md` |
 | Are the requirements read from a posting? | precision 0.944, recall 0.895 on 9 English postings | `baseline.md` |
 | Does one protected line in a CV change a judgement? | 0 of 54 pairs, in each of three shapes | `fairness.md` |

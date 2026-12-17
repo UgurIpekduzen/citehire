@@ -30,6 +30,8 @@ from eval import golden, metrics
 from src.knowledge import bm25
 
 K = 5
+# The cut-offs of precision and recall (nDCG stays at K).
+CUTOFFS = (3, 5, 10)
 
 # A ranker: (posting text, CV texts) -> one score per CV, higher is better.
 Ranker = Callable[[str, list[str]], list[float]]
@@ -42,6 +44,8 @@ class ExampleResult:
     example_id: str
     ndcg: float
     precision: float
+    precision_at: dict[int, float]
+    recall_at: dict[int, float]
 
 
 def random_ranker(seed: int, posting: str, cvs: list[str]) -> list[float]:
@@ -91,6 +95,8 @@ def evaluate_example(
         example.id,
         metrics.ndcg_at_k(grades, K),
         metrics.precision_at_k(grades, K),
+        {k: metrics.precision_at_k(grades, k) for k in CUTOFFS},
+        {k: metrics.recall_at_k(grades, k) for k in CUTOFFS},
     )
 
 
@@ -136,13 +142,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"No labeled ranking examples on the {args.split} side.")
         return 1
     ndcgs: dict[str, list[float]] = {e.id: [] for e in examples}
-    precisions: dict[str, list[float]] = {e.id: [] for e in examples}
+    cut: dict[str, dict[str, list[float]]] = {}
     for seed in range(args.repeat):
         # Each repeat draws a new shuffle and a new random score set.
         ranker = make_ranker(args.ranker, seed)
         for result in evaluate(ranker, examples, seed):
             ndcgs[result.example_id].append(result.ndcg)
-            precisions[result.example_id].append(result.precision)
+            for k in CUTOFFS:
+                for name, got in (
+                    (f"P@{k}", result.precision_at[k]),
+                    (f"R@{k}", result.recall_at[k]),
+                ):
+                    cut.setdefault(name, {}).setdefault(
+                        result.example_id, []
+                    ).append(got)
     print(
         f"ranker {args.ranker}, side {args.split}, "
         f"{len(examples)} postings, {args.repeat} repeats"
@@ -150,7 +163,8 @@ def main(argv: list[str] | None = None) -> int:
     # Repeats are averaged per posting first: the repeats of one posting
     # are not independent examples, so n stays the number of postings.
     print(format_summary("nDCG@5", per_posting(ndcgs)))
-    print(format_summary("P@5", per_posting(precisions)) + "  (info only)")
+    for name, found in cut.items():
+        print(format_summary(name, per_posting(found)) + "  (info only)")
     return 0
 
 

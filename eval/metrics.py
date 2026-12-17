@@ -1,13 +1,17 @@
-"""Ranking metrics: nDCG, precision at k and a summary over examples.
+"""Ranking metrics: nDCG, precision and recall at k, and a summary.
 
 Pure functions of graded relevance lists; nothing here knows the golden
 set, a ranker or a model. `ranked` always means the relevance grades of
 the candidates in the order the system put them, best first.
 
-nDCG is the main metric of the project. Precision at k is kept for
-information only: with a pool of six candidates and k = 5 it can take
-only a few values (0.4 and 0.6 when three candidates are relevant), so it
-cannot tell two systems apart finely.
+nDCG is the main metric of the project. It reads the whole order and the
+grades, so it separates a system that puts a grade 3 first from one that
+puts it fourth. Precision and recall at k read only which candidates are
+in the first k, not their order inside it, and count a candidate as
+relevant or not (RELEVANT_GRADE). With a pool of six candidates and k = 5
+precision can take only a few values (0.4 and 0.6 when three candidates
+are relevant), so it cannot tell two systems apart finely. Recall at k is
+1 whenever k is not smaller than the pool.
 """
 
 import math
@@ -64,6 +68,20 @@ def precision_at_k(ranked: list[int], k: int = 5) -> float:
     """
     hits = sum(grade >= RELEVANT_GRADE for grade in ranked[:k])
     return hits / k
+
+
+def recall_at_k(ranked: list[int], k: int = 5) -> float:
+    """Share of the relevant candidates that stand in the first k places.
+
+    Raises:
+        ValueError: If no candidate is relevant, because the share is
+            then not defined.
+    """
+    relevant = sum(grade >= RELEVANT_GRADE for grade in ranked)
+    if relevant == 0:
+        raise ValueError("no relevant candidate in the pool")
+    hits = sum(grade >= RELEVANT_GRADE for grade in ranked[:k])
+    return hits / relevant
 
 
 def order_by_score(scores: list[float]) -> list[int]:

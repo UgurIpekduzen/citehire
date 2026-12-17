@@ -59,3 +59,10 @@ def test_heldout_side_needs_the_final_flag(
 ) -> None:
     assert run_eval.main(["--split", "heldout"]) == 2
     assert "--final" in capsys.readouterr().out
+
+
+def test_an_oracle_has_full_precision_and_recall_at_cutoffs() -> None:
+    for result in run_eval.evaluate(oracle, dev_examples()):
+        assert result.recall_at[10] == pytest.approx(1.0)
+        assert result.recall_at[3] <= result.recall_at[5] + 1e-9
+        assert set(result.precision_at) == set(run_eval.CUTOFFS)
