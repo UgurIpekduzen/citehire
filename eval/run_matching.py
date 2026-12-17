@@ -125,17 +125,41 @@ class MatchRanker:
 
 def run_method(
     ranker: run_eval.Ranker, examples: list[golden.RankingExample], repeat: int
-) -> tuple[list[float], list[float]]:
-    """Evaluate a ranker `repeat` times; return per-posting nDCG and P@5."""
+) -> tuple[list[float], list[float], dict[str, list[float]]]:
+    """Evaluate a ranker `repeat` times.
+
+    Returns the per-posting nDCG@5, the per-posting P@5 and the
+    per-posting P@k and R@k for each cut-off of `run_eval.CUTOFFS`.
+    """
     if isinstance(ranker, MatchRanker):
         ranker.total_pools = len(examples) * repeat
     ndcg: dict[str, list[float]] = {e.id: [] for e in examples}
     prec: dict[str, list[float]] = {e.id: [] for e in examples}
+    cut: dict[str, dict[str, list[float]]] = {}
     for seed in range(repeat):
         for result in run_eval.evaluate(ranker, examples, seed):
             ndcg[result.example_id].append(result.ndcg)
             prec[result.example_id].append(result.precision)
-    return run_eval.per_posting(ndcg), run_eval.per_posting(prec)
+            for k in run_eval.CUTOFFS:
+                for name, got in (
+                    (f"P@{k}", result.precision_at[k]),
+                    (f"R@{k}", result.recall_at[k]),
+                ):
+                    cut.setdefault(name, {}).setdefault(
+                        result.example_id, []
+                    ).append(got)
+    return (
+        run_eval.per_posting(ndcg),
+        run_eval.per_posting(prec),
+        {name: run_eval.per_posting(found) for name, found in cut.items()},
+    )
+
+
+def cutoff_line(cut: dict[str, list[float]]) -> str:
+    """Write the mean of each precision and recall at k on one line."""
+    return "  " + ", ".join(
+        f"{name} {statistics.mean(values):.3f}" for name, values in cut.items()
+    )
 
 
 def repeat_stability(
@@ -144,6 +168,29 @@ def repeat_stability(
     """Count the cells that got the same status on every repeat."""
     same = sum(len(set(values)) == 1 for values in cells.values())
     return same, len(cells)
+
+
+def unstable_cells(
+    cells: dict[tuple[str, str, str], list[str]],
+    examples: list[golden.RankingExample],
+) -> list[str]:
+    """Name the cells whose status changed between repeats.
+
+    A cell is written as the example id, the candidate's place in the
+    golden set, the requirement and the statuses in the order of the
+    repeats. No CV text is printed.
+    """
+    names = {}
+    for example in examples:
+        for place, candidate in enumerate(example.candidates):
+            names[(example.posting_text, candidate.cv_text)] = (
+                f"{example.id} candidate {place}"
+            )
+    return [
+        f"{names[(posting, cv)]}, {skill}: {' / '.join(values)}"
+        for (posting, cv, skill), values in cells.items()
+        if len(set(values)) > 1
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -174,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
     methods = list(JUDGES) if args.method == "both" else [args.method]
     for method in methods:
         ranker = MatchRanker(method)
-        ndcg, prec = run_method(ranker, examples, args.repeat)
+        ndcg, prec, cut = run_method(ranker, examples, args.repeat)
         runs[method] = ranker
         summary = metrics.summarize(ndcg)
         print(
@@ -182,6 +229,7 @@ def main(argv: list[str] | None = None) -> int:
             f"(range {summary.low:.3f}-{summary.high:.3f}, n={summary.n}), "
             f"P@5 {statistics.mean(prec):.3f}"
         )
+        print(cutoff_line(cut))
         print(
             f"  per CV: {statistics.mean(ranker.seconds):.2f} s, "
             f"{statistics.mean(ranker.calls):.1f} calls "
@@ -209,8 +257,10 @@ def main(argv: list[str] | None = None) -> int:
                 "cvs": len(ranker.seconds) // args.repeat,
             }
         print(f"  same status on every repeat: {same} of {total} cells")
+        for line in unstable_cells(ranker.cells, examples):
+            print(f"    changed: {line}")
     for name in ("bm25", "random"):
-        ndcg, prec = run_method(
+        ndcg, prec, cut = run_method(
             run_eval.make_ranker(name, 0), examples, args.repeat
         )
         summary = metrics.summarize(ndcg)
@@ -219,6 +269,7 @@ def main(argv: list[str] | None = None) -> int:
             f"(range {summary.low:.3f}-{summary.high:.3f}), "
             f"P@5 {statistics.mean(prec):.3f}"
         )
+        print(cutoff_line(cut))
         if name == "bm25":
             # The plain word match, to read the model's number against.
             numbers["bm25"] = summary.mean
