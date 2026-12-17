@@ -116,6 +116,11 @@ tasks:
     cmds:
       - uv run python -m eval.field_order {{.CLI_ARGS}}
 
+  eval-chunks:
+    desc: Measure how well five ways of cutting a CV into chunks keep the evidence of a requirement in the top chunks, for BM25 and the two embeddings (needs `task up` and the `embedding` dependency group, about ten minutes; `-- run`, then `-- report`)
+    cmds:
+      - uv run --group embedding python -m eval.chunk_retrieval {{.CLI_ARGS}}
+
   eval-probes:
     desc: Measure the requirement judgement on the hard probe cases (needs `task up`)
     cmds:

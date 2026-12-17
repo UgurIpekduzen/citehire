@@ -31,6 +31,7 @@ headline numbers are in [docs/results.md](../docs/results.md).
 | How much GPU memory does each model take at each context window? | `task eval-vram` | [vram_budget](results/vram_budget.md) |
 | Does the model server reuse the start of the judgement prompt, and does putting the CV first change the answers? | `task eval-prefix` | [prefix_reuse](results/prefix_reuse.md) |
 | Does writing the quote before the status change the judgement? | `task eval-field-order` | [field_order](results/field_order.md) |
+| Which way of cutting a CV into chunks keeps the evidence of a requirement in the top chunks? | `task eval-chunks` | [chunk_retrieval](results/chunk_retrieval.md) |
 
 ## Reading job postings
 
