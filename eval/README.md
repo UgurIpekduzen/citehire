@@ -19,6 +19,7 @@ headline numbers are in [docs/results.md](../docs/results.md).
 |---|---|---|
 | Does the agent rank better than the tool and than word matching? | `task eval-ablation` | [ablation_agent](results/ablation_agent.md) |
 | Would an embedding search help the judgement? | `task eval-embedding` | [ablation_embedding](results/ablation_embedding.md) |
+| Does the small gain of an embedding beside the judgement hold on more postings? | `task eval-embedding-large` | [ablation_embedding_large](results/ablation_embedding_large.md) |
 | The first end-to-end baseline | `task eval` | [baseline](results/baseline.md) |
 | Does the same content in another shape get another status? | `task eval-judge-shape` | [judge_shape](results/judge_shape.md) |
 | Is a negative answer worth a second look? | `task eval-judge-reorder` | [judge_reorder](results/judge_reorder.md) |

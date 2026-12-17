@@ -141,6 +141,11 @@ tasks:
     cmds:
       - uv run python -m eval.posting_cloud {{.CLI_ARGS}}
 
+  eval-embedding-large:
+    desc: "The embedding ablation again on 45 dev postings, 13 of the golden set and 32 made by rule (`eval/ranking_extra.py`): `-- run` judges the new pools, embeds and scores every ranker; `-- report` writes eval/results/ablation_embedding_large.md. Needs `task up`, bge-m3 in Ollama and the `embedding` dependency group, about ten minutes"
+    cmds:
+      - uv run --group embedding python -m eval.ablation_embedding_large {{.CLI_ARGS}}
+
   eval-embedding:
     desc: "The embedding ablation (dev side only): `-- run` judges the dev pools once, embeds with bge-m3 (Ollama, on the CPU) and multilingual-e5-small (ONNX) and scores every ranker; `-- report` writes eval/results/ablation_embedding.md. Needs `task up`, the model bge-m3 in Ollama and the `embedding` dependency group"
     cmds:
