@@ -1,0 +1,302 @@
+{
+ "date": "2026-12-17",
+ "ollama": "0.24.0",
+ "gpu_total_mib": 12288,
+ "gpu_idle_mib": 749,
+ "parallel": "1",
+ "max_loaded": "1",
+ "flash_attention": "false",
+ "cache_type": "",
+ "configured_window": 8192,
+ "info": {
+  "qwen3:8b": {
+   "general.architecture": "qwen3",
+   "general.basename": "Qwen3",
+   "general.file_type": 15,
+   "general.license": "apache-2.0",
+   "general.parameter_count": 8190735360,
+   "general.quantization_version": 2,
+   "general.size_label": "8B",
+   "general.type": "model",
+   "qwen3.attention.head_count": 32,
+   "qwen3.attention.head_count_kv": 8,
+   "qwen3.attention.key_length": 128,
+   "qwen3.attention.layer_norm_rms_epsilon": 1e-06,
+   "qwen3.attention.value_length": 128,
+   "qwen3.block_count": 36,
+   "qwen3.context_length": 40960,
+   "qwen3.embedding_length": 4096,
+   "qwen3.feed_forward_length": 12288,
+   "qwen3.rope.freq_base": 1000000,
+   "tokenizer.ggml.add_bos_token": false,
+   "tokenizer.ggml.bos_token_id": 151643,
+   "tokenizer.ggml.eos_token_id": 151645,
+   "tokenizer.ggml.merges": null,
+   "tokenizer.ggml.model": "gpt2",
+   "tokenizer.ggml.padding_token_id": 151643,
+   "tokenizer.ggml.pre": "qwen2",
+   "tokenizer.ggml.token_type": null,
+   "tokenizer.ggml.tokens": null
+  },
+  "deepseek-ocr": {
+   "deepseekocr.attention.head_count": 10,
+   "deepseekocr.attention.head_count_kv": 10,
+   "deepseekocr.block_count": 12,
+   "deepseekocr.context_length": 8192,
+   "deepseekocr.embedding_length": 1280,
+   "deepseekocr.expert_count": 64,
+   "deepseekocr.expert_used_count": 6,
+   "deepseekocr.feed_forward_length": 6848,
+   "deepseekocr.leading_dense_block_count": 1,
+   "deepseekocr.sam.block_count": 12,
+   "deepseekocr.sam.embedding_length": 768,
+   "deepseekocr.sam.global_attention_indexes": null,
+   "deepseekocr.sam.head_count": 12,
+   "deepseekocr.vision.block_count": 24,
+   "deepseekocr.vision.embedding_length": 1024,
+   "deepseekocr.vision.head_count": 16,
+   "deepseekocr.vision.image_size": 224,
+   "deepseekocr.vision.patch_size": 14,
+   "general.architecture": "deepseekocr",
+   "general.file_type": 1,
+   "general.parameter_count": 3336106240,
+   "general.quantization_version": 2,
+   "tokenizer.ggml.add_bos_token": true,
+   "tokenizer.ggml.add_eos_token": false,
+   "tokenizer.ggml.add_padding_token": false,
+   "tokenizer.ggml.bos_token_id": 0,
+   "tokenizer.ggml.eos_token_id": 1,
+   "tokenizer.ggml.merges": null,
+   "tokenizer.ggml.model": "gpt2",
+   "tokenizer.ggml.padding_token_id": 2,
+   "tokenizer.ggml.pre": "default",
+   "tokenizer.ggml.scores": null,
+   "tokenizer.ggml.token_type": null,
+   "tokenizer.ggml.tokens": null
+  }
+ },
+ "rows": [
+  {
+   "model": "qwen3:8b",
+   "window": 4096,
+   "seconds": 14.285451218999697,
+   "size_mib": 5727.6290283203125,
+   "vram_mib": 5727.6290283203125,
+   "context": 4096,
+   "gpu_rise_mib": 5533
+  },
+  {
+   "model": "qwen3:8b",
+   "window": 4096,
+   "seconds": 14.298104288000104,
+   "size_mib": 5727.6290283203125,
+   "vram_mib": 5727.6290283203125,
+   "context": 4096,
+   "gpu_rise_mib": 5510
+  },
+  {
+   "model": "qwen3:8b",
+   "window": 4096,
+   "seconds": 9.440106474999993,
+   "size_mib": 5727.6290283203125,
+   "vram_mib": 5727.6290283203125,
+   "context": 4096,
+   "gpu_rise_mib": 5516
+  },
+  {
+   "model": "qwen3:8b",
+   "window": 8192,
+   "seconds": 7.360972196000148,
+   "size_mib": 6307.6290283203125,
+   "vram_mib": 6307.6290283203125,
+   "context": 8192,
+   "gpu_rise_mib": 6096
+  },
+  {
+   "model": "qwen3:8b",
+   "window": 8192,
+   "seconds": 7.581696793999981,
+   "size_mib": 6307.6290283203125,
+   "vram_mib": 6307.6290283203125,
+   "context": 8192,
+   "gpu_rise_mib": 6133
+  },
+  {
+   "model": "qwen3:8b",
+   "window": 8192,
+   "seconds": 5.211265644999912,
+   "size_mib": 6307.6290283203125,
+   "vram_mib": 6307.6290283203125,
+   "context": 8192,
+   "gpu_rise_mib": 6009
+  },
+  {
+   "model": "qwen3:8b",
+   "window": 16384,
+   "seconds": 3.6224799230003555,
+   "size_mib": 7483.6290283203125,
+   "vram_mib": 7483.6290283203125,
+   "context": 16384,
+   "gpu_rise_mib": 7269
+  },
+  {
+   "model": "qwen3:8b",
+   "window": 16384,
+   "seconds": 2.771278942000208,
+   "size_mib": 7483.6290283203125,
+   "vram_mib": 7483.6290283203125,
+   "context": 16384,
+   "gpu_rise_mib": 7267
+  },
+  {
+   "model": "qwen3:8b",
+   "window": 16384,
+   "seconds": 2.4743752159993164,
+   "size_mib": 7483.6290283203125,
+   "vram_mib": 7483.6290283203125,
+   "context": 16384,
+   "gpu_rise_mib": 7272
+  },
+  {
+   "model": "qwen3:8b",
+   "window": 32768,
+   "seconds": 2.5914734190000672,
+   "size_mib": 9811.629028320312,
+   "vram_mib": 9811.629028320312,
+   "context": 32768,
+   "gpu_rise_mib": 9600
+  },
+  {
+   "model": "qwen3:8b",
+   "window": 32768,
+   "seconds": 2.56111480600066,
+   "size_mib": 9811.629028320312,
+   "vram_mib": 9811.629028320312,
+   "context": 32768,
+   "gpu_rise_mib": 9600
+  },
+  {
+   "model": "qwen3:8b",
+   "window": 32768,
+   "seconds": 2.5410436269994534,
+   "size_mib": 9811.629028320312,
+   "vram_mib": 9811.629028320312,
+   "context": 32768,
+   "gpu_rise_mib": 9598
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 4096,
+   "seconds": 6.7501865269996415,
+   "size_mib": 9281.8857421875,
+   "vram_mib": 9281.8857421875,
+   "context": 4096,
+   "gpu_rise_mib": 8894
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 4096,
+   "seconds": 6.892129176000708,
+   "size_mib": 9281.8857421875,
+   "vram_mib": 9281.8857421875,
+   "context": 4096,
+   "gpu_rise_mib": 8889
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 4096,
+   "seconds": 5.661869748999379,
+   "size_mib": 9281.8857421875,
+   "vram_mib": 9281.8857421875,
+   "context": 4096,
+   "gpu_rise_mib": 8894
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 8192,
+   "seconds": 5.009374120000757,
+   "size_mib": 9607.8857421875,
+   "vram_mib": 9607.8857421875,
+   "context": 8192,
+   "gpu_rise_mib": 9220
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 8192,
+   "seconds": 4.768331066999963,
+   "size_mib": 9607.8857421875,
+   "vram_mib": 9607.8857421875,
+   "context": 8192,
+   "gpu_rise_mib": 9225
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 8192,
+   "seconds": 4.794718371000272,
+   "size_mib": 9607.8857421875,
+   "vram_mib": 9607.8857421875,
+   "context": 8192,
+   "gpu_rise_mib": 9220
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 16384,
+   "seconds": 4.4572168230006355,
+   "size_mib": 9607.8857421875,
+   "vram_mib": 9607.8857421875,
+   "context": 8192,
+   "gpu_rise_mib": 9216
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 16384,
+   "seconds": 4.462266468999587,
+   "size_mib": 9607.8857421875,
+   "vram_mib": 9607.8857421875,
+   "context": 8192,
+   "gpu_rise_mib": 9220
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 16384,
+   "seconds": 4.295129705999898,
+   "size_mib": 9607.8857421875,
+   "vram_mib": 9607.8857421875,
+   "context": 8192,
+   "gpu_rise_mib": 9220
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 32768,
+   "seconds": 4.380327373,
+   "size_mib": 9607.8857421875,
+   "vram_mib": 9607.8857421875,
+   "context": 8192,
+   "gpu_rise_mib": 9225
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 32768,
+   "seconds": 4.427614284999436,
+   "size_mib": 9607.8857421875,
+   "vram_mib": 9607.8857421875,
+   "context": 8192,
+   "gpu_rise_mib": 9220
+  },
+  {
+   "model": "deepseek-ocr",
+   "window": 32768,
+   "seconds": 4.157789509000395,
+   "size_mib": 9607.8857421875,
+   "vram_mib": 9607.8857421875,
+   "context": 8192,
+   "gpu_rise_mib": 9215
+  }
+ ],
+ "fill": {
+  "window": 8192,
+  "words": 7372,
+  "gpu_change_mib": 10,
+  "vram_mib": 6307.6290283203125
+ }
+}

@@ -28,6 +28,7 @@ headline numbers are in [docs/results.md](../docs/results.md).
 | Does the demo scenario still behave as written beforehand? | `task demo-check` | [demo_check](results/demo_check.md) |
 | Does the quote behind a judgement support it, as a person reads it? | `task eval-citations` | [citation_check](results/citation_check.md) |
 | How much does a running measure slow a ranking? | `task eval-measure-load` | [measure_load](results/measure_load.md), [measure_load_before](results/measure_load_before.md) |
+| How much GPU memory does each model take at each context window? | `task eval-vram` | [vram_budget](results/vram_budget.md) |
 
 ## Reading job postings
 

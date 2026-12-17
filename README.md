@@ -243,6 +243,10 @@ Everything runs on one machine, so there is no fee per call. Measured on an RTX 
 
 A judgement is kept per CV and posting, so the model is not asked twice for the same text.
 
+### GPU memory
+
+Measured with `task eval-vram` (`eval/results/vram_budget.md`, three loads for each row, Ollama 0.24.0): the language model takes 6308 MiB at the 8192-token window, of which the KV cache is 1152 MiB (142.5 MiB for each 1000 tokens, 1.4% from the formula `2 x layers x kv_heads x head_dim x tokens x 2 bytes`). The OCR model takes 9608 MiB, almost all of it weights. The two do not fit in the 11539 MiB that are free, at any window, so Ollama keeps one at a time and swaps. Even with no KV cache at all they would not fit, so a smaller cache type would not change this. With the OCR model dropped, the language model alone would fit a window of 32768 tokens (9812 MiB).
+
 ## Results
 
 On synthetic CVs, one local model (`qwen3:8b`) and one machine with a 12 GB GPU. Every number has a file under `eval/results/`.
