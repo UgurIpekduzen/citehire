@@ -29,6 +29,7 @@ headline numbers are in [docs/results.md](../docs/results.md).
 | Does the quote behind a judgement support it, as a person reads it? | `task eval-citations` | [citation_check](results/citation_check.md) |
 | How much does a running measure slow a ranking? | `task eval-measure-load` | [measure_load](results/measure_load.md), [measure_load_before](results/measure_load_before.md) |
 | How much GPU memory does each model take at each context window? | `task eval-vram` | [vram_budget](results/vram_budget.md) |
+| Does the model server reuse the start of the judgement prompt, and does putting the CV first change the answers? | `task eval-prefix` | [prefix_reuse](results/prefix_reuse.md) |
 
 ## Reading job postings
 

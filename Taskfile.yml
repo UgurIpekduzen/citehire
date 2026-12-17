@@ -106,6 +106,11 @@ tasks:
     cmds:
       - uv run python -m eval.vram_budget {{.CLI_ARGS}}
 
+  eval-prefix:
+    desc: Measure whether the model server reuses the start of consecutive judgement prompts, with the CV before or after the requirement (needs `task up` and the GPU, about two minutes; `-- run`, then `-- report`)
+    cmds:
+      - uv run python -m eval.prefix_reuse {{.CLI_ARGS}}
+
   eval-probes:
     desc: Measure the requirement judgement on the hard probe cases (needs `task up`)
     cmds:
