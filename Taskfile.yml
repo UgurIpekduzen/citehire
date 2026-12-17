@@ -131,6 +131,11 @@ tasks:
     cmds:
       - uv run python -m eval.kv_cache {{.CLI_ARGS}}
 
+  eval-inflation:
+    desc: "Measure whether padding a CV with no new evidence (neutral lines, the posting's skills as a list or a run of words) raises its judged score (needs `task up` and the GPU, about 70 minutes; `-- run [--limit N]`, then `-- report`)"
+    cmds:
+      - uv run python -m eval.inflation {{.CLI_ARGS}}
+
   eval-probes:
     desc: Measure the requirement judgement on the hard probe cases (needs `task up`)
     cmds:

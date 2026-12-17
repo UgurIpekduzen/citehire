@@ -33,6 +33,7 @@ headline numbers are in [docs/results.md](../docs/results.md).
 | Does the model server reuse the start of the judgement prompt, and does putting the CV first change the answers? | `task eval-prefix` | [prefix_reuse](results/prefix_reuse.md) |
 | Does writing the quote before the status change the judgement? | `task eval-field-order` | [field_order](results/field_order.md) |
 | Does a smaller KV cache or flash attention change the judgement? | `task eval-kv-cache` | [kv_cache](results/kv_cache.md) |
+| Does padding a CV with no new evidence (length, the posting's skills as a list or a run of words) raise its judged score? | `task eval-inflation` | [inflation](results/inflation.md) |
 | Which way of cutting a CV into chunks keeps the evidence of a requirement in the top chunks? | `task eval-chunks` | [chunk_retrieval](results/chunk_retrieval.md) |
 | Does reading a long CV in parts, by retrieval, judge as well as reading it whole? | `task eval-retrieval` | [retrieval_quality](results/retrieval_quality.md) |
 
