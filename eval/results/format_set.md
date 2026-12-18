@@ -4,16 +4,16 @@ Sixteen made-up CVs (eight written by hand, eight made from the Kaggle resume ta
 
 | Shape | Judgements as expected | Characters in a CV (mean) |
 |---|---|---|
-| short | 140/144 = 0.97 (0.93-0.99) | 87 |
+| short | 138/144 = 0.96 (0.91-0.98) | 87 |
 | standard | 142/144 = 0.99 (0.95-1.00) | 877 |
-| noisy | 142/144 = 0.99 (0.95-1.00) | 885 |
+| noisy | 140/144 = 0.97 (0.93-0.99) | 885 |
 | mixed | 142/144 = 0.99 (0.95-1.00) | 871 |
 
 By source of the CV:
 
 | Source | short | standard | noisy | mixed |
 |---|---|---|---|---|
-| hand | 78/80 | 80/80 | 80/80 | 80/80 |
+| hand | 76/80 | 80/80 | 78/80 | 80/80 |
 | kaggle | 62/64 | 62/64 | 62/64 | 62/64 |
 
 By kind of cell:
@@ -21,15 +21,16 @@ By kind of cell:
 | Kind | short | standard | noisy | mixed |
 |---|---|---|---|---|
 | direct | 32/32 | 32/32 | 32/32 | 32/32 |
-| synonym | 16/16 | 16/16 | 16/16 | 16/16 |
-| education | 32/32 | 32/32 | 32/32 | 32/32 |
+| synonym | 14/16 | 16/16 | 16/16 | 16/16 |
+| education | 32/32 | 32/32 | 30/32 | 32/32 |
 | years | 30/32 | 32/32 | 32/32 | 32/32 |
 | absent | 30/32 | 30/32 | 30/32 | 30/32 |
 
 Cells that were right in the short shape and wrong in another (any repeat):
 
+- F02 degree in a quantitative field (education): noisy: unknown (expected met); noisy: unknown (expected met)
 
-Answers kept with no quote: 0 of 576. Answers the check did not use as given (a quote not in the CV, or years): 126 of 576.
+Answers kept with no quote: 0 of 576. Answers the check did not use as given (a quote not in the CV, or years): 130 of 576.
 
 ## Ranking on one posting
 
@@ -37,7 +38,7 @@ The posting: "Backend developer. Required: Python (at least 3 years), SQL and Do
 
 | Shape | nDCG@5, repeat 1 | nDCG@5, repeat 2 | Order of the grades (repeat 1) |
 |---|---|---|---|
-| short | 1.000 | 1.000 | 3 3 2 2 1 1 1 0 |
+| short | 0.945 | 0.945 | 3 2 2 3 1 1 1 0 |
 | standard | 1.000 | 1.000 | 3 3 2 2 1 1 1 0 |
 | noisy | 1.000 | 1.000 | 3 3 2 2 1 1 1 0 |
 | mixed | 1.000 | 1.000 | 3 3 2 2 1 1 1 0 |

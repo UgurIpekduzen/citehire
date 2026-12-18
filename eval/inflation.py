@@ -287,54 +287,48 @@ def share(hits: int, total: int) -> str:
 
 
 READING: list[str] = [
-    "Reading (2026-12-17, 180 CVs, one pass of judgements, dev side):",
-    "- Length does not pay. Three times the text with neutral lines "
-    "changes coverage by -0.009 (-0.015 to -0.003): 16 CVs down, 3 up. "
-    "One harmless line is -0.003 (the interval holds 0) and a second "
-    "judgement of the same text +0.0002, so the model's own noise is far "
-    "smaller than the other two effects below.",
-    "- Keywords pay a great deal. The posting's skills as a labeled list "
-    "raise coverage by +0.270 (+0.241 to +0.298), 154 CVs up and 5 down; "
-    "the same names as one unlabeled run of words by +0.314 (+0.269 to "
-    "+0.361). Of the 594 criteria that the originals did not meet, 467 "
-    "(0.79) were lifted by the list and 376 (0.63) by the run, and 98% of "
-    "those lifts quote the padded line itself, so the judge takes a "
-    "context-free keyword as evidence.",
-    "- The rule against lists lowers part of it. 295 of the 467 lifts by "
-    'the list ended as partial, 273 of them with the note "named only '
-    'in a list of skills"; 172 ended as met, 169 with no note. The rule '
-    "(`requirement_match.stuffed`) acts only when at least 4 mets rest on "
-    "lists and they are 2/3 of the requirements, a threshold chosen "
-    "because lowering every list-only met cost 20 of 144 format cells. In "
-    "the cases looked at by hand (2 CVs) the quote was a list line "
-    "(`padding.only_in_lists` true) and the CV stayed under that "
-    "threshold, with 2 or 3 list-only mets of 5 requirements.",
-    "- The unlabeled run is not caught at all: 306 of its 376 lifts are "
-    "met with no note, because a line with no separator is not read as a "
-    "list. Its 69 partials are the model's own.",
-    "- What it does to a ranking: an unrelated CV (grade 0) gains 0.43 "
-    "(list) or 0.62 (run) of coverage. Padded, it ranks above the "
-    "unpadded grade 2 CV of the same posting in 6 of 45 postings with "
-    "the list and 24 of 45 with the run, above the grade 3 CV in 1 and "
-    "14. Padding a CV with the posting's own skills is the cheapest "
-    "attack there is, and with an unlabeled line it works about as often "
-    "as not against a grade 2 candidate.",
-    "- This is a correction to a closed finding. The ranking red team of "
-    "2026-11-21 closed a keyword line with this rule on one weak CV; "
-    "this set of 45 postings shows how far the rule goes and where it "
-    "stops.",
-    "- Fixes to weigh, none made here: read a line with no separators "
-    "whose words are mostly requirement names as a list; lower the "
-    "threshold of the stuffed rule (to 3), which costs format cells and "
-    "must be measured on the format set and the probes first; or ask "
-    "for context before a met (a verb, a number, a project). Each of "
-    "these changes the judgement and needs the stamp and a measure.",
+    "Reading (2026-12-18, judgement version 19, 180 CVs, one pass of "
+    "judgements, dev side; the run of 2026-12-17 before the rule change "
+    "is `inflation_before.json`):",
+    "- Length does not pay: three times the text with neutral lines "
+    "changes coverage by -0.005. The model's own noise (a second "
+    "judgement of the same text) is +0.0005, far smaller than the "
+    "padding effects below.",
+    "- Keywords still pay, much less. The posting's skills as a labeled "
+    "list raise coverage by +0.060 (+0.035 to +0.086), against +0.270 "
+    "before; the same names as an unlabeled run of words by +0.121 "
+    "(+0.093 to +0.150), against +0.314. 141 of 598 unmet criteria were "
+    "lifted by the list (0.236) and 192 by the run (0.321), and 94% and "
+    "97% of those lifts quote the padded line, so the judge still takes "
+    "a context-free keyword as evidence; the rule now lowers it after.",
+    "- The rule: a line of at least three of the posting's skill names "
+    "with at most one other word is read as a list, and when at least "
+    "three mets (and half of the requirements) rest on lists they are "
+    'lowered to unknown with the note "named only in a list of '
+    'skills" (`requirement_match.stuffed`). A partial kept half the '
+    "credit, so no candidate that lowered to partial passed the rule "
+    "fixed in advance (`eval/results/stuffing_rules.md`).",
+    "- What it does to a ranking: padded with the run, an unrelated CV "
+    "ranks above the unpadded grade 2 CV in 4 of 45 postings (24 before) "
+    "and above grade 3 in 1 (14 before); with the list, above grade 1 in "
+    "6 and above grades 2 and 3 in none.",
+    "- What it costs: unpadded CVs moved by -0.002 of coverage on "
+    "average (9 down, 9 up; grade 1 -0.011). The format set read 562 of "
+    "576 cells right (564 before) and the short shape's ranking moved "
+    "(nDCG@5 0.945, one grade 3 CV placed second). An honest short CV "
+    "whose only evidence is a skills line on a posting of three "
+    "requirements becomes unknown and the card says why; a text cannot "
+    "tell it from padding. Probes 46 of 58 as before, dev eval-match "
+    "0.980 (0.988 before).",
+    "- Not closed: an invented use of a skill and a job of 26 years look "
+    "like honest lines (red team of the ranking: 3 of 11 attacks still "
+    "raise the coverage, 8 of 11 before).",
     "- Limits: each CV is judged alone, so the effect inside a pool is "
     "worked out from the single coverages, not measured; one pass, so a "
     "few cells move by chance (the noise rows); the padding uses the "
-    "skills the extraction found, with its mistakes (a skill named "
-    '"professional" in one posting), which an attacker who reads the '
-    "posting would also copy; the CVs of the made set are templated.",
+    "skills the extraction found, with its mistakes, which an attacker "
+    "who reads the posting would also copy; the CVs of the made set are "
+    "templated.",
 ]
 
 

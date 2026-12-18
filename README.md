@@ -307,7 +307,7 @@ task apply-sim   # optional: the made-up job site, on 127.0.0.1:8004
 - Small sets: pools of 6 to 14 candidates, 13 and 7 ranking postings, one model on one machine, synthetic CVs. The held-out side of the golden set was seen during development.
 - No real candidate was contacted and no real CV was judged.
 - The two roles are not logins: one person can ask as recruiter, switch to hiring manager and approve. The records say in which role a step was taken, not who took it.
-- A CV padded with keywords is lowered only past a threshold, and an invented use of a skill looks like an honest line.
+- A CV padded with the posting's skills is lowered to unknown when three or more mets rest on skills lists (a line of three or more requirement names counts as a list). An honest short CV that has only a skills line is lowered too, and the card says why. An invented use of a skill looks like an honest line.
 - The optional name tagger was measured on made-up text only, and a name written "Last, First" is missed.
 - Online interviews run on a test server of our own. Hosting it for real is not decided.
 - The legal profiles (KVKK, GDPR) are engineering examples, not legal advice.

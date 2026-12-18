@@ -1861,8 +1861,9 @@ def list_only_marks(
     (`requirement_match.stuffed`), and an honest short CV is made of
     little else, so the card marks the rest for a person instead.
     """
+    names = [r.skill for r in requirements]
     return [
-        requirement_match.list_only(judgement, cv, requirement)
+        requirement_match.list_only(judgement, cv, requirement, names)
         for requirement, judgement in zip(
             requirements, item.judgements, strict=True
         )

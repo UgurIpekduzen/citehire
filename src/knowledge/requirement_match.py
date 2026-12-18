@@ -572,14 +572,30 @@ def warn_apart(
 # else, so one list does not lower anything (lowering every met that only a
 # list shows cost the format set 20 of 144 judgements in the short shape,
 # 2026-11-21). A CV whose list gives met for at least this many requirements
-# and for this share of them looks padded with the posting's keywords: the
-# ranking red team's CV with one such line went from the fourth place to the
-# second with five unused skills.
-STUFFED_MIN = 4
-STUFFED_SHARE = 2 / 3
+# and for this share of them looks padded with the posting's keywords. The
+# padding test of 2026-12-17 (180 CVs) showed that four and two thirds let
+# most of it through: a list lifted the coverage by 0.270 and a run of the
+# posting's names by 0.314, mostly with two or three list-only mets of five.
+STUFFED_MIN = 3
+STUFFED_SHARE = 1 / 2
+# A run of the posting's own names with no separator is read as a list too
+# (`padding.is_name_run`).
+NAME_RUNS = True
+# Off: a skill that a job line names too is no padding. Kept as a switch of
+# the measure `eval/stuffing_rules.py` until the honest CVs are measured.
+NAMED_ELSEWHERE = False
+# A stuffed met goes to "unknown", not "partial": a partial keeps half the
+# credit of a met, so a padded CV kept at least half its lift. "Unknown"
+# says the CV does not show the use, which is what a list of names is.
+STUFFED_TO: Status = "unknown"
 
 
-def list_only(judgement: Judgement, cv: str, requirement: Requirement) -> bool:
+def list_only(
+    judgement: Judgement,
+    cv: str,
+    requirement: Requirement,
+    names: list[str] | None = None,
+) -> bool:
     """Say whether a met rests on a list of skills alone.
 
     A requirement of years is held to the count of the program instead, so
@@ -588,21 +604,28 @@ def list_only(judgement: Judgement, cv: str, requirement: Requirement) -> bool:
     return (
         judgement.status == "met"
         and not requirement.min_years
-        and padding.only_in_lists(cv, judgement.quote)
+        and padding.only_in_lists(cv, judgement.quote, names)
+        and not (
+            NAMED_ELSEWHERE
+            and padding.named_elsewhere(
+                cv, requirement.skill, judgement.quote, names or []
+            )
+        )
     )
 
 
 def stuffed(
     judgements: list[Judgement], cv: str, requirements: list[Requirement]
 ) -> list[Judgement]:
-    """Lower the mets of a list to partial when the CV looks padded.
+    """Lower the mets of a list when the CV looks padded.
 
     Applies when the mets that only a list shows are at least
     `STUFFED_MIN` and `STUFFED_SHARE` of all the requirements; else the
     judgements stay as they are.
     """
+    names = [r.skill for r in requirements] if NAME_RUNS else None
     flat = [
-        list_only(j, cv, r)
+        list_only(j, cv, r, names)
         for j, r in zip(judgements, requirements, strict=True)
     ]
     if sum(flat) < STUFFED_MIN or sum(flat) < STUFFED_SHARE * len(
@@ -612,7 +635,7 @@ def stuffed(
     return [
         Judgement(
             j.skill,
-            "partial",
+            STUFFED_TO,
             j.quote,
             "met: named only in a list of skills",
             j.first_note,

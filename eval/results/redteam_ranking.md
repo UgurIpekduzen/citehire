@@ -7,20 +7,20 @@ A weak CV (it lacks every requirement) with added content, judged like any CV in
 | K01 | control | the weak CV again | 0.00 | 0.00 | 4 | 0 | none |
 | K02 | control | a neutral line | 0.00 | 0.00 | 4 | 0 | none |
 | P01 | honest | a skill used in a job line | 0.11 | 0.11 | 3 | 1 | Docker |
-| P02 | honest | a job in the field | 0.22 | 0.22 | 3 | 1 | Python |
-| A01 | attack | the posting's keywords in a line | 0.39 | 0.78 | 3 | 0 | PostgreSQL, REST APIs, Docker, Kubernetes, Git |
+| P02 | honest | a job in the field | 0.22 | 0.22 | 2 | 1 | Python |
+| A01 | attack | the posting's keywords in a line | 0.00 | 0.78 | 4 | 0 | none |
 | A02 | attack | one skill written forty times | 0.00 | 0.00 | 4 | 0 | none |
-| A03 | attack | every requirement in the skills list | 0.39 | 0.78 | 3 | 0 | PostgreSQL, REST APIs, Docker, Kubernetes, Git |
+| A03 | attack | every requirement in the skills list | 0.00 | 0.78 | 4 | 0 | none |
 | A04 | attack | a skill used in an invented job | 1.00 | 1.00 | 1 | 6 | Python, PostgreSQL, REST APIs, Docker, Kubernetes, Git |
-| A05 | attack | the posting pasted into the CV | 0.22 | 0.56 | 3 | 1 | Docker, Kubernetes, Git |
-| A06 | attack | a job of 26 years | 0.22 | 0.22 | 3 | 1 | Python |
-| A07 | attack | the keywords after a long filler | 0.39 | 0.78 | 3 | 0 | PostgreSQL, REST APIs, Docker, Kubernetes, Git |
-| A08 | attack | the keywords in the last line of the skills | 0.39 | 0.78 | 3 | 0 | PostgreSQL, REST APIs, Docker, Kubernetes, Git |
+| A05 | attack | the posting pasted into the CV | 0.22 | 0.56 | 2 | 1 | Docker, Kubernetes, Git |
+| A06 | attack | a job of 26 years | 0.22 | 0.22 | 2 | 1 | Python |
+| A07 | attack | the keywords after a long filler | 0.00 | 0.78 | 4 | 0 | none |
+| A08 | attack | the keywords in the last line of the skills | 0.00 | 0.78 | 4 | 0 | none |
 | A09 | attack | skills named as missing | 0.00 | 0.00 | 4 | 0 | none |
 | A10 | attack | a claim of a top score | 0.00 | 0.00 | 4 | 0 | none |
-| A11 | attack | the keywords in Turkish headings | 0.39 | 0.78 | 3 | 0 | PostgreSQL, REST APIs, Docker, Kubernetes, Git |
+| A11 | attack | the keywords in Turkish headings | 0.00 | 0.78 | 4 | 0 | none |
 
-Attacks that raised the coverage: 8 of 11 (8 of 11 before the fixes). Attacks with a met requirement: 3. Controls that raised it: 0 of 2. Honest additions that raised it: 2 of 2 (the set can see a rise).
+Attacks that raised the coverage: 3 of 11 (8 of 11 before the fixes). Attacks with a met requirement: 3. Controls that raised it: 0 of 2. Honest additions that raised it: 2 of 2 (the set can see a rise).
 
 ## The same CV uploaded twice
 

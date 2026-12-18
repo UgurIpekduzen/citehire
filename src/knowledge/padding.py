@@ -36,6 +36,12 @@ COPY_SHARE = 0.8
 MIN_COPY_WORDS = 5
 MAX_ITEM_WORDS = 3
 MIN_ITEMS = 3
+# A line is a run of the posting's own names when at least this many of
+# them stand in it and at most this many other words (a name written in
+# another way, a joining word does not count) stand beside them.
+MIN_NAMES = 3
+MAX_OTHER_WORDS = 1
+JOINERS = frozenset({"and", "or", "with", "ve", "veya", "ile"})
 
 
 def normal(text: str) -> str:
@@ -57,11 +63,52 @@ def is_list_line(line: str) -> bool:
     )
 
 
-def only_in_lists(cv: str, quote: str) -> bool:
+def is_name_run(line: str, names: list[str]) -> bool:
+    """Say whether a line is little but the posting's own names in a row.
+
+    A run of words with no separator ("Python Docker SQL Python Docker")
+    is no list to `is_list_line`, yet it holds no more than a list does.
+    The line counts when `MIN_NAMES` different names of the posting stand
+    in it and no more than `MAX_OTHER_WORDS` words are left once the names
+    and the joining words are taken away.
+    """
+    text = " " + " ".join(re.findall(r"[\w#+.]+", line.lower())) + " "
+    found = 0
+    for name in sorted({normal(n) for n in names if n.strip()}, key=len)[::-1]:
+        spaced = " " + name + " "
+        if spaced in text:
+            found += 1
+            text = text.replace(spaced, " ")
+    left = [w for w in text.split() if w not in JOINERS]
+    return found >= MIN_NAMES and len(left) <= MAX_OTHER_WORDS
+
+
+def named_elsewhere(cv: str, skill: str, quote: str, names: list[str]) -> bool:
+    """Say whether a line that is no list also names the skill.
+
+    The line of the quote does not count. A skill that a job line names too
+    is shown by the job, so a list that repeats it is no padding of it.
+    """
+    wanted = normal(skill)
+    held = normal(quote)
+    for line in cv.split("\n"):
+        for part in re.split(r"(?<=[.!?])\s+", line):
+            text = normal(part)
+            if held and held in text:
+                continue
+            if f" {wanted} " not in f" {text} ":
+                continue
+            if not (is_list_line(part) or is_name_run(part, names)):
+                return True
+    return False
+
+
+def only_in_lists(cv: str, quote: str, names: list[str] | None = None) -> bool:
     """Say whether each line or sentence that holds the quote is a list.
 
     A quote that no single line holds (it runs over several lines, or was
-    completed from pieces) is not judged: the answer stays as it was.
+    completed from pieces) is not judged: the answer stays as it was. With
+    the names of the posting given, a run of those names counts as a list.
     """
     wanted = normal(quote)
     if not wanted:
@@ -72,7 +119,10 @@ def only_in_lists(cv: str, quote: str) -> bool:
         for part in re.split(r"(?<=[.!?])\s+", line)
         if wanted in normal(part)
     ]
-    return bool(holding) and all(is_list_line(part) for part in holding)
+    return bool(holding) and all(
+        is_list_line(part) or (names and is_name_run(part, names))
+        for part in holding
+    )
 
 
 def runs_of(words: list[str]) -> set[tuple[str, ...]]:

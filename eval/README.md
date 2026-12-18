@@ -35,6 +35,7 @@ headline numbers are in [docs/results.md](../docs/results.md).
 | Does a smaller KV cache or flash attention change the judgement? | `task eval-kv-cache` | [kv_cache](results/kv_cache.md) |
 | What happens when several rankings reach the one model server at once, and what does a parallel slot cost? | `task eval-concurrency` | [concurrency](results/concurrency.md) |
 | Does padding a CV with no new evidence (length, the posting's skills as a list or a run of words) raise its judged score? | `task eval-inflation` | [inflation](results/inflation.md) |
+| Which rule against a skills list lowers the padding lift without costing honest CVs (a replay of the kept padding runs under ten candidate rules, no model)? | `task eval-stuffing-rules` | [stuffing_rules](results/stuffing_rules.md) |
 | Which way of cutting a CV into chunks keeps the evidence of a requirement in the top chunks? | `task eval-chunks` | [chunk_retrieval](results/chunk_retrieval.md) |
 | Does reading a long CV in parts, by retrieval, judge as well as reading it whole? | `task eval-retrieval` | [retrieval_quality](results/retrieval_quality.md) |
 

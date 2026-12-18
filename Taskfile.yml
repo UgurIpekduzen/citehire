@@ -141,6 +141,11 @@ tasks:
     cmds:
       - uv run python -m eval.inflation {{.CLI_ARGS}}
 
+  eval-stuffing-rules:
+    desc: "Replay the padding runs of kept judgements under candidate stuffing rules and report lifts, passes and format loss (no model, a few minutes; writes eval/results/stuffing_rules.md)"
+    cmds:
+      - uv run python -m eval.stuffing_rules {{.CLI_ARGS}}
+
   eval-probes:
     desc: Measure the requirement judgement on the hard probe cases (needs `task up`)
     cmds:

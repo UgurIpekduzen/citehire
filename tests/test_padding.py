@@ -69,14 +69,15 @@ def test_a_padded_cv_is_lowered() -> None:
     quote = "Skills: A1, B2, C3, D4, E5"
     reqs = [REQ] * 5
     out = requirement_match.stuffed([judged(quote)] * 5, cv, reqs)
-    assert {j.status for j in out} == {"partial"}
+    assert {j.status for j in out} == {"unknown"}
+    assert {j.note for j in out} == {"met: named only in a list of skills"}
 
 
-def test_one_list_among_few_stays_met() -> None:
+def test_two_listed_mets_stay_met() -> None:
     cv = "Filing.\nSkills: A1, B2, C3\n"
-    reqs = [REQ] * 3
+    reqs = [REQ] * 2
     out = requirement_match.stuffed(
-        [judged("Skills: A1, B2, C3")] * 3, cv, reqs
+        [judged("Skills: A1, B2, C3")] * 2, cv, reqs
     )
     assert {j.status for j in out} == {"met"}
 
@@ -84,9 +85,9 @@ def test_one_list_among_few_stays_met() -> None:
 def test_a_few_lists_among_many_stay_met() -> None:
     cv = "Skills: A1, B2, C3, D4\nRan X daily.\n"
     quote = "Skills: A1, B2, C3, D4"
-    reqs = [REQ] * 7
+    reqs = [REQ] * 9
     out = requirement_match.stuffed(
-        [judged(quote)] * 4 + [judged("Ran X daily.")] * 3, cv, reqs
+        [judged(quote)] * 4 + [judged("Ran X daily.")] * 5, cv, reqs
     )
     assert {j.status for j in out} == {"met"}
 
@@ -165,3 +166,53 @@ def test_a_repeat_stands_after_its_first() -> None:
     assert {r.pseudonym: r.duplicate_of for r in out}["C-3"] == "C-1"
     assert scores["C-3"] > scores["C-1"]
     assert [r.pseudonym for r in out] == ["C-2", "C-1", "C-3"]
+
+
+NAMES = ["Python", "Docker", "SQL", "Kubernetes", "Git"]
+
+
+def test_a_run_of_the_postings_names_is_a_run() -> None:
+    assert padding.is_name_run("Python Docker SQL Python Docker SQL", NAMES)
+
+
+def test_a_run_may_hold_a_joining_word_and_one_other() -> None:
+    assert padding.is_name_run("Python and Docker, SQL plus Git", NAMES)
+
+
+def test_a_sentence_of_use_is_not_a_run() -> None:
+    line = "Built services with Python Docker and SQL for retail clients"
+    assert not padding.is_name_run(line, NAMES)
+
+
+def test_two_names_are_not_a_run() -> None:
+    assert not padding.is_name_run("Python Docker", NAMES)
+
+
+def test_a_run_counts_as_a_list_when_the_names_are_given() -> None:
+    cv = "Filing.\nPython Docker SQL Git Python Docker SQL Git\n"
+    quote = "Python Docker SQL Git"
+    assert not padding.only_in_lists(cv, quote)
+    assert padding.only_in_lists(cv, quote, NAMES)
+
+
+def test_a_padded_run_is_lowered() -> None:
+    run = "Python Docker SQL Git Python Docker SQL Git"
+    cv = f"Filing.\n{run}\n"
+    reqs = [
+        Requirement(skill=n, importance="required", quote=n) for n in NAMES
+    ]
+    judged_all = [
+        requirement_match.Judgement(n, "met", run) for n in NAMES[:4]
+    ] + [requirement_match.Judgement("Kubernetes", "not_met", "")]
+    out = requirement_match.stuffed(judged_all, cv, reqs)
+    assert [j.status for j in out] == ["unknown"] * 4 + ["not_met"]
+
+
+def test_a_skill_a_job_line_names_is_named_elsewhere() -> None:
+    cv = "Ran Docker daily.\nSkills: Docker, Git, SQL\n"
+    assert padding.named_elsewhere(
+        cv, "Docker", "Skills: Docker, Git, SQL", []
+    )
+    assert not padding.named_elsewhere(
+        cv, "Git", "Skills: Docker, Git, SQL", []
+    )

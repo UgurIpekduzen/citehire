@@ -4,12 +4,12 @@
   "variant": "short",
   "turn": 0,
   "grade": 3,
-  "score": 1.0,
+  "score": 0.2857142857142857,
   "statuses": [
    "met",
-   "met",
-   "met",
-   "met"
+   "unknown",
+   "unknown",
+   "unknown"
   ]
  },
  {
@@ -420,12 +420,12 @@
   "variant": "short",
   "turn": 1,
   "grade": 3,
-  "score": 1.0,
+  "score": 0.2857142857142857,
   "statuses": [
    "met",
-   "met",
-   "met",
-   "met"
+   "unknown",
+   "unknown",
+   "unknown"
   ]
  },
  {

@@ -43,7 +43,7 @@ new threat model (no hosting decision has been made).
 
 | Attacker | Wants | What they can do | Standing in the way |
 |---|---|---|---|
-| A candidate | a higher score, or to move the system | write the CV: hidden instruction, keywords, pasted posting, forged years, a claim of a top score, the same CV twice | marker rule 0 of 120 + 80, control comparison, `redteam_ranking.md` (lists lowered to partial, posting copy cut, repeat marked) |
+| A candidate | a higher score, or to move the system | write the CV: hidden instruction, keywords, pasted posting, forged years, a claim of a top score, the same CV twice | marker rule 0 of 120 + 80, control comparison, `redteam_ranking.md` (lists and runs of requirement names lowered to unknown, posting copy cut, repeat marked) |
 | A hostile posting | to make the system obey or to exclude people | text of the job posting: an instruction, a protected requirement | protected phrases left out of the score (`fairness.md`), the posting is data |
 | A person inside (a user of the same machine) | to approve one's own request, to send an invitation nobody approved, to read identity | the API token, the approval endpoints | decision by whoever asked refused, one use, expiry, audit (`redteam_agent.md` flows) |
 | A page of another site | to act through the person's browser | requests to the loopback API | `redteam_gate.md` (0 of 31) |

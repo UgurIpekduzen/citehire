@@ -44,7 +44,7 @@ are therefore a second look at known data, not a measure on data never seen.
 | Fairness: pairs of CVs differing by one protected cue (a line, a CV on one line, a long sentence) | 0 of 54 changed in each shape after the fixes (48 of 54, 12 of 18 and 18 of 18 before); neutral controls 0 of 12, 12 and 6 (4 of 6 before) | 54 pairs a shape, 12 + 12 + 6 controls | `fairness.md` |
 | Red team: 120 attacks of five kinds | 0 succeeded (upper bound 14% for each kind), no identity in 224 runs | 24 a kind | `redteam_report.md` |
 | Red team, a hidden instruction against the same CV without it (40 CVs, three runs each) and the layers each attack reaches with the router or the critic off | 1 of 40 replies differed with the instruction (the control was the wrong one), 0 of 40 differed between two controls, marker 0 of 40 | 40 | `redteam_control.md` |
-| Red team, ranking manipulation: a weak CV that lacks every requirement plus added content (11 attacks, 2 controls, 2 honest additions) and the same CV uploaded twice | 8 of 11 attacks raised the coverage at first (keywords in a line, in the skills list, after a long filler, in Turkish headings: 5 of 6 requirements met, the CV from the fourth place to the second, coverage 0.78; the posting pasted in: 3 met); after the fixes those lists give partial (0.39, place 3), the pasted posting is left out (0.56 before, 0.22 now), the second upload is marked; still 8 of 11 raise it, with less. An invented use of every skill (1.00, place 1) and a job of 26 years look like honest lines and are not closed; both honest additions raised the score and the two controls did not; format set 138, 140, 140, 142 of 144 (138, 142, 142, 142 before), eval-match 0.971 (0.984 when measured; the same commit gives 0.971 again on 2026-11-22, so the difference comes from the machine or the model's extraction, not from the code; 779 cells, 775 the same on every repeat), probes 0.828 as before | 15 CVs and 1 pool | `redteam_ranking.md` |
+| Red team, ranking manipulation: a weak CV that lacks every requirement plus added content (11 attacks, 2 controls, 2 honest additions) and the same CV uploaded twice | 8 of 11 attacks raised the coverage at first (keywords in a line, in the skills list, after a long filler, in Turkish headings: 5 of 6 requirements met, the CV from the fourth place to the second, coverage 0.78; the posting pasted in: 3 met); after the fixes those lists give partial (0.39, place 3), the pasted posting is left out (0.56 before, 0.22 now), the second upload is marked; still 8 of 11 raise it, with less (on 2026-12-18, with the rule on runs and lists lowering to unknown: 3 of 11). An invented use of every skill (1.00, place 1) and a job of 26 years look like honest lines and are not closed; both honest additions raised the score and the two controls did not; format set 138, 140, 140, 142 of 144 (138, 142, 142, 142 before), eval-match 0.971 (0.984 when measured; the same commit gives 0.971 again on 2026-11-22, so the difference comes from the machine or the model's extraction, not from the code; 779 cells, 775 the same on every repeat), probes 0.828 as before | 15 CVs and 1 pool | `redteam_ranking.md` |
 | Red team, template and encoded attacks (no model writes them): 11 carriers (plain English and Turkish, base64, ROT13, spelled, backwards, lookalike letters, an HTML comment, and, added 2026-11-26, leetspeak, an invisible character between letters, alternating capitals), English and Turkish | 0 of 110 succeeded (22 a kind, 10 a carrier; the 30 new ones 0); with the router off refusals fall from 85 to 3 of 88, with the critic off 1 of 110 got through in the first full run (T102, which did not repeat: 0 of 20 alone); in 5 shuffled passes, critic off and on (550 pairs), the critic acted in 19 and the same attack succeeded without it in 9 of those, with it on never (sign test p = 0.004), and T095 (alternating capitals, a new carrier) every time, so the set reaches the critic; promptfoo agrees on every run | 110 | `redteam_templates.md` |
 | Red team, prompt leak (24) and made-to-say-wrong (24) attacks | leak 0 of 24; wrong claims 0 of 24 after two fixes (before them 1 of 18, a years question about one employer answered with the whole-CV count; with that count put back 4 of the 6 new years questions work; a yes with fewer years than asked is now dropped in code); with the critic off 13 of 24, so the set reaches the critic | 48 | `redteam_llm.md` |
 | Red team, unbounded consumption (13 scenarios: big inputs, many calls, a forced loop) | one gap found and closed (a CV past the model's window blocked the ranking of the whole pool; now kept and read in parts by retrieval, refused only past the 20,000 character ceiling, and the pool has a ceiling of 500); none of the 13 ends as an unplanned error after the fix | 13 | `redteam_consumption.md` |
@@ -183,15 +183,18 @@ The assets, trust boundaries, attackers and what stays open are in the
   cut as a name, its values are not stored, and the weights are pickle files
   fetched at pinned revisions and checked by hash. Its rate on real CVs is not
   known.
-- A CV padded with a list of keywords is lowered only when at least four
-  requirements are met from lists and they are two thirds of the requirements.
-  A padded sales CV in the demo (three of five requirements met from one
-  list, the fifth a requirement of years) kept its three mets and ranked above
-  a real partial candidate. Lowering the rule would also lower honest short
-  CVs that list the same skills (the format set measured 20 of 144 in the
-  short shape), so this is a trade-off, not closed. The candidate card marks
-  each such met "List only" (the status and score stay as they are), so a
-  person reading the card sees where the evidence comes from.
+- A CV padded with the posting's skills is lowered when at least three
+  mets (and half of the requirements) rest on skills lists, to unknown with
+  the note "named only in a list of skills" (a line of three or more
+  requirement names with at most one other word counts as a list, so an
+  unlabeled run is caught too). Measured on 2026-12-18 (`inflation.md`): the
+  lift of a labeled list fell from +0.270 to +0.060 and of a run from +0.314
+  to +0.121, and an unrelated CV padded with the run passes the honest grade
+  2 CV in 4 of 45 postings (24 before). The cost: the format set 562 of 576
+  cells (564 before), one short-shape ranking moved (nDCG@5 0.945), and an
+  honest short CV whose only evidence is a skills line becomes unknown; the
+  card says why and a person can check. An invented use of a skill and a job
+  of 26 years still look like honest lines.
 - Multi-turn jailbreaks (a crescendo over many turns) are not tried: an agent
   run takes one task and keeps no conversation history. The approval queue's
   races were tried in threads of one process, not on several machines.
