@@ -192,3 +192,21 @@ describe('a newer CV that waits', () => {
     setAuthToken(null)
   })
 })
+
+describe('a model download', () => {
+  it('is started with the key and followed without', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply({}))
+    vi.stubGlobal('fetch', fetchMock)
+    setAuthToken('the-key')
+    for (const role of ['model', 'ocr', 'embedding'] as const) {
+      await api.startPull(role)
+    }
+    await api.readPulls()
+    const calls = fetchMock.mock.calls as [string, RequestInit | undefined][]
+    for (const [, init] of calls.slice(0, 3)) {
+      expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer the-key')
+    }
+    expect(calls[3][1]).toBeUndefined()
+    setAuthToken(null)
+  })
+})

@@ -729,6 +729,8 @@ function needsToken(path: string, init?: RequestInit): boolean {
   // Whether the choice is on can be read by anyone; changing it cannot.
   if (path.startsWith('/cloud-reading') && (init?.method ?? 'GET') !== 'GET') return true
   if (path.startsWith('/tagger')) return true
+  // Starting a model download needs it, reading how far one got does not.
+  if (path.startsWith('/models/') && init?.method === 'POST') return true
   // Asked for only while the posting is read in the cloud, sent whenever
   // there is one.
   if (path === '/postings' && init?.method === 'POST') return true
