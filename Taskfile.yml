@@ -704,7 +704,7 @@ tasks:
     cmds:
       - docker compose exec ollama ollama pull {{.MODEL}}
       - docker compose exec ollama ollama pull {{.OCR_MODEL}}
-      - uv run python -m src.knowledge.e5
+      - uv run python -m src.knowledge.retrieval_model
 
   cv-import:
     desc: "Add a folder of CV files (PDF, PNG, JPEG) to the pool through the running API: `task cv-import -- FOLDER`; every page is read by the OCR model (about 17 s a page), a line for each file, no file names unless `--show-names`; `--recursive`, `--limit N`, `--dry-run`, `--url`; needs `task up` and `task api`; exit 1 when a file did not go in"

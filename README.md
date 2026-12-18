@@ -154,7 +154,7 @@ task start   # set up and start everything, the browser opens signed in
 - It starts Ollama, Phoenix and MailDev on 127.0.0.1, then the API (127.0.0.1:8000) and the interface (127.0.0.1:5173) together. Ctrl+C stops both, `task serve` starts them again.
 - When both answer, the interface opens in your browser, signed in. If no window comes up, open the sign-in link that is printed (`http://127.0.0.1:5173/#signin=…`). No key is ever typed.
 
-The first run installs the packages and the images and takes a few minutes. The two models (about 12 GB) are downloaded from their lines on the System page. The interface first asks which role you work in, recruiter or hiring manager.
+The first run installs the packages and the images and takes a few minutes. The two models (about 12 GB) and the long CV search model (about 490 MB) are downloaded from their lines on the System page. The interface first asks which role you work in, recruiter or hiring manager.
 
 Other commands:
 

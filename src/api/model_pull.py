@@ -26,7 +26,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
 import config
-from src.knowledge import e5
+from src.knowledge import e5, retrieval_model
 
 # The roles a page may ask for, each with the model it means.
 ROLES = {
@@ -63,6 +63,8 @@ def ollama_stream(name: str) -> Iterator[dict]:
 def embedding_stream(name: str) -> Iterator[dict]:
     """Yield the progress lines of fetching the retrieval model's files."""
     del name  # the files are those of the configuration
+    # A file of the right size and another content would be skipped.
+    retrieval_model.clear_damaged()
     yield from e5.fetch()
 
 

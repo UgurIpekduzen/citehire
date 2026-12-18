@@ -20,6 +20,14 @@ export const REFRESH_SECONDS = 30
 export const PULL_SECONDS = 2
 
 // The technology behind each part: names of products, not translated.
+// The parts that hold a model a person can download, with the role of its
+// download.
+const PULL_OF: Record<string, PullRole> = {
+  model: 'model',
+  ocr: 'ocr',
+  retrieval: 'embedding',
+}
+
 const TECH: Record<string, string> = {
   api: 'FastAPI',
   model: 'Ollama',
@@ -29,6 +37,7 @@ const TECH: Record<string, string> = {
   tools: 'MCP · stdio',
   mail: 'SMTP · MailDev',
   traces: 'Phoenix',
+  retrieval: 'ONNX · e5-small',
 }
 
 // The three parts of the page a person can fold. A healthy part is folded
@@ -137,7 +146,8 @@ export function Status({ api: given }: { api?: Api }) {
   const navigate = useNavigate()
   // The downloads of the two models; null until the server answered.
   const [pulls, setPulls] = useState<Pulls | null>(null)
-  const pulling = pulls !== null && (pulls.model.state === 'pulling' || pulls.ocr.state === 'pulling')
+  const pulling =
+    pulls !== null && (['model', 'ocr', 'embedding'] as const).some((role) => pulls[role].state === 'pulling')
 
   useEffect(() => {
     let current = true
@@ -196,7 +206,9 @@ export function Status({ api: given }: { api?: Api }) {
         .readPulls()
         .then((next) => {
           setPulls(next)
-          if (next.model.state !== 'pulling' && next.ocr.state !== 'pulling') setTick((n) => n + 1)
+          if ((['model', 'ocr', 'embedding'] as const).every((role) => next[role].state !== 'pulling')) {
+            setTick((n) => n + 1)
+          }
         })
         .catch(() => undefined)
     }, PULL_SECONDS * 1000)
@@ -324,6 +336,9 @@ export function Status({ api: given }: { api?: Api }) {
       case 'mail':
         if (component.status === 'down') return t('status.d.mail.down')
         return f.web === false ? t('status.d.mail.noWeb') : t('status.d.mail.ok', { ms: number(seconds) })
+      case 'retrieval':
+        if (component.status === 'ok') return t('status.d.retrieval.ok', { name: String(f.name) })
+        return f.state === 'damaged' ? t('status.d.retrieval.damaged') : t('status.d.retrieval.missing')
       default:
         return component.status === 'ok'
           ? t('status.d.traces.ok', { ms: number(seconds) })
@@ -355,6 +370,11 @@ export function Status({ api: given }: { api?: Api }) {
         if ('reported' in f) {
           return t('status.startup.d.window', { reported: value('reported'), configured: value('configured') })
         }
+        break
+      case 'retrieval_model':
+        if (f.state === 'ready') return t('status.startup.d.retrieval.ready')
+        if (f.state === 'missing') return t('status.startup.d.retrieval.missing')
+        if (f.state === 'damaged') return t('status.startup.d.retrieval.damaged')
         break
       case 'data_mode':
         if (f.state === 'invalid') return t('status.startup.d.mode.invalid')
@@ -389,16 +409,16 @@ export function Status({ api: given }: { api?: Api }) {
               />
             </div>
           )}
-          {(component.id === 'model' || component.id === 'ocr') && component.facts.pulled === false && (
+          {PULL_OF[component.id] !== undefined && component.facts.pulled === false && (
             <div className="fold-extra">
               <ModelPull
-                pull={pulls === null ? null : pulls[component.id]}
+                pull={pulls === null ? null : pulls[PULL_OF[component.id]]}
                 canStart={hasToken}
-                onStart={() => startPull(component.id as PullRole)}
+                onStart={() => startPull(PULL_OF[component.id])}
               />
             </div>
           )}
-          {component.kind === 'optional' && component.status === 'down' && (
+          {component.kind === 'optional' && component.status === 'down' && PULL_OF[component.id] === undefined && (
             <div className="fold-extra">
               <button type="button" className="btn ghost compact" onClick={refresh} disabled={checking}>
                 {t('status.retry')}

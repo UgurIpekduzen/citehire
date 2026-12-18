@@ -142,6 +142,76 @@ describe('the status screen', () => {
     expect(await within(model).findByText('The download is starting…')).toBeInTheDocument()
   })
 
+  it('warns that the long CV search model is missing and downloads it', async () => {
+    const { api, user } = await show({
+      ...HEALTHY,
+      status: 'degraded',
+      components: withPart('retrieval', {
+        status: 'down',
+        facts: { name: 'intfloat/multilingual-e5-small', state: 'missing', pulled: false },
+      }),
+    })
+    const part = await screen.findByRole('article', { name: 'Long CV search' })
+    expect(within(part).getByText(/Not downloaded\. A CV that is too long/)).toBeInTheDocument()
+    expect(within(part).queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(within(part).queryByText(/task|\.env/)).not.toBeInTheDocument()
+    await user.click(within(part).getByRole('button', { name: 'Download the model' }))
+    expect(api.pullsStarted).toEqual(['embedding'])
+    expect(await within(part).findByText('The download is starting…')).toBeInTheDocument()
+  })
+
+  it('says the long CV search files are damaged and offers the download again', async () => {
+    await show({
+      ...HEALTHY,
+      status: 'degraded',
+      components: withPart('retrieval', {
+        status: 'down',
+        facts: { name: 'intfloat/multilingual-e5-small', state: 'damaged', pulled: false },
+      }),
+    })
+    const part = await screen.findByRole('article', { name: 'Long CV search' })
+    expect(within(part).getByText(/files are damaged/)).toBeInTheDocument()
+    expect(within(part).getByRole('button', { name: 'Download the model' })).toBeInTheDocument()
+  })
+
+  it('shows how far the long CV search download got, in megabytes of a gigabyte', async () => {
+    const api = new FakeApi()
+    api.health = {
+      ...HEALTHY,
+      status: 'degraded',
+      components: withPart('retrieval', {
+        status: 'down',
+        facts: { name: 'intfloat/multilingual-e5-small', state: 'missing', pulled: false },
+      }),
+    }
+    api.pulls.embedding = {
+      name: 'intfloat/multilingual-e5-small',
+      state: 'pulling',
+      completed: 0.25 * 1024 ** 3,
+      total: 0.5 * 1024 ** 3,
+    }
+    renderWithProviders(<Status api={api} />)
+    const part = await screen.findByRole('article', { name: 'Long CV search' })
+    expect(await within(part).findByText('0.3 of 0.5 GB downloaded (50%)')).toBeInTheDocument()
+  })
+
+  it('names the long CV search part in Turkish and keeps the line short', async () => {
+    await show(
+      {
+        ...HEALTHY,
+        status: 'degraded',
+        components: withPart('retrieval', {
+          status: 'down',
+          facts: { name: 'intfloat/multilingual-e5-small', state: 'missing', pulled: false },
+        }),
+      },
+      'tr',
+    )
+    const part = await screen.findByRole('article', { name: 'Uzun CV arama' })
+    expect(within(part).getByText(/İndirilmemiş\. Modelin sınırına/)).toBeInTheDocument()
+    expect(within(part).getByRole('button', { name: 'Modeli indirin' })).toBeInTheDocument()
+  })
+
   it('shows how far a download got', async () => {
     const api = new FakeApi()
     api.health = {

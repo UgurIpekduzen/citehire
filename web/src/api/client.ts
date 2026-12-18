@@ -394,7 +394,7 @@ export interface Pull {
   total: number
 }
 
-export type PullRole = 'model' | 'ocr'
+export type PullRole = 'model' | 'ocr' | 'embedding'
 
 // The extraction measures (`GET /measures`): numbers only, never a
 // posting's text. A group is a look, a layout or a posting.

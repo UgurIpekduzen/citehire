@@ -59,7 +59,8 @@ export const candidate: Record<keyof typeof tr, string> = {
   'candidate.note.noYears': 'The CV shows no years.',
   'candidate.note.noYearsLine': 'No line shows the years counted.',
   'candidate.note.listOnly': 'Named only in a list of skills.',
-  'candidate.note.tooLong': 'The CV is too long for the model’s window and was not read.',
+  'candidate.note.tooLong':
+    'The CV is too long for the model’s window and was not read. If the long CV search model is not downloaded, the System page can download it.',
   'candidate.check.group': 'Years decision for {skill}',
   'candidate.check.met': 'Count as met',
   'candidate.check.partial': 'Count as partly',

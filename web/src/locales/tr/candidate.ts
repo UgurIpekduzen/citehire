@@ -57,7 +57,8 @@ export const candidate = {
   'candidate.note.noYears': 'CV yıl göstermiyor.',
   'candidate.note.noYearsLine': 'Sayılan yılları gösteren bir satır bulunamadı.',
   'candidate.note.listOnly': 'Yalnız beceri listesinde geçiyor.',
-  'candidate.note.tooLong': 'CV, modelin sınırına sığmayacak kadar uzun olduğu için okunmadı.',
+  'candidate.note.tooLong':
+    'CV, modelin sınırına sığmayacak kadar uzun olduğu için okunmadı. Uzun CV arama modeli indirilmemişse Sistem sayfasından indirilebilir.',
   'candidate.check.group': '{skill} için yıl kararı',
   'candidate.check.met': 'Karşılıyor say',
   'candidate.check.partial': 'Kısmen say',

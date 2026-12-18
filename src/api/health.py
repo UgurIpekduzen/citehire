@@ -35,6 +35,7 @@ from datetime import UTC, datetime
 
 import config
 from src import preflight
+from src.knowledge import retrieval_model
 from src.mcp_server.server import build_server
 from src.tools.workspace import Workspace
 
@@ -170,6 +171,24 @@ def model_components(state: OllamaState | None, seconds: float) -> list[dict]:
     ]
 
 
+def retrieval_component() -> dict:
+    """Describe the retrieval model's files (ready, missing or damaged).
+
+    Optional: without them a CV past the window is read as unknown, nothing
+    else stops. It is not the model server's, so it is read here and not
+    from Ollama.
+    """
+    found = retrieval_model.state()
+    return component(
+        "retrieval",
+        "optional",
+        "ok" if found == "ready" else "down",
+        name=config.EMBED_REPOSITORY,
+        state=found,
+        pulled=found == "ready",
+    )
+
+
 def startup_checks(state: OllamaState | None) -> list[dict]:
     """Repeat the cheap start-up checks of the model server."""
     results: list[dict] = []
@@ -222,6 +241,15 @@ def startup_checks(state: OllamaState | None) -> list[dict]:
                 "facts": {"state": "invalid"},
             }
         )
+    found = retrieval_model.state()
+    results.append(
+        {
+            "id": "retrieval_model",
+            "ok": found == "ready",
+            "detail": f"retrieval model {found}",
+            "facts": {"state": found},
+        }
+    )
     return results
 
 
@@ -291,6 +319,8 @@ def collect(services: object, probes: Probes = REAL) -> dict:
             traces,
         )
     )
+
+    parts.append(retrieval_component())
 
     core_down = any(
         p["kind"] == "core" and p["status"] == "down" for p in parts

@@ -12,7 +12,7 @@ For development, the steps one by one:
 task setup               # install the Python dependencies
 task identity-key        # make the key of the identity store in .env
 task up                  # Ollama, Phoenix and MailDev, all on 127.0.0.1
-task pull-model          # download qwen3:8b and the reading model deepseek-ocr (about 12 GB)
+task pull-model          # download the two models and the long CV search model (about 12 GB)
 task check               # format, lint, tests and the model server checks
 ```
 

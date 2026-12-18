@@ -604,7 +604,8 @@ an image loses its digest or an action is pinned by tag.
   (`retrieval_quality.md`), but one run cannot rule out a small loss: a
   line the retrieval does not pick is not seen, and the second look with
   the sections reversed is skipped for such a CV. If the embedding model
-  is missing (its files are fetched once, `task pull-model`), damaged (a
+  is missing (its files are fetched once, from the System page or by
+  `task pull-model`), damaged (a
   hash that does not match is never loaded) or fails, the CV is read as
   unknown, as before. Past 20,000
   characters a CV is still refused.

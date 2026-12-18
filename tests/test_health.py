@@ -83,6 +83,12 @@ def services(tmp_path: Path):
     built.store.close()
 
 
+@pytest.fixture(autouse=True)
+def retrieval_ready(monkeypatch) -> None:
+    """Say the retrieval files are ready, whatever this machine holds."""
+    monkeypatch.setattr(health.retrieval_model, "state", lambda: "ready")
+
+
 def by_id(report: dict) -> dict:
     return {c["id"]: c for c in report["components"]}
 
@@ -100,9 +106,12 @@ def test_everything_up_is_ok_with_core_and_optional_parts(services) -> None:
         "tools",
         "mail",
         "traces",
+        "retrieval",
     ]
     assert {
-        p["kind"] for p in parts.values() if p["id"] in ("mail", "traces")
+        p["kind"]
+        for p in parts.values()
+        if p["id"] in ("mail", "traces", "retrieval")
     } == {"optional"}
     assert all(p["kind"] == "core" for p in report["components"][:6])
     assert parts["model"]["facts"] == {
@@ -381,3 +390,25 @@ def test_the_health_endpoint_needs_no_key(
         )
         assert "access-control-allow-origin" not in foreign.headers
     store.close()
+
+
+@pytest.mark.parametrize("found", ["missing", "damaged"])
+def test_a_retrieval_model_that_is_not_whole_degrades(
+    services, monkeypatch, found: str
+) -> None:
+    monkeypatch.setattr(health.retrieval_model, "state", lambda: found)
+    report = health.collect(services, probes(state()))
+    part = by_id(report)["retrieval"]
+    assert report["status"] == "degraded"
+    assert part["status"] == "down"
+    assert part["facts"]["state"] == found
+    assert part["facts"]["pulled"] is False
+    check = {c["id"]: c for c in report["startup"]}["retrieval_model"]
+    assert check["ok"] is False
+    assert check["facts"] == {"state": found}
+
+
+def test_the_retrieval_part_carries_no_path(services) -> None:
+    report = health.collect(services, probes(state()))
+    text = str(by_id(report)["retrieval"])
+    assert str(config.EMBED_DIR) not in text

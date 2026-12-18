@@ -136,12 +136,20 @@ export const HEALTHY: Health = {
     { id: 'tools', kind: 'core', status: 'ok', seconds: null, facts: { tools: 5 } },
     { id: 'mail', kind: 'optional', status: 'ok', seconds: 0.003, facts: { web: true } },
     { id: 'traces', kind: 'optional', status: 'ok', seconds: 0.029, facts: {} },
+    {
+      id: 'retrieval',
+      kind: 'optional',
+      status: 'ok',
+      seconds: null,
+      facts: { name: 'intfloat/multilingual-e5-small', state: 'ready', pulled: true },
+    },
   ],
   startup: [
     { id: 'ollama_version', ok: true, detail: 'running 0.24.0, pinned 0.24.0' },
     { id: 'model_digest', ok: true, detail: 'matches the pinned build' },
     { id: 'context_window', ok: true, detail: 'server reports 8192, configured 8192' },
     { id: 'data_mode', ok: true, detail: 'demo' },
+    { id: 'retrieval_model', ok: true, detail: 'retrieval model ready', facts: { state: 'ready' } },
   ],
 }
 
@@ -758,6 +766,7 @@ export class FakeApi implements Api {
   pulls: Pulls = {
     model: { name: 'qwen3:8b', state: 'idle', completed: 0, total: 0 },
     ocr: { name: 'deepseek-ocr', state: 'idle', completed: 0, total: 0 },
+    embedding: { name: 'intfloat/multilingual-e5-small', state: 'idle', completed: 0, total: 0 },
   }
   pullsStarted: PullRole[] = []
 
