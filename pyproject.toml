@@ -13,6 +13,8 @@ dependencies = [
     "httpx>=0.28.1",
     "kagglehub>=1.0.3",
     "langgraph>=1.2.20",
+    "numpy>=2.0",
+    "onnxruntime>=1.32.0",
     "opentelemetry-exporter-otlp-proto-grpc>=1.45.2",
     "opentelemetry-sdk>=1.45.2",
     "pillow>=13.0.0",
@@ -21,6 +23,7 @@ dependencies = [
     "pystemmer>=3.1.0",
     "rich>=15",
     "sqlcipher3>=0.6.5",
+    "tokenizers>=0.23.3",
     "uvicorn>=0.54.0",
 ]
 
@@ -36,8 +39,6 @@ dev = [
 ]
 embedding = [
     "huggingface-hub>=2.4.0",
-    "onnxruntime>=1.32.0",
-    "tokenizers>=0.23.3",
 ]
 
 [tool.uv]

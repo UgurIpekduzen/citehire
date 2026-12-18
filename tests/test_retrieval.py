@@ -62,16 +62,32 @@ def test_the_budget_comes_from_the_setting(monkeypatch):
     assert len(small) < len(CV) / 2
 
 
-def refuse(*args, **kwargs):
-    """A stand-in for urlopen that always fails."""
-    raise OSError("refused")
-
-
-def test_a_server_that_fails_is_an_error(monkeypatch):
-    """A refused connection becomes a retrieval error."""
-    monkeypatch.setattr(retrieval.urllib.request, "urlopen", refuse)
+def test_a_missing_model_is_an_error(monkeypatch, tmp_path):
+    """Files that are not downloaded become a retrieval error."""
+    monkeypatch.setattr(config, "EMBED_DIR", tmp_path)
     with pytest.raises(retrieval.RetrievalError):
         retrieval.embed(["x"])
+
+
+class Recording:
+    """An embedder that keeps the texts it was given."""
+
+    def __init__(self) -> None:
+        """Start with nothing seen."""
+        self.seen: list[str] = []
+
+    def __call__(self, texts: list[str]) -> list[list[float]]:
+        """Note the texts and give every one the same vector."""
+        self.seen.extend(texts)
+        return [[1.0, 0.0] for _ in texts]
+
+
+def test_lines_and_queries_carry_their_prefix():
+    """The model reads a line as a passage and a requirement as a query."""
+    record = Recording()
+    retrieval.parts_for(["Python"], CV, record)
+    assert record.seen[0].startswith(config.EMBED_PASSAGE_PREFIX)
+    assert record.seen[-1] == config.EMBED_QUERY_PREFIX + "Python"
 
 
 def test_a_flat_paragraph_is_cut_in_sentences():

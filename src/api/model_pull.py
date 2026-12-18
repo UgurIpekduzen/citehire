@@ -8,8 +8,10 @@ of its own and keeps how far it got, which the page reads.
 
 Only the models of `config` can be pulled: the route takes the role
 (`model`, `ocr` or `embedding`), never a name, so a caller cannot make the
-server fetch anything else. One pull at a time for each role; a second
-start while one runs answers the running one.
+server fetch anything else. The two language models come through Ollama;
+the retrieval model's files (`src/knowledge/e5.py`) are fetched by the API
+itself from a pinned address and checked by hash. One pull at a time for
+each role; a second start while one runs answers the running one.
 
 What it does not do: check the digest of what came (the start-up check on
 the System page does that and says when the registry gave another build),
@@ -24,12 +26,13 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
 import config
+from src.knowledge import e5
 
 # The roles a page may ask for, each with the model it means.
 ROLES = {
     "model": config.LLM_MODEL,
     "ocr": config.OCR_MODEL,
-    "embedding": config.EMBED_MODEL,
+    "embedding": config.EMBED_REPOSITORY,
 }
 
 # A stream of the pull's progress lines (Ollama's JSON objects).
@@ -57,6 +60,12 @@ def ollama_stream(name: str) -> Iterator[dict]:
                 yield json.loads(line)
 
 
+def embedding_stream(name: str) -> Iterator[dict]:
+    """Yield the progress lines of fetching the retrieval model's files."""
+    del name  # the files are those of the configuration
+    yield from e5.fetch()
+
+
 @dataclass
 class Pull:
     """How far the pull of one model got."""
@@ -81,9 +90,17 @@ class Pull:
 class Puller:
     """Run the pulls of the two models and keep their progress."""
 
-    def __init__(self, stream: Stream = ollama_stream) -> None:
-        """Start with no pull; tests give a stand-in stream."""
-        self.stream = stream
+    def __init__(
+        self,
+        stream: Stream = ollama_stream,
+        embedding: Stream = embedding_stream,
+    ) -> None:
+        """Start with no pull; tests give stand-in streams."""
+        self.streams = {
+            "model": stream,
+            "ocr": stream,
+            "embedding": embedding,
+        }
         self.lock = threading.Lock()
         self.pulls = {role: Pull(name) for role, name in ROLES.items()}
 
@@ -118,7 +135,7 @@ class Puller:
     def run(self, role: str, pull: Pull) -> None:
         """Read the stream of a pull to its end and keep its progress."""
         try:
-            for line in self.stream(pull.name):
+            for line in self.streams[role](pull.name):
                 if "error" in line:
                     raise ValueError("the model server refused the pull")
                 self.note(pull, line)
@@ -126,7 +143,7 @@ class Puller:
                 # A stream that ends without its success line was cut.
                 if pull.state == "pulling":
                     pull.state = "failed"
-        except (OSError, ValueError, urllib.error.URLError):
+        except (OSError, ValueError, urllib.error.URLError, e5.EmbedError):
             with self.lock:
                 pull.state = "failed"
 

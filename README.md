@@ -125,7 +125,7 @@ citehire/
 |---|---|
 | Language and packaging | Python 3.12, `uv` (`pyproject.toml` + `uv.lock`) |
 | Language model | `qwen3:8b` (Q4_K_M) through Ollama 0.24.0, context window 8192, on a 12 GB GPU |
-| Retrieval | `bge-m3` through Ollama, only for a CV that does not fit the window (read in parts, about 8 s more for such a CV) |
+| Retrieval | `multilingual-e5-small` (ONNX, on the processor, in the API's process), only for a CV that does not fit the window (read in parts, about the time of a CV read whole). The files, about 490 MB, are fetched once at a pinned revision and checked by hash |
 | CV reading | DeepSeek-OCR through Ollama, every page read as an image |
 | Agent and tools | LangGraph (router, ReAct, critic), FastMCP |
 | Text reference | BM25 (`bm25s`, `PyStemmer`) |

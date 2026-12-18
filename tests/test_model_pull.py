@@ -9,6 +9,7 @@ from pathlib import Path
 
 import config
 from src.api import model_pull
+from src.knowledge import e5
 from tests.test_api_m2 import AUTH, Env
 
 LINES = [
@@ -55,6 +56,12 @@ def refused(name: str) -> Iterator[dict]:
 def unreachable(name: str) -> Iterator[dict]:
     """Fail as a model server that does not answer."""
     raise OSError("connection refused")
+    yield {}
+
+
+def damaged(name: str) -> Iterator[dict]:
+    """Fail as a fetch whose file does not match its hash."""
+    raise e5.EmbedError("does not match")
     yield {}
 
 
@@ -140,3 +147,17 @@ def test_the_api_takes_no_model_name(tmp_path: Path) -> None:
         reply = env.client.post("/models/llama3/pull", headers=AUTH)
     env.store.close()
     assert reply.status_code == 422
+
+
+def test_the_embedding_role_uses_its_own_stream() -> None:
+    """The retrieval model is fetched by the API, not asked of Ollama."""
+    puller = model_pull.Puller(unreachable, embedding=finished)
+    puller.start("embedding", wait=True)
+    assert puller.states()["embedding"]["state"] == "done"
+
+
+def test_a_damaged_embedding_file_fails_the_pull() -> None:
+    """A file with the wrong hash ends the pull as failed."""
+    puller = model_pull.Puller(finished, embedding=damaged)
+    puller.start("embedding", wait=True)
+    assert puller.states()["embedding"]["state"] == "failed"

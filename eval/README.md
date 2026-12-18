@@ -37,6 +37,8 @@ headline numbers are in [docs/results.md](../docs/results.md).
 | Does padding a CV with no new evidence (length, the posting's skills as a list or a run of words) raise its judged score? | `task eval-inflation` | [inflation](results/inflation.md) |
 | Which rule against a skills list lowers the padding lift without costing honest CVs (a replay of the kept padding runs under ten candidate rules, no model)? | `task eval-stuffing-rules` | [stuffing_rules](results/stuffing_rules.md) |
 | Which way of cutting a CV into chunks keeps the evidence of a requirement in the top chunks? | `task eval-chunks` | [chunk_retrieval](results/chunk_retrieval.md) |
+| Does the retrieval embedding on the processor (e5) keep the judgement of a long CV and remove the model swap? | `task eval-embed-swap` | [embed_swap](results/embed_swap.md) |
+| Do a title prefix and a BM25 + e5 hybrid find the evidence in less text (600 and 1200 characters)? | `task eval-hybrid-retrieval` | [hybrid_retrieval](results/hybrid_retrieval.md) |
 | Does reading a long CV in parts, by retrieval, judge as well as reading it whole? | `task eval-retrieval` | [retrieval_quality](results/retrieval_quality.md) |
 
 ## Reading job postings

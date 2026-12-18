@@ -2,7 +2,7 @@
 
 A CV that does not fit the model's window cannot be judged whole. Here it is
 cut into lines, each bullet carrying the heading of its job (the employer
-and the dates), the lines are embedded with `config.EMBED_MODEL`, and for
+and the dates), the lines are embedded by `src/knowledge/e5.py`, and for
 each requirement the nearest lines are taken until `config.RETRIEVAL_
 BUDGET_CHARS` characters are held. The judgement reads only those, in the
 order of the CV. This was the best way of cutting on the made-up CVs of
@@ -13,25 +13,22 @@ against the whole CV by `requirement_match.check`), count years (counted
 in code on the whole CV) or decide that a CV is too long (`requirement_
 match.too_long`). A line is found by meaning, so a requirement the CV words
 very differently can be missed; the judgement then answers unknown. The
-model that embeds runs on the processor and is loaded on the first call of
-a CV, which makes the server swap models.
+model that embeds runs in this process, on the processor, so the model
+server is not asked and keeps the language model loaded; it is loaded on the
+first long CV (about 3 s) and needs its downloaded files.
 """
 
-import json
 import re
-import urllib.error
-import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 
 import config
 from src import sections
-from src.knowledge import ollama
+from src.knowledge import e5, ollama
 
 Embed = Callable[[list[str]], list[list[float]]]
 DATE = re.compile(r"\b(?:19|20)\d{2}\b|present|günümüz", re.IGNORECASE)
 BULLET = re.compile(r"^\s*[-•*o›–]\s")
-BATCH = 64
 # A line longer than this is cut at sentence ends: a CV written as one flat
 # paragraph would otherwise be one piece, and the whole CV again.
 MAX_LINE_CHARS = 400
@@ -106,40 +103,16 @@ def pieces(text: str) -> list[Piece]:
 
 
 def embed(texts: list[str]) -> list[list[float]]:
-    """Embed texts with the local model, a batch at a time.
+    """Embed texts with the local model, which must carry their prefix.
 
     Raises:
-        RetrievalError: If the server cannot be reached or answers badly
-            (the model not pulled included).
+        RetrievalError: If the model is not downloaded, is damaged or does
+            not run.
     """
-    vectors: list[list[float]] = []
-    for start in range(0, len(texts), BATCH):
-        body = json.dumps(
-            {
-                "model": config.EMBED_MODEL,
-                "input": texts[start : start + BATCH],
-                # On the processor: see config.EMBED_MODEL. Not kept, so the
-                # server is free to load the language model again.
-                "options": {"num_gpu": 0},
-                "keep_alive": 0,
-            }
-        ).encode()
-        request = urllib.request.Request(
-            f"{config.OLLAMA_URL}/api/embed",
-            data=body,
-            headers={"Content-Type": "application/json"},
-        )
-        try:
-            with urllib.request.urlopen(
-                request, timeout=ollama.REQUEST_TIMEOUT_SECONDS
-            ) as response:
-                answer = json.loads(response.read())
-            vectors += [unit(v) for v in answer["embeddings"]]
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            raise RetrievalError(
-                f"the model that finds the parts of a CV did not answer: "
-                f"{type(error).__name__}"
-            ) from error
+    try:
+        vectors = e5.embed(texts)
+    except e5.EmbedError as error:
+        raise RetrievalError(str(error)) from error
     if len(vectors) != len(texts):
         raise RetrievalError("the model gave the wrong number of vectors")
     return vectors
@@ -202,7 +175,11 @@ def parts_for(
     found = pieces(cv)
     if not found or not queries:
         return [cv for _ in queries]
-    vectors = embedder([p.text() for p in found] + list(queries))
+    # The model reads a line as a passage and a requirement as a query.
+    vectors = embedder(
+        [config.EMBED_PASSAGE_PREFIX + p.text() for p in found]
+        + [config.EMBED_QUERY_PREFIX + q for q in queries]
+    )
     lines, asked = vectors[: len(found)], vectors[len(found) :]
     size = config.RETRIEVAL_BUDGET_CHARS if budget is None else budget
     return [shown(chosen(found, lines, q, size)) for q in asked]

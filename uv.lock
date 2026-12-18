@@ -408,6 +408,8 @@ dependencies = [
     { name = "httpx" },
     { name = "kagglehub" },
     { name = "langgraph" },
+    { name = "numpy" },
+    { name = "onnxruntime" },
     { name = "opentelemetry-exporter-otlp-proto-grpc" },
     { name = "opentelemetry-sdk" },
     { name = "pillow" },
@@ -416,6 +418,7 @@ dependencies = [
     { name = "pystemmer" },
     { name = "rich" },
     { name = "sqlcipher3" },
+    { name = "tokenizers" },
     { name = "uvicorn" },
 ]
 
@@ -431,8 +434,6 @@ dev = [
 ]
 embedding = [
     { name = "huggingface-hub" },
-    { name = "onnxruntime" },
-    { name = "tokenizers" },
 ]
 
 [package.metadata]
@@ -445,6 +446,8 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "kagglehub", specifier = ">=1.0.3" },
     { name = "langgraph", specifier = ">=1.2.20" },
+    { name = "numpy", specifier = ">=2.0" },
+    { name = "onnxruntime", specifier = ">=1.32.0" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", specifier = ">=1.45.2" },
     { name = "opentelemetry-sdk", specifier = ">=1.45.2" },
     { name = "pillow", specifier = ">=13.0.0" },
@@ -453,6 +456,7 @@ requires-dist = [
     { name = "pystemmer", specifier = ">=3.1.0" },
     { name = "rich", specifier = ">=15" },
     { name = "sqlcipher3", specifier = ">=0.6.5" },
+    { name = "tokenizers", specifier = ">=0.23.3" },
     { name = "uvicorn", specifier = ">=0.54.0" },
 ]
 
@@ -466,11 +470,7 @@ dev = [
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "ruff", specifier = ">=0.8" },
 ]
-embedding = [
-    { name = "huggingface-hub", specifier = ">=2.4.0" },
-    { name = "onnxruntime", specifier = ">=1.32.0" },
-    { name = "tokenizers", specifier = ">=0.23.3" },
-]
+embedding = [{ name = "huggingface-hub", specifier = ">=2.4.0" }]
 
 [[package]]
 name = "click"

@@ -91,17 +91,33 @@ LLM_MODEL_DIGEST = (
     "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
 )
 
-# The model that finds the parts of a CV too long for the window that bear on
-# a requirement (`src/knowledge/retrieval.py`), through the same server. It
-# runs on the processor: on the GPU it returned NaN for some short texts
-# (2026-11-19). Chosen on `eval/results/chunk_retrieval.md` (2026-12-17):
-# lines of a CV with their job's heading found 0.96 of the evidence in 500
-# characters with it, 0.99 with multilingual-e5-small, which needs packages
-# and a download from outside the server.
-EMBED_MODEL = "bge-m3"
-EMBED_MODEL_DIGEST = (
-    "7907646426070047a77226ac3e684fbbe8410524f7b4a74d02837e43f2146bab"
-)
+# The model that finds the parts of a CV too long for the window
+# (`src/knowledge/retrieval.py`, `src/knowledge/e5.py`): multilingual-e5-small
+# run by ONNX in the API's own process, on the processor. It replaced bge-m3
+# through the model server on 2026-12-18 (`eval/results/embed_swap.md`): the
+# server holds one model, so every long CV made it swap the language model
+# out and back, 16.4 s a CV against 5.6 s now, with 351 of 360 cells right
+# against 345. The files are fetched once from the model's repository at a
+# pinned revision and checked by sha256 before they are used. English text
+# is what the system reads, which is what the measures cover.
+EMBED_REPOSITORY = "intfloat/multilingual-e5-small"
+EMBED_REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+EMBED_FILES = {
+    "onnx/model.onnx": (
+        "ca456c06b3a9505ddfd9131408916dd79290368331e7d76bb621f1cba6bc8665",
+        470268510,
+    ),
+    "tokenizer.json": (
+        "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+        17082730,
+    ),
+}
+# The model is trained with these prefixes; without them its vectors are
+# worse (`eval/ablation_embedding.py`).
+EMBED_PASSAGE_PREFIX = "passage: "
+EMBED_QUERY_PREFIX = "query: "
+# A text is cut at this many tokens, the length the model was trained for.
+EMBED_MAX_TOKENS = 512
 # How many characters of a long CV one judgement may read: the best lines
 # for the requirement are taken until this many are held. About twice what
 # the best strategy needed to hold nearly all the evidence (550), so a
@@ -264,6 +280,9 @@ def text_cvs_enabled() -> bool:
 DATA_DIR = Path(
     os.environ.get("CITEHIRE_DATA_DIR") or Path(__file__).parent / "data"
 )
+
+# Where the retrieval model's files are kept (`EMBED_FILES`, fetched once).
+EMBED_DIR = DATA_DIR / "models" / "multilingual-e5-small"
 
 # What the API remembers (postings, pseudonymous CV content, judgements):
 # an encrypted file of its own beside the identity store, opened with the
