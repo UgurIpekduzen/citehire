@@ -48,6 +48,7 @@ export const status = {
   'status.pull.label': '{name} indiriliyor',
   'status.pull.progress': '{done} / {total} GB indirildi (%{percent})',
   'status.pull.starting': 'İndirme başlıyor…',
+  'status.pull.queued': 'Sırada, öndeki indirme bitince başlayacak.',
   'status.pull.done': 'İndirildi, durum yeniden okunuyor.',
   'status.pull.needsKey': 'İndirmek için bu tarayıcıda giriş yapılmış olmalı.',
   'status.pull.failed': 'İndirme tamamlanamadı: model sunucusu yanıt vermedi ya da bağlantı kesildi.',

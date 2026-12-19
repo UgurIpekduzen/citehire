@@ -4,6 +4,7 @@ The model server is a stand-in stream: no test reaches Ollama.
 """
 
 import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -161,3 +162,72 @@ def test_a_damaged_embedding_file_fails_the_pull() -> None:
     puller = model_pull.Puller(finished, embedding=damaged)
     puller.start("embedding", wait=True)
     assert puller.states()["embedding"]["state"] == "failed"
+
+
+class Recording:
+    """A stream that notes what ran and what the others' states were."""
+
+    def __init__(self) -> None:
+        self.puller: model_pull.Puller | None = None
+        self.seen: list[dict[str, str]] = []
+
+    def __call__(self, name: str) -> Iterator[dict]:
+        states = self.puller.states()
+        self.seen.append({r: s["state"] for r, s in states.items()})
+        # A second role asked while this one runs has to wait.
+        if len(self.seen) == 1:
+            self.puller.start("ocr")
+            states = self.puller.states()
+            self.seen.append({r: s["state"] for r, s in states.items()})
+        yield from LINES
+
+
+def test_a_second_model_waits_its_turn() -> None:
+    """Only one pull runs; the other is queued and runs after it."""
+    stream = Recording()
+    stream.puller = model_pull.Puller(stream)
+    stream.puller.start("model", wait=True)
+    assert stream.seen[1]["model"] == "pulling"
+    assert stream.seen[1]["ocr"] == "queued"
+    assert stream.seen[2]["model"] == "done"
+    assert stream.puller.states()["ocr"]["state"] == "done"
+
+
+def test_a_failed_pull_does_not_block_the_next() -> None:
+    """The queue goes on after a pull that failed."""
+    puller = model_pull.Puller(unreachable, embedding=finished)
+    puller.start("model", wait=True)
+    puller.start("embedding", wait=True)
+    assert puller.states()["embedding"]["state"] == "done"
+
+
+def broken(name: str) -> Iterator[dict]:
+    """Fail in a way the puller does not name."""
+    raise RuntimeError("unforeseen")
+    yield {}
+
+
+def test_an_unforeseen_fault_frees_the_queue() -> None:
+    """The pull is failed and a later one still starts."""
+    puller = model_pull.Puller(broken, embedding=finished)
+    puller.start("model", wait=True)
+    puller.start("embedding", wait=True)
+    assert puller.states()["model"]["state"] == "failed"
+    assert puller.states()["embedding"]["state"] == "done"
+
+
+def test_a_lost_model_can_be_pulled_again() -> None:
+    """A check after the download that finds nothing forgets `done`."""
+    puller = model_pull.Puller(finished, embedding=finished)
+    puller.start("model", wait=True)
+    puller.forget_lost({"model"}, time.monotonic())
+    assert puller.states()["model"]["state"] == "idle"
+
+
+def test_a_check_from_before_the_end_is_ignored() -> None:
+    """A check that started before the pull ended proves nothing."""
+    puller = model_pull.Puller(finished, embedding=finished)
+    checked = time.monotonic()
+    puller.start("model", wait=True)
+    puller.forget_lost({"model"}, checked)
+    assert puller.states()["model"]["state"] == "done"

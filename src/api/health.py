@@ -42,6 +42,8 @@ from src.tools.workspace import Workspace
 # The tools of the agent: a different number means a tool was added or lost
 # without the status screen being told.
 EXPECTED_TOOLS = 5
+# The download role of each component that says whether its model is there.
+ROLE_OF = {"model": "model", "ocr": "ocr", "retrieval": "embedding"}
 
 
 @dataclass(frozen=True)
@@ -251,6 +253,15 @@ def startup_checks(state: OllamaState | None) -> list[dict]:
         }
     )
     return results
+
+
+def missing_roles(answer: dict) -> set[str]:
+    """Return the download roles whose model the answer did not find."""
+    return {
+        ROLE_OF[part["id"]]
+        for part in answer["components"]
+        if part["id"] in ROLE_OF and part["facts"].get("pulled") is False
+    }
 
 
 def collect(services: object, probes: Probes = REAL) -> dict:

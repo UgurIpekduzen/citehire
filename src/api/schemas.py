@@ -848,7 +848,7 @@ class PullOut(BaseModel):
     """How far the download of one of the application's models got."""
 
     name: str
-    state: Literal["idle", "pulling", "done", "failed"]
+    state: Literal["idle", "queued", "pulling", "done", "failed"]
     # Bytes downloaded and the size of the parts known so far; the total
     # grows while the model server announces more parts.
     completed: int

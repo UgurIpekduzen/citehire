@@ -389,7 +389,7 @@ export interface AuditFinding {
 // (`GET /models/pulls`); the total grows while the server names more parts.
 export interface Pull {
   name: string
-  state: 'idle' | 'pulling' | 'done' | 'failed'
+  state: 'idle' | 'queued' | 'pulling' | 'done' | 'failed'
   completed: number
   total: number
 }

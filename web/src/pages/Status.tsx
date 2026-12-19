@@ -28,6 +28,11 @@ const PULL_OF: Record<string, PullRole> = {
   retrieval: 'embedding',
 }
 
+// A download that has not ended: in line or running.
+function isWaiting(pull: { state: string }): boolean {
+  return pull.state === 'queued' || pull.state === 'pulling'
+}
+
 const TECH: Record<string, string> = {
   api: 'FastAPI',
   model: 'Ollama',
@@ -147,7 +152,7 @@ export function Status({ api: given }: { api?: Api }) {
   // The downloads of the two models; null until the server answered.
   const [pulls, setPulls] = useState<Pulls | null>(null)
   const pulling =
-    pulls !== null && (['model', 'ocr', 'embedding'] as const).some((role) => pulls[role].state === 'pulling')
+    pulls !== null && (['model', 'ocr', 'embedding'] as const).some((role) => isWaiting(pulls[role]))
 
   useEffect(() => {
     let current = true
@@ -206,7 +211,7 @@ export function Status({ api: given }: { api?: Api }) {
         .readPulls()
         .then((next) => {
           setPulls(next)
-          if ((['model', 'ocr', 'embedding'] as const).every((role) => next[role].state !== 'pulling')) {
+          if ((['model', 'ocr', 'embedding'] as const).every((role) => !isWaiting(next[role]))) {
             setTick((n) => n + 1)
           }
         })

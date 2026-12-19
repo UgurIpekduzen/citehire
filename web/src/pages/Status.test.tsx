@@ -245,6 +245,20 @@ describe('the status screen', () => {
     expect(await screen.findByText('Everything is running')).toBeInTheDocument()
   })
 
+  it('says a download waits its turn', async () => {
+    const api = new FakeApi()
+    api.health = {
+      ...HEALTHY,
+      status: 'down',
+      components: withPart('ocr', { status: 'down', facts: { name: 'deepseek-ocr', pulled: false } }),
+    }
+    api.pulls.ocr = { name: 'deepseek-ocr', state: 'queued', completed: 0, total: 0 }
+    renderWithProviders(<Status api={api} />)
+    const ocr = await screen.findByRole('article', { name: 'OCR' })
+    expect(await within(ocr).findByText('Queued. It starts when the download before it ends.')).toBeInTheDocument()
+    expect(within(ocr).queryByRole('button', { name: 'Download the model' })).not.toBeInTheDocument()
+  })
+
   it('offers no download without the key', async () => {
     const api = new FakeApi()
     api.health = {

@@ -49,6 +49,7 @@ export const status: Record<keyof typeof tr, string> = {
   'status.pull.label': 'Downloading {name}',
   'status.pull.progress': '{done} of {total} GB downloaded ({percent}%)',
   'status.pull.starting': 'The download is starting…',
+  'status.pull.queued': 'Queued. It starts when the download before it ends.',
   'status.pull.done': 'Downloaded. The status is read again.',
   'status.pull.needsKey': 'To download it, this browser has to be signed in.',
   'status.pull.failed': 'The download did not finish: the model server did not answer or the connection dropped.',

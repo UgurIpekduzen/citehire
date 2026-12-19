@@ -43,6 +43,14 @@ export function ModelPull({
       </div>
     )
   }
+  // One download runs at a time; this one starts by itself.
+  if (pull?.state === 'queued') {
+    return (
+      <p className="small model-pull" role="status">
+        {t('status.pull.queued')}
+      </p>
+    )
+  }
   if (pull?.state === 'done') {
     return (
       <p className="small model-pull" role="status">

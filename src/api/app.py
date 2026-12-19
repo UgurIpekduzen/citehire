@@ -73,6 +73,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from email.message import EmailMessage
 from functools import partial
+from time import monotonic
 from typing import Annotated, Literal
 from urllib.parse import unquote
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -769,7 +770,10 @@ def read_health(services: ServicesDep) -> dict:
     down optional service makes the status "degraded", a down core one
     "down". The answer holds names, counts and settings only.
     """
-    return health.collect(services, services.probes)
+    checked = monotonic()
+    answer = health.collect(services, services.probes)
+    services.pulls.forget_lost(health.missing_roles(answer), checked)
+    return answer
 
 
 @router.get("/models/pulls", response_model=schemas.PullsOut)
