@@ -1,6 +1,6 @@
 # CiteHire
 
-CiteHire ranks a pool of candidates against a job posting and backs every score with a quote from the candidate's own CV. It runs on one machine with a local language model, keeps who a candidate is away from the model, and lets nothing irreversible happen without a person's approval.
+CiteHire ranks a pool of candidates against a job posting and backs every score with a quote from the candidate's own CV. It runs on one machine with a local language model, keeps who a candidate is away from the model that judges, and lets nothing irreversible happen without a person's approval.
 
 **Run it locally:** one command, `task start` (see [Getting started](#getting-started)). There is no hosted demo: CVs stay on the machine that reads them.
 
@@ -194,7 +194,7 @@ Each of these installs was tried on a clean machine: [`docs/install-check.md`](d
 
 A recruiter has a posting and forty CVs. Reading them takes hours, and a keyword filter misses a candidate who writes "Postgres" for PostgreSQL and favours one who pastes a list of skills. An AI screening tool is faster, but it usually gives a score with no way to check it, it sees the candidate's name, age and photo, and it can send a rejection or an invitation on its own.
 
-CiteHire is built to be checked line by line. Each requirement of the posting is judged against each CV with the passage that supports it, the order is computed in code from those judgements, the model never sees who the candidate is, and an invitation is sent only after the hiring manager approves it.
+CiteHire is built to be checked line by line. Each requirement of the posting is judged against each CV with the passage that supports it, the order is computed in code from those judgements, the judging model does not see who the candidate is, and an invitation is sent only after the hiring manager approves it.
 
 ## Who it is for
 
@@ -280,7 +280,7 @@ The full table, the targets, what each number does not say and the security desi
 The code decides what matters, so the model does not have to:
 
 - **Every score needs a quote.** A claim without a passage of the CV behind it is dropped by the critic.
-- **The judging model does not see who a candidate is.** Name and contact details are split off at intake and kept in an encrypted store. Scoring, the model and the logs see only a pseudonym (`C-DCA09B1F`) and identity-free text. A leak test with deliberate-leak mutants runs in `task check`. The OCR model reads the raw page, and the separation can miss a name it has no cue for (see [Known limitations](#known-limitations-and-roadmap)).
+- **The judging model does not see who a candidate is.** Name and contact details are split off at intake and kept in an encrypted store. Scoring, the judging model and the logs see only a pseudonym (`C-DCA09B1F`) and identity-free text. A leak test with deliberate-leak mutants runs in `task check`. The OCR model reads the raw page, and the separation can miss a name it has no cue for (see [Known limitations](#known-limitations-and-roadmap)).
 - **A person approves what cannot be undone.** No invitation, e-mail or calendar file is made without a recorded approval, and the identity is opened only at that step. `task approvals-audit` checks every record.
 - **One cloud gate.** Any cloud request passes one gate with an identity scan first. A CV never goes to the cloud.
 - **Traces.** Every span keeps only listed attributes and is scanned for identity before export.
@@ -321,6 +321,7 @@ task apply-sim   # optional: the made-up job site, on 127.0.0.1:8004
 - Built and measured for English CVs and postings. The interface is in Turkish and English.
 - Small sets: pools of 6 to 14 candidates, 13 and 7 ranking postings, one model on one machine, synthetic CVs. The held-out side of the golden set was seen during development.
 - No real candidate was contacted and no real CV was judged.
+- The separation of name and contact details is not guaranteed: another person's name in a sentence with no cue is not found, nor is a name away from the top that no cue introduces. A CV where no name of the candidate is found waits for a person and reaches no model that judges.
 - The two roles are not logins: one person can ask as recruiter, switch to hiring manager and approve. The records say in which role a step was taken, not who took it.
 - A CV padded with the posting's skills is lowered to unknown when at least three mets, and half of the requirements, rest on skills lists (a line of three or more requirement names counts as a list). An honest short CV that has only a skills line is lowered too, and the card says why. An invented use of a skill looks like an honest line.
 - The optional name tagger was measured on made-up text only, and a name written "Last, First" is missed.
