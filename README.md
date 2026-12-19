@@ -24,6 +24,7 @@ CiteHire ranks a pool of candidates against a job posting and backs every score 
 - [Results](#results)
 - [Security](#security)
 - [Demo notes](#demo-notes)
+- [Recent changes](#recent-changes)
 - [Known limitations and roadmap](#known-limitations-and-roadmap)
 - [Data and licence](#data-and-licence)
 - [Contributing](#contributing)
@@ -268,6 +269,10 @@ On synthetic CVs, one local model (`qwen3:8b`) and one machine with a 12 GB GPU.
 - These sets are small and made up. Other attack sets did find gaps. Most were closed and some were not: a use of a skill that a CV simply invents looks like an honest line.
 - Fairness is shown for stated characteristics only, not for hints such as a name or a school.
 
+**Padding a CV.** The posting's skills were added to 180 made-up CVs (one of each grade for 45 postings) with no new evidence, as a labeled list and as an unlabeled run of words; neutral lines that made a CV three times as long were the control, and moved coverage by -0.005. Before the rule against skills lists, the list raised coverage by +0.270 and the run by +0.314; after it, by +0.060 and +0.121, and an unrelated CV padded with the run scores above the honest grade 2 CV (of 0 to 3) in 4 of 45 postings, against 24 before ([`inflation.md`](eval/results/inflation.md); the rule was picked in [`stuffing_rules.md`](eval/results/stuffing_rules.md)). The cost: an honest short CV whose only evidence is a skills line is lowered too, and the card says why.
+
+**Long CVs.** A CV past the model's context window is no longer refused: the lines nearest each requirement are read, up to a ceiling of 20,000 characters ([`docs/results.md`](docs/results.md)). On CVs short enough to be read whole, reading in parts got 230 of 240 cells right, the same as reading them whole, with nDCG@5 of 0.964 against 1.000 on one of three shapes ([`retrieval_quality.md`](eval/results/retrieval_quality.md), measured with `bge-m3`). `multilingual-e5-small` on the processor then replaced it, with 351 of 360 cells right against 345 ([`embed_swap.md`](eval/results/embed_swap.md)). A hybrid of BM25 and e5 (RRF) added no cell at 600 characters, and BM25 alone misses 33 of 96 requirements that have evidence. The job heading in front of each line was kept: it adds no cell (95 of 96 with it, 96 without), but puts the evidence first for 62 of 96 against 54 ([`hybrid_retrieval.md`](eval/results/hybrid_retrieval.md)).
+
 The full table, the targets, what each number does not say and the security design are in [`docs/results.md`](docs/results.md). Every measurement is listed with its command in the [evaluation index](eval/README.md).
 
 ## Security
@@ -275,7 +280,7 @@ The full table, the targets, what each number does not say and the security desi
 The code decides what matters, so the model does not have to:
 
 - **Every score needs a quote.** A claim without a passage of the CV behind it is dropped by the critic.
-- **The model never sees who a candidate is.** Name and contact details are split off at intake and kept in an encrypted store. Scoring, the model and the logs see only a pseudonym (`C-DCA09B1F`) and identity-free text. A leak test with deliberate-leak mutants runs in `task check`.
+- **The judging model does not see who a candidate is.** Name and contact details are split off at intake and kept in an encrypted store. Scoring, the model and the logs see only a pseudonym (`C-DCA09B1F`) and identity-free text. A leak test with deliberate-leak mutants runs in `task check`. The OCR model reads the raw page, and the separation can miss a name it has no cue for (see [Known limitations](#known-limitations-and-roadmap)).
 - **A person approves what cannot be undone.** No invitation, e-mail or calendar file is made without a recorded approval, and the identity is opened only at that step. `task approvals-audit` checks every record.
 - **One cloud gate.** Any cloud request passes one gate with an identity scan first. A CV never goes to the cloud.
 - **Traces.** Every span keeps only listed attributes and is scanned for identity before export.
@@ -299,6 +304,16 @@ task apply-sim   # optional: the made-up job site, on 127.0.0.1:8004
 - The job site of `apply_sim/` is a simulation of a candidate applying. It holds no API token and imports nothing of the product.
 - E-mails go to MailDev at <http://127.0.0.1:1080>, nothing leaves the machine.
 
+## Recent changes
+
+- 2026-12-19: model downloads from the System page work again (the page sent no API key), run one at a time, and a removed model can be downloaded again.
+- 2026-12-18: long CVs are read with `multilingual-e5-small` on the processor, so the language model is no longer swapped out; the System page warns when its files are missing.
+- 2026-12-18: a CV padded with a list of the posting's skills is lowered to unknown, after measuring what padding gains.
+- 2026-12-18: the model server is pinned to one request at a time, after measuring rankings started together.
+- 2026-12-17: a CV past the model's context window is read in parts instead of refused, after comparing ways of cutting a CV.
+- 2026-12-17: GPU memory, the KV cache type, prompt reuse and the field order of the judgement were measured; no setting changed.
+- 2026-12-17: precision and recall at k are reported beside nDCG, and the embedding ablation was repeated on more postings.
+
 ## Known limitations and roadmap
 
 **Known limitations**
@@ -307,7 +322,7 @@ task apply-sim   # optional: the made-up job site, on 127.0.0.1:8004
 - Small sets: pools of 6 to 14 candidates, 13 and 7 ranking postings, one model on one machine, synthetic CVs. The held-out side of the golden set was seen during development.
 - No real candidate was contacted and no real CV was judged.
 - The two roles are not logins: one person can ask as recruiter, switch to hiring manager and approve. The records say in which role a step was taken, not who took it.
-- A CV padded with the posting's skills is lowered to unknown when three or more mets rest on skills lists (a line of three or more requirement names counts as a list). An honest short CV that has only a skills line is lowered too, and the card says why. An invented use of a skill looks like an honest line.
+- A CV padded with the posting's skills is lowered to unknown when at least three mets, and half of the requirements, rest on skills lists (a line of three or more requirement names counts as a list). An honest short CV that has only a skills line is lowered too, and the card says why. An invented use of a skill looks like an honest line.
 - The optional name tagger was measured on made-up text only, and a name written "Last, First" is missed.
 - Online interviews run on a test server of our own. Hosting it for real is not decided.
 - The legal profiles (KVKK, GDPR) are engineering examples, not legal advice.
