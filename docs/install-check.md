@@ -58,7 +58,8 @@ the application with the commands the README gives?
   the README was not run), the repository on an NTFS disk.
 - **Steps:** several clean clones, `task start` in each. For one run every
   Docker image and the model volume were deleted first and the two models
-  were downloaded again from the System page (34 minutes).
+  were downloaded again from the System page (34 minutes; not
+  verified, see the correction at the end).
 - **Result:** one `docker-compose.yaml` serves Linux and Windows. The
   interface opened, a posting and six CVs went through the pipeline and the
   six were ranked in about 160 seconds, with the same scores on every run.
@@ -97,7 +98,8 @@ the application with the commands the README gives?
   clone came from the same kind of bundle.
 - **Steps and times:** uv installed by its script (no `sudo`). `task start`
   pulled four images in about 15 minutes. Both models were downloaded from
-  the System page together in 36 minutes. The health check then reported the
+  the System page together in 36 minutes (not verified, see the correction
+  at the end). The health check then reported the
   API, the model, the OCR model, the profiles, the tools, the mail server
   and the traces ok and the identity store locked, as in an empty clone.
 - **Finding, fixed:** on a machine whose language is English the API stopped
@@ -257,3 +259,60 @@ A clone of the branch at `8ac941c` in a new folder, with no `.env`, no
 
 Not tried here: `task start` (the services and models of the development
 machine were already running), and another machine.
+
+## The System page downloads, tried again (2026-12-18 and 19)
+
+### Correction to the runs of 2026-12-09 and 2026-12-10
+
+Until 2026-12-18 the page sent no API key with a model download, while the
+route has needed the key since 2026-12-04. A click on the page would have
+been refused (401). Two records above say that the models were downloaded
+from the System page (Windows 11, and the Ubuntu laptop without the app
+profile). What was kept does not explain how the models arrived in those
+runs, so read those two statements as not verified. The run "With Docker
+alone" names the System page's API, which is a different thing.
+
+### What was run
+
+The development machine (WSL2, RTX 3060 12 GB), with an empty data folder
+and a model server of its own on an empty volume, so the models in use were
+not touched. It was not a new clone and not another machine.
+
+- **The long CV search model** (`multilingual-e5-small`, about 490 MB):
+  downloaded by clicking the button, in Chrome and again in a headless
+  Chromium. The size and sha256 check passed and the warning went away.
+- **`qwen3:8b` and `deepseek-ocr`:** 5.23 GB in 15 minutes and 6.69 GB in
+  18.5 minutes, one after the other, about 35 minutes with the small model,
+  no failure. This run sent the request the button sends and no button was
+  clicked. The digest of `qwen3:8b` was the pinned one. Their buttons were
+  clicked in Chrome the day before: the downloads started and showed their
+  progress, but did not finish (see below).
+
+### What failed, and what changed
+
+- **The key was not sent** (the correction above). Fixed.
+- **Three downloads at once:** the small model almost stood still, and the
+  two large ones failed after about 36 minutes with network errors (name
+  lookups timing out, an unreachable network). Downloads now run one at a
+  time and the others show as queued.
+- **A model removed after its download** was reported missing with no
+  button to download it again, until the API restarted. Fixed, and seen
+  with the small model's files moved away.
+- **A cut network:** the small model showed the failure and a retry, which
+  started again from nothing. With the model server cut off, the language
+  and reading models showed it as unreachable; once it was back they showed
+  the failure and a retry, and the language model's retry went on from
+  0.3 GB.
+
+### Limits
+
+- The buttons of the two large models were not seen through to the end.
+- Unfinished files of the large models were gone after the machine
+  restarted, and the download started from nothing. The cause was not
+  confirmed (the model server may remove them when it starts).
+- On a failed or slow download the page showed much less (0.6 and 0.3 GB)
+  than the files took on disk (about 4 GB each). The space may be reserved
+  in advance; this was not looked into.
+- The failure message names the model server even when the small model's
+  download, which the API fetches itself, is the one that failed.
+
