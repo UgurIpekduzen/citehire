@@ -31,8 +31,7 @@ def test_audit_runs_the_task_and_check_does_not() -> None:
     assert "- task: audit" not in quality_and_check
 
 
-def test_audit_runs_on_the_working_branch_when_lock_changes() -> None:
-    # schedule and workflow_dispatch only work from the default branch, so
-    # a push trigger covers the time before the file reaches main.
+def test_audit_runs_when_the_lock_changes() -> None:
+    """A changed lock file is checked on push, on both branches."""
     text = workflow_text()
-    assert "push:" in text and "uv.lock" in text
+    assert "branches: [redesign, main]" in text and "uv.lock" in text
